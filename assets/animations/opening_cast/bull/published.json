@@ -114,8 +114,8 @@
     "slot": "IronBull_P1_IronBullMaul_Running"
   },
   "IronBull_P1_IronCharge": {
-    "id": "rbxassetid://79351970650054",
-    "keyframes": 65,
+    "id": "rbxassetid://72057791039176",
+    "keyframes": 67,
     "length": 2.299999952316284,
     "slot": "IronBull_P1_IronCharge"
   },

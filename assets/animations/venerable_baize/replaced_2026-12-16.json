@@ -1,0 +1,45 @@
+{
+ "reason": "16 Dec: MeteorPounce forepaw recovery step (creator yes 15:44, \"Yes, upload all 15\"); these are the ids it replaced, for rollback",
+ "published": {
+  "VenerableBaize_P1_MeteorPounce": {
+   "id": "rbxassetid://114843965391349",
+   "keyframes": 63,
+   "length": 2.9000000953674316
+  },
+  "VenerableBaize_P2_MeteorPounce": {
+   "id": "rbxassetid://86004704777357",
+   "keyframes": 60,
+   "length": 2.9000000953674316
+  }
+ },
+ "manifest": {
+  "VenerableBaize_P1_MeteorPounce": {
+   "bones": 33,
+   "clip": "MeteorPounce",
+   "contacts": [
+    2.1
+   ],
+   "keyframes": 63,
+   "length": 2.9,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action",
+   "rate": null,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_MeteorPounce": {
+   "bones": 33,
+   "clip": "MeteorPounce",
+   "contacts": [
+    2.1
+   ],
+   "keyframes": 60,
+   "length": 2.9,
+   "loop": false,
+   "phase": 2,
+   "priority": "Action",
+   "rate": null,
+   "turn_rate": null
+  }
+ }
+}

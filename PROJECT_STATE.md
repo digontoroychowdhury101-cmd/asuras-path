@@ -1,3 +1,4 @@
+16 Dec: 15 boss clips uploaded on the creator's yes and bound (Ox IronCharge; Hester strafes and light hits, 12; Baize MeteorPounce, 2); registry 275, verify_all passed. Next: Studio picks them up in Titan's drtk7 sync and save; Wu review take queued.
 - 16 Dec 15:49 weapon styles: Seventh Clapper is in the Development place (ServerStorage.AsuraAssets.AsuraWeapon_SeventhClapper, Team Create saved; PreSaveAssetCheck and DuplicateSiblingScan PASS). In-game stills agy 7/10: reads right, no green. Next (wiring step): carry pose off the hat, rbxmx + Rojo mapping, WeaponExpansion; not given to players.
 16 Dec: Bellwood fused trunk cords round 2 (spill roots, 20 cords, per-bundle twist): fail. Foot still doesn't spill, the twist turned into a collar (agy: no). The trunk only meets the top roofs, so the middle roofs need authored root guides next round. Recipe back at round 1.
 
