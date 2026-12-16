@@ -28,8 +28,9 @@ Aura.Default = "BloodMoon"
 Aura.Breath = 0.5 -- Hz
 Aura.Flare = { Rate = 6, Seconds = 0.3, Fall = 0.6 }
 Aura.Range = { Half = 40, Off = 80 } -- other players' scythes only
-Aura.TrailLife = 0.18
-local WISP_RATE, ASH_RATE = 4, 4
+-- SIGNATURE_WEAPONS 6f0c5b14: a longer trail so it reads as torn shadow, longer still on the heavy reap
+Aura.TrailLife, Aura.ReapTrailLife = 0.4, 0.6
+local WISP_RATE, ASH_RATE = 10, 4
 local TAIL_ASH = Color3.fromRGB(58, 54, 54)
 
 export type Rig = { Model: Model, Aspect: Aspect, Runes: BasePart?, Trail: Trail, Wisps: { ParticleEmitter }, Ash: ParticleEmitter,
@@ -52,7 +53,7 @@ local function wisp(at: Attachment, aspect: Aspect): ParticleEmitter
 	-- denser than before, so idle and recovery frames stay alive (agy on s9: idle wisps nearly invisible)
 	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.4, 1.2), NumberSequenceKeypoint.new(1, 1.7) })
 	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.25), NumberSequenceKeypoint.new(1, 1) })
-	e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(1.2, 2), NumberRange.new(0.2, 0.6), Vector2.new(30, 30)
+	e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(0.5, 0.8), NumberRange.new(0.2, 0.6), Vector2.new(30, 30)
 	e.Rotation, e.RotSpeed, e.Drag = NumberRange.new(0, 360), NumberRange.new(-35, 35), 1
 	e.Acceleration, e.LightEmission, e.LightInfluence, e.Rate = Vector3.new(0, 0.7, 0), 0.3, 0.5, WISP_RATE
 	e.Parent = at
@@ -139,6 +140,7 @@ function Aura.step(rig: Rig, now: number, distance: number?)
 	end
 	rig.Light.Enabled = lod > 0
 	rig.Trail.Enabled = now < rig.Until and lod > 0
+	rig.Trail.Lifetime = if now - rig.FlareAt < Aura.ReapTrailLife then Aura.ReapTrailLife else Aura.TrailLife
 	if rig.Runes and lod > 0 then
 		local breath, flash = Aura.runeLevel(rig, now)
 		local a = rig.Aspect

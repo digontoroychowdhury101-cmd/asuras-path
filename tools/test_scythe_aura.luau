@@ -68,9 +68,9 @@ check(rig.Aspect == Aura.Aspects.BloodMoon, "default aspect")
 local base = model:FindFirstChild("blade_base", true)
 check(base ~= nil and (base.Position - V3.new(0.46, 0, -4.91)).Magnitude < 1e-3, "blade_base mirrored from tip through blade_mid")
 check(rig.Trail.Attachment0 == base and rig.Trail.Attachment1.Name == "tip", "trail runs haft side to tip")
-check(math.abs(rig.Trail.Lifetime - 0.18) < 1e-6 and not rig.Trail.Enabled, "trail 0.18 s, off at rest")
+check(math.abs(rig.Trail.Lifetime - 0.4) < 1e-6 and not rig.Trail.Enabled, "trail 0.4 s, off at rest")
 check(#rig.Wisps == 2 and rig.Wisps[1].Parent.Name == "blade_mid" and rig.Wisps[2].Parent.Name == "tip", "wisps at blade_mid and tip")
-check(rig.Wisps[1].Rate >= 3 and rig.Wisps[1].Rate <= 5 and not rig.Wisps[1].LockedToPart, "wisp rate 3-5, free-floating")
+check(rig.Wisps[1].Rate >= 8 and rig.Wisps[1].Rate <= 12 and not rig.Wisps[1].LockedToPart, "wisp rate 8-12, free-floating")
 check(rig.Ash.Parent.Name == "collar" and rig.Ash.Rate == 4, "ash at the collar, rate 4")
 check(rig.Light.Parent.Name == "collar" and rig.Light.Range == 6 and math.abs(rig.Light.Brightness - 0.6) < 1e-6, "collar light range 6, brightness 0.6")
 check(rig.Runes ~= nil and rig.Runes.Material == Scene.Enum.Material.Neon, "runes turn Neon")
@@ -96,7 +96,8 @@ check(math.abs(b0) < 1e-6 and math.abs(b1 - 1) < 1e-6, "breath low at 0 s, high 
 -- Heavy reap: flare x6 for 0.3 s, runes flash rising over MinRamp and fading back
 Aura.reap(rig, 20)
 Aura.step(rig, 20.1)
-check(rig.Wisps[1].Rate == 24 and rig.Wisps[2].Rate == 24, "wisps flare to x6")
+check(rig.Wisps[1].Rate == 60 and rig.Wisps[2].Rate == 60, "wisps flare to x6")
+check(math.abs(rig.Trail.Lifetime - 0.6) < 1e-6, "the reap's trail lasts 0.6 s")
 check(rig.Ash.Rate == 4, "ash does not flare")
 local _, f0 = Aura.runeLevel(rig, 20)
 local _, fRise = Aura.runeLevel(rig, 20 + 0.35 / 2)
@@ -111,24 +112,24 @@ for i = 0, 200 do
 end
 check(steepest <= 1 / 0.35 + 1e-6, "no rune change faster than full scale per MinRamp")
 Aura.step(rig, 20.4)
-check(rig.Wisps[1].Rate == 4, "flare ends after 0.3 s")
+check(rig.Wisps[1].Rate == 10, "flare ends after 0.3 s")
 
 -- Distance: other players' scythes halve past 40 studs and stop past 80; your own is always full
 Aura.step(rig, 30, 60)
-check(rig.Wisps[1].Rate == 2 and rig.Light.Enabled, "half rate past 40")
+check(rig.Wisps[1].Rate == 5 and rig.Light.Enabled, "half rate past 40")
 Aura.step(rig, 30, 90)
 check(rig.Wisps[1].Rate == 0 and rig.Ash.Rate == 0 and not rig.Light.Enabled, "off past 80")
 Aura.swing(rig, 30, 1)
 Aura.step(rig, 30.1, 90)
 check(not rig.Trail.Enabled, "no trail past 80")
 Aura.step(rig, 30.2, nil)
-check(rig.Wisps[1].Rate == 4 and rig.Trail.Enabled, "own scythe is full")
+check(rig.Wisps[1].Rate == 10 and rig.Trail.Enabled, "own scythe is full")
 
 -- Reduced effects: half the smoke, no flare
 reduced = true
 Aura.reap(rig, 40)
 Aura.step(rig, 40.1)
-check(rig.Wisps[1].Rate == 2, "reduced: half rate and no flare")
+check(rig.Wisps[1].Rate == 5, "reduced: half rate and no flare")
 reduced = false
 
 -- Cleanup
