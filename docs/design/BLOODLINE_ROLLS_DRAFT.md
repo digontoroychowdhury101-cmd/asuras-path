@@ -4,11 +4,17 @@ Design only, 16 Dec 2026. Nothing is built. No bloodlines exist in the game yet.
 
 ## Your decision first: selling rolls vs "Robux buys looks only"
 
-On 13 Dec you ruled that Robux buys looks, never power, and that nothing random is sold. A bloodline changes how strong you are in the story, even in a tight band. So selling a roll that can land a bloodline breaks that rule, however fair the odds. Pick one way out:
+Two things you said point different ways:
+- **13 Dec**, asked about paid weapon unlocks, you typed **"Looks only"**. Our written shop rule (GEN-27) goes further: Robux never buys power, and nothing random is sold. That second part is our rule, not your words.
+- **14 Dec**, asked whether bloodline rolls should be earned only or also sold, you typed **"find a cohesive mix of both"**. That is later and about this exact feature.
 
-- **A. Earn the bloodline, buy the look (simplest).** Bloodline rolls are earned by play only. Robux buys bloodline looks directly (aura, crest, eye glow), with no chance involved. Your rule holds completely. Roblox needs no odds screen and no country check.
-- **B. Two rolls (recommended).** The bloodline roll is earned only. A second roll, for your bloodline's *look* (one of several aura and crest variants), uses a token that play earns and Robux also sells: same table and same shown odds either way. This is your "mix of both": rolls really can be bought, but they never buy power. It does lift the 13 Dec "nothing random is sold" line, for looks only, so it needs your yes.
-- **C. Sell the bloodline roll itself.** Same token, earned or bought. Rare bloodlines stay inside a tight power band and are off in PvP. This changes your 13 Dec rule for bloodlines, and players may still read it as paying for strength.
+A bloodline changes how strong you are in the story, even in a tight band. So selling a roll that can land a bloodline needs an exception to our shop rule. Pick one way out:
+
+- **A. Earn the bloodline, buy the look (simplest).** Bloodline rolls are earned by play only. Robux buys bloodline looks directly (aura, crest, eye glow), with no chance involved. The shop rule holds completely. Roblox needs no odds screen and no country check.
+- **B. Two rolls (recommended).** The bloodline roll is earned only. A second roll, for your bloodline's *look* (one of several aura and crest variants), uses a token that play earns and Robux also sells: same table and same shown odds either way. This is **our reading** of "mix of both": earned power, buyable looks. Rolls really can be bought, but they never buy power, so "Looks only" holds. It needs an exception to "nothing random is sold", for looks only.
+- **C. Sell the bloodline roll itself (closest to your literal words).** Same token, earned or bought, for the bloodline roll. Rare bloodlines stay inside a tight power band and are off in PvP. It needs an exception to the shop rule for bloodlines, and players may still read it as paying for strength.
+
+We recommend B: it gives you sold rolls, as you asked on 14 Dec, while no Robux ever buys strength.
 
 The rest of this sheet works under A, B or C. Where they differ, it says so.
 
@@ -19,14 +25,14 @@ The rest of this sheet works under A, B or C. Where they differ, it says so.
 3. You try its gift on the first enemies on the road. Your character sheet shows the bloodline and the tokens you hold.
 4. Your next token comes from your first sovereign kill, usually in hour two.
 
-## How tokens are earned
+## How tokens are earned (estimates, not yet counted from the game)
 
 - The first kill of each sovereign soul: 7 tokens (the Twins count as two).
 - The first kill of each named underling (Warden, captains, quartermaster): about 4.
 - Hidden lore finds: about 1 token per 3 finds.
 - Harder replays after the story: 1 per sovereign per replay.
 
-A first playthrough earns about 15 to 20 tokens. That is enough to reach the pity count below once.
+A first playthrough earns about 15 to 20 tokens, plus the free first roll. The Rare pity count is set at 15 so that one playthrough always reaches it.
 
 ## Odds (shown before every roll)
 
@@ -43,8 +49,8 @@ The chances total 100%. Inside a rarity, each bloodline is equally likely.
 
 ## Pity count
 
-- The roll screen shows "Rolls since a Rare: 7 of 20". If 20 rolls pass without one, the 20th roll is a Rare or better.
-- A Legendary has its own count: guaranteed by roll 80. Only harder replays reach that, so it stays a chase, not a purchase.
+- The roll screen shows "Rolls since a Rare: 7 of 15". If 14 rolls pass without one, the 15th roll is a Rare or better.
+- A Legendary has its own count: guaranteed by roll 80. Under A and B only harder replays reach that, so it stays a chase. Under C, those 80 rolls can be bought with Robux.
 - Under A or B, play alone fills the bloodline counts. Under B, the look roll has its own count.
 
 ## Countries where Roblox restricts paid chance items
@@ -61,7 +67,7 @@ There, the Robux button is hidden and every earned path stays. Under A there is 
 ## Open questions
 
 1. Which way out: A, B (recommended) or C?
-2. Does everyone get a bloodline from the first roll, or do most players start unmarked, with a bloodline as a rare find ("a low chance to start with one")? Choices: everyone / most start unmarked.
+2. In the interview you said "a low chance to start with one". This draft gives everyone a free first roll that always lands a bloodline. Which do you want? Choices: everyone starts with one / most start unmarked.
 3. After a reroll, does your old bloodline go, or can you switch back to any bloodline you have rolled? Choices: gone / kept to switch at a shrine.
 4. How many unused tokens can you hold? Choices: 3 / 10 / no limit.
 5. A Legendary pity count at 80 rolls: keep it, or leave Legendary purely to chance? Choices: keep / pure chance.
