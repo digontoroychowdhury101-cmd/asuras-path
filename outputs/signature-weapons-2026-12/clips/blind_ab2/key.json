@@ -1,0 +1,18 @@
+{
+ "Light1": {
+  "A": "new",
+  "B": "old"
+ },
+ "Light2": {
+  "A": "new",
+  "B": "old"
+ },
+ "Light3": {
+  "A": "new",
+  "B": "old"
+ },
+ "Heavy": {
+  "A": "new",
+  "B": "old"
+ }
+}

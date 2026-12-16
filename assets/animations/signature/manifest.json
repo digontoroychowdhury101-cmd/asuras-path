@@ -153,17 +153,17 @@
   },
   "SeventhClapper_Light1": {
    "slot": "SeventhClapper.Light1",
-   "length": 0.6667,
+   "length": 0.8,
    "loop": false,
    "priority": "Action2",
-   "keyframes": 40,
+   "keyframes": 47,
    "notes": "Pendulum Strike: wound back, hangs, falls low through the line, drags the chest round.",
    "contacts": [
-    0.2917
+    0.425
    ],
    "problems": [],
    "weapon": {
-    "hat": 0.351,
+    "hat": 0.405,
     "head": 0.39,
     "lower_body": 0.164,
     "below_ground": 0.403
@@ -177,21 +177,21 @@
     "planted_slide": 0.0,
     "blade_in_body": 0.0,
     "blade_below_ground": 0.0,
-    "hand_jerk": 0.0,
+    "hand_jerk": 0.0262,
     "loop_seam_deg": 0.0
    },
-   "content_hash": "c538d585cc173df5dec3cbcff76d82e3da56d9d11240a24b0070c05b61bfeb11",
-   "sha256": "772182119efdb3e9ed9028194a76b160b78cff3ad423c685f8360685787c6b1a"
+   "content_hash": "ebecdda123235b84c0942f9113510e3ed3d15597be945657a80947a630ab6898",
+   "sha256": "fd6527bcaf44821b84e013cc312fb30abe39b4a3aa9b24318c3015ddb436ecf5"
   },
   "SeventhClapper_Light2": {
    "slot": "SeventhClapper.Light2",
-   "length": 0.6667,
+   "length": 0.8,
    "loop": false,
    "priority": "Action2",
-   "keyframes": 40,
+   "keyframes": 47,
    "notes": "Counterswing: the return arc, rising a little through the line.",
    "contacts": [
-    0.2917
+    0.425
    ],
    "problems": [],
    "weapon": {
@@ -203,7 +203,7 @@
    "validation": {
     "right_reach": 0.0,
     "right_pull": 0.0,
-    "left_reach": 0.0333,
+    "left_reach": 0.0452,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
     "planted_slide": 0.0,
@@ -212,47 +212,47 @@
     "hand_jerk": 0.0,
     "loop_seam_deg": 0.0
    },
-   "content_hash": "df3f7e5c9e5b520abf12f4bb1dabd73e8b63922ac1f2dfc29807be6e33004bdc",
-   "sha256": "1ce8bc4843bd1ca85d5a8769b0e0da307da530a637e242b8480bae210ec1321c"
+   "content_hash": "c4639e00920fbbf305266adb9602ca08751473b63934c48edb85d39c840781a5",
+   "sha256": "019321ed783617fd84ed8a81a6059d53efb721e3b9d2eaea57da2b5fc0e435c9"
   },
   "SeventhClapper_Light3": {
    "slot": "SeventhClapper.Light3",
-   "length": 0.75,
+   "length": 0.9,
    "loop": false,
    "priority": "Action2",
-   "keyframes": 45,
+   "keyframes": 53,
    "notes": "Dead Weight: over the shoulder and down; it stays down.",
    "contacts": [
-    0.2917
+    0.4417
    ],
    "problems": [],
    "weapon": {
-    "hat": 0.089,
+    "hat": 0.086,
     "head": 0.27,
-    "lower_body": 0.062,
-    "below_ground": 0.177
+    "lower_body": 0.071,
+    "below_ground": 0.187
    },
    "validation": {
     "right_reach": 0.0,
-    "right_pull": 0.0398,
-    "left_reach": 0.032,
+    "right_pull": 0.0117,
+    "left_reach": 0.0302,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
     "planted_slide": 0.0,
     "blade_in_body": 0.0,
     "blade_below_ground": 0.0,
-    "hand_jerk": 0.2757,
+    "hand_jerk": 0.1464,
     "loop_seam_deg": 0.0
    },
-   "content_hash": "288b3599f727aebc1a39176c4c8a309e6e46d0f76f8741aa34cbd92a9cc264cc",
-   "sha256": "8474972ca2be4eae5fb55f19de4a575e4d9880d6aae11af2fe7dcf2d551319eb"
+   "content_hash": "60fa7d77cad6e2d4bdc692ae4f371b15bcbdbe5fa017bb05b8451a43f2af5769",
+   "sha256": "55bb2c0821f6a19dbd88b54ca263bc2c4ac43c0370cc9d210ae402dd783a7d14"
   },
   "SeventhClapper_Heavy": {
    "slot": "SeventhClapper.Heavy",
    "length": 1.3167,
    "loop": false,
    "priority": "Action2",
-   "keyframes": 72,
+   "keyframes": 76,
    "notes": "Seventh Silence: raised, held a beat, dropped; lands and stays down before the heave.",
    "contacts": [
     0.6583
@@ -262,12 +262,12 @@
     "hat": 0.093,
     "head": 0.269,
     "lower_body": 0.08,
-    "below_ground": 0.196
+    "below_ground": 0.019
    },
    "validation": {
     "right_reach": 0.0,
-    "right_pull": 0.0214,
-    "left_reach": 0.0281,
+    "right_pull": 0.01,
+    "left_reach": 0.0264,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
     "planted_slide": 0.0,
@@ -276,8 +276,8 @@
     "hand_jerk": 0.0,
     "loop_seam_deg": 0.0
    },
-   "content_hash": "c188d67a33fa2b1f71c483b60ea16a60679e01f1c9043c89a041d60b9e6d86b0",
-   "sha256": "cc5acfa702e940f086595da4c9a4504cafe75a5b710211bc2fa0089874982a0c"
+   "content_hash": "65bf2a00c957bba1fdaf8c245db5b574db0d03109c0dc513a327796ab63fdf95",
+   "sha256": "fe0678164023069c1e736f7d2cb44c3f0501f538937b7ed1eeda50b1f7c2e0bc"
   },
   "SeventhClapper_Running": {
    "slot": "SeventhClapper.Running",
@@ -299,7 +299,7 @@
    "validation": {
     "right_reach": 0.0,
     "right_pull": 0.0,
-    "left_reach": 0.0142,
+    "left_reach": 0.0135,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
     "planted_slide": 0.0,
@@ -308,8 +308,8 @@
     "hand_jerk": 0.0,
     "loop_seam_deg": 0.0
    },
-   "content_hash": "9b14717b2e260b2a4da834a17974498ce4225b425b3253d8403daa8c85a93580",
-   "sha256": "362c2894d372444bb03774f4498c4aba052d6b169b913ff12194573bb7cfc82d"
+   "content_hash": "f20d82e21a9a5dea9007395b99ff864881f7497ab1daec4c367addde7b5b352f",
+   "sha256": "e6a1cd958395ebb4b492f4b96c6bc7deb7fdc9098c848005b8f1c03ae9631bfa"
   },
   "SeventhClapper_WeaponArt": {
    "slot": "SeventhClapper.WeaponArt",
@@ -340,8 +340,8 @@
     "hand_jerk": 0.0,
     "loop_seam_deg": 0.0
    },
-   "content_hash": "4bedfc1d5a4cba2fbcb023727465295dc0835900b87275260c487c3b7dde6bae",
-   "sha256": "ff619a14be7c4583074be230da34d0beaac761389b9a850764ea116dd250ce7d"
+   "content_hash": "2e17750e429630981a97b8445f0edfb8cb5f61d08e80f72152505c9c5fec5a64",
+   "sha256": "95dcb7870ee2ca695508924fa9e591b9edd029151a31b3ff6d4fb88d6a2c3371"
   }
  }
 }

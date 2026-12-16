@@ -88,6 +88,8 @@ function Expansion.unreleasedSpecs(): {any}
   m.HyperArmor=m.Kind~="Light";m.DamageType="Blunt";m.Bleed=0.05;m.Trauma={Head=0.05,Torso=0.08,Arms=0.03,Legs=0.02}
  end
  clapper.Light[1].Arc=150;clapper.Light[2].Arc=150;clapper.Light[3].Arc=30;clapper.Light[3].Recovery+=6
+ -- the bell needs a longer windup than the family formula gives (orchestrator, 16 Dec: 0.40 s / 0.42 s); recovery unchanged
+ clapper.Light[1].Startup=34;clapper.Light[2].Startup=34;clapper.Light[3].Startup=35
  clapper.Heavy.Name="Seventh Silence";clapper.Heavy.Arc=30;clapper.Heavy.Startup+=8;clapper.Heavy.Recovery+=6
  clapper.RunningAttack.Name="Tongue of the Bell";clapper.RunningAttack.Arc=60
  clapper.WeaponArt.Name="Unrung Hour";clapper.WeaponArt.Arc=360;clapper.WeaponArt.QiCost=40

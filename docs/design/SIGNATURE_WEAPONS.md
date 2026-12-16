@@ -170,12 +170,36 @@ Measured (seconds; "90% wound" is when each part reaches 90% of its windup insid
 | WeaponArt | 0.517 | 0.250 / 0.250 | 0.267 / 0.350 | 0.150 / 0.350 |
 | Heavy | 0.617 | 0.133 / 0.217 | 0.350 / 0.383 | 0.333 / 0.267, then held near-still to 0.54 |
 
-The light window is too short to sell the full order. With a 0.267 s startup, the hips lead the bell head by only 0.05 s,
-and the fall from the top to contact takes about 0.04 s. **Proposed to Combat** (Combat owns the numbers): startup 0.40 s
-for Light1 and Light2, and 0.42 s for Light3 (+8 to 9 frames). At 0.40 s the same keys put the hips at 0.20, the hands at
-0.27 and the head's top at 0.34, which leaves a 0.06 s fall into the hit. Blind A/B read (agy, labels hidden): the new cut read
-heavier in all six attacks, each with high confidence. The pairs are in `outputs/signature-weapons-2026-12/clips/blind_ab/`
-(`key.json` says which side is which).
+The 0.267 s light window was too short to sell the full order: the hips led the bell head by only 0.05 s, and the fall
+into the hit took about 0.04 s. The orchestrator approved longer light windups for the Clapper only (16 Dec). They are set in
+its own entry, so no other weapon moves: `Light[1/2].Startup = 34` and `Light[3].Startup = 35`, which come out at 0.400 s
+and 0.417 s on the 1.4x tempo. Recovery is unchanged. Blind A/B read of the first weight pass (agy, labels hidden): the new
+cut read heavier in all six attacks, each with high confidence. The pairs are in
+`outputs/signature-weapons-2026-12/clips/blind_ab/`.
+
+**Re-keyed to the new windows (16 Dec).** Light1 and Light2: the hips peak at 0.183 s and the bell head tops out at
+0.300 s (0.117 s behind), then falls 0.100 s into the hit. The chest leans 8 degrees forward and the hips ease forward
+while the head is wound back, so the body visibly balances the weight behind it. Light3: the pelvis loads at 0.067 s and
+the head tops out at 0.333 s, then falls 0.083 s. After Light3 and the Heavy, the ground answers: the bell kicks up a hand's
+breadth for about 0.03 s, then settles and stays down. Blind A/B read of this pass (agy, labels hidden, old timing
+against new): the new cut read heavier on Light1, Light2 and Light3 with high confidence, and on the Heavy with medium
+confidence. The pairs are in `outputs/signature-weapons-2026-12/clips/blind_ab2/` (`key.json` says which side is which).
+agy's notes, not yet done: at the top of Light3 and the Heavy, hold the bell further behind the shoulders; make the Heavy's
+ground kick read as clearly as Light3's; and on the Light1/2 contact frame the haft reads close to the chest in side view.
+The whole-weapon body-clearance check passes there.
+
+**The light chain beside the other heavy weapons** (seconds, 1.4x tempo):
+
+| Weapon | Light startup | Three-hit chain | Light damage | Damage per second over the chain | Stamina per second | Light hyper armour |
+|---|---|---|---|---|---|---|
+| Seventh Clapper | 0.40 / 0.40 / 0.42 | 2.50 | 12.5 + 13.5 + 14.5 = 40.5 | 16.2 | 4.8 | no |
+| Colossal Odachi | 0.25 | 1.90 | 12 + 13 + 14 = 39 | 20.5 | 6.3 | yes |
+| Calamity Bone Cleaver | 0.25 | 1.90 | 39 | 20.5 | 6.3 | no |
+
+Every light costs 4 stamina, the same for every weapon. The Clapper's chain is the slowest and does the least damage per
+second, but it reaches 12 studs over a 150-degree arc and does more posture damage (20/21/22 against 19/20/21). Its lights
+cost less stamina per second, so it fits as the heaviest, most committed light chain. One risk for Combat: with a 0.40 s
+windup and no light hyper armour, these lights are easy to interrupt. That is a balance call for Combat, not changed here.
 
 ### Registry: built, not granted
 
@@ -188,9 +212,9 @@ heavier in all six attacks, each with high confidence. The pairs are in `outputs
 
 | Move | Damage | Posture | Reach | Arc | Startup / active / recovery (s) | Notes |
 |---|---|---|---|---|---|---|
-| Pendulum Strike | 12.5 | 20 | 12 | 150 | 0.267 / 0.050 / 0.350 | |
-| Counterswing | 13.5 | 21 | 12 | 150 | 0.267 / 0.050 / 0.350 | |
-| Dead Weight | 14.5 | 22 | 12 | 30 | 0.267 / 0.050 / 0.433 | ends the chain |
+| Pendulum Strike | 12.5 | 20 | 12 | 150 | 0.400 / 0.050 / 0.350 | |
+| Counterswing | 13.5 | 21 | 12 | 150 | 0.400 / 0.050 / 0.350 | |
+| Dead Weight | 14.5 | 22 | 12 | 30 | 0.417 / 0.050 / 0.433 | ends the chain |
 | Seventh Silence | 23.5 | 44.5 | 12 | 30 | 0.617 / 0.083 / 0.617 | hyper armour; startup 0.117 longer than the Odachi heavy |
 | Tongue of the Bell | 17.5 | 23.5 | 12 | 60 | 0.517 / 0.083 / 0.550 | hyper armour |
 | Unrung Hour | 25.5 | 43 | 12 | 360 | 0.517 / 0.083 / 0.550 | hyper armour, 40 qi |

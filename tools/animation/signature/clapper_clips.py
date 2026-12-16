@@ -57,20 +57,36 @@ def lean(yaw, drive=1.0, crouch=0.0, fwd=0.0):
     return out
 
 
-def pendulum(f, m, rise=0.0, drive=1.25, low=-0.55, step=0.9, back=-125.0, follow=80.0):
+def pendulum(f, m, rise=0.0, drive=1.25, low=-0.55, step=0.9, back=-125.0, follow=80.0, fall=None, counter=0.0):
     """A sweep that hangs at the back of its arc, falls through a low contact and drags the body past the line.
     rise > 0 climbs through contact (the running upswing), < 0 falls. The order is the weight: hips and chest load first
     while the hands still trail, the hands follow, the bell's head leaves last and slowest and only tops out just before it
-    falls; it accelerates into the hit, then carries the pelvis half a step over the planted foot before it settles."""
+    falls; it accelerates into the hit, then carries the pelvis half a step over the planted foot before it settles.
+    fall: seconds from the top to contact (else a share of the startup); counter: degrees the chest leans forward, away from
+    the wound-back head, with the hips a little forward too (the body balancing the weight behind it)."""
     s, a, total, rec = m["startup"], m["active"], m["total"], m["recovery"]
     half = min(m["arc"] * 0.5, 75.0)
+    top = s - fall if fall else s * (0.86 - 0.08 * rise)  # the upswing needs a longer fall to turn upward cleanly
+
+    def counterlean(d, k):
+        if counter:
+            c = d["chest"]
+            d["chest"] = (c[0] + counter * k, c[1], c[2])
+            d["pel"] = (d["pel"][0], d["pel"][1], d["pel"][2] - 0.12 * k)
+        return d
+    if fall:  # the lights' longer window: the body is fully loaded by mid-windup while the hands and head are still coming
+        wind = [(top * 0.25, counterlean(dict(grip=at(back * 0.28, 0.58, low + 0.12), **aim(f, back * 0.1, -6), **lean(back * 0.75, drive, 0.1, 0.06)), 0.6), "inout"),
+                (top * 0.5, counterlean(dict(grip=at(back * 0.45, 0.57, low + 0.22), **aim(f, back * 0.2, -4), **lean(back * 1.0, drive, 0.1, 0.08)), 1.0), "inout"),
+                (top * 0.78, counterlean(dict(grip=at(back * 0.66, 0.56, low + 0.36), **aim(f, back * 0.45, 6 - rise * 6), **lean(back * 0.9, drive, 0.09, 0.08)), 1.0), "inout")]
+    else:
+        wind = None
     keys = [(0, F.pose(f), "linear"),
             # the body loads: hips and chest wound toward the back, the hands barely moved, the head still low by the feet
-            (s * 0.3, dict(grip=at(back * 0.4, 0.58, low + 0.16), **aim(f, back * 0.15, -6), **lean(back * 0.6, drive, 0.1, 0.06)), "inout"),
+            (top * 0.35, counterlean(dict(grip=at(back * 0.4, 0.58, low + 0.16), **aim(f, back * 0.15, -6), **lean(back * 0.6, drive, 0.1, 0.06)), 0.6), "inout"),
             # the hands follow; the head trails them, still below the haft
-            (s * 0.6, dict(grip=at(back * 0.62, 0.56, low + 0.34), **aim(f, back * 0.5, 8 - rise * 6), **lean(back * 0.95, drive, 0.08, 0.1)), "inout"),
+            (top * 0.7, counterlean(dict(grip=at(back * 0.62, 0.56, low + 0.34), **aim(f, back * 0.5, 8 - rise * 6), **lean(back * 0.95, drive, 0.08, 0.1)), 1.0), "inout"),
             # the head tops out last, slowing into the top, while the hips have already started back toward the line
-            (s * (0.86 - 0.08 * rise), dict(grip=at(back * 0.84, 0.55, low + 0.5), **aim(f, back - 6, 30 - rise * 10), **lean(back * 0.7, drive, 0.1, 0.08)), "out"),
+            (top, counterlean(dict(grip=at(back * 0.84, 0.55, low + 0.5), **aim(f, back - 6, 30 - rise * 10), **lean(back * 0.7, drive, 0.1, 0.08)), 0.7), "out"),
             (s, dict(grip=at(-half, 0.62, low + 0.1), **aim(f, -half, -4 - rise * 20), **lean(-half, drive, 0.14, -0.05)), "in"),  # falling, fastest at the line
             (s + a * 0.5, dict(grip=at(0, 0.66, low), rf=(0.48, -step, 0, -12, 0), **aim(f, 0, -6 + rise * 12), **lean(0, drive, 0.2, -0.2)), "linear"),
             (s + a, dict(grip=at(half, 0.62, low + 0.1 + rise * 0.3), **aim(f, half, 2 + rise * 30), **lean(half, drive, 0.22, -0.26)), "linear"),
@@ -79,10 +95,12 @@ def pendulum(f, m, rise=0.0, drive=1.25, low=-0.55, step=0.9, back=-125.0, follo
                                       **lean(half + follow * 0.7, drive * 1.1, 0.28, -0.26 - 0.06 * (step >= 0.9))), "out"),
             (s + a + rec * 0.62, dict(grip=at(half + follow * 0.4, 0.5, low + 0.25), **aim(f, half + follow * 0.6, 10), **lean(half * 0.8, drive, 0.12, -0.2)), "inout"),
             (total, F.pose(f), "inout")]
+    if wind:
+        keys = keys[:1] + wind + keys[3:]
     return keys
 
 
-def drop(f, m, step=1.05, crouch=0.42):
+def drop(f, m, step=1.05, crouch=0.42, load_at=0.22, up_at=0.55):
     """Raise the bell high in front, hold it there a beat, drop it, leave it on the ground, then heave it back up. The bell is
     lifted before the body rather than over the head: a two-handed swing over a 1.5-stud straw brim cannot clear it.
     The body sinks first (the legs take the load) while the bell is still low, the lift decelerates into the top and the
@@ -94,11 +112,13 @@ def drop(f, m, step=1.05, crouch=0.42):
     land = dict(grip=(0.05, -0.95, -1.2), relb=(1, -1, 0.2), lelb=(-1, -1, 0.2), **aim(f, 4, -11), pelR=(0, -4, 0), chest=(22, -6, 0),
                 pel=(0.06, -0.32 - crouch, -0.25), rf=(0.46, -step, 0, -8, 0))
     keys = [(0, F.pose(f), "linear"),
-            (s * 0.22, load, "inout"),  # the legs take the weight before the bell moves much
-            (s * 0.55, up, "out"),  # the lift slows into the top
+            (s * load_at, load, "inout"),  # the legs take the weight before the bell moves much
+            (s * up_at, up, "out"),  # the lift slows into the top
             (s * 0.88, held, "inout"),  # the held beat
             (s + a * 0.5, land, "in"),  # gravity: slow out of the hold, fastest at the ground
-            (s + a + rec * 0.2, dict(land, chest=(24, -6, 0)), "settle"),  # stays down
+            # the ground answers: the bell kicks back up a hand's breadth and the chest lifts, then it settles and stays down
+            (s + a + rec * 0.07, dict(land, grip=(0.05, -0.74, -1.15), **aim(f, 4, 0), chest=(15, -6, 0)), "out"),
+            (s + a + rec * 0.22, dict(land, chest=(24, -6, 0)), "settle"),  # stays down
             (s + a + rec * 0.55, dict(grip=(0.1, -0.75, -0.9), **aim(f, 6, -6), chest=(10, -8, 0), pel=(0.05, -0.5, -0.1)), "inout"),  # the heave
             (total, F.pose(f), "inout")]
     return keys
@@ -119,9 +139,9 @@ def family():
         carry={"grip": tuple(carry["grip_root_space"]), "dir": tuple(carry["direction_root_space"]), "edge": (0, 1, 0),
                "relb": tuple(carry.get("right_elbow_pole", C.POLES[0])), "hold": 0.0, "lh": (-1.0, -1.0, -0.05), "lfing": (0, -1, 0), "lpalm": (1, 0, 0)},
         notes="Bell-maul: right fist at the pommel end, left hand slides up the haft; every strike is a pendulum with a hang, a late head and a drag past the line.",
-        strikes=[("Light1", lambda f, m: (pendulum(f, m), True, "Pendulum Strike: wound back, hangs, falls low through the line, drags the chest round.")),
-                 ("Light2", lambda f, m: (pendulum(f, m, rise=0.25, back=-110.0, step=0.75), True, "Counterswing: the return arc, rising a little through the line.")),
-                 ("Light3", lambda f, m: (drop(f, m, step=0.95, crouch=0.36), True, "Dead Weight: over the shoulder and down; it stays down.")),
+        strikes=[("Light1", lambda f, m: (pendulum(f, m, fall=0.07, counter=8.0), True, "Pendulum Strike: wound back, hangs, falls low through the line, drags the chest round.")),
+                 ("Light2", lambda f, m: (pendulum(f, m, rise=0.25, back=-110.0, step=0.75, fall=0.07, counter=8.0), True, "Counterswing: the return arc, rising a little through the line.")),
+                 ("Light3", lambda f, m: (drop(f, m, step=0.95, crouch=0.36, load_at=0.18, up_at=0.66), True, "Dead Weight: over the shoulder and down; it stays down.")),
                  ("Heavy", lambda f, m: (drop(f, m), True, "Seventh Silence: raised, held a beat, dropped; lands and stays down before the heave.")),
                  ("Running", lambda f, m: (pendulum(f, m, rise=0.7, low=-0.75, step=1.3, back=-140.0, follow=60.0), True, "Tongue of the Bell: underhand upswing off the run.")),
                  ("WeaponArt", lambda f, m: (unrung(f, m), False, "Unrung Hour: a full wrap of the pendulum round the body, coming down as a drop."))])
