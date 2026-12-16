@@ -41,7 +41,42 @@ Rules.Lines = table.freeze({
 	Thread = "A thread holds you.",
 	Wake = "Everything is gone. Walk.",
 	Skip = "Skip",
+	-- The Warden's lines before and inside the duel (BELL_WARDEN_BEATS.md); grey-box, not voiced or shown yet.
+	Warden = table.freeze({
+		StepIn = "Not this one. You don't know what they hold shut.",
+		Lowered = table.freeze({ "Good. Go home.", "No. Not you too." }),
+		Cut = "Then I stop you. Forgive me.",
+		Last = "You always were the stubborn one.",
+	}),
 })
+
+-- Grey-box (creator away, orchestrator's provisional calls of 16 Dec): the chain, the friend stepping in and the
+-- choice, before the duel. Not wired to the service or the screen yet: the chain prop, voice and clips wait for uploads.
+-- Seconds per timed beat; "Choice" waits for the player.
+Rules.PreDuel = table.freeze({ Chain = 4, StepIn = 4, Lowered = 6, Cut = 3 })
+Rules.Choices = table.freeze({ Cut = "Cut", Lower = "Lower" })
+
+-- What the choice offers. Lowering the blade plays once, on the first run only: after it, and on every replay, only
+-- the cut is left.
+function Rules.choices(replay: boolean, lowered: boolean): { string }
+	if replay or lowered then return { Rules.Choices.Cut } end
+	return { Rules.Choices.Cut, Rules.Choices.Lower }
+end
+
+-- The beat after `beat` (nil = not started). `input` is nil when a timed beat runs out, or the player's pick at
+-- "Choice"; a pick the choice does not offer is ignored. Returns the next beat and whether the blade has been lowered.
+function Rules.preDuel(beat: string?, input: any, replay: boolean, lowered: boolean): (string, boolean)
+	if beat == nil then return "Chain", lowered end
+	if beat == "Chain" then return "StepIn", lowered end
+	if beat == "StepIn" then return "Choice", lowered end
+	if beat == "Lowered" then return "Choice", lowered end -- the chain pulls the hand back to the hilt
+	if beat == "Cut" then return "Duel", lowered end
+	if beat == "Choice" and table.find(Rules.choices(replay, lowered), input) then
+		if input == Rules.Choices.Lower then return "Lowered", true end
+		return "Cut", lowered
+	end
+	return beat, lowered
+end
 
 -- Onboarding funnel numbers (opening_onboarding.md); the old training steps move up by TrainingOffset while the
 -- switch is on, so each funnel stays in order.

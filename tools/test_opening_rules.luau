@@ -9,7 +9,8 @@
 --      opens no transaction, while other players keep the base hooks;
 --   7. the wiring: the story flag is the service's only write and comes after the loan is gone, the tutorial ignores
 --      a player inside the opening, the funnel moves training up only while the switch is on, the client and server
---      start it, and default.project.json places the three files.
+--      start it, and default.project.json places the three files;
+--   8. the grey-box choice before the duel (lower the blade once, then the cut; replays offer only the cut).
 -- Run from the project root: python3 tools/lune_compat.py tools/test_opening_rules.luau
 local fs = require("@lune/fs")
 local Rules = require("../src/shared/OpeningRules")
@@ -38,6 +39,8 @@ check("Studio attribute turns it on", Rules.enabled(true))
 -- 2. lines
 local lines = { Rules.Lines.Duel, Rules.Lines.Fall, Rules.Lines.Thread, Rules.Lines.Wake, Rules.Lines.Skip }
 for _, l in Rules.Lines.Cutscene do table.insert(lines, l) end
+local W = Rules.Lines.Warden
+for _, l in { W.StepIn, W.Lowered[1], W.Lowered[2], W.Cut, W.Last } do table.insert(lines, l) end
 for _, l in lines do
 	local words = 0
 	for _ in string.gmatch(l, "%S+") do words += 1 end
@@ -209,6 +212,31 @@ check("the duel widens the lock-on's own shoulder and gives it back", string.fin
 check("the thread has no colour of its own", string.find(controller, "Color3.fromRGB", 1, true) == nil)
 check("the Qi plate shows the loan's maximum, then the player's", select(2, string.gsub(service, 'SetAttribute%("AsuraMaxQi"', "")) == 2)
 check("the wake restores the player's own body (no duel ceiling left)", string.find(service, "Characters.RestoreFighter(id)", 1, true) ~= nil)
+
+-- 8. the grey-box choice before the duel: lowering the blade is honoured once, then the hand goes back to the hilt;
+--    a replay offers only the cut; a pick the choice does not offer, or junk from the wire, changes nothing.
+local function run(replay: boolean, inputs: { any }): ({ string }, boolean)
+	local seen, beat, lowered = {}, nil, false
+	local i = 1
+	for _ = 1, 20 do
+		local input = nil
+		if beat == "Choice" then input = inputs[i]; i += 1 end
+		beat, lowered = Rules.preDuel(beat, input, replay, lowered)
+		if seen[#seen] ~= beat then table.insert(seen, beat) end
+		if beat == "Duel" then break end
+	end
+	return seen, lowered
+end
+local first, lowered = run(false, { nil, "Lower", "Lower", "Cut" })
+check("first run: lower once, forced back, then the cut", table.concat(first, ",") == "Chain,StepIn,Choice,Lowered,Choice,Cut,Duel" and lowered)
+check("first run: the cut straight away", table.concat((run(false, { "Cut" })), ",") == "Chain,StepIn,Choice,Cut,Duel")
+check("replay: lowering is not offered", table.concat((run(true, { "Lower", "Cut" })), ",") == "Chain,StepIn,Choice,Cut,Duel")
+check("choices", #Rules.choices(false, false) == 2 and #Rules.choices(false, true) == 1 and #Rules.choices(true, false) == 1)
+for _, junk in { 1, "cut", "Skip", {}, true } do
+	check("junk pick ignored: " .. tostring(junk), Rules.preDuel("Choice", junk, false, false) == "Choice")
+end
+check("every timed beat has a length", Rules.PreDuel.Chain > 0 and Rules.PreDuel.StepIn > 0 and Rules.PreDuel.Lowered > 0 and Rules.PreDuel.Cut > 0)
+check("the grey-box is not wired to players yet", string.find(service, "preDuel", 1, true) == nil and string.find(controller, "preDuel", 1, true) == nil)
 
 print(string.format("test_opening_rules: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_opening_rules failed") end

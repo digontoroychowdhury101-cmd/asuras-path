@@ -133,21 +133,26 @@ def fall():
         (0.72, {"pel": (0.05, -1.1, -0.05), "pelR": (-10, 0, 0), "chest": (-24, 0, 0), "neck": (24, 0, 0),
                 "lf": (-0.5, 0.6, 0, 0, -75), "rf": (0.45, 0.6, 0, 0, -75), "lknee": (0, -1, -0.3), "rknee": (0, -1, -0.3),
                 "lh": (-0.75, -1.0, -0.9), "rh": (0.75, -0.95, -0.9)}, "in"),
-        (0.85, {"pel": (0.05, -0.9, -0.2), "pelR": (-30, 0, 0), "lf": (-0.52, 1.0, 0, 0, -75), "rf": (0.47, 1.0, 0, 0, -75),
+        (0.86, {"pel": (0.05, -0.88, -0.28), "pelR": (-36, 0, 0), "chest": (-25, 0, 0), "lf": (-0.53, 1.4, 0, 0, -75), "rf": (0.48, 1.4, 0, 0, -75),
                 "lh": (-0.85, -1.45, -1.45), "rh": (0.85, -1.4, -1.45)}, "in"),
-        (0.95, {"pel": (0.05, -1.25, -0.4), "pelR": (-45, 0, 0), "chest": (-25, 0, 0), "neck": (30, 0, 0),
+        (1.0, {"pel": (0.05, -1.25, -0.4), "pelR": (-48, 0, 0), "chest": (-25, 0, 0), "neck": (30, 0, 0),
                 "lf": (-0.55, 2.1, 0, 0, -75), "rf": (0.5, 2.1, 0, 0, -75), "lknee": (0, -1, -0.3), "rknee": (0, -1, -0.3),
                 "lh": (-1.0, GH, -2.1), "lelb": (-1, -0.3, 0.3), "rh": (1.0, GH + 0.15, -2.0), "relb": (1, -0.3, 0.3)}, "in"),
-        (1.12, dict(P, pel=(0.0, -1.55, -0.4), pelR=(-78, 0, 0), chest=(-6, 0, 0), neck=(10, 40, 0), lf=(-0.5, 1.8, 0.35, -6, -55),
+        # the arms give: the hands stay on the ground while the chest comes down between them
+        (1.04, {"lh": (-1.04, GH + 0.05, -1.9), "rh": (0.98, GH + 0.25, -1.8)}, "in"),
+        (1.08, {"lh": (-1.08, GH + 0.12, -1.7), "rh": (0.95, GH + 0.35, -1.6)}, "in"),
+        (1.17, dict(P, pel=(0.0, -1.55, -0.4), pelR=(-78, 0, 0), chest=(-6, 0, 0), neck=(10, 40, 0), lf=(-0.5, 1.8, 0.35, -6, -55),
                     rf=(0.5, 1.8, 0.28, 6, -55), lknee=(0, -1, 0), rknee=(0, -1, 0)), "in"),
         # the impact kicks the lower legs up at the knee for a beat (the reference's feet rise ~0.3 here)
-        (1.16, {"lf": (-0.5, 1.8, 0.6, -6, -50), "rf": (0.5, 1.8, 0.48, 6, -50), "lknee": (0, -1, 0), "rknee": (0, -1, 0)}, "out"),
-        (1.3, {"pelR": (-82, 0, 0), "chest": (-4, 0, 0), "neck": (6, 70, 0), "pel": (0.0, -1.5, -0.4), "lf": P["lf"], "rf": P["rf"],
+        (1.22, {"lf": (-0.5, 1.8, 0.6, -6, -50), "rf": (0.5, 1.8, 0.48, 6, -50), "lknee": (0, -1, 0), "rknee": (0, -1, 0)}, "out"),
+        (1.38, {"pelR": (-82, 0, 0), "chest": (-4, 0, 0), "neck": (6, 70, 0), "pel": (0.0, -1.5, -0.4), "lf": P["lf"], "rf": P["rf"],
                "lknee": P["lknee"], "rknee": P["rknee"]}, "in"),
-        (1.6, P, "settle"),
+        (1.7, P, "settle"),
     ]
-    return GetUp("Opening_Fall", 1.6, keys, priority="Action4", slot="Opening.Fall", feet_free=[(0.35, 1.6)],
-                 notes="The duel's end: run through, the knees give, the hands catch, face-down; held through the lift.")
+    c = GetUp("Opening_Fall", 1.7, keys, priority="Action4", slot="Opening.Fall", feet_free=[(0.35, 1.7)],
+              notes="The duel's end: run through, the knees give, the hands catch, face-down; held through the lift.")
+    plant_hands(c, 0.95, 1.1)
+    return c
 
 
 def getup2(T=None):
@@ -158,8 +163,9 @@ def getup2(T=None):
     pz = P["pel"][2]
     lh, rh = (-1.0, GH + 0.15, pz - 1.25), (1.0, GH + 0.6, pz - 1.25)   # the planted hands, under the shoulders
     toes = P["lf"][1]
-    rfoot = (0.4, -0.5, 0, 10, 0)
-    LF_FLAT = (-0.6, 0.4, 0, 20, 0)
+    RF = jr["rf"]                                  # the front foot plants on the guard's own spot and never moves again
+    LF_KNEE = (-0.5, toes - 0.05, 0.0, 0, -80)      # the back knee down where all fours left it, toes on the ground
+    LF_TOE = (-0.5, toes - 0.05, 0.0, 0, -70)       # the same toes as the back leg straightens
     keys = [
         (0.0, dict(P), "linear"),
         (0.5, {"lh": lh, "rh": rh, "lelb": (-1, 1, 0), "relb": (1, 1, 0.3), "neck": (25, 25, 0), "pelR": (-84, 0, 0), "pel": P["pel"]}, "inout"),
@@ -167,38 +173,51 @@ def getup2(T=None):
         (1.05, {"pel": P["pel"], "pelR": P["pelR"], "chest": (40, 0, 0), "neck": (5, 0, 0), "lh": lh, "rh": rh, "lf": P["lf"], "rf": P["rf"],
                 "lelb": (-1, -0.2, 0.4), "relb": (1, -0.2, 0.4)}, "inout"),
         # the hips lift off the ground first, a plank on straight arms
-        (1.3, {"pel": (0.0, -0.8, -0.1), "pelR": (-78, 0, 0), "chest": (10, 0, 0), "lf": (-0.5, toes - 0.2, 0, 0, -80),
-               "rf": (0.5, toes - 0.2, 0, 0, -80), "lknee": (0, -1, -0.4), "rknee": (0, -1, -0.4), "lh": lh, "rh": rh}, "inout"),
+        (1.3, {"pel": (0.0, -0.8, -0.1), "pelR": (-78, 0, 0), "chest": (10, 0, 0), "lf": (-0.5, toes - 0.05, 0, 0, -80),
+               "rf": (0.5, toes - 0.05, 0, 0, -80), "lknee": (0, -1, -0.4), "rknee": (0, -1, -0.4), "lh": lh, "rh": rh}, "inout"),
+        (1.43, {"pel": (0.0, -0.85, 0.6), "pelR": (-60, 0, 0)}, "inout"),
         # the hips back onto the knees: on all fours
-        (1.55, {"pel": (0.0, -1.2, 0.9), "pelR": (-45, 0, 0), "chest": (-20, 0, 0), "neck": (35, 0, 0),
-                "lh": (-0.8, GH + 0.15, -1.2), "rh": (0.8, GH + 0.6, -1.2),   # the hands walk back under the shoulders
-                "lf": (-0.5, toes - 0.6, 0.0, 0, -80), "rf": (0.5, toes - 0.6, 0.0, 0, -80), "lknee": (0, -1, -0.4), "rknee": (0, -1, -0.4)}, "inout"),
-        (1.78, {"rf": (0.45, 1.0, 0.3, 5, -30), "lh": (-0.8, GH + 0.15, -1.2), "pelR": (-54, 0, 0)}, "inout"),   # the right foot swings through, clear of the ground
-        (2.0, {"pel": (0.05, -1.3, 0.6), "pelR": (-30, 0, 0), "chest": (-12, 0, 2), "neck": (24, 0, 0), "lh": (-1.0, GH + 0.15, -0.6),
-               "rf": rfoot, "rknee": (0.1, 0.3, -1), "lf": (-0.5, toes - 0.9, 0.0, 0, -80)}, "inout"),
-        (2.45, {"pel": (0.05, -1.0, 0.2), "pelR": (-24, 0, 0), "chest": (-14, 0, 2), "neck": (24, 0, 0), "rf": rfoot,
-                "lf": (-0.5, toes - 1.2, 0.0, 0, -80), "lh": (-0.9, -1.6, -0.6), "lelb": (-1, -0.4, 0.3), "lflex": -20.0}, "inout"),
-        (2.85, {"pel": (0.05, -0.6, -0.02), "pelR": (-10, 0, 0), "chest": (-10, -2, 0), "neck": (22, 0, 0), "rf": rfoot,
-                "lf": LF_FLAT, "lknee": (-0.2, 0, -1), "lh": (-0.6, -1.3, -0.35), "lelb": (-1, -1, 0.3), "lflex": 0.0,
-                "rh": (0.6, -1.25, -0.4), "relb": (1, -1, 0.3), "lookW": 0.2}, "inout"),
-        (3.1, {"pel": (0.05, -0.5, -0.05), "pelR": (0, 0, 0), "chest": (-4, -6, 0), "neck": (4, 0, 0), "lookW": 0.7, "lf": LF_FLAT,
-               "rf": rfoot, "armsJ": 0.0}, "inout"),
-        (3.4, idle_keys(jr), "inout"),
+        (1.55, {"pel": (0.0, -1.15, 1.3), "pelR": (-45, 0, 0), "chest": (-20, 0, 0), "neck": (35, 0, 0),
+                "lh": (-0.8, GH + 0.15, -0.9), "rh": (0.8, GH + 0.6, -0.9),   # the hands walk back under the shoulders
+                "lf": LF_KNEE, "rf": (0.5, toes - 0.05, 0.0, 0, -80), "lknee": (0, -1, -0.4), "rknee": (0, -1, -0.4)}, "inout"),
+        # the right foot swings through, clear of the ground, the weight back on the left knee and both hands
+        (1.62, {"rf": (0.5, toes - 0.05, 0.2, 0, -80), "rknee": (0, -0.6, -0.8), "pel": (0.02, -0.98, 1.1)}, "out"),   # the right knee lifts in place first
+        (1.7, {"rf": (0.5, 1.3, 0.6, 0, -55), "rknee": (0.1, 0, -1)}, "inout"),
+        (1.85, {"pel": (0.05, -0.9, 0.85), "pelR": (-48, 0, 0), "rf": (0.45, 0.4, 0.45, 0, -35), "rknee": (0.1, 0.2, -1),
+                "lh": (-0.8, GH + 0.15, -0.9), "rh": (0.8, GH + 0.45, -0.9)}, "inout"),
+        # a long base: the front foot planted well ahead, shin near upright; the back knee stays down where it was; the
+        # torso pitched forward over the front thigh, head bowed, both hands pressing on the front knee
+        (2.15, {"pel": (0.05, -0.92, 0.2), "pelR": (-32, 0, 0), "chest": (-14, -10, 0), "neck": (-4, 0, 0), "rf": RF, "rknee": (0.1, 0.2, -1),
+                "lf": LF_KNEE, "lknee": (0, -1, -0.4), "lelb": (-1, -0.3, 0.2), "relb": (1, -0.3, 0.2)}, "inout"),
+        (2.28, {}, "inout"),   # a key for the hands on the knee to ride, so they do not cut through the leg between
+        (2.4, {"pel": (0.05, -0.97, 0.12), "pelR": (-34, 0, 0), "chest": (-14, -10, 0), "neck": (-6, 0, 0), "rf": RF, "lf": LF_KNEE}, "inout"),
+        # the hips rise first and travel forward over the front foot as the back leg extends; the chest lags
+        (2.8, {"pel": (0.05, -0.75, 0.05), "pelR": (-36, 0, 0), "chest": (-12, 0, 0), "neck": (-4, 0, 0), "rf": RF,
+               "lh": (-0.7, -1.3, -0.5), "lelb": (-1, -0.6, 0.3),
+               "lf": LF_TOE, "lknee": (-0.2, 0, -1)}, "inout"),
+        # a little past the guard: the chest comes up, the head still down, the hands leave the knee
+        (3.15, {"pel": (0.05, -0.55, -0.05), "pelR": (-14, 10, 0), "chest": (-6, -4, 0), "neck": (10, 0, 0), "rf": RF, "lf": LF_TOE,
+                "lh": (-0.45, -0.9, -0.55), "rh": (0.55, -0.85, -0.6), "lelb": (-1, -1, 0.3), "relb": (1, -1, 0.3), "armsJ": 0.3}, "inout"),
+        # one short catching step with the back foot
+        (3.4, {"pel": (0.05, -0.42, -0.05), "lf": (-0.7, 1.1, 0.3, 25, -15), "lookW": 0.4}, "inout"),
+        (3.62, {"pel": (0.05, -0.38, 0.03), "pelR": (0, 20, 0), "chest": (2, -10, 0), "neck": (0, 0, 0), "lf": jr["lf"], "rf": RF,
+                "lookW": 0.8, "armsJ": 0.85}, "inout"),
+        (4.0, idle_keys(jr), "settle"),
     ]
     for t, over in (T or {}).items():
         n = next(i for i, k in enumerate(keys) if abs(k[0] - t) < 1e-6)
         keys[n] = (t, dict(keys[n][1], **over), keys[n][2])
-    c = GetUp("Opening_GetUp", 3.4, keys, priority="Action4", slot="Opening.GetUp", feet_free=[(0.9, 2.0), (2.45, 3.4)],
-              notes="Wake: from the fall's face-down frame, push up, knees, one knee and a hand on it, slow and heavy, into the Jian guard.")
+    c = GetUp("Opening_GetUp", 4.0, keys, priority="Action4", slot="Opening.GetUp", feet_free=[(0.9, 2.15), (3.15, 3.62)],
+              notes="Wake: from the fall's face-down frame, push up, all fours, a long one-knee base, hips rise first, a catching step into the Jian guard.")
     for n, (t, ch, e) in enumerate(c.keys):
-        if 1.95 <= t <= 2.5:   # the right hand rides on the stepped knee; the left joins it for the push up off it
+        if 2.15 <= t <= 2.8:   # both hands press on the front knee until the hips have risen
             _, world, _ = c.solve(c.controls(t))
             knee = rig.joint_world(world, "RightLowerLeg")
-            over = {"rh": tuple(np.round(knee + np.array([0.0, 0.32, -0.05]), 3)), "relb": (1, -0.3, 0.2)}
-            if t > 2.1:
-                over.update(lh=tuple(np.round(knee + np.array([-0.38, 0.34, -0.1]), 3)), lelb=(-1, -0.3, 0.2), lflex=0.0)
+            over = {"rh": tuple(np.round(knee + np.array([0.12, 0.3, -0.1]), 3))}
+            if t < 2.6:   # the left hand leaves first, as the hips start up
+                over.update(lh=tuple(np.round(knee + np.array([-0.25, 0.42, -0.1]), 3)), lflex=0.0)
             c.keys[n] = (t, dict(ch, **over), e)
-    plant_hands(c, 0.4, 2.05)
+    plant_hands(c, 0.4, 1.6)
     return c
 
 
@@ -314,8 +333,8 @@ def main_pair():
         J.write_rbxmx(c, b, path)
         measures, problems = C.validate(c, b)
         errors[c.name] = {"validate": measures, "problems": problems, "rigidity": R.check_clip(str(path))}
-    strip(f, fb, [0, 0.12, 0.3, 0.5, 0.62, 0.72, 0.85, 0.95, 1.05, 1.12, 1.3, 1.6], out / "strip_fall.png")
-    strip(g, gb, [0, 0.5, 1.05, 1.3, 1.55, 1.78, 2.0, 2.25, 2.45, 2.65, 2.85, 3.1, 3.4], out / "strip_getup.png")
+    strip(f, fb, [0, 0.12, 0.3, 0.5, 0.72, 0.86, 0.93, 1.0, 1.08, 1.17, 1.22, 1.38, 1.7], out / "strip_fall.png")
+    strip(g, gb, [0, 0.5, 1.05, 1.3, 1.55, 1.7, 1.85, 2.15, 2.4, 2.6, 2.8, 3.0, 3.15, 3.4, 3.62, 4.0], out / "strip_getup.png")
     (out / "errors.json").write_text(json.dumps(errors, indent=1, default=float))
     print(json.dumps(errors, indent=1, default=float))
 
