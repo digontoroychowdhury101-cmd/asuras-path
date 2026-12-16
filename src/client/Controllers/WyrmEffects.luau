@@ -1197,7 +1197,7 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			if owner == cue.Source and owned.Name == "WyrmDeparture" then owned:Destroy() end
 		end
 		-- he drops out of the storm as lightning: one bolt, a ring and grit off the stone, the cloud tearing open
-		local root = group(cue, "WyrmArrival", at, cue.Time + 1.4, trackArea)
+		local root = group(cue, "WyrmArrival", at, cue.Time + 2.6, trackArea)
 		if not root then return end
 		stormCloud(holder(root, "ArrivalCloud", at + Vector3.new(0, 52, 0)), 40)
 		-- film D (agy, 13 Dec): a single thin line with no climax. A thicker core over a longer hold, a soft white-hot bloom
@@ -1218,12 +1218,28 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		burst(dust(holder(root, "ArrivalDust", at, Vector3.new(24, 0.4, 24)), 3,
 			{ Speed = NumberRange.new(16, 32), SpreadAngle = Vector2.new(85, 85), Drag = 3 }), 70)
 		burst(sparks(root), 24)
-		animate(root, cue.Time, cue.Time + 1.4, function()
+		-- film J (16 Dec): textured, the bolt reads, but the moment was gone in half a second. The thunder's aftermath:
+		-- a glowing crack that cools to a scar and ash lifting off it for two seconds, the stone keeping a low glow
+		local d0 = ray(Vector3.zAxis, (at.X * 7 + at.Z) % (2 * math.pi))
+		local burn = strip(root, "ArrivalBurn", KIT .. "crack_decal_glow.png", HOT, { FaceCamera = false, Brightness = 3 })
+		local scar = strip(root, "ArrivalScar", KIT .. "crack_decal.png", SCORCH, { FaceCamera = false, LightEmission = 0, LightInfluence = 1 })
+		flat(burn, at + UP * 0.05 - d0 * 11, at + UP * 0.05 + d0 * 11, 22)
+		flat(scar, at + UP * 0.04 - d0 * 11, at + UP * 0.04 + d0 * 11, 22)
+		local ash = emitter(holder(root, "ArrivalAsh", at + UP * 0.5, Vector3.new(16, 0.5, 16)), {
+			Texture = TEX.Glow, Color = ColorSequence.new(HOT, IRON), LightInfluence = 0, LightEmission = 1, Brightness = 1.5,
+			Size = seq({ { 0, 0.8 }, { 1, 0.25 } }), Transparency = seq({ { 0, 1 }, { 0.2, 0.45 }, { 1, 1 } }),
+			Lifetime = NumberRange.new(1.4, 2.2), Speed = NumberRange.new(1.5, 4), SpreadAngle = Vector2.new(25, 25),
+			Acceleration = Vector3.new(0, 1.5, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-60, 60),
+		})
+		animate(root, cue.Time, cue.Time + 2.6, function()
 			local age = now() - cue.Time
 			drawBolt(landing, age)
 			ring(age)
 			ground(age)
-			glow.Brightness = Comfort.flash(STRIKE_LIGHT * smooth(1 - age / 0.6))
+			opacity(burn, Comfort.flash(0.55 * smooth(1 - age / 2.2) * (0.45 + 0.55 * smooth(1 - age / 0.4))))
+			opacity(scar, 0.7 * math.min(1, age / 0.15) * math.max(0, 1 - math.max(age - 1.8, 0) / 0.8))
+			ash.Rate = if age > 0.25 and age < 1.8 then count(18 * (1 - smooth((age - 0.25) / 1.6))) else 0
+			glow.Brightness = Comfort.flash(STRIKE_LIGHT * math.max(smooth(1 - age / 0.6), 0.35 * smooth(1 - age / 2.6)))
 			flash.Brightness = Comfort.flash(STRIKE_LIGHT * 1.5 * smooth(1 - age / 0.4))
 		end)
 	elseif d.stage == "depart" then
