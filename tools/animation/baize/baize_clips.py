@@ -460,6 +460,8 @@ def turn_spec(sign):
 
 
 def idle_spec():
+    if PHASE == 2:
+        return idle2_spec()
     L = 4.0
     breathe = lambda a: loop_track(L, [(0.0, 0, 0, 0), (0.4, a, 0, 0), (0.75, 0, 0, 0)])
     return {"length": L, "loop": True, "priority": "Idle", "contacts": [],
@@ -469,6 +471,38 @@ def idle_spec():
                        "Jaw": loop_track(L, [(0.0, 0, 0, 0), (0.62, 0, 0, 0), (0.66, 5.0, 0, 0), (0.72, 0, 0, 0)])},
             "root": lambda t: np.array([0.0, 0.0, -0.01 - 0.004 * math.sin(2 * math.pi * t / L)]),
             "tail": {"amp": 7.0, "period": L, "lift": 4.0, "lag": 0.16}}
+
+
+# Phase 2's stance (16 Dec): the body forward and down over the forepaws where they stand, the back rising to the
+# shoulders, the head level on the player. Root (dy, dz) in rig units, pitches in degrees (+x tips the front down).
+# Only the body moves against the shared stance, so every attack still starts and ends on the same planted paws.
+STANCE2 = {"root": (-0.10, -0.04), "Hips": -5.0, "Spine4": 2.0, "Neck1": -10.0, "Neck3": -4.0, "Head": -6.0}
+
+
+def idle2_spec():
+    """Phase 2's idle, a loaded predator on STANCE2: the weight rolls slowly between the forelegs (Root sway, Spine4
+    rolling against Hips), two unequal breaths a loop (a long draw, a short catch), the head level on the player with
+    small scanning turns, a lip curl on the catch, a restless flicking tail. Frame 0 is STANCE2 (MeteorPounce ends there)."""
+    L, S = 4.0, STANCE2
+    breath = loop_track(L, [(0.0, 0, 0, 0), (0.22, 1.0, 0, 0), (0.48, 0, 0, 0), (0.58, 0.55, 0, 0), (0.7, 0.1, 0, 0)])
+    rd = np.array([0.0, *S["root"]])
+
+    def root(t):
+        b = float(sample(breath, t, L, True)[0])
+        return rd + np.array([0.014 * math.sin(2 * math.pi * t / L), 0.0, 0.006 * b - 0.002 * (1 - math.cos(2 * math.pi * t / L))])
+
+    on = lambda b, pairs: [(t, (v[0] + S.get(b, 0.0), v[1], v[2]), e) for t, v, e in loop_track(L, pairs)]
+    side = loop_track(L, [(0.0, 0, 0, 0), (0.18, 0, 0, 6.0), (0.24, 0, 0, -4.0), (0.4, 0, 0, 0), (0.66, 0, 0, 0),
+                          (0.7, 0, 0, 8.0), (0.78, 0, 0, 0)])
+    return {"length": L, "loop": True, "priority": "Idle", "contacts": [],
+            "tracks": {"Hips": on("Hips", [(0.0, 0, 0, 0), (0.25, 0, -1.5, 0), (0.5, 0, 0, 0), (0.75, 0, 1.5, 0)]),
+                       "Spine3": loop_track(L, [(0.0, 0, 0, 0), (0.22, -1.2, 0, 0), (0.48, 0, 0, 0), (0.58, -0.7, 0, 0), (0.7, 0, 0, 0)]),
+                       "Spine4": on("Spine4", [(0.0, 0, 0, 0), (0.22, -1.0, 2.0, 0), (0.48, 0, 0, 0), (0.58, -0.6, 0, 0), (0.75, 0, -2.0, 0)]),
+                       "Neck1": on("Neck1", [(0.0, 0, 0, 0), (0.3, 1.0, 0, 2.0), (0.55, 0, 0, 3.0), (0.62, 0, 0, 0), (0.8, -0.5, 0, -3.0)]),
+                       "Neck3": on("Neck3", [(0.0, 0, 0, 0), (0.5, 0, 0, 0)]),
+                       "Head": on("Head", [(0.0, 0, 0, 0), (0.3, 0.5, 0, 3.0), (0.55, 0, -2.0, 4.0), (0.6, 0, 0, 0), (0.82, -0.5, 0, -4.0)]),
+                       "Jaw": loop_track(L, [(0.0, 0, 0, 0), (0.58, 0, 0, 0), (0.62, 7.0, 0, 0), (0.7, 2.0, 0, 0), (0.78, 0, 0, 0)])},
+            "root": root, "tail": {"amp": 8.0, "period": 2.0, "lift": 5.0, "lag": 0.125, "side": side}}
 
 
 # ------------------------------------------------------------------------------------------------ attack specs
@@ -532,7 +566,11 @@ def meteor_pounce_spec():
     L, c = 2.9, 2.1
     fore = lambda s: [(0.0, 0, 0, 0, 0, 0), (0.12, 0, 0.03, 0, 30, 0), (0.24, 0, 0.12, 0.10, 70, 30, "o"),
                       (0.7, 0, 0.02, 0.16, 85, 35), (1.5, 0, 0.0, 0.16, 85, 35), (1.85, s * 0.02, -0.22, 0.10, 20, 0),
-                      (c, s * 0.02, -0.16, 0.0, 0, 0, "i"), (2.45, 0, -0.06, 0, 0, 0), (2.8, 0, 0, 0, 0, 0)]
+                      (c, s * 0.02, -0.16, 0.0, 0, 0, "i"), (STEP[s][0], s * 0.02, -0.16, 0.0, 0, 0),
+                      (STEP[s][0] + 0.45 * (STEP[s][1] - STEP[s][0]), s * 0.012, -0.10, 0.05, 10, 8), (STEP[s][1], 0, 0, 0, 0, 0, "i"),
+                      (L, 0, 0, 0, 0, 0)]
+    # each forepaw stays planted where it lands, then steps home in one lifted step, left then right (lift, plant)
+    STEP = {1: (2.30, 2.55), -1: (2.50, 2.75)}
     # Phase 2's hinds stand crouched (thigh near level): tucked forward in the flight they fold past the hip and the
     # stifle flips, so they trail, stretched, behind the leap instead.
     tuck = (-0.10, 0.12) if PHASE == 1 else (0.08, 0.10)
@@ -542,7 +580,7 @@ def meteor_pounce_spec():
                       (2.2, 0, 0.0, 0.0, 0, 0, "i"), (2.8, 0, 0, 0, 0, 0)]
     sl, sr = (None, None) if PHASE == 1 else ((1.0, 0.8, 1.0), (1.0, 0.5, 1.7))  # phase 2's short right foreleg
     paws = {"LF": still("LF", fore(1), sl), "RF": still("RF", fore(-1), sr), "LH": still("LH", hind(1)), "RH": still("RH", hind(-1))}
-    return {"length": L, "loop": False, "priority": "Action", "contacts": [c], "airborne": (0.22, 2.05),
+    spec = {"length": L, "loop": False, "priority": "Action", "contacts": [c], "airborne": (0.22, 2.05),
             "tracks": {"Hips": T((0.0, *Z3), (0.15, 6.0, 0, 0), (0.32, -10.0, 0, 0), (0.7, 6.0, 0, 0), (1.5, 6.0, 0, 0),
                                  (1.9, -6.0, 0, 0), (c, 6.0, 0, 0, "i"), (2.5, 0, 0, 0), (L, *Z3)),
                        "Spine2": T((0.0, *Z3), (0.12, 4.0, 0, 0), (0.3, -6.0, 0, 0), (0.7, 6.0, 0, 0), (1.5, 6.0, 0, 0),
@@ -556,8 +594,33 @@ def meteor_pounce_spec():
             "paws": paws,
             "root": root_track([(0.0, *Z3), (0.12, 0.0, 0.02, -0.06 * (0.3 + 0.7 * land)), (0.3, 0.0, -0.02, 0.03, "o"), (0.7, 0.0, 0.0, 0.0),
                                 (1.9, 0.0, 0.0, 0.0), (c, 0.0, 0.0, -0.05 * land + 0.012 * (1 - land), "i"), (2.4, 0.0, 0.0, -0.015 * land), (L, *Z3)], L),
-            "tail": {"amp": 5.0, "period": 2.9, "lift": -6.0, "lag": 0.14}, "body_floor": 0.06, "accents": [0.15, 0.32, 1.9, 2.2],
+            "tail": {"amp": 5.0, "period": 2.9, "lift": -6.0, "lag": 0.14}, "body_floor": 0.06,
+            "accents": [0.15, 0.32, 1.9, 2.2] + [x for lp in STEP.values() for x in lp],
             "limits": {"L_Scapula": 60, "R_Scapula": 60, "L_ForePaw": 125, "R_ForePaw": 125, "L_Thigh": 90, "R_Thigh": 90}}
+    if PHASE == 2:
+        absorb2(spec)
+    return spec
+
+
+def absorb2(spec):
+    """Phase 2's landing into STANCE2: the forelegs take the load and the chest sinks, the hips arrive late, then he rises
+    into the idle's first frame. The mane sits 0.03 above the floor at contact, so Neck1 lifts the head as the chest sinks."""
+    c, L, S = 2.1, spec["length"], STANCE2
+    g = lambda b: S.get(b, 0.0)
+    after = {"Hips": [(2.24, 4.0), (2.42, 2.0), (2.62, g("Hips") - 2.0), (L, g("Hips"))],
+             "Spine2": [(2.24, 1.5), (2.5, -1.0), (L, 0.0)],
+             "Spine4": [(2.22, 3.0), (2.45, 1.0), (2.65, g("Spine4") + 1.5), (L, g("Spine4"))],
+             "Neck1": [(2.2, -8.0), (2.42, g("Neck1") - 3.0), (2.7, g("Neck1") + 1.0), (L, g("Neck1"))],
+             "Neck3": [(2.3, -2.0), (L, g("Neck3"))],
+             "Head": [(2.24, -3.0), (2.5, g("Head") - 2.0), (L, g("Head"))]}
+    for b, keys in after.items():
+        pre = [k for k in spec["tracks"].get(b, [(0.0, Z3, "io")]) if k[0] <= c + 1e-9]
+        spec["tracks"][b] = pre + [(t, (v, 0.0, 0.0), "io") for t, v in keys]
+    dy, dz = S["root"]
+    spec["root"] = root_track([(0.0, *Z3), (0.12, 0.0, 0.02, -0.018), (0.3, 0.0, -0.02, 0.03, "o"), (0.7, *Z3), (1.9, *Z3),
+                               (c, 0.0, 0.0, 0.012, "i"), (2.24, 0.0, 0.3 * dy, -0.022), (2.5, 0.0, 0.8 * dy, dz - 0.012),
+                               (2.72, 0.0, dy, dz + 0.004), (L, 0.0, dy, dz)], L)
+    spec["accents"] = spec["accents"] + [2.22, 2.24]
 
 
 def transform_spec():
