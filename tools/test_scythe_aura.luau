@@ -85,6 +85,8 @@ check(not pcall(Aura.dress, Instance.new("Model")), "a model without attachments
 Aura.swing(rig, 10, 0.2)
 Aura.step(rig, 10.1)
 check(rig.Trail.Enabled, "trail on inside the active frames")
+check(rig.Edge.Enabled and rig.Edge.Attachment1.Name == "tip" and rig.Edge.Lifetime < rig.Trail.Lifetime and rig.Edge.LightEmission == 1,
+	"a hot thin rim at the tip, shorter-lived than the body")
 Aura.step(rig, 10.25)
 check(not rig.Trail.Enabled, "trail off after them")
 

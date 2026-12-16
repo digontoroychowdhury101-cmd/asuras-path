@@ -33,7 +33,7 @@ Aura.TrailLife, Aura.ReapTrailLife = 0.4, 0.6
 local WISP_RATE, ASH_RATE = 10, 4
 local TAIL_ASH = Color3.fromRGB(58, 54, 54)
 
-export type Rig = { Model: Model, Aspect: Aspect, Runes: BasePart?, Trail: Trail, Wisps: { ParticleEmitter }, Ash: ParticleEmitter,
+export type Rig = { Model: Model, Aspect: Aspect, Runes: BasePart?, Trail: Trail, Edge: Trail, Wisps: { ParticleEmitter }, Ash: ParticleEmitter,
 	Light: PointLight, Until: number, FlareAt: number, Rate: number }
 
 local function find(model: Model, ...: string): Attachment?
@@ -55,7 +55,8 @@ local function wisp(at: Attachment, aspect: Aspect): ParticleEmitter
 	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.25), NumberSequenceKeypoint.new(1, 1) })
 	e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(0.5, 0.8), NumberRange.new(0.2, 0.6), Vector2.new(30, 30)
 	e.Rotation, e.RotSpeed, e.Drag = NumberRange.new(0, 360), NumberRange.new(-35, 35), 1
-	e.Acceleration, e.LightEmission, e.LightInfluence, e.Rate = Vector3.new(0, 0.7, 0), 0.3, 0.5, WISP_RATE
+	-- unlit: at half light influence the crimson sank into a night scene (agy on s10: wisps not visible)
+	e.Acceleration, e.LightEmission, e.LightInfluence, e.Rate = Vector3.new(0, 0.7, 0), 0.5, 0, WISP_RATE
 	e.Parent = at
 	return e
 end
@@ -79,15 +80,28 @@ function Aura.dress(model: Model, aspectName: string?): Rig
 	-- a torn shadow, not a plane: a hot thin leading edge (the newest of the trail), a dark body behind it, ash at the tail;
 	-- little LightEmission so the dark body reads dark instead of washing to pink
 	trail.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, aspect.Edge), ColorSequenceKeypoint.new(0.12, aspect.Wisp),
-		ColorSequenceKeypoint.new(0.55, aspect.WispCore), ColorSequenceKeypoint.new(1, TAIL_ASH) })
+		ColorSequenceKeypoint.new(0.5, aspect.Wisp), ColorSequenceKeypoint.new(0.8, aspect.WispCore), ColorSequenceKeypoint.new(1, TAIL_ASH) })
 	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.12, 0.15),
 		NumberSequenceKeypoint.new(0.6, 0.45), NumberSequenceKeypoint.new(1, 1) })
 	trail.Lifetime, trail.MinLength, trail.LightEmission, trail.FaceCamera = Aura.TrailLife, 0.05, 0.15, false
+	trail.LightInfluence = 0
 	-- a smoke texture stretched along the trail breaks its edges up, so it reads torn rather than a hard-edged plane
 	trail.Texture, trail.TextureMode = Assets.Textures.Smoke, Enum.TextureMode.Stretch
 	trail.WidthScale = NumberSequence.new(1, 0.35)
 	trail.Enabled = false
 	trail.Parent = tip.Parent
+	-- the hot rim: a thin untextured trail along the arc the tip cuts, gone in a fifth of a second (s10: the light swings
+	-- showed no leading edge, only a faint smoke body)
+	local rim = Instance.new("Attachment")
+	rim.Name, rim.Position = "blade_rim", tip.Position:Lerp(mid.Position, 0.12)
+	rim.Parent = tip.Parent
+	local edge = Instance.new("Trail")
+	edge.Name, edge.Attachment0, edge.Attachment1 = "MidnightEdge", rim, tip
+	edge.Color = ColorSequence.new(aspect.Edge, aspect.Wisp)
+	edge.Transparency = NumberSequence.new(0, 1)
+	edge.Lifetime, edge.MinLength, edge.LightEmission, edge.LightInfluence, edge.FaceCamera = 0.2, 0.05, 1, 0, false
+	edge.Enabled = false
+	edge.Parent = tip.Parent
 	local ash = Instance.new("ParticleEmitter")
 	ash.Name, ash.Texture, ash.Color = "MidnightAsh", Assets.Textures.Ash, ColorSequence.new(aspect.Ash, aspect.WispCore)
 	ash.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.14), NumberSequenceKeypoint.new(1, 0) })
@@ -99,7 +113,7 @@ function Aura.dress(model: Model, aspectName: string?): Rig
 	light.Name, light.Color, light.Range, light.Brightness, light.Shadows = "MidnightGlow", aspect.Light, 6, 0.6, false
 	light.Parent = collar
 	local runes = model:FindFirstChild("Runes", true)
-	local rig: Rig = { Model = model, Aspect = aspect, Runes = if runes and runes:IsA("BasePart") then runes else nil, Trail = trail,
+	local rig: Rig = { Model = model, Aspect = aspect, Runes = if runes and runes:IsA("BasePart") then runes else nil, Trail = trail, Edge = edge,
 		Wisps = { wisp(mid, aspect), wisp(tip, aspect) }, Ash = ash, Light = light, Until = 0, FlareAt = -math.huge, Rate = 1 }
 	if rig.Runes then
 		rig.Runes.Material = Enum.Material.Neon
@@ -140,6 +154,7 @@ function Aura.step(rig: Rig, now: number, distance: number?)
 	end
 	rig.Light.Enabled = lod > 0
 	rig.Trail.Enabled = now < rig.Until and lod > 0
+	rig.Edge.Enabled = rig.Trail.Enabled
 	rig.Trail.Lifetime = if now - rig.FlareAt < Aura.ReapTrailLife then Aura.ReapTrailLife else Aura.TrailLife
 	if rig.Runes and lod > 0 then
 		local breath, flash = Aura.runeLevel(rig, now)
@@ -150,7 +165,7 @@ function Aura.step(rig: Rig, now: number, distance: number?)
 end
 
 function Aura.undress(rig: Rig)
-	for _, item: Instance in { rig.Trail, rig.Ash, rig.Light, rig.Wisps[1], rig.Wisps[2] } do
+	for _, item: Instance in { rig.Trail, rig.Edge, rig.Edge.Attachment0 :: Instance, rig.Ash, rig.Light, rig.Wisps[1], rig.Wisps[2] } do
 		item:Destroy()
 	end
 end
