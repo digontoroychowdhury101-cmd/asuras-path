@@ -30,11 +30,12 @@ local MIST = ColorSequence.new(Color3.fromRGB(122, 22, 26), Color3.fromRGB(70, 1
 
 -- A lit puff riding a CombatVfx carrier, thrown along the carrier's facing. `spread` and `speed` give each contact its own
 -- silhouette (agy critique, 12 Dec: a narrow cone for a thrust, a wide ring for a blunt blow).
-local function puff(carrier: Instance, color: ColorSequence, count: number, spread: number?, speed: number?)
+local function puff(carrier: Instance, color: ColorSequence, count: number, spread: (number | Vector2)?, speed: number?)
 	local e = Instance.new("ParticleEmitter")
 	e.Name, e.Texture, e.Enabled, e.Rate, e.EmissionDirection = "ContactPuff", Assets.Textures.Smoke, false, 0, Enum.NormalId.Front
 	local s = speed or 6
-	e.SpreadAngle, e.Drag, e.Speed, e.Lifetime = Vector2.new(spread or 60, spread or 60), 6, NumberRange.new(s * 0.7, s * 1.4), NumberRange.new(0.35, 0.6)
+	local cone = if typeof(spread) == "Vector2" then spread else Vector2.new(spread or 60, spread or 60)
+	e.SpreadAngle, e.Drag, e.Speed, e.Lifetime = cone, 6, NumberRange.new(s * 0.7, s * 1.4), NumberRange.new(0.35, 0.6)
 	e.Size, e.Transparency, e.Color = puffSize, puffFade, color
 	e.LightEmission, e.LightInfluence, e.Rotation, e.RotSpeed = 0, 1, NumberRange.new(0, 360), NumberRange.new(-90, 90)
 	e.Parent = carrier
@@ -52,7 +53,8 @@ end
 function ContactFx.wound(vfx: any, point: Vector3, direction: Vector3, damageType: string?, excludes: { Instance })
 	if damageType == "Pierce" then
 		vfx:thrust(point, direction, false)
-		puff(vfx:burst(point, direction, BLOOD, 9, 30, true), MIST, 4, 12, 14)
+		-- a narrow fast jet (agy on c5: Pierce still read as a diffuse cloud)
+		puff(vfx:burst(point, direction, BLOOD, 9, 30, true), MIST, 4, 6, 22)
 		Surfaces.stain(vfx.Folder, point, direction, excludes)
 	elseif damageType == "Blunt" then
 		puff(vfx:burst(point, direction, BLOOD, 5, 14, true), DUST, 8, 88, 9)
@@ -61,7 +63,7 @@ function ContactFx.wound(vfx: any, point: Vector3, direction: Vector3, damageTyp
 		-- the cut: mist thrown sideways across the blow, as the blade passed; soft, never stretched (film E: stretched
 		-- 8-stud sprites read as a flat red X)
 		local across = direction:Cross(Vector3.yAxis)
-		puff(vfx:burst(point, if across.Magnitude > 0.1 then across.Unit else direction, BLOOD, 6, 24, true), MIST, 5, 18, 11)
+		puff(vfx:burst(point, if across.Magnitude > 0.1 then across.Unit else direction, BLOOD, 6, 24, true), MIST, 5, Vector2.new(70, 8), 11) -- a flat fan, the arc of the cut (agy on c5: Slash read as an orb)
 	end
 end
 
