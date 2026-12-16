@@ -286,14 +286,14 @@ local ok, err = xpcall(function()
 	stage("settle")
 	task.wait(SETTLE_SECONDS)
 	-- (d) turn in place: aim 90 degrees left, then on to 180, so it turns one way the whole time
-	local function turnInPlace(label)
+	local function turnInPlace(label, sign) -- sign 1 turns left, -1 right
 		stage(label)
 		C.StopMoving(id)
 		local from = e.Root.Position
 		local look0 = flat(e.Root.CFrame.LookVector).Unit
 		local t = os.clock()
 		for _, deg in { 90, 180 } do
-			local aim = CFrame.Angles(0, math.rad(deg), 0):VectorToWorldSpace(look0)
+			local aim = CFrame.Angles(0, math.rad(deg * sign), 0):VectorToWorldSpace(look0)
 			local budget = 90 / turnRate * 2 + 2
 			local t0 = os.clock()
 			while os.clock() - t0 < budget do
@@ -310,7 +310,7 @@ local ok, err = xpcall(function()
 		task.wait(SETTLE_SECONDS)
 		return look1
 	end
-	local lookEnd = turnInPlace("turn")
+	local lookEnd = turnInPlace("turn", 1)
 	-- (d2) a second walk and turn in the same session: the first of each can wait on its clip's download, the second
 	-- cannot, so the pair separates load lag from a start the clips themselves lack
 	stage("walk2")
@@ -318,7 +318,7 @@ local ok, err = xpcall(function()
 	local w2t, w2Arrived = travel(P3, walkSpeed, WALK_STUDS / walkSpeed * 1.6 + 4)
 	stage("settle")
 	task.wait(SETTLE_SECONDS)
-	lookEnd = turnInPlace("turn2")
+	lookEnd = turnInPlace("turn2", -1) -- the other way (16 Dec ruling: turns in both directions)
 
 	-- (e) MeteorPounce: the player is held POUNCE_RANGE studs in front of him (inside the gap closer's 40, so a fallback
 	-- fight opens with the first listed move, MeteorPounce, rather than the Pursuit leap).
@@ -400,6 +400,30 @@ local ok, err = xpcall(function()
 		from = vec(launchFrom), landed = vec(landing), target = vec(front), landedToTarget = r2(flat(front - landing).Magnitude),
 		modesAfter = modes })
 
+	-- (f) phase 2 MeteorPounce (16 Dec: the new P2 clip): his phase-2 skin and clips through the game's own phase calls,
+	-- the same forced move, filmed as "pounce2" after a settle
+	local okP2, p2Err = pcall(function()
+		local Appearance = require(S:FindFirstChild("BossAppearance", true))
+		local p2 = boss.Phases[2]
+		Appearance.stage(e.Model, 2)
+		Appearance.phase(e.Model, p2 and p2.AnimationSet, 2)
+	end)
+	info("phase 2 skin", { ok = okP2, err = if okP2 then nil else tostring(p2Err), phase = e.Model:GetAttribute("AsuraBossPhase") })
+	stage("idle2") -- his phase-2 idle: the client takes the P2 skin's resting toe clearance from it
+	local front2 = e.Root.Position + flat(e.Root.CFrame.LookVector).Unit * POUNCE_RANGE
+	holdPlayer(front2, e.Root.Position)
+	task.wait(SETTLE_SECONDS)
+	stage("pounce2")
+	local okStart2 = pcall(Attacks.start, id, table.clone(pounceMove), A.UserId, { [A.UserId] = true }, C.Now())
+	local t2, saw2 = os.clock(), false
+	while os.clock() - t2 < pounceMove.Windup + (pounceMove.Duration or 0) + 6 do
+		task.wait(0.05)
+		if e.Model:GetAttribute("AsuraBossAttack") then saw2 = true elseif saw2 and Attacks.lastImpact(id) == nil then break end
+	end
+	task.wait(2.5) -- the landing settle stays in the stage
+	stage(nil)
+	info("pounce2", { started = okStart2, ran = saw2, phase = e.Model:GetAttribute("AsuraBossPhase"), landed = vec(e.Root.Position) })
+
 	event:FireClient(A, "Finish")
 	assert(untilTrue(function() return report ~= nil end, 30), "client report")
 	tracking = false
@@ -465,15 +489,15 @@ local ok, err = xpcall(function()
 	-- first against second: seconds from each stage's start until its gait clip carries the body (weight >= 0.9, time moving)
 	info("clip takeover, first vs second (client, s after stage start)", { walk = (stats("walk") or {}).takeover, walk2 = (stats("walk2") or {}).takeover,
 		turn = (stats("turn") or {}).takeover, turn2 = (stats("turn2") or {}).takeover })
-	do
-		local s = stats("pounce")
+	for ph, label in { "pounce", "pounce2" } do -- pounce2: phase 2, same checks (16 Dec)
+		local s = stats(label)
 		if s then
-			info("pounce (client)", s)
-			info("pounce curve (client): server t, MeteorPounce TimePosition, weight", report.pounceCurve)
-			check((s.clips or {})[BOSS_ID .. "_P1_MeteorPounce"] ~= nil, "pounce: the MeteorPounce clip played", { clips = s.clips })
+			info(label .. " (client)", s)
+			if ph == 1 then info("pounce curve (client): server t, MeteorPounce TimePosition, weight", report.pounceCurve) end
+			check((s.clips or {})[BOSS_ID .. "_P" .. ph .. "_MeteorPounce"] ~= nil, label .. ": the MeteorPounce clip played", { clips = s.clips })
 			for _, part in { "before", "after" } do
 				local p = (s.pounce or {})[part] or {}
-				local name = if part == "before" then "pounce, before launch" else "pounce, after landing"
+				local name = label .. (if part == "before" then ", before launch" else ", after landing")
 				check((p.plants or 0) >= 1, name .. ": planted paws seen", { plants = p.plants, rootLeftAfter = (s.pounce or {}).rootLeftAfter })
 				check(p.slideP90 ~= nil and p.slideP90 <= SLIDE_MAX, name .. ": a planted paw slides at most " .. r2(SLIDE_MAX) .. " studs (p90)",
 					{ slideP90 = p.slideP90, slideMax = p.slideMax, paw = p.slidePaw })
@@ -481,7 +505,7 @@ local ok, err = xpcall(function()
 					{ sinkMax = p.sinkMax, clearMin = p.clearMin })
 			end
 		else
-			check(false, "pounce: the client sampled this stage", nil)
+			check(false, label .. ": the client sampled this stage", nil)
 		end
 	end
 	info("stage times (client, server clock)", r.stageTimes)

@@ -20,7 +20,7 @@ ROOT = HERE.parents[2]
 CLIPS = ROOT / "assets" / "animations" / "venerable_baize"
 TOES = ("L_ForeToes", "R_ForeToes", "L_HindToes", "R_HindToes")
 BAND = 0.01  # rig units (0.055 studs): a toe this close to its lowest point is planted
-GAITS = ("WalkForward", "RunForward", "TurnLeft", "TurnRight")
+GAITS = ("WalkForward", "RunForward")  # turns start at 0 (take 7, 16 Dec: matched turn starts slid more)
 
 
 def rig(phase):
