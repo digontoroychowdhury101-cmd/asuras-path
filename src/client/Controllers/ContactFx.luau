@@ -18,24 +18,27 @@ local ContactFx = {}
 
 local BLOOD = Color3.fromRGB(118, 8, 17)
 local DUST = ColorSequence.new(Color3.fromRGB(176, 160, 136))
--- film D (agy, 13 Dec, 4.5/10): hits still read as flecks at fight distance; 2.5x the volume, more opaque, twice the puffs
-local puffSize = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.2), NumberSequenceKeypoint.new(1, 8) })
+-- film I (16 Dec, 8 fps): every hit read as the same round ball, the puffs (2.2 to 8 studs) were bigger than their travel
+-- under drag 6 (1.5-3.5 studs); smaller puffs that travel further so a fan, a jet and a burst draw their own shapes
+local puffSize = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 4.5) })
+local PUFF_DRAG = 2.5
 local puffFade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
 -- the instant of contact: a hot white-gold core held about a fifth of a second (film E, agy 15 Dec: a tenth never
--- registered), a point the size of a fist to a head, never a screen flash
-local coreSize = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 4) })
+-- registered), a point the size of a fist, never a screen flash (3-4 studs drew a striped ball over every hit, film I)
+local coreSize = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), NumberSequenceKeypoint.new(1, 2.2) })
 local coreFade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
 -- Blood mist: the volume a cut or a thrust needs to read at fight distance (12 Dec Play take: drops alone were specks).
 local MIST = ColorSequence.new(Color3.fromRGB(122, 22, 26), Color3.fromRGB(70, 18, 20))
 
 -- A lit puff riding a CombatVfx carrier, thrown along the carrier's facing. `spread` and `speed` give each contact its own
--- silhouette (agy critique, 12 Dec: a narrow cone for a thrust, a wide ring for a blunt blow).
-local function puff(carrier: Instance, color: ColorSequence, count: number, spread: (number | Vector2)?, speed: number?)
+-- silhouette (agy critique, 12 Dec: a narrow cone for a thrust, a wide ring for a blunt blow); `streak` stretches a jet.
+local function puff(carrier: Instance, color: ColorSequence, count: number, spread: (number | Vector2)?, speed: number?, streak: boolean?)
 	local e = Instance.new("ParticleEmitter")
 	e.Name, e.Texture, e.Enabled, e.Rate, e.EmissionDirection = "ContactPuff", Assets.Textures.Smoke, false, 0, Enum.NormalId.Front
 	local s = speed or 6
 	local cone = if typeof(spread) == "Vector2" then spread else Vector2.new(spread or 60, spread or 60)
-	e.SpreadAngle, e.Drag, e.Speed, e.Lifetime = cone, 6, NumberRange.new(s * 0.7, s * 1.4), NumberRange.new(0.35, 0.6)
+	e.SpreadAngle, e.Drag, e.Speed, e.Lifetime = cone, PUFF_DRAG, NumberRange.new(s * 0.7, s * 1.4), NumberRange.new(0.35, 0.6)
+	if streak then e.Orientation, e.Squash = Enum.ParticleOrientation.VelocityParallel, NumberSequence.new(-1.2) end
 	e.Size, e.Transparency, e.Color = puffSize, puffFade, color
 	e.LightEmission, e.LightInfluence, e.Rotation, e.RotSpeed = 0, 1, NumberRange.new(0, 360), NumberRange.new(-90, 90)
 	e.Parent = carrier
@@ -54,16 +57,16 @@ function ContactFx.wound(vfx: any, point: Vector3, direction: Vector3, damageTyp
 	if damageType == "Pierce" then
 		vfx:thrust(point, direction, false)
 		-- a narrow fast jet (agy on c5: Pierce still read as a diffuse cloud)
-		puff(vfx:burst(point, direction, BLOOD, 9, 30, true), MIST, 4, 6, 22)
+		puff(vfx:burst(point, direction, BLOOD, 9, 30, true), MIST, 4, 6, 30, true)
 		Surfaces.stain(vfx.Folder, point, direction, excludes)
 	elseif damageType == "Blunt" then
-		puff(vfx:burst(point, direction, BLOOD, 5, 14, true), DUST, 8, 88, 9)
+		puff(vfx:burst(point, direction, BLOOD, 5, 14, true), DUST, 8, 88, 10)
 	else
 		vfx:blood(point, direction, excludes)
 		-- the cut: mist thrown sideways across the blow, as the blade passed; soft, never stretched (film E: stretched
 		-- 8-stud sprites read as a flat red X)
 		local across = direction:Cross(Vector3.yAxis)
-		puff(vfx:burst(point, if across.Magnitude > 0.1 then across.Unit else direction, BLOOD, 6, 24, true), MIST, 5, Vector2.new(70, 8), 11) -- a flat fan, the arc of the cut (agy on c5: Slash read as an orb)
+		puff(vfx:burst(point, if across.Magnitude > 0.1 then across.Unit else direction, BLOOD, 6, 24, true), MIST, 5, Vector2.new(70, 8), 18) -- a flat fan, the arc of the cut (agy on c5: Slash read as an orb)
 	end
 end
 

@@ -830,6 +830,8 @@ do
 	check("a cut keeps the blood spray and stain, with a soft (never stretched) blood mist", run("Slash") == "blood,burst6b" and emitted == 12 and made[1].Orientation == nil)
 	check("an untyped hit draws a cut", run(nil) == "blood,burst6b")
 	check("a thrust jets a narrow spray with fewer drops and a thin mist, and stains", run("Pierce") == "thrust,burst9b,stain" and emitted == 10 and made[1].SpreadAngle.X < 20)
+	check("the thrust streaks along its jet and travels further than its puffs grow", made[1].Orientation ~= nil
+		and made[1].Speed.Min / made[1].Drag > made[1].Size.Keypoints[#made[1].Size.Keypoints].Value)
 	run("Slash")
 	check("the cut's mist fans flat, an arc and not a ball", made[1].SpreadAngle.X >= 4 * made[1].SpreadAngle.Y)
 	check("a blunt blow knocks lit dust with a few drops, no stain", run("Blunt") == "burst5b" and emitted == 18 and made[1].SpreadAngle.X > 80
