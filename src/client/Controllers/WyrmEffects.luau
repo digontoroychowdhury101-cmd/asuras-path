@@ -256,10 +256,12 @@ end
 type Bolt = { Cores: { Strip }, Forks: { Strip }, Life: number }
 local function bolt(root: Part, top: Vector3, ground: Vector3, seed: number, width: number, life: number): Bolt
 	local random = Random.new(seed)
-	-- sixteen short legs so the line zigzags like ref05's bolts instead of bending a few times
+	-- legs about 7 studs long so the line zigzags like ref05's bolts: a long thunder bolt gets sixteen; a short one gets
+	-- fewer, since legs shorter than the strip is wide stacked into slabs (the 52-stud arrival, films F to H)
+	local legs = math.clamp(math.floor((top - ground).Magnitude / 7 + 0.5), 6, 16)
 	local points = { top }
-	for i = 1, 15 do
-		local base = top:Lerp(ground, i / 16)
+	for i = 1, legs - 1 do
+		local base = top:Lerp(ground, i / legs)
 		table.insert(points, base + Vector3.new(random:NextNumber(-1, 1), 0, random:NextNumber(-1, 1)) * width * 1.2)
 	end
 	table.insert(points, ground)
@@ -272,7 +274,8 @@ local function bolt(root: Part, top: Vector3, ground: Vector3, seed: number, wid
 		table.insert(b.Cores, core)
 	end
 	-- three forks down the bolt, each splitting once more partway out
-	for i = 4, 12, 4 do
+	for _, k in { 0.25, 0.5, 0.75 } do
+		local i = 1 + math.floor(k * legs + 0.5)
 		local out = Vector3.new(random:NextNumber(-1, 1), -0.8, random:NextNumber(-1, 1)).Unit
 		local tip = points[i] + out * random:NextNumber(12, 20)
 		local fork = strip(root, "BoltFork", TEX.Bolt[1 + i % 3], IRON, { Brightness = 2 })
