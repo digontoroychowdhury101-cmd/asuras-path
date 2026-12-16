@@ -26,6 +26,12 @@ check("wire = player registry, then boss arms", type(Weapons.WireKeys) == "table
 local same = true
 for i, key in Weapons.WeaponKeys do if (Weapons.WireKeys or {})[i] ~= key then same = false end end
 check("every player weapon keeps its wire index", same)
+-- Unreleased signature arms (the Seventh Clapper) are built and valid, but nothing in the game can see them.
+local clapper = Weapons.Unreleased and Weapons.Unreleased.SeventhClapper
+check("clapper built while unreleased", clapper ~= nil and clapper.Heavy.Name == "Seventh Silence")
+check("clapper outside Weapons, ById and the wire", Weapons.Weapons.SeventhClapper == nil and Weapons.ById.SeventhClapper == nil
+	and table.find(Weapons.WireKeys, "SeventhClapper") == nil)
+check("clapper heavy holds its beat", clapper ~= nil and clapper.Heavy.Timing.StartupSeconds > Weapons.Weapons.Odachi.Heavy.Timing.StartupSeconds)
 check("isBossOnly", Weapons.isBossOnly and Weapons.isBossOnly("IronBullMaul") and not Weapons.isBossOnly("Guandao"))
 for _, path in { "src/shared/ArsenalCatalog.luau", "src/server/ProfileStore.luau", "src/shared/ProfileSchema.luau" } do
 	check(path .. " never offers the maul", not has(path, "IronBullMaul"))

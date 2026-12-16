@@ -118,11 +118,81 @@ The effect modules belong to the styl-vfx and SfxCues lanes, so this section is 
 
 ### Weight and the swing
 
-- Almost all its weight is in the ball, so it swings like a bell's own clapper, a pendulum. The rear hand stays at the pommel. The lead
-  hand slides up to lift the head, then lets it fall.
-- The heavy is an overhead toll: the head is raised high and held a beat (anticipation), then dropped. It lands and stays down for a
-  frame before the recovery heaves it up again.
-- The base type is `Odachi`, so it ships with working moves until it has its own clips.
+- Almost all its weight is in the ball, so it swings like a bell's own clapper, a pendulum. The rear (right) hand stays at the
+  pommel end. The lead hand slides up to lift the head, then lets it fall.
+- The heavy is a toll: the head is raised high in front of the body and held a beat (anticipation), then dropped. It lands, stays
+  down, and the recovery heaves it up again. It is raised in front rather than over the head because no two-handed swing over a
+  1.5-stud straw brim clears it.
+
+### Carry (`tools/animation/signature/clapper_carry.py`, 16 Dec)
+
+- It is dragged. The right fist holds the grip low at the right hip with the arm near straight, and the bell rests on the ground
+  behind the right heel (0.08 studs off it), so the ground takes the head's weight, not the wrist.
+- No shoulder carry passes. A haft across the shoulder must lie near level to pass under the brim, which puts the fist at shoulder
+  height, and then the forearm and fist go through the head or the brim.
+- From the game camera the bell trails low behind and to the right of the player, below the waist. Views:
+  `outputs/signature-weapons-2026-12/SeventhClapper-carry.png` (front, right side, game camera).
+
+### Moves (`tools/animation/signature/clapper_clips.py`, 16 Dec, unreleased)
+
+- 11 clips on the shared R15 rig, in `assets/animations/signature/`. All pass the family checks (reach, planted feet, weapon not
+  in the body, hand pops) and the rigidity test. Each frame also checks the whole weapon against the hat, head, body and ground.
+  Frame strips are in `outputs/signature-weapons-2026-12/clips/`.
+- Every strike is a pendulum: wound back, a hang at the top of the arc, the body leads and the head arrives late, then the head
+  drags the chest round past the line (follow-through). Each takes one firm step, and the feet then stay planted.
+- It differs from the Iron Ox's maul (short hooks, shield rams, a 24-degree anvil drop) and from the Odachi (quick cuts from the
+  hips).
+
+| Slot | Name | What the body does |
+|---|---|---|
+| Light1 | Pendulum Strike | Wound back behind the right hip, hangs, falls low through the line, drags the chest round. |
+| Light2 | Counterswing | The return arc, rising a little through the line. |
+| Light3 | Dead Weight | Raised in front, then dropped; it stays down. |
+| Heavy | Seventh Silence | Raised high in front, held a beat, dropped, left on the ground, heaved back up. |
+| Running | Tongue of the Bell | Underhand upswing off the run. |
+| WeaponArt | Unrung Hour | The widest pendulum, wound almost behind the back and dragged round past the far shoulder. |
+| Equip | | The bell is lifted off the ground behind and swings under, past the right hip, to the ready. |
+| Idle, Move, Guard, GuardImpact | | Ready stance with the bell just off the ground; the drag carry over the walk; a raised guard. |
+
+### Registry: built, not granted
+
+- `WeaponExpansion.unreleasedSpecs()` holds the entry. `WeaponSchema.Unreleased` builds and validates it, but keeps it out of
+  `Weapons`, `ById` and the wire. So profiles, the Arsenal, combat move indices and inspection models cannot see it, and players
+  do not get it. `test_iron_bull` checks this.
+- Release is one move: put the entry in `Expansion.specs()`. That changes the pinned registry counts (12 player weapons, 13 on
+  the wire), so Combat makes that change.
+- The numbers below are a proposal to Combat, who owns combat rules.
+
+| Move | Damage | Posture | Reach | Arc | Startup / active / recovery (s) | Notes |
+|---|---|---|---|---|---|---|
+| Pendulum Strike | 12.5 | 20 | 12 | 150 | 0.267 / 0.050 / 0.350 | |
+| Counterswing | 13.5 | 21 | 12 | 150 | 0.267 / 0.050 / 0.350 | |
+| Dead Weight | 14.5 | 22 | 12 | 30 | 0.267 / 0.050 / 0.433 | ends the chain |
+| Seventh Silence | 23.5 | 44.5 | 12 | 30 | 0.617 / 0.083 / 0.617 | hyper armour; startup 0.117 longer than the Odachi heavy |
+| Tongue of the Bell | 17.5 | 23.5 | 12 | 60 | 0.517 / 0.083 / 0.550 | hyper armour |
+| Unrung Hour | 25.5 | 43 | 12 | 360 | 0.517 / 0.083 / 0.550 | hyper armour, 40 qi |
+
+- Weapon-wide: Colossal weight class, move speed x0.8, posture x1.4, guard chip 0.2, bleed x0.4, blunt damage, trauma weighted
+  to the head and torso.
+
+### Sound and effect needs (for elevenlabs-sfx and styl-vfx; nothing generated)
+
+- **Sound:** every sound is a dead, unpitched bronze thud or scrape. No bell tone, and nothing from the Warden's Hollow Toll.
+- **Effects:** ember-gold runes (190, 96, 20), dark bronze dust, and soft volumetric looks, never cartoonish (no cel bands or ink
+  outlines).
+
+| Move or state | Sound (elevenlabs-sfx) | Effect (styl-vfx) |
+|---|---|---|
+| Carry (drag) | low stone-and-bronze scrape under the footsteps, louder on stone | a thin dust trail where the bell touches; no sparks |
+| Idle | none, or a faint cooling tick | runes smoulder and dim slowly; a heat shimmer off the ball |
+| Equip | a heavy scrape, then a grunt-weight whoosh as the bell swings under | dust lifts where the bell leaves the ground |
+| Pendulum Strike, Counterswing | a slow, heavy whoosh rising into the contact; a dull thud on hit | a short streak of bronze dust from `head`, on only in the active frames |
+| Dead Weight | a lift whoosh, then a ground thud with a short dirt crunch | a small ring of dust and grit where the bell lands |
+| Seventh Silence | a held creak at the top (the haft taking the weight), then a very deep impact with the high end cut away: a heard silence | runes flare at the hold; on landing a wide dust ring and a ripple in the air, as if the sound were seen |
+| Tongue of the Bell | a scraping rush off the run into an upward thud | the dust streak rises with the bell |
+| Unrung Hour | a long, wide whoosh that drags round the body, then one deep thud | the rune glow smears into a full circle of ember dust; a ground ripple at the end |
+| Guard, GuardImpact | a bronze knock when struck, no ring | a spray of dust off the bell |
+| Keys | `Swing_SeventhClapper`, `Swing_SeventhClapper_Heavy`, `Swing_SeventhClapper_WeaponArt`, plus `Drag_SeventhClapper` and `Land_SeventhClapper` | aura attachments `head`, `strike`, `crown` from the manifest |
 
 ### Aura and effects (a request to styl-vfx and elevenlabs-sfx)
 
@@ -169,9 +239,10 @@ finisher effect, finish), never its damage, moves or availability. GEN-27 stands
   - the Seventh Clapper generator, after five review rounds (15 Dec), with its hero, head, chain, 40-stud, in-hand and mid-swing renders. It has no reference plate, so it waits on the creator's look;
   - the review renders in `outputs/signature-weapons-2026-12/`, one hero shot as the reference frames it, collar close-up, back, and the 40-stud read;
   - this design.
+- Built since (16 Dec): the model in the place and durable in Rojo; the drag carry; 11 clips; the unreleased registry entry.
 - Next, in order:
-  1. The creator's look at the renders beside the reference, and agy's score (7 or more, as for the guard weapons).
-  2. Upload, which needs the creator's yes.
-  3. Wiring: a `WeaponExpansion` entry (combat-systems lane), the aura and trail (styl-vfx), and sounds (elevenlabs-sfx).
-  4. Its own clips under the joint-chain rules.
-  5. The aspect products, once the creator settles section 3.
+  1. Combat agrees the move numbers (above), then moves the entry into `Expansion.specs()` when the creator releases it.
+  2. Clip upload, which needs the creator's yes (strips and hashes in `assets/animations/signature/manifest.json`).
+  3. Binding the clips to the weapon's slots once uploaded, then the aura and trail (styl-vfx) and sounds (elevenlabs-sfx) from the
+     table above.
+  4. The aspect products, once the creator settles section 3.
