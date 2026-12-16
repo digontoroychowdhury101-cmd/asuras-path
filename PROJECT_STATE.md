@@ -1,3 +1,4 @@
+- 16 Dec 13:36 (forest-look): stage-2b round 2. Softer lane shafts (five faint layers that fade before the ground). Along sunken lanes the shade fill and exposure (+0.2) rise and the haze turns pale, so rear trunks separate. Shrub and sapling leaves are tinted to the fern range. Take st2b: eye A 5, B 5.5. Next: re-take A/B; stage 3 lands only if A >= 6.
 - 16 Dec 13:27 Skarn: the final Orbit clip (wings beating through the dive, file f2d997f6) is uploaded on the creator's yes as 119642496385196, 135 keyframes, Approved, and registered in place of 73328220363032. verify_all passed. Next: Studio sync, write the id into the place, Play take, Save.
 16 Dec: Bellwood bare crown live, saved v722. The 74 new twig parts sat 355 studs low (read-back offset); fixed in 850ff231, verify_all SUCCESS, Play shows them along the limbs with the dark fallback; agy blind picked the new crown in both views. Next: creator's in-game look; trunk is a separate job.
 

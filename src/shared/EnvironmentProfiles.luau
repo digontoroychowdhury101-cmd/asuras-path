@@ -251,7 +251,10 @@ local function smooth(t: number): number
 	return t * t * (3 - 2 * t)
 end
 
-Profiles.LaneMist = table.freeze({ Density = 0.08, Haze = 0.6 }) -- added on top of the deep wood along a sunken lane (compose input.Lane)
+-- Added on top of the deep wood along a sunken lane (compose input.Lane). The 16 Dec take sank trunks and ferns to near-black at
+-- noon: the lane lifts the shade fill and exposure, and its haze is pale, so the second and third rows of trunks fade lighter than the first.
+Profiles.LaneMist = table.freeze({ Density = 0.08, Haze = 0.6, Color = rgb(190, 200, 190), Decay = rgb(150, 164, 152),
+	OutdoorAmbient = rgb(150, 168, 150), Exposure = 0.2 })
 Profiles.DeepWood = {
 	CB_Atmosphere = { Density = 0.42, Haze = 1.6, Color = rgb(160, 168, 172), Decay = rgb(84, 94, 98) },
 	-- The dim comes from the mist and softer sun, not from the fill: at 96/108/104 fill, 0.6 sky light, -0.25 exposure and +0.18
@@ -520,8 +523,13 @@ function Profiles.compose(input: any): (any?, any)
 	end
 	local lane = input.Lane or 0 -- a sunken lane's woodland (Overworld.laneWood): thicker depth haze, so far trunks fade out
 	if lane > 0 then
-		p.CB_Atmosphere.Density += Profiles.LaneMist.Density * lane
-		p.CB_Atmosphere.Haze += Profiles.LaneMist.Haze * lane
+		local mist, fog, light = Profiles.LaneMist, p.CB_Atmosphere, p.Lighting
+		fog.Density += mist.Density * lane
+		fog.Haze += mist.Haze * lane
+		fog.Color = fog.Color:Lerp(mist.Color, lane)
+		fog.Decay = fog.Decay:Lerp(mist.Decay, lane)
+		light.OutdoorAmbient = light.OutdoorAmbient:Lerp(mist.OutdoorAmbient, lane)
+		light.ExposureCompensation += mist.Exposure * lane
 	end
 	-- The Hollow (creator 2026-11-23): a vault roofs the colossal basin, so inside it is a cave at every hour (input.Cavern = the basin
 	-- weight once the server flags workspace AsuraCavern). The vault's shadow would black out sun and sky (mac-97 Studio check), so
