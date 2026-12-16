@@ -6424,3907 +6424,1187 @@
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF32_01_Part01": {
-        "Asset": "rbxassetid://98232293075825",
-        "ColorMap": "rbxassetid://84907485341194",
-        "MeshId": "rbxassetid://106527662728603",
-        "MetalnessMap": "rbxassetid://138429337131658",
-        "NormalMap": "rbxassetid://100443983588536",
-        "RoughnessMap": "rbxassetid://118608468949397",
+        "Asset": "rbxassetid://137353214566956",
+        "ColorMap": "rbxassetid://79477979459974",
+        "MeshId": "rbxassetid://100869293937944",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://80720590362559",
+        "RoughnessMap": "rbxassetid://103703890656944",
         "center": [
-          321.7098,
-          441.1014,
-          -26.2567
+          368.5702,
+          429.8742,
+          -18.937
         ],
         "operations": {
-          "Asset": "cc3b7ea3-90f2-430f-a07d-35ba224b3730"
+          "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF32_01_Part02": {
-        "Asset": "rbxassetid://98232293075825",
-        "ColorMap": "rbxassetid://84907485341194",
-        "MeshId": "rbxassetid://117257459684914",
-        "MetalnessMap": "rbxassetid://138429337131658",
-        "NormalMap": "rbxassetid://100443983588536",
-        "RoughnessMap": "rbxassetid://118608468949397",
+        "Asset": "rbxassetid://137353214566956",
+        "ColorMap": "rbxassetid://79477979459974",
+        "MeshId": "rbxassetid://70621692258073",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://80720590362559",
+        "RoughnessMap": "rbxassetid://103703890656944",
         "center": [
-          343.3876,
-          445.2064,
-          -31.5629
+          45.8281,
+          435.9126,
+          13.9768
         ],
         "operations": {
-          "Asset": "cc3b7ea3-90f2-430f-a07d-35ba224b3730"
+          "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF32_01_Part03": {
-        "Asset": "rbxassetid://98232293075825",
-        "ColorMap": "rbxassetid://84907485341194",
-        "MeshId": "rbxassetid://123380354605387",
-        "MetalnessMap": "rbxassetid://138429337131658",
-        "NormalMap": "rbxassetid://100443983588536",
-        "RoughnessMap": "rbxassetid://118608468949397",
+        "Asset": "rbxassetid://137353214566956",
+        "ColorMap": "rbxassetid://79477979459974",
+        "MeshId": "rbxassetid://105920771550115",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://80720590362559",
+        "RoughnessMap": "rbxassetid://103703890656944",
         "center": [
-          367.575,
-          448.8713,
-          -26.38
+          7.6867,
+          480.5945,
+          -14.5753
         ],
         "operations": {
-          "Asset": "cc3b7ea3-90f2-430f-a07d-35ba224b3730"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF32_01_Part04": {
-        "Asset": "rbxassetid://98232293075825",
-        "ColorMap": "rbxassetid://84907485341194",
-        "MeshId": "rbxassetid://128858417419346",
-        "MetalnessMap": "rbxassetid://138429337131658",
-        "NormalMap": "rbxassetid://100443983588536",
-        "RoughnessMap": "rbxassetid://118608468949397",
-        "center": [
-          378.7387,
-          455.5234,
-          -16.9376
-        ],
-        "operations": {
-          "Asset": "cc3b7ea3-90f2-430f-a07d-35ba224b3730"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF32_01_Part05": {
-        "Asset": "rbxassetid://98232293075825",
-        "ColorMap": "rbxassetid://84907485341194",
-        "MeshId": "rbxassetid://79767101369096",
-        "MetalnessMap": "rbxassetid://138429337131658",
-        "NormalMap": "rbxassetid://100443983588536",
-        "RoughnessMap": "rbxassetid://118608468949397",
-        "center": [
-          375.8764,
-          455.4724,
-          -22.4656
-        ],
-        "operations": {
-          "Asset": "cc3b7ea3-90f2-430f-a07d-35ba224b3730"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF32_01_Part06": {
-        "Asset": "rbxassetid://98232293075825",
-        "ColorMap": "rbxassetid://84907485341194",
-        "MeshId": "rbxassetid://132713696327183",
-        "MetalnessMap": "rbxassetid://138429337131658",
-        "NormalMap": "rbxassetid://100443983588536",
-        "RoughnessMap": "rbxassetid://118608468949397",
-        "center": [
-          387.381,
-          454.6457,
-          -6.6797
-        ],
-        "operations": {
-          "Asset": "cc3b7ea3-90f2-430f-a07d-35ba224b3730"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF32_02_Part01": {
-        "Asset": "rbxassetid://77653595194661",
-        "ColorMap": "rbxassetid://70609275540942",
-        "MeshId": "rbxassetid://92693435524109",
-        "MetalnessMap": "rbxassetid://106480914179412",
-        "NormalMap": "rbxassetid://75787057928233",
-        "RoughnessMap": "rbxassetid://75048288108993",
-        "center": [
-          320.1026,
-          459.1931,
-          -8.4867
-        ],
-        "operations": {
-          "Asset": "e17ad878-a7ef-4c5d-b007-20658e921324"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF32_02_Part02": {
-        "Asset": "rbxassetid://130129301915901",
-        "ColorMap": "rbxassetid://70609275540942",
-        "MeshId": "rbxassetid://90422836555132",
-        "MetalnessMap": "rbxassetid://106480914179412",
-        "NormalMap": "rbxassetid://75787057928233",
-        "RoughnessMap": "rbxassetid://75048288108993",
-        "center": [
-          -27.9406,
-          444.465,
-          -49.335
-        ],
-        "operations": {
-          "Asset": "f8022df5-26d5-4ddf-8a66-3377a60bb6bb"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF32_02_Part03": {
-        "Asset": "rbxassetid://74783922904407",
-        "ColorMap": "rbxassetid://70609275540942",
-        "MeshId": "rbxassetid://103355223847559",
-        "MetalnessMap": "rbxassetid://106480914179412",
-        "NormalMap": "rbxassetid://75787057928233",
-        "RoughnessMap": "rbxassetid://75048288108993",
-        "center": [
-          -252.3569,
-          459.478,
-          -32.9206
-        ],
-        "operations": {
-          "Asset": "bf406a94-7ad1-4352-ab4a-e7c57953f107"
+          "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF48_01_Part01": {
-        "Asset": "rbxassetid://122540468226742",
-        "ColorMap": "rbxassetid://111648529586849",
-        "MeshId": "rbxassetid://117007776226257",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://84797824532106",
-        "RoughnessMap": "rbxassetid://76115346840742",
+        "Asset": "rbxassetid://137353214566956",
+        "ColorMap": "rbxassetid://101348324104817",
+        "MeshId": "rbxassetid://80386110321330",
+        "MetalnessMap": "rbxassetid://109624355676153",
+        "NormalMap": "rbxassetid://82872220766381",
+        "RoughnessMap": "rbxassetid://96907382767785",
         "center": [
-          324.1612,
-          580.2309,
-          -36.164
+          339.8588,
+          574.9773,
+          -46.544
         ],
         "operations": {
-          "Asset": "30e3b9ac-8a3b-4632-a224-468ffbd8641b"
+          "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF48_01_Part02": {
-        "Asset": "rbxassetid://122540468226742",
-        "ColorMap": "rbxassetid://111648529586849",
-        "MeshId": "rbxassetid://111506390400522",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://84797824532106",
-        "RoughnessMap": "rbxassetid://76115346840742",
+        "Asset": "rbxassetid://137353214566956",
+        "ColorMap": "rbxassetid://101348324104817",
+        "MeshId": "rbxassetid://79631158919087",
+        "MetalnessMap": "rbxassetid://109624355676153",
+        "NormalMap": "rbxassetid://82872220766381",
+        "RoughnessMap": "rbxassetid://96907382767785",
         "center": [
-          317.1781,
-          582.7656,
-          -68.2595
+          359.6859,
+          555.9068,
+          -41.758
         ],
         "operations": {
-          "Asset": "30e3b9ac-8a3b-4632-a224-468ffbd8641b"
+          "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF48_01_Part03": {
-        "Asset": "rbxassetid://122540468226742",
-        "ColorMap": "rbxassetid://111648529586849",
-        "MeshId": "rbxassetid://121352034458854",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://84797824532106",
-        "RoughnessMap": "rbxassetid://76115346840742",
+        "Asset": "rbxassetid://137353214566956",
+        "ColorMap": "rbxassetid://101348324104817",
+        "MeshId": "rbxassetid://123752088186442",
+        "MetalnessMap": "rbxassetid://109624355676153",
+        "NormalMap": "rbxassetid://82872220766381",
+        "RoughnessMap": "rbxassetid://96907382767785",
         "center": [
-          316.5883,
-          594.9964,
-          -43.688
+          400.9734,
+          516.0193,
+          -14.0053
         ],
         "operations": {
-          "Asset": "30e3b9ac-8a3b-4632-a224-468ffbd8641b"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF48_01_Part04": {
-        "Asset": "rbxassetid://122540468226742",
-        "ColorMap": "rbxassetid://111648529586849",
-        "MeshId": "rbxassetid://89072201277595",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://84797824532106",
-        "RoughnessMap": "rbxassetid://76115346840742",
-        "center": [
-          322.5881,
-          584.1897,
-          -49.3419
-        ],
-        "operations": {
-          "Asset": "30e3b9ac-8a3b-4632-a224-468ffbd8641b"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF48_01_Part05": {
-        "Asset": "rbxassetid://122540468226742",
-        "ColorMap": "rbxassetid://111648529586849",
-        "MeshId": "rbxassetid://111847105450029",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://84797824532106",
-        "RoughnessMap": "rbxassetid://76115346840742",
-        "center": [
-          333.9209,
-          563.3599,
-          -52.7038
-        ],
-        "operations": {
-          "Asset": "30e3b9ac-8a3b-4632-a224-468ffbd8641b"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF48_01_Part06": {
-        "Asset": "rbxassetid://122540468226742",
-        "ColorMap": "rbxassetid://111648529586849",
-        "MeshId": "rbxassetid://76294395971621",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://84797824532106",
-        "RoughnessMap": "rbxassetid://76115346840742",
-        "center": [
-          355.831,
-          553.9921,
-          -30.9078
-        ],
-        "operations": {
-          "Asset": "30e3b9ac-8a3b-4632-a224-468ffbd8641b"
+          "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF48_02_Part01": {
-        "Asset": "rbxassetid://97965277253406",
-        "ColorMap": "rbxassetid://87303782938539",
-        "MeshId": "rbxassetid://115729564765701",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://96958748195717",
-        "RoughnessMap": "rbxassetid://83958612825679",
+        "Asset": "rbxassetid://137353214566956",
+        "ColorMap": "rbxassetid://138536330125404",
+        "MeshId": "rbxassetid://138658098081121",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://98120101742019",
+        "RoughnessMap": "rbxassetid://87475018393900",
         "center": [
-          356.8239,
-          560.8772,
-          -48.2929
+          381.2678,
+          560.8153,
+          -26.5762
         ],
         "operations": {
-          "Asset": "00c1d6df-024e-43ea-85b3-0c02c800b217"
+          "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF48_02_Part02": {
-        "Asset": "rbxassetid://97965277253406",
-        "ColorMap": "rbxassetid://87303782938539",
-        "MeshId": "rbxassetid://83549996888955",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://96958748195717",
-        "RoughnessMap": "rbxassetid://83958612825679",
+        "Asset": "rbxassetid://137353214566956",
+        "ColorMap": "rbxassetid://138536330125404",
+        "MeshId": "rbxassetid://124707807571823",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://98120101742019",
+        "RoughnessMap": "rbxassetid://87475018393900",
         "center": [
-          364.4914,
-          529.4525,
-          -26.3076
+          350.9358,
+          560.6904,
+          -28.3277
         ],
         "operations": {
-          "Asset": "00c1d6df-024e-43ea-85b3-0c02c800b217"
+          "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsF48_02_Part03": {
-        "Asset": "rbxassetid://97965277253406",
-        "ColorMap": "rbxassetid://87303782938539",
-        "MeshId": "rbxassetid://101199652103726",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://96958748195717",
-        "RoughnessMap": "rbxassetid://83958612825679",
+      "Bellwood_ColossalTemple__CrownShootsF50_01_Part01": {
+        "Asset": "rbxassetid://137353214566956",
+        "ColorMap": "rbxassetid://87442376836574",
+        "MeshId": "rbxassetid://108470959377626",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://121160188807120",
+        "RoughnessMap": "rbxassetid://76951647576431",
         "center": [
-          367.2281,
-          551.7709,
-          -20.7342
+          189.5489,
+          560.3765,
+          -83.0954
         ],
         "operations": {
-          "Asset": "00c1d6df-024e-43ea-85b3-0c02c800b217"
+          "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsF48_02_Part04": {
-        "Asset": "rbxassetid://97965277253406",
-        "ColorMap": "rbxassetid://87303782938539",
-        "MeshId": "rbxassetid://77695840580704",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://96958748195717",
-        "RoughnessMap": "rbxassetid://83958612825679",
+      "Bellwood_ColossalTemple__CrownShootsF50_01_Part02": {
+        "Asset": "rbxassetid://137353214566956",
+        "ColorMap": "rbxassetid://87442376836574",
+        "MeshId": "rbxassetid://100663248556491",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://121160188807120",
+        "RoughnessMap": "rbxassetid://76951647576431",
         "center": [
-          302.4512,
-          616.9913,
-          -6.8349
+          193.573,
+          577.1784,
+          -58.2658
         ],
         "operations": {
-          "Asset": "00c1d6df-024e-43ea-85b3-0c02c800b217"
+          "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsF48_02_Part05": {
-        "Asset": "rbxassetid://97965277253406",
-        "ColorMap": "rbxassetid://87303782938539",
-        "MeshId": "rbxassetid://95710551358097",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://96958748195717",
-        "RoughnessMap": "rbxassetid://83958612825679",
+      "Bellwood_ColossalTemple__CrownShootsF50_01_Part03": {
+        "Asset": "rbxassetid://135724021757344",
+        "ColorMap": "rbxassetid://87442376836574",
+        "MeshId": "rbxassetid://125381869591849",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://121160188807120",
+        "RoughnessMap": "rbxassetid://76951647576431",
         "center": [
-          305.9694,
-          613.7029,
-          -9.6005
+          178.1602,
+          592.8737,
+          -142.5454
         ],
         "operations": {
-          "Asset": "00c1d6df-024e-43ea-85b3-0c02c800b217"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF48_02_Part06": {
-        "Asset": "rbxassetid://97965277253406",
-        "ColorMap": "rbxassetid://87303782938539",
-        "MeshId": "rbxassetid://81044127887530",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://96958748195717",
-        "RoughnessMap": "rbxassetid://83958612825679",
-        "center": [
-          309.5229,
-          608.7659,
-          -16.0048
-        ],
-        "operations": {
-          "Asset": "00c1d6df-024e-43ea-85b3-0c02c800b217"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF48_03_Part01": {
-        "Asset": "rbxassetid://96252475777768",
-        "ColorMap": "rbxassetid://75313852351609",
-        "MeshId": "rbxassetid://135733669332110",
-        "MetalnessMap": "rbxassetid://106480914179412",
-        "NormalMap": "rbxassetid://78356114737213",
-        "RoughnessMap": "rbxassetid://113218257978394",
-        "center": [
-          338.4335,
-          617.3935,
-          0.2846
-        ],
-        "operations": {
-          "Asset": "406f385a-fcb7-4a37-8cec-da92c6dc5ef9"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF48_03_Part02": {
-        "Asset": "rbxassetid://119713751340355",
-        "ColorMap": "rbxassetid://75313852351609",
-        "MeshId": "rbxassetid://91732313888553",
-        "MetalnessMap": "rbxassetid://106480914179412",
-        "NormalMap": "rbxassetid://78356114737213",
-        "RoughnessMap": "rbxassetid://113218257978394",
-        "center": [
-          331.8005,
-          625.8375,
-          -73.7568
-        ],
-        "operations": {
-          "Asset": "88159140-cfc4-4a31-b76a-5c8c3089dff4"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_01a_Part01": {
-        "Asset": "rbxassetid://104959859542026",
-        "ColorMap": "rbxassetid://95890103134610",
-        "MeshId": "rbxassetid://109715859775100",
-        "MetalnessMap": "rbxassetid://106480914179412",
-        "NormalMap": "rbxassetid://98393099698715",
-        "RoughnessMap": "rbxassetid://89800212216711",
-        "center": [
-          203.8431,
-          556.4028,
-          -83.2227
-        ],
-        "operations": {
-          "Asset": "f934a364-6c36-40f9-a5f6-1ac7c2a7457d"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_01a_Part02": {
-        "Asset": "rbxassetid://98232293075825",
-        "ColorMap": "rbxassetid://95890103134610",
-        "MeshId": "rbxassetid://113756434657980",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://98393099698715",
-        "RoughnessMap": "rbxassetid://89800212216711",
-        "center": [
-          240.7831,
-          580.2364,
-          -66.2422
-        ],
-        "operations": {
-          "Asset": "cc3b7ea3-90f2-430f-a07d-35ba224b3730"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_01a_Part03": {
-        "Asset": "rbxassetid://98232293075825",
-        "ColorMap": "rbxassetid://95890103134610",
-        "MeshId": "rbxassetid://134155864728703",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://98393099698715",
-        "RoughnessMap": "rbxassetid://89800212216711",
-        "center": [
-          248.7039,
-          584.3626,
-          -34.5383
-        ],
-        "operations": {
-          "Asset": "cc3b7ea3-90f2-430f-a07d-35ba224b3730"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_01a_Part04": {
-        "Asset": "rbxassetid://104959859542026",
-        "ColorMap": "rbxassetid://95890103134610",
-        "MeshId": "rbxassetid://76356054509876",
-        "MetalnessMap": "rbxassetid://106480914179412",
-        "NormalMap": "rbxassetid://98393099698715",
-        "RoughnessMap": "rbxassetid://89800212216711",
-        "center": [
-          244.242,
-          551.3644,
-          -59.8848
-        ],
-        "operations": {
-          "Asset": "f934a364-6c36-40f9-a5f6-1ac7c2a7457d"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_01b_Part01": {
-        "Asset": "rbxassetid://122540468226742",
-        "ColorMap": "rbxassetid://110999323350927",
-        "MeshId": "rbxassetid://86171272515264",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://91283834586233",
-        "RoughnessMap": "rbxassetid://133894124455035",
-        "center": [
-          194.3498,
-          549.2251,
-          -53.6943
-        ],
-        "operations": {
-          "Asset": "30e3b9ac-8a3b-4632-a224-468ffbd8641b"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_01b_Part02": {
-        "Asset": "rbxassetid://122540468226742",
-        "ColorMap": "rbxassetid://110999323350927",
-        "MeshId": "rbxassetid://125665948785682",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://91283834586233",
-        "RoughnessMap": "rbxassetid://133894124455035",
-        "center": [
-          174.6728,
-          583.0168,
-          -89.1611
-        ],
-        "operations": {
-          "Asset": "30e3b9ac-8a3b-4632-a224-468ffbd8641b"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_01b_Part03": {
-        "Asset": "rbxassetid://97965277253406",
-        "ColorMap": "rbxassetid://110999323350927",
-        "MeshId": "rbxassetid://98467655970546",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://91283834586233",
-        "RoughnessMap": "rbxassetid://133894124455035",
-        "center": [
-          190.3895,
-          578.8957,
-          -71.6619
-        ],
-        "operations": {
-          "Asset": "00c1d6df-024e-43ea-85b3-0c02c800b217"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_01b_Part04": {
-        "Asset": "rbxassetid://97965277253406",
-        "ColorMap": "rbxassetid://110999323350927",
-        "MeshId": "rbxassetid://132090662297994",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://91283834586233",
-        "RoughnessMap": "rbxassetid://133894124455035",
-        "center": [
-          189.8785,
-          584.2632,
-          -66.9308
-        ],
-        "operations": {
-          "Asset": "00c1d6df-024e-43ea-85b3-0c02c800b217"
+          "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF50_02_Part01": {
-        "Asset": "rbxassetid://88149463732158",
-        "ColorMap": "rbxassetid://117048216826070",
-        "MeshId": "rbxassetid://80056293875612",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://73878078521461",
-        "RoughnessMap": "rbxassetid://75548428405847",
+        "Asset": "rbxassetid://135724021757344",
+        "ColorMap": "rbxassetid://105219705016805",
+        "MeshId": "rbxassetid://96979792583438",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://95678438144986",
+        "RoughnessMap": "rbxassetid://118192992702108",
         "center": [
-          231.1506,
-          583.6978,
-          -79.9205
+          167.6717,
+          583.9073,
+          -163.5538
         ],
         "operations": {
-          "Asset": "dc62d80b-4625-428e-8ec5-b28e90c08655"
+          "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF50_02_Part02": {
-        "Asset": "rbxassetid://88149463732158",
-        "ColorMap": "rbxassetid://117048216826070",
-        "MeshId": "rbxassetid://94835906373449",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://73878078521461",
-        "RoughnessMap": "rbxassetid://75548428405847",
+        "Asset": "rbxassetid://135724021757344",
+        "ColorMap": "rbxassetid://105219705016805",
+        "MeshId": "rbxassetid://87552859454326",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://95678438144986",
+        "RoughnessMap": "rbxassetid://118192992702108",
         "center": [
-          244.8948,
-          608.5227,
-          -38.4474
+          169.7698,
+          568.6188,
+          -3.9182
         ],
         "operations": {
-          "Asset": "dc62d80b-4625-428e-8ec5-b28e90c08655"
+          "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF50_02_Part03": {
-        "Asset": "rbxassetid://88149463732158",
-        "ColorMap": "rbxassetid://117048216826070",
-        "MeshId": "rbxassetid://114699583629107",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://73878078521461",
-        "RoughnessMap": "rbxassetid://75548428405847",
+        "Asset": "rbxassetid://135724021757344",
+        "ColorMap": "rbxassetid://105219705016805",
+        "MeshId": "rbxassetid://111661804777525",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://95678438144986",
+        "RoughnessMap": "rbxassetid://118192992702108",
         "center": [
-          254.6714,
-          600.5803,
-          -28.5613
+          178.3928,
+          560.3301,
+          -96.4483
         ],
         "operations": {
-          "Asset": "dc62d80b-4625-428e-8ec5-b28e90c08655"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_02_Part04": {
-        "Asset": "rbxassetid://88149463732158",
-        "ColorMap": "rbxassetid://117048216826070",
-        "MeshId": "rbxassetid://137752899583277",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://73878078521461",
-        "RoughnessMap": "rbxassetid://75548428405847",
-        "center": [
-          178.6147,
-          608.4143,
-          -137.6723
-        ],
-        "operations": {
-          "Asset": "dc62d80b-4625-428e-8ec5-b28e90c08655"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_02_Part05": {
-        "Asset": "rbxassetid://88149463732158",
-        "ColorMap": "rbxassetid://117048216826070",
-        "MeshId": "rbxassetid://128766830362011",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://73878078521461",
-        "RoughnessMap": "rbxassetid://75548428405847",
-        "center": [
-          156.7459,
-          585.4945,
-          -155.9975
-        ],
-        "operations": {
-          "Asset": "dc62d80b-4625-428e-8ec5-b28e90c08655"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_02_Part06": {
-        "Asset": "rbxassetid://88149463732158",
-        "ColorMap": "rbxassetid://117048216826070",
-        "MeshId": "rbxassetid://110594197759010",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://73878078521461",
-        "RoughnessMap": "rbxassetid://75548428405847",
-        "center": [
-          182.7031,
-          592.3195,
-          -60.729
-        ],
-        "operations": {
-          "Asset": "dc62d80b-4625-428e-8ec5-b28e90c08655"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_02_Part07": {
-        "Asset": "rbxassetid://88149463732158",
-        "ColorMap": "rbxassetid://117048216826070",
-        "MeshId": "rbxassetid://124417821961348",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://73878078521461",
-        "RoughnessMap": "rbxassetid://75548428405847",
-        "center": [
-          171.1421,
-          586.5761,
-          -68.5674
-        ],
-        "operations": {
-          "Asset": "dc62d80b-4625-428e-8ec5-b28e90c08655"
+          "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF50_03_Part01": {
-        "Asset": "rbxassetid://75578250557449",
-        "ColorMap": "rbxassetid://128456423645859",
-        "MeshId": "rbxassetid://81966118029728",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://136644769652575",
-        "RoughnessMap": "rbxassetid://111989354433258",
+        "Asset": "rbxassetid://135724021757344",
+        "ColorMap": "rbxassetid://100708132957133",
+        "MeshId": "rbxassetid://113143588667386",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://86282502985697",
+        "RoughnessMap": "rbxassetid://71640115196280",
         "center": [
-          166.9365,
-          595.9989,
-          -55.5652
+          172.9033,
+          560.9873,
+          -60.7551
         ],
         "operations": {
-          "Asset": "b8cc942c-e6e7-46be-853b-c9737a274f8f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_03_Part02": {
-        "Asset": "rbxassetid://75578250557449",
-        "ColorMap": "rbxassetid://128456423645859",
-        "MeshId": "rbxassetid://103004533372072",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://136644769652575",
-        "RoughnessMap": "rbxassetid://111989354433258",
-        "center": [
-          185.9456,
-          606.1168,
-          -17.9986
-        ],
-        "operations": {
-          "Asset": "b8cc942c-e6e7-46be-853b-c9737a274f8f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_03_Part03": {
-        "Asset": "rbxassetid://75578250557449",
-        "ColorMap": "rbxassetid://128456423645859",
-        "MeshId": "rbxassetid://84332415641038",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://136644769652575",
-        "RoughnessMap": "rbxassetid://111989354433258",
-        "center": [
-          167.6796,
-          604.5279,
-          13.4995
-        ],
-        "operations": {
-          "Asset": "b8cc942c-e6e7-46be-853b-c9737a274f8f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_03_Part04": {
-        "Asset": "rbxassetid://75578250557449",
-        "ColorMap": "rbxassetid://128456423645859",
-        "MeshId": "rbxassetid://116376668289497",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://136644769652575",
-        "RoughnessMap": "rbxassetid://111989354433258",
-        "center": [
-          160.7349,
-          604.3833,
-          -2.5622
-        ],
-        "operations": {
-          "Asset": "b8cc942c-e6e7-46be-853b-c9737a274f8f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_03_Part05": {
-        "Asset": "rbxassetid://75578250557449",
-        "ColorMap": "rbxassetid://128456423645859",
-        "MeshId": "rbxassetid://72372280064805",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://136644769652575",
-        "RoughnessMap": "rbxassetid://111989354433258",
-        "center": [
-          162.0864,
-          608.9348,
-          13.4718
-        ],
-        "operations": {
-          "Asset": "b8cc942c-e6e7-46be-853b-c9737a274f8f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_03_Part06": {
-        "Asset": "rbxassetid://75578250557449",
-        "ColorMap": "rbxassetid://128456423645859",
-        "MeshId": "rbxassetid://110692510557624",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://136644769652575",
-        "RoughnessMap": "rbxassetid://111989354433258",
-        "center": [
-          136.742,
-          574.3183,
-          30.3763
-        ],
-        "operations": {
-          "Asset": "b8cc942c-e6e7-46be-853b-c9737a274f8f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_03_Part07": {
-        "Asset": "rbxassetid://75578250557449",
-        "ColorMap": "rbxassetid://128456423645859",
-        "MeshId": "rbxassetid://111408013879227",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://136644769652575",
-        "RoughnessMap": "rbxassetid://111989354433258",
-        "center": [
-          105.1863,
-          535.1439,
-          21.019
-        ],
-        "operations": {
-          "Asset": "b8cc942c-e6e7-46be-853b-c9737a274f8f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_04_Part01": {
-        "Asset": "rbxassetid://84623150200387",
-        "ColorMap": "rbxassetid://77366257337584",
-        "MeshId": "rbxassetid://115653002234892",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://115452644133926",
-        "RoughnessMap": "rbxassetid://140110353351983",
-        "center": [
-          112.8309,
-          515.8612,
-          31.5601
-        ],
-        "operations": {
-          "Asset": "760974c7-f5c0-4475-a612-f29979c7de8f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_04_Part02": {
-        "Asset": "rbxassetid://84623150200387",
-        "ColorMap": "rbxassetid://77366257337584",
-        "MeshId": "rbxassetid://85097148077213",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://115452644133926",
-        "RoughnessMap": "rbxassetid://140110353351983",
-        "center": [
-          180.3925,
-          564.2054,
-          -69.0336
-        ],
-        "operations": {
-          "Asset": "760974c7-f5c0-4475-a612-f29979c7de8f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_04_Part03": {
-        "Asset": "rbxassetid://84623150200387",
-        "ColorMap": "rbxassetid://77366257337584",
-        "MeshId": "rbxassetid://112331138210394",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://115452644133926",
-        "RoughnessMap": "rbxassetid://140110353351983",
-        "center": [
-          99.4368,
-          603.1936,
-          -20.6637
-        ],
-        "operations": {
-          "Asset": "760974c7-f5c0-4475-a612-f29979c7de8f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_04_Part04": {
-        "Asset": "rbxassetid://84623150200387",
-        "ColorMap": "rbxassetid://77366257337584",
-        "MeshId": "rbxassetid://97758995279965",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://115452644133926",
-        "RoughnessMap": "rbxassetid://140110353351983",
-        "center": [
-          100.383,
-          611.9792,
-          -22.43
-        ],
-        "operations": {
-          "Asset": "760974c7-f5c0-4475-a612-f29979c7de8f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_04_Part05": {
-        "Asset": "rbxassetid://84623150200387",
-        "ColorMap": "rbxassetid://77366257337584",
-        "MeshId": "rbxassetid://75290026468202",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://115452644133926",
-        "RoughnessMap": "rbxassetid://140110353351983",
-        "center": [
-          139.4151,
-          577.5759,
-          -29.2373
-        ],
-        "operations": {
-          "Asset": "760974c7-f5c0-4475-a612-f29979c7de8f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF50_04_Part06": {
-        "Asset": "rbxassetid://84623150200387",
-        "ColorMap": "rbxassetid://77366257337584",
-        "MeshId": "rbxassetid://81208480062370",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://115452644133926",
-        "RoughnessMap": "rbxassetid://140110353351983",
-        "center": [
-          204.0685,
-          519.844,
-          -45.9007
-        ],
-        "operations": {
-          "Asset": "760974c7-f5c0-4475-a612-f29979c7de8f"
+          "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF51_01_Part01": {
-        "Asset": "rbxassetid://107807065033019",
-        "ColorMap": "rbxassetid://118034169290248",
-        "MeshId": "rbxassetid://130274009700017",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://125834916529312",
-        "RoughnessMap": "rbxassetid://99161319929070",
+        "Asset": "rbxassetid://135724021757344",
+        "ColorMap": "rbxassetid://82253559133250",
+        "MeshId": "rbxassetid://121225416057684",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://131226741052236",
+        "RoughnessMap": "rbxassetid://77366583694747",
         "center": [
-          165.9205,
-          611.1709,
-          83.1257
+          166.1375,
+          597.8982,
+          126.623
         ],
         "operations": {
-          "Asset": "c9af9bf9-1245-4c05-9ce8-dedfff5ee2b0"
+          "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF51_01_Part02": {
-        "Asset": "rbxassetid://107807065033019",
-        "ColorMap": "rbxassetid://118034169290248",
-        "MeshId": "rbxassetid://129476155233155",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://125834916529312",
-        "RoughnessMap": "rbxassetid://99161319929070",
+        "Asset": "rbxassetid://135724021757344",
+        "ColorMap": "rbxassetid://82253559133250",
+        "MeshId": "rbxassetid://112261809857616",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://131226741052236",
+        "RoughnessMap": "rbxassetid://77366583694747",
         "center": [
-          143.9589,
-          616.1886,
-          81.2564
+          162.7117,
+          560.1017,
+          114.3843
         ],
         "operations": {
-          "Asset": "c9af9bf9-1245-4c05-9ce8-dedfff5ee2b0"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF51_01_Part03": {
-        "Asset": "rbxassetid://107807065033019",
-        "ColorMap": "rbxassetid://118034169290248",
-        "MeshId": "rbxassetid://74137617562314",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://125834916529312",
-        "RoughnessMap": "rbxassetid://99161319929070",
-        "center": [
-          148.7369,
-          616.3914,
-          104.0965
-        ],
-        "operations": {
-          "Asset": "c9af9bf9-1245-4c05-9ce8-dedfff5ee2b0"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF51_01_Part04": {
-        "Asset": "rbxassetid://107807065033019",
-        "ColorMap": "rbxassetid://118034169290248",
-        "MeshId": "rbxassetid://137552747021469",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://125834916529312",
-        "RoughnessMap": "rbxassetid://99161319929070",
-        "center": [
-          130.7898,
-          617.2885,
-          108.9014
-        ],
-        "operations": {
-          "Asset": "c9af9bf9-1245-4c05-9ce8-dedfff5ee2b0"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF51_01_Part05": {
-        "Asset": "rbxassetid://107807065033019",
-        "ColorMap": "rbxassetid://118034169290248",
-        "MeshId": "rbxassetid://92138138523335",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://125834916529312",
-        "RoughnessMap": "rbxassetid://99161319929070",
-        "center": [
-          124.7784,
-          621.8737,
-          117.5032
-        ],
-        "operations": {
-          "Asset": "c9af9bf9-1245-4c05-9ce8-dedfff5ee2b0"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF51_01_Part06": {
-        "Asset": "rbxassetid://107807065033019",
-        "ColorMap": "rbxassetid://118034169290248",
-        "MeshId": "rbxassetid://106549515523489",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://125834916529312",
-        "RoughnessMap": "rbxassetid://99161319929070",
-        "center": [
-          131.3737,
-          626.4893,
-          106.137
-        ],
-        "operations": {
-          "Asset": "c9af9bf9-1245-4c05-9ce8-dedfff5ee2b0"
+          "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF51_02_Part01": {
-        "Asset": "rbxassetid://73673760406268",
-        "ColorMap": "rbxassetid://109145784113844",
-        "MeshId": "rbxassetid://125048978997413",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://121518814408692",
-        "RoughnessMap": "rbxassetid://127186795333996",
+        "Asset": "rbxassetid://95688023925197",
+        "ColorMap": "rbxassetid://80104432990394",
+        "MeshId": "rbxassetid://100324905867389",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://130746878247521",
+        "RoughnessMap": "rbxassetid://125141906487518",
         "center": [
-          132.2977,
-          563.0761,
-          97.0828
+          68.8436,
+          559.9626,
+          -72.5146
         ],
         "operations": {
-          "Asset": "9d5daba9-1937-4553-849d-3bb092c11cad"
+          "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF51_02_Part02": {
-        "Asset": "rbxassetid://73673760406268",
-        "ColorMap": "rbxassetid://109145784113844",
-        "MeshId": "rbxassetid://102793149248601",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://121518814408692",
-        "RoughnessMap": "rbxassetid://127186795333996",
+        "Asset": "rbxassetid://95688023925197",
+        "ColorMap": "rbxassetid://80104432990394",
+        "MeshId": "rbxassetid://138969960739463",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://130746878247521",
+        "RoughnessMap": "rbxassetid://125141906487518",
         "center": [
-          176.1319,
-          514.8146,
-          92.249
+          -36.4633,
+          585.8595,
+          -23.7742
         ],
         "operations": {
-          "Asset": "9d5daba9-1937-4553-849d-3bb092c11cad"
+          "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsF51_02_Part03": {
-        "Asset": "rbxassetid://73673760406268",
-        "ColorMap": "rbxassetid://109145784113844",
-        "MeshId": "rbxassetid://126953721255271",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://121518814408692",
-        "RoughnessMap": "rbxassetid://127186795333996",
+      "Bellwood_ColossalTemple__CrownShootsF53_01_Part01": {
+        "Asset": "rbxassetid://135724021757344",
+        "ColorMap": "rbxassetid://138080895307807",
+        "MeshId": "rbxassetid://118093600177895",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://99795908350838",
+        "RoughnessMap": "rbxassetid://101936531087342",
         "center": [
-          184.7896,
-          526.2259,
-          93.5828
+          -36.8681,
+          593.8574,
+          123.8757
         ],
         "operations": {
-          "Asset": "9d5daba9-1937-4553-849d-3bb092c11cad"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF51_02_Part04": {
-        "Asset": "rbxassetid://73673760406268",
-        "ColorMap": "rbxassetid://109145784113844",
-        "MeshId": "rbxassetid://73348691719802",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://121518814408692",
-        "RoughnessMap": "rbxassetid://127186795333996",
-        "center": [
-          209.4334,
-          529.7811,
-          89.9492
-        ],
-        "operations": {
-          "Asset": "9d5daba9-1937-4553-849d-3bb092c11cad"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF51_02_Part05": {
-        "Asset": "rbxassetid://73673760406268",
-        "ColorMap": "rbxassetid://109145784113844",
-        "MeshId": "rbxassetid://77368895714910",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://121518814408692",
-        "RoughnessMap": "rbxassetid://127186795333996",
-        "center": [
-          222.2638,
-          532.0726,
-          99.8462
-        ],
-        "operations": {
-          "Asset": "9d5daba9-1937-4553-849d-3bb092c11cad"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF51_02_Part06": {
-        "Asset": "rbxassetid://73673760406268",
-        "ColorMap": "rbxassetid://109145784113844",
-        "MeshId": "rbxassetid://102473072459252",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://121518814408692",
-        "RoughnessMap": "rbxassetid://127186795333996",
-        "center": [
-          246.7787,
-          523.8275,
-          118.7547
-        ],
-        "operations": {
-          "Asset": "9d5daba9-1937-4553-849d-3bb092c11cad"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF51_03_Part01": {
-        "Asset": "rbxassetid://86985628742501",
-        "ColorMap": "rbxassetid://73389488078098",
-        "MeshId": "rbxassetid://138478348250435",
-        "MetalnessMap": "rbxassetid://106480914179412",
-        "NormalMap": "rbxassetid://91920420293174",
-        "RoughnessMap": "rbxassetid://134738116121546",
-        "center": [
-          246.8458,
-          519.2784,
-          128.5613
-        ],
-        "operations": {
-          "Asset": "4ef3caf7-49cf-4d2c-9a64-efc8e3174d1f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF52_01_Part01": {
-        "Asset": "rbxassetid://89387410985309",
-        "ColorMap": "rbxassetid://114444944144927",
-        "MeshId": "rbxassetid://102133180765610",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://118539636374679",
-        "RoughnessMap": "rbxassetid://82705490906821",
-        "center": [
-          -96.4249,
-          579.68,
-          -6.312
-        ],
-        "operations": {
-          "Asset": "8670a6f7-250f-43b9-93b5-f61750a9fd34"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF52_01_Part02": {
-        "Asset": "rbxassetid://89387410985309",
-        "ColorMap": "rbxassetid://114444944144927",
-        "MeshId": "rbxassetid://70457507216812",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://118539636374679",
-        "RoughnessMap": "rbxassetid://82705490906821",
-        "center": [
-          -82.1577,
-          593.6022,
-          1.3781
-        ],
-        "operations": {
-          "Asset": "8670a6f7-250f-43b9-93b5-f61750a9fd34"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF52_01_Part03": {
-        "Asset": "rbxassetid://89387410985309",
-        "ColorMap": "rbxassetid://114444944144927",
-        "MeshId": "rbxassetid://109772776547110",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://118539636374679",
-        "RoughnessMap": "rbxassetid://82705490906821",
-        "center": [
-          -107.1847,
-          597.3507,
-          15.6309
-        ],
-        "operations": {
-          "Asset": "8670a6f7-250f-43b9-93b5-f61750a9fd34"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF52_01_Part04": {
-        "Asset": "rbxassetid://89387410985309",
-        "ColorMap": "rbxassetid://114444944144927",
-        "MeshId": "rbxassetid://86557021877655",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://118539636374679",
-        "RoughnessMap": "rbxassetid://82705490906821",
-        "center": [
-          -36.3252,
-          585.3505,
-          -24.6294
-        ],
-        "operations": {
-          "Asset": "8670a6f7-250f-43b9-93b5-f61750a9fd34"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF52_01_Part05": {
-        "Asset": "rbxassetid://89387410985309",
-        "ColorMap": "rbxassetid://114444944144927",
-        "MeshId": "rbxassetid://128149285857276",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://118539636374679",
-        "RoughnessMap": "rbxassetid://82705490906821",
-        "center": [
-          -61.8673,
-          611.2766,
-          -37.3534
-        ],
-        "operations": {
-          "Asset": "8670a6f7-250f-43b9-93b5-f61750a9fd34"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF52_01_Part06": {
-        "Asset": "rbxassetid://89387410985309",
-        "ColorMap": "rbxassetid://114444944144927",
-        "MeshId": "rbxassetid://102464679810279",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://118539636374679",
-        "RoughnessMap": "rbxassetid://82705490906821",
-        "center": [
-          -11.8682,
-          610.2529,
-          -6.5274
-        ],
-        "operations": {
-          "Asset": "8670a6f7-250f-43b9-93b5-f61750a9fd34"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF52_01_Part07": {
-        "Asset": "rbxassetid://89387410985309",
-        "ColorMap": "rbxassetid://114444944144927",
-        "MeshId": "rbxassetid://114362959682992",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://118539636374679",
-        "RoughnessMap": "rbxassetid://82705490906821",
-        "center": [
-          50.0382,
-          616.1614,
-          -10.0488
-        ],
-        "operations": {
-          "Asset": "8670a6f7-250f-43b9-93b5-f61750a9fd34"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF52_02_Part01": {
-        "Asset": "rbxassetid://132888053369022",
-        "ColorMap": "rbxassetid://107204196776957",
-        "MeshId": "rbxassetid://105864413523548",
-        "MetalnessMap": "rbxassetid://94502384622539",
-        "NormalMap": "rbxassetid://85675107434254",
-        "RoughnessMap": "rbxassetid://95669964815944",
-        "center": [
-          -36.3872,
-          612.4407,
-          49.9258
-        ],
-        "operations": {
-          "Asset": "e37321c8-977a-449c-8f62-45dae707bf76"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF52_02_Part02": {
-        "Asset": "rbxassetid://88149463732158",
-        "ColorMap": "rbxassetid://107204196776957",
-        "MeshId": "rbxassetid://73274090394211",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://85675107434254",
-        "RoughnessMap": "rbxassetid://95669964815944",
-        "center": [
-          -115.024,
-          605.7266,
-          111.9545
-        ],
-        "operations": {
-          "Asset": "dc62d80b-4625-428e-8ec5-b28e90c08655"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF52_02_Part03": {
-        "Asset": "rbxassetid://88149463732158",
-        "ColorMap": "rbxassetid://107204196776957",
-        "MeshId": "rbxassetid://130914720877018",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://85675107434254",
-        "RoughnessMap": "rbxassetid://95669964815944",
-        "center": [
-          -122.9264,
-          610.0916,
-          114.2307
-        ],
-        "operations": {
-          "Asset": "dc62d80b-4625-428e-8ec5-b28e90c08655"
+          "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF54_01_Part01": {
-        "Asset": "rbxassetid://139691122770414",
-        "ColorMap": "rbxassetid://102799962872786",
-        "MeshId": "rbxassetid://132879801641487",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://95728035591367",
-        "RoughnessMap": "rbxassetid://115731149509529",
+        "Asset": "rbxassetid://95688023925197",
+        "ColorMap": "rbxassetid://116396348475763",
+        "MeshId": "rbxassetid://78025679855974",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://109762674089022",
+        "RoughnessMap": "rbxassetid://116473047095676",
         "center": [
-          -223.0856,
-          606.3976,
-          -76.2045
+          -246.7834,
+          572.953,
+          -72.0441
         ],
         "operations": {
-          "Asset": "be65edc4-5528-4369-b525-f1132591cca6"
+          "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF54_01_Part02": {
-        "Asset": "rbxassetid://139691122770414",
-        "ColorMap": "rbxassetid://102799962872786",
-        "MeshId": "rbxassetid://136107192976138",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://95728035591367",
-        "RoughnessMap": "rbxassetid://115731149509529",
+        "Asset": "rbxassetid://95688023925197",
+        "ColorMap": "rbxassetid://116396348475763",
+        "MeshId": "rbxassetid://132207892429668",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://109762674089022",
+        "RoughnessMap": "rbxassetid://116473047095676",
         "center": [
-          -262.4077,
-          595.2569,
-          -45.2298
+          -246.8149,
+          560.7226,
+          -58.0298
         ],
         "operations": {
-          "Asset": "be65edc4-5528-4369-b525-f1132591cca6"
+          "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF54_01_Part03": {
-        "Asset": "rbxassetid://139691122770414",
-        "ColorMap": "rbxassetid://102799962872786",
-        "MeshId": "rbxassetid://88961514739998",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://95728035591367",
-        "RoughnessMap": "rbxassetid://115731149509529",
+        "Asset": "rbxassetid://95688023925197",
+        "ColorMap": "rbxassetid://116396348475763",
+        "MeshId": "rbxassetid://95246866572655",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://109762674089022",
+        "RoughnessMap": "rbxassetid://116473047095676",
         "center": [
-          -271.645,
-          591.6422,
-          -56.5934
+          -296.9694,
+          530.2188,
+          -32.081
         ],
         "operations": {
-          "Asset": "be65edc4-5528-4369-b525-f1132591cca6"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_01_Part04": {
-        "Asset": "rbxassetid://139691122770414",
-        "ColorMap": "rbxassetid://102799962872786",
-        "MeshId": "rbxassetid://118229790374444",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://95728035591367",
-        "RoughnessMap": "rbxassetid://115731149509529",
-        "center": [
-          -286.9653,
-          593.7417,
-          -31.1849
-        ],
-        "operations": {
-          "Asset": "be65edc4-5528-4369-b525-f1132591cca6"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_01_Part05": {
-        "Asset": "rbxassetid://139691122770414",
-        "ColorMap": "rbxassetid://102799962872786",
-        "MeshId": "rbxassetid://79681567224947",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://95728035591367",
-        "RoughnessMap": "rbxassetid://115731149509529",
-        "center": [
-          -306.5591,
-          595.79,
-          -43.7652
-        ],
-        "operations": {
-          "Asset": "be65edc4-5528-4369-b525-f1132591cca6"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_01_Part06": {
-        "Asset": "rbxassetid://139691122770414",
-        "ColorMap": "rbxassetid://102799962872786",
-        "MeshId": "rbxassetid://134740214070842",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://95728035591367",
-        "RoughnessMap": "rbxassetid://115731149509529",
-        "center": [
-          -322.5231,
-          574.6498,
-          -37.1508
-        ],
-        "operations": {
-          "Asset": "be65edc4-5528-4369-b525-f1132591cca6"
+          "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF54_02_Part01": {
-        "Asset": "rbxassetid://103744698970739",
-        "ColorMap": "rbxassetid://140442179712833",
-        "MeshId": "rbxassetid://115219889558601",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://101721041011658",
-        "RoughnessMap": "rbxassetid://100097013027903",
+        "Asset": "rbxassetid://95688023925197",
+        "ColorMap": "rbxassetid://113297390678452",
+        "MeshId": "rbxassetid://130959957881459",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://79346897551101",
+        "RoughnessMap": "rbxassetid://140262985895402",
         "center": [
-          -246.4776,
-          541.2632,
-          -46.6666
+          -247.6218,
+          560.8943,
+          -64.981
         ],
         "operations": {
-          "Asset": "e848f629-27b8-46fa-affa-878a3d276738"
+          "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF54_02_Part02": {
-        "Asset": "rbxassetid://103744698970739",
-        "ColorMap": "rbxassetid://140442179712833",
-        "MeshId": "rbxassetid://136148421741004",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://101721041011658",
-        "RoughnessMap": "rbxassetid://100097013027903",
+        "Asset": "rbxassetid://95688023925197",
+        "ColorMap": "rbxassetid://113297390678452",
+        "MeshId": "rbxassetid://137630046506124",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://79346897551101",
+        "RoughnessMap": "rbxassetid://140262985895402",
         "center": [
-          -245.5854,
-          526.8706,
-          -60.9912
+          -246.7639,
+          574.6564,
+          -45.3043
         ],
         "operations": {
-          "Asset": "e848f629-27b8-46fa-affa-878a3d276738"
+          "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF54_02_Part03": {
-        "Asset": "rbxassetid://103744698970739",
-        "ColorMap": "rbxassetid://140442179712833",
-        "MeshId": "rbxassetid://91696757195551",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://101721041011658",
-        "RoughnessMap": "rbxassetid://100097013027903",
+        "Asset": "rbxassetid://95688023925197",
+        "ColorMap": "rbxassetid://113297390678452",
+        "MeshId": "rbxassetid://96802488549837",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://79346897551101",
+        "RoughnessMap": "rbxassetid://140262985895402",
         "center": [
-          -269.3319,
-          514.4873,
-          -67.9675
+          -175.7896,
+          595.7755,
+          -7.2701
         ],
         "operations": {
-          "Asset": "e848f629-27b8-46fa-affa-878a3d276738"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_02_Part04": {
-        "Asset": "rbxassetid://103744698970739",
-        "ColorMap": "rbxassetid://140442179712833",
-        "MeshId": "rbxassetid://128282988619942",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://101721041011658",
-        "RoughnessMap": "rbxassetid://100097013027903",
-        "center": [
-          -255.1084,
-          520.0351,
-          -30.8161
-        ],
-        "operations": {
-          "Asset": "e848f629-27b8-46fa-affa-878a3d276738"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_02_Part05": {
-        "Asset": "rbxassetid://103744698970739",
-        "ColorMap": "rbxassetid://140442179712833",
-        "MeshId": "rbxassetid://85997926287099",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://101721041011658",
-        "RoughnessMap": "rbxassetid://100097013027903",
-        "center": [
-          -307.9648,
-          509.8757,
-          -14.5649
-        ],
-        "operations": {
-          "Asset": "e848f629-27b8-46fa-affa-878a3d276738"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_02_Part06": {
-        "Asset": "rbxassetid://103744698970739",
-        "ColorMap": "rbxassetid://140442179712833",
-        "MeshId": "rbxassetid://96924455969706",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://101721041011658",
-        "RoughnessMap": "rbxassetid://100097013027903",
-        "center": [
-          -310.2316,
-          519.9392,
-          -28.0336
-        ],
-        "operations": {
-          "Asset": "e848f629-27b8-46fa-affa-878a3d276738"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_02_Part07": {
-        "Asset": "rbxassetid://103744698970739",
-        "ColorMap": "rbxassetid://140442179712833",
-        "MeshId": "rbxassetid://109950040957729",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://101721041011658",
-        "RoughnessMap": "rbxassetid://100097013027903",
-        "center": [
-          -298.0614,
-          525.7282,
-          -5.1095
-        ],
-        "operations": {
-          "Asset": "e848f629-27b8-46fa-affa-878a3d276738"
+          "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF54_03_Part01": {
-        "Asset": "rbxassetid://72252384662309",
-        "ColorMap": "rbxassetid://86041298596987",
-        "MeshId": "rbxassetid://119443380776599",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://76244200350003",
-        "RoughnessMap": "rbxassetid://95170841137566",
+        "Asset": "rbxassetid://95688023925197",
+        "ColorMap": "rbxassetid://126312386228796",
+        "MeshId": "rbxassetid://117275100755059",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://85090795409426",
+        "RoughnessMap": "rbxassetid://83105422748812",
         "center": [
-          -326.7614,
-          512.0143,
-          -21.0033
+          -245.4384,
+          560.7852,
+          -56.679
         ],
         "operations": {
-          "Asset": "93460635-f557-477c-aa69-19991e419ceb"
+          "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF54_03_Part02": {
-        "Asset": "rbxassetid://72252384662309",
-        "ColorMap": "rbxassetid://86041298596987",
-        "MeshId": "rbxassetid://105906666466949",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://76244200350003",
-        "RoughnessMap": "rbxassetid://95170841137566",
+        "Asset": "rbxassetid://95688023925197",
+        "ColorMap": "rbxassetid://126312386228796",
+        "MeshId": "rbxassetid://79002056226690",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://85090795409426",
+        "RoughnessMap": "rbxassetid://83105422748812",
         "center": [
-          -272.5343,
-          533.2604,
-          -7.8303
+          -221.2167,
+          590.6882,
+          126.3474
         ],
         "operations": {
-          "Asset": "93460635-f557-477c-aa69-19991e419ceb"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_03_Part03": {
-        "Asset": "rbxassetid://72252384662309",
-        "ColorMap": "rbxassetid://86041298596987",
-        "MeshId": "rbxassetid://115825351902896",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://76244200350003",
-        "RoughnessMap": "rbxassetid://95170841137566",
-        "center": [
-          -212.797,
-          569.5669,
-          -89.1518
-        ],
-        "operations": {
-          "Asset": "93460635-f557-477c-aa69-19991e419ceb"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_03_Part04": {
-        "Asset": "rbxassetid://72252384662309",
-        "ColorMap": "rbxassetid://86041298596987",
-        "MeshId": "rbxassetid://96524069878202",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://76244200350003",
-        "RoughnessMap": "rbxassetid://95170841137566",
-        "center": [
-          -191.1111,
-          596.9285,
-          -63.4438
-        ],
-        "operations": {
-          "Asset": "93460635-f557-477c-aa69-19991e419ceb"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_03_Part05": {
-        "Asset": "rbxassetid://72252384662309",
-        "ColorMap": "rbxassetid://86041298596987",
-        "MeshId": "rbxassetid://94152786165533",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://76244200350003",
-        "RoughnessMap": "rbxassetid://95170841137566",
-        "center": [
-          -234.599,
-          620.2603,
-          -34.6401
-        ],
-        "operations": {
-          "Asset": "93460635-f557-477c-aa69-19991e419ceb"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_03_Part06": {
-        "Asset": "rbxassetid://72252384662309",
-        "ColorMap": "rbxassetid://86041298596987",
-        "MeshId": "rbxassetid://100972403033470",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://76244200350003",
-        "RoughnessMap": "rbxassetid://95170841137566",
-        "center": [
-          -255.4508,
-          614.818,
-          -29.701
-        ],
-        "operations": {
-          "Asset": "93460635-f557-477c-aa69-19991e419ceb"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_03_Part07": {
-        "Asset": "rbxassetid://72252384662309",
-        "ColorMap": "rbxassetid://86041298596987",
-        "MeshId": "rbxassetid://94206475548339",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://76244200350003",
-        "RoughnessMap": "rbxassetid://95170841137566",
-        "center": [
-          -257.7154,
-          622.9273,
-          -23.5219
-        ],
-        "operations": {
-          "Asset": "93460635-f557-477c-aa69-19991e419ceb"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_04_Part01": {
-        "Asset": "rbxassetid://130358922906306",
-        "ColorMap": "rbxassetid://86738637375136",
-        "MeshId": "rbxassetid://74083936632029",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://93082444386857",
-        "RoughnessMap": "rbxassetid://115487539444652",
-        "center": [
-          -257.1413,
-          612.231,
-          -17.8269
-        ],
-        "operations": {
-          "Asset": "e6138c95-179d-4cef-bdaa-5f7f96194cd5"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_04_Part02": {
-        "Asset": "rbxassetid://130358922906306",
-        "ColorMap": "rbxassetid://86738637375136",
-        "MeshId": "rbxassetid://76328637847272",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://93082444386857",
-        "RoughnessMap": "rbxassetid://115487539444652",
-        "center": [
-          -289.692,
-          620.4349,
-          5.4558
-        ],
-        "operations": {
-          "Asset": "e6138c95-179d-4cef-bdaa-5f7f96194cd5"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_04_Part03": {
-        "Asset": "rbxassetid://130358922906306",
-        "ColorMap": "rbxassetid://86738637375136",
-        "MeshId": "rbxassetid://87823326882243",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://93082444386857",
-        "RoughnessMap": "rbxassetid://115487539444652",
-        "center": [
-          -245.7221,
-          589.3981,
-          -10.9934
-        ],
-        "operations": {
-          "Asset": "e6138c95-179d-4cef-bdaa-5f7f96194cd5"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_04_Part04": {
-        "Asset": "rbxassetid://130358922906306",
-        "ColorMap": "rbxassetid://86738637375136",
-        "MeshId": "rbxassetid://115398509608221",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://93082444386857",
-        "RoughnessMap": "rbxassetid://115487539444652",
-        "center": [
-          -200.46,
-          559.994,
-          -42.0565
-        ],
-        "operations": {
-          "Asset": "e6138c95-179d-4cef-bdaa-5f7f96194cd5"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_04_Part05": {
-        "Asset": "rbxassetid://130358922906306",
-        "ColorMap": "rbxassetid://86738637375136",
-        "MeshId": "rbxassetid://81775371480471",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://93082444386857",
-        "RoughnessMap": "rbxassetid://115487539444652",
-        "center": [
-          -256.162,
-          540.0543,
-          -21.9498
-        ],
-        "operations": {
-          "Asset": "e6138c95-179d-4cef-bdaa-5f7f96194cd5"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_04_Part06": {
-        "Asset": "rbxassetid://130358922906306",
-        "ColorMap": "rbxassetid://86738637375136",
-        "MeshId": "rbxassetid://104069462117770",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://93082444386857",
-        "RoughnessMap": "rbxassetid://115487539444652",
-        "center": [
-          -276.1281,
-          560.7897,
-          -1.7928
-        ],
-        "operations": {
-          "Asset": "e6138c95-179d-4cef-bdaa-5f7f96194cd5"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_05_Part01": {
-        "Asset": "rbxassetid://75578250557449",
-        "ColorMap": "rbxassetid://123348389388468",
-        "MeshId": "rbxassetid://89026900711666",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://119357490264631",
-        "RoughnessMap": "rbxassetid://103370300802907",
-        "center": [
-          -222.8839,
-          587.4825,
-          61.0251
-        ],
-        "operations": {
-          "Asset": "b8cc942c-e6e7-46be-853b-c9737a274f8f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_05_Part02": {
-        "Asset": "rbxassetid://75578250557449",
-        "ColorMap": "rbxassetid://123348389388468",
-        "MeshId": "rbxassetid://127819056435641",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://119357490264631",
-        "RoughnessMap": "rbxassetid://103370300802907",
-        "center": [
-          -165.0556,
-          607.2584,
-          111.7545
-        ],
-        "operations": {
-          "Asset": "b8cc942c-e6e7-46be-853b-c9737a274f8f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF54_05_Part03": {
-        "Asset": "rbxassetid://84623150200387",
-        "ColorMap": "rbxassetid://123348389388468",
-        "MeshId": "rbxassetid://92513392763462",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://119357490264631",
-        "RoughnessMap": "rbxassetid://103370300802907",
-        "center": [
-          -164.4501,
-          614.6047,
-          125.6937
-        ],
-        "operations": {
-          "Asset": "760974c7-f5c0-4475-a612-f29979c7de8f"
+          "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF56_01_Part01": {
-        "Asset": "rbxassetid://89474383650984",
-        "ColorMap": "rbxassetid://106785841639574",
-        "MeshId": "rbxassetid://83927527300297",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://86893855546194",
-        "RoughnessMap": "rbxassetid://91830006282681",
+        "Asset": "rbxassetid://74115344317719",
+        "ColorMap": "rbxassetid://71424309701323",
+        "MeshId": "rbxassetid://71658096714619",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://76291874457422",
+        "RoughnessMap": "rbxassetid://84688710067896",
         "center": [
-          -380.8589,
-          570.5323,
-          -34.9767
+          -395.7493,
+          559.5041,
+          -43.0588
         ],
         "operations": {
-          "Asset": "1a1e34f7-dda4-4e7c-b3e8-9346db76d518"
+          "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF56_01_Part02": {
-        "Asset": "rbxassetid://89474383650984",
-        "ColorMap": "rbxassetid://106785841639574",
-        "MeshId": "rbxassetid://95383667945548",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://86893855546194",
-        "RoughnessMap": "rbxassetid://91830006282681",
+        "Asset": "rbxassetid://74115344317719",
+        "ColorMap": "rbxassetid://71424309701323",
+        "MeshId": "rbxassetid://104299635446299",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://76291874457422",
+        "RoughnessMap": "rbxassetid://84688710067896",
         "center": [
-          -369.916,
-          539.8927,
-          -13.0307
+          -417.3851,
+          550.1675,
+          -14.4728
         ],
         "operations": {
-          "Asset": "1a1e34f7-dda4-4e7c-b3e8-9346db76d518"
+          "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF56_01_Part03": {
-        "Asset": "rbxassetid://89474383650984",
-        "ColorMap": "rbxassetid://106785841639574",
-        "MeshId": "rbxassetid://120349173954951",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://86893855546194",
-        "RoughnessMap": "rbxassetid://91830006282681",
+        "Asset": "rbxassetid://74115344317719",
+        "ColorMap": "rbxassetid://71424309701323",
+        "MeshId": "rbxassetid://135033420549090",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://76291874457422",
+        "RoughnessMap": "rbxassetid://84688710067896",
         "center": [
-          -377.5161,
-          532.2786,
-          -8.0477
+          -413.0855,
+          543.1337,
+          1.8422
         ],
         "operations": {
-          "Asset": "1a1e34f7-dda4-4e7c-b3e8-9346db76d518"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF56_01_Part04": {
-        "Asset": "rbxassetid://89474383650984",
-        "ColorMap": "rbxassetid://106785841639574",
-        "MeshId": "rbxassetid://83912643996363",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://86893855546194",
-        "RoughnessMap": "rbxassetid://91830006282681",
-        "center": [
-          -383.3939,
-          532.8744,
-          -10.3743
-        ],
-        "operations": {
-          "Asset": "1a1e34f7-dda4-4e7c-b3e8-9346db76d518"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF56_01_Part05": {
-        "Asset": "rbxassetid://89474383650984",
-        "ColorMap": "rbxassetid://106785841639574",
-        "MeshId": "rbxassetid://79352619869246",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://86893855546194",
-        "RoughnessMap": "rbxassetid://91830006282681",
-        "center": [
-          -390.0033,
-          539.4351,
-          -4.031
-        ],
-        "operations": {
-          "Asset": "1a1e34f7-dda4-4e7c-b3e8-9346db76d518"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF56_01_Part06": {
-        "Asset": "rbxassetid://89474383650984",
-        "ColorMap": "rbxassetid://106785841639574",
-        "MeshId": "rbxassetid://82582227785979",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://86893855546194",
-        "RoughnessMap": "rbxassetid://91830006282681",
-        "center": [
-          -393.4801,
-          527.4446,
-          -12.7444
-        ],
-        "operations": {
-          "Asset": "1a1e34f7-dda4-4e7c-b3e8-9346db76d518"
+          "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF56_02_Part01": {
-        "Asset": "rbxassetid://73673760406268",
-        "ColorMap": "rbxassetid://138369675403502",
-        "MeshId": "rbxassetid://134050368123317",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://75068175779289",
-        "RoughnessMap": "rbxassetid://115577346745590",
+        "Asset": "rbxassetid://74115344317719",
+        "ColorMap": "rbxassetid://84886547456841",
+        "MeshId": "rbxassetid://109812959974084",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://112466696389621",
+        "RoughnessMap": "rbxassetid://136971318202073",
         "center": [
-          -391.8101,
-          545.7598,
-          -8.353
+          -43.2399,
+          589.4552,
+          -7.4739
         ],
         "operations": {
-          "Asset": "9d5daba9-1937-4553-849d-3bb092c11cad"
+          "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF56_02_Part02": {
-        "Asset": "rbxassetid://89474383650984",
-        "ColorMap": "rbxassetid://138369675403502",
-        "MeshId": "rbxassetid://101716596844602",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://75068175779289",
-        "RoughnessMap": "rbxassetid://115577346745590",
+        "Asset": "rbxassetid://135724021757344",
+        "ColorMap": "rbxassetid://84886547456841",
+        "MeshId": "rbxassetid://98238281278089",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://112466696389621",
+        "RoughnessMap": "rbxassetid://136971318202073",
         "center": [
-          -391.8064,
-          534.2658,
-          -2.9894
+          352.1585,
+          684.5306,
+          -84.0992
         ],
         "operations": {
-          "Asset": "1a1e34f7-dda4-4e7c-b3e8-9346db76d518"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF56_02_Part03": {
-        "Asset": "rbxassetid://74992040507302",
-        "ColorMap": "rbxassetid://138369675403502",
-        "MeshId": "rbxassetid://83241247162727",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://75068175779289",
-        "RoughnessMap": "rbxassetid://115577346745590",
-        "center": [
-          -405.0163,
-          533.7089,
-          9.5957
-        ],
-        "operations": {
-          "Asset": "225b2be6-7aaa-43d9-bbc5-498fcd0da74c"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF56_02_Part04": {
-        "Asset": "rbxassetid://74992040507302",
-        "ColorMap": "rbxassetid://138369675403502",
-        "MeshId": "rbxassetid://140666978058154",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://75068175779289",
-        "RoughnessMap": "rbxassetid://115577346745590",
-        "center": [
-          -416.6901,
-          527.1048,
-          6.0307
-        ],
-        "operations": {
-          "Asset": "225b2be6-7aaa-43d9-bbc5-498fcd0da74c"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF56_02_Part05": {
-        "Asset": "rbxassetid://107807065033019",
-        "ColorMap": "rbxassetid://138369675403502",
-        "MeshId": "rbxassetid://110553700895674",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://75068175779289",
-        "RoughnessMap": "rbxassetid://115577346745590",
-        "center": [
-          -405.3401,
-          574.7878,
-          11.7451
-        ],
-        "operations": {
-          "Asset": "c9af9bf9-1245-4c05-9ce8-dedfff5ee2b0"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF64_01_Part01": {
-        "Asset": "rbxassetid://89387410985309",
-        "ColorMap": "rbxassetid://115544096102529",
-        "MeshId": "rbxassetid://129351640052069",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://90705343254006",
-        "RoughnessMap": "rbxassetid://108372598635887",
-        "center": [
-          335.8275,
-          656.6724,
-          -68.7952
-        ],
-        "operations": {
-          "Asset": "8670a6f7-250f-43b9-93b5-f61750a9fd34"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF64_01_Part02": {
-        "Asset": "rbxassetid://84623150200387",
-        "ColorMap": "rbxassetid://115544096102529",
-        "MeshId": "rbxassetid://84413513742153",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://90705343254006",
-        "RoughnessMap": "rbxassetid://108372598635887",
-        "center": [
-          297.6184,
-          657.5554,
-          -148.757
-        ],
-        "operations": {
-          "Asset": "760974c7-f5c0-4475-a612-f29979c7de8f"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF64_01_Part03": {
-        "Asset": "rbxassetid://89387410985309",
-        "ColorMap": "rbxassetid://115544096102529",
-        "MeshId": "rbxassetid://130736489503480",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://90705343254006",
-        "RoughnessMap": "rbxassetid://108372598635887",
-        "center": [
-          295.5845,
-          657.7728,
-          -153.7595
-        ],
-        "operations": {
-          "Asset": "8670a6f7-250f-43b9-93b5-f61750a9fd34"
+          "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF66_01_Part01": {
-        "Asset": "rbxassetid://74992040507302",
-        "ColorMap": "rbxassetid://105302933960755",
-        "MeshId": "rbxassetid://123735519350891",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://110871626414908",
-        "RoughnessMap": "rbxassetid://97661798691370",
+        "Asset": "rbxassetid://74115344317719",
+        "ColorMap": "rbxassetid://76307372662364",
+        "MeshId": "rbxassetid://99605861501406",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://115521920825389",
+        "RoughnessMap": "rbxassetid://114365936361086",
         "center": [
-          93.3806,
-          707.616,
-          -216.5819
+          172.2402,
+          709.454,
+          -149.751
         ],
         "operations": {
-          "Asset": "225b2be6-7aaa-43d9-bbc5-498fcd0da74c"
+          "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF66_01_Part02": {
-        "Asset": "rbxassetid://74992040507302",
-        "ColorMap": "rbxassetid://105302933960755",
-        "MeshId": "rbxassetid://114554767854444",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://110871626414908",
-        "RoughnessMap": "rbxassetid://97661798691370",
+        "Asset": "rbxassetid://74115344317719",
+        "ColorMap": "rbxassetid://76307372662364",
+        "MeshId": "rbxassetid://113996417212931",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://115521920825389",
+        "RoughnessMap": "rbxassetid://114365936361086",
         "center": [
-          172.437,
-          693.1244,
-          -123.3896
+          138.2046,
+          720.5887,
+          -221.077
         ],
         "operations": {
-          "Asset": "225b2be6-7aaa-43d9-bbc5-498fcd0da74c"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_01_Part03": {
-        "Asset": "rbxassetid://74992040507302",
-        "ColorMap": "rbxassetid://105302933960755",
-        "MeshId": "rbxassetid://103392330218210",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://110871626414908",
-        "RoughnessMap": "rbxassetid://97661798691370",
-        "center": [
-          95.9789,
-          691.8815,
-          -214.5611
-        ],
-        "operations": {
-          "Asset": "225b2be6-7aaa-43d9-bbc5-498fcd0da74c"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_01_Part04": {
-        "Asset": "rbxassetid://74992040507302",
-        "ColorMap": "rbxassetid://105302933960755",
-        "MeshId": "rbxassetid://137225621355062",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://110871626414908",
-        "RoughnessMap": "rbxassetid://97661798691370",
-        "center": [
-          94.0573,
-          683.5156,
-          -221.7618
-        ],
-        "operations": {
-          "Asset": "225b2be6-7aaa-43d9-bbc5-498fcd0da74c"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_01_Part05": {
-        "Asset": "rbxassetid://104465480103913",
-        "ColorMap": "rbxassetid://105302933960755",
-        "MeshId": "rbxassetid://122167512279167",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://110871626414908",
-        "RoughnessMap": "rbxassetid://97661798691370",
-        "center": [
-          114.2552,
-          701.9755,
-          -213.837
-        ],
-        "operations": {
-          "Asset": "eba74358-739d-448a-b6a0-02833c745f8a"
+          "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF66_02_Part01": {
-        "Asset": "rbxassetid://104465480103913",
-        "ColorMap": "rbxassetid://122742478385873",
-        "MeshId": "rbxassetid://89816675565987",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://134938946018287",
-        "RoughnessMap": "rbxassetid://85319101427440",
+        "Asset": "rbxassetid://74115344317719",
+        "ColorMap": "rbxassetid://72903495492896",
+        "MeshId": "rbxassetid://123174967217182",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://108520544240085",
+        "RoughnessMap": "rbxassetid://85694452784867",
         "center": [
-          120.3513,
-          708.8547,
-          -217.684
+          150.3761,
+          716.1347,
+          -208.9757
         ],
         "operations": {
-          "Asset": "eba74358-739d-448a-b6a0-02833c745f8a"
+          "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF66_02_Part02": {
-        "Asset": "rbxassetid://104465480103913",
-        "ColorMap": "rbxassetid://122742478385873",
-        "MeshId": "rbxassetid://98162344402346",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://134938946018287",
-        "RoughnessMap": "rbxassetid://85319101427440",
+        "Asset": "rbxassetid://74115344317719",
+        "ColorMap": "rbxassetid://72903495492896",
+        "MeshId": "rbxassetid://115974534511859",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://108520544240085",
+        "RoughnessMap": "rbxassetid://85694452784867",
         "center": [
-          113.1987,
-          719.4416,
-          -211.0757
+          173.6591,
+          699.9581,
+          -215.109
         ],
         "operations": {
-          "Asset": "eba74358-739d-448a-b6a0-02833c745f8a"
+          "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF66_02_Part03": {
-        "Asset": "rbxassetid://104465480103913",
-        "ColorMap": "rbxassetid://122742478385873",
-        "MeshId": "rbxassetid://74721788361796",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://134938946018287",
-        "RoughnessMap": "rbxassetid://85319101427440",
+        "Asset": "rbxassetid://74115344317719",
+        "ColorMap": "rbxassetid://72903495492896",
+        "MeshId": "rbxassetid://131455528469696",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://108520544240085",
+        "RoughnessMap": "rbxassetid://85694452784867",
         "center": [
-          116.1925,
-          706.4985,
-          -218.2893
+          251.5997,
+          689.8644,
+          -218.5019
         ],
         "operations": {
-          "Asset": "eba74358-739d-448a-b6a0-02833c745f8a"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_02_Part04": {
-        "Asset": "rbxassetid://104465480103913",
-        "ColorMap": "rbxassetid://122742478385873",
-        "MeshId": "rbxassetid://75398762858977",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://134938946018287",
-        "RoughnessMap": "rbxassetid://85319101427440",
-        "center": [
-          120.5592,
-          690.2114,
-          -224.0942
-        ],
-        "operations": {
-          "Asset": "eba74358-739d-448a-b6a0-02833c745f8a"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_02_Part05": {
-        "Asset": "rbxassetid://95318845182145",
-        "ColorMap": "rbxassetid://122742478385873",
-        "MeshId": "rbxassetid://89281756553638",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://134938946018287",
-        "RoughnessMap": "rbxassetid://85319101427440",
-        "center": [
-          151.4883,
-          701.0966,
-          -205.1987
-        ],
-        "operations": {
-          "Asset": "4e0aeda0-0ab7-450b-a26a-565b16c535d4"
+          "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF66_03_Part01": {
-        "Asset": "rbxassetid://95318845182145",
-        "ColorMap": "rbxassetid://84222521633168",
-        "MeshId": "rbxassetid://105661522595704",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://82901870531920",
-        "RoughnessMap": "rbxassetid://115936225644789",
+        "Asset": "rbxassetid://110256656738703",
+        "ColorMap": "rbxassetid://80583298972485",
+        "MeshId": "rbxassetid://80260491591298",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://98008632701028",
+        "RoughnessMap": "rbxassetid://139969777777863",
         "center": [
-          166.1256,
-          690.3588,
-          -198.6308
+          174.3806,
+          693.4834,
+          -156.1967
         ],
         "operations": {
-          "Asset": "4e0aeda0-0ab7-450b-a26a-565b16c535d4"
+          "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF66_03_Part02": {
-        "Asset": "rbxassetid://95318845182145",
-        "ColorMap": "rbxassetid://84222521633168",
-        "MeshId": "rbxassetid://78571957629811",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://82901870531920",
-        "RoughnessMap": "rbxassetid://115936225644789",
+        "Asset": "rbxassetid://110256656738703",
+        "ColorMap": "rbxassetid://80583298972485",
+        "MeshId": "rbxassetid://97388046696343",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://98008632701028",
+        "RoughnessMap": "rbxassetid://139969777777863",
         "center": [
-          158.9697,
-          685.053,
-          -221.6967
+          128.8151,
+          717.1446,
+          -95.7591
         ],
         "operations": {
-          "Asset": "4e0aeda0-0ab7-450b-a26a-565b16c535d4"
+          "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF66_03_Part03": {
-        "Asset": "rbxassetid://95318845182145",
-        "ColorMap": "rbxassetid://84222521633168",
-        "MeshId": "rbxassetid://106176245710667",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://82901870531920",
-        "RoughnessMap": "rbxassetid://115936225644789",
+        "Asset": "rbxassetid://110256656738703",
+        "ColorMap": "rbxassetid://80583298972485",
+        "MeshId": "rbxassetid://113041849474576",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://98008632701028",
+        "RoughnessMap": "rbxassetid://139969777777863",
         "center": [
-          183.7045,
-          686.0064,
-          -203.8953
+          148.5878,
+          735.0812,
+          -80.1343
         ],
         "operations": {
-          "Asset": "4e0aeda0-0ab7-450b-a26a-565b16c535d4"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_03_Part04": {
-        "Asset": "rbxassetid://95318845182145",
-        "ColorMap": "rbxassetid://84222521633168",
-        "MeshId": "rbxassetid://95598792879233",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://82901870531920",
-        "RoughnessMap": "rbxassetid://115936225644789",
-        "center": [
-          201.6037,
-          700.6519,
-          -186.8275
-        ],
-        "operations": {
-          "Asset": "4e0aeda0-0ab7-450b-a26a-565b16c535d4"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_03_Part05": {
-        "Asset": "rbxassetid://95318845182145",
-        "ColorMap": "rbxassetid://84222521633168",
-        "MeshId": "rbxassetid://105853005543024",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://82901870531920",
-        "RoughnessMap": "rbxassetid://115936225644789",
-        "center": [
-          209.4986,
-          686.807,
-          -193.4517
-        ],
-        "operations": {
-          "Asset": "4e0aeda0-0ab7-450b-a26a-565b16c535d4"
+          "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF66_04_Part01": {
-        "Asset": "rbxassetid://133773795949664",
-        "ColorMap": "rbxassetid://86251560837981",
-        "MeshId": "rbxassetid://119108699823033",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://91893204867121",
-        "RoughnessMap": "rbxassetid://79402333519183",
+        "Asset": "rbxassetid://110256656738703",
+        "ColorMap": "rbxassetid://79207066895512",
+        "MeshId": "rbxassetid://75852088983543",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://126632004358114",
+        "RoughnessMap": "rbxassetid://134821176909547",
         "center": [
-          233.8886,
-          675.8774,
-          -167.7501
+          143.8439,
+          721.3156,
+          -54.7025
         ],
         "operations": {
-          "Asset": "aec43aab-903e-47f8-8e7f-c13887aa82d4"
+          "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF66_04_Part02": {
-        "Asset": "rbxassetid://133773795949664",
-        "ColorMap": "rbxassetid://86251560837981",
-        "MeshId": "rbxassetid://131831943859083",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://91893204867121",
-        "RoughnessMap": "rbxassetid://79402333519183",
+        "Asset": "rbxassetid://110256656738703",
+        "ColorMap": "rbxassetid://79207066895512",
+        "MeshId": "rbxassetid://111624435933727",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://126632004358114",
+        "RoughnessMap": "rbxassetid://134821176909547",
         "center": [
-          174.2907,
-          661.3921,
-          -160.1605
+          153.0077,
+          690.4765,
+          74.4515
         ],
         "operations": {
-          "Asset": "aec43aab-903e-47f8-8e7f-c13887aa82d4"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_04_Part03": {
-        "Asset": "rbxassetid://133773795949664",
-        "ColorMap": "rbxassetid://86251560837981",
-        "MeshId": "rbxassetid://106927396611144",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://91893204867121",
-        "RoughnessMap": "rbxassetid://79402333519183",
-        "center": [
-          98.2764,
-          665.2795,
-          -142.9093
-        ],
-        "operations": {
-          "Asset": "aec43aab-903e-47f8-8e7f-c13887aa82d4"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_04_Part04": {
-        "Asset": "rbxassetid://133773795949664",
-        "ColorMap": "rbxassetid://86251560837981",
-        "MeshId": "rbxassetid://106633711974780",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://91893204867121",
-        "RoughnessMap": "rbxassetid://79402333519183",
-        "center": [
-          97.8092,
-          663.6695,
-          -128.3247
-        ],
-        "operations": {
-          "Asset": "aec43aab-903e-47f8-8e7f-c13887aa82d4"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_04_Part05": {
-        "Asset": "rbxassetid://133773795949664",
-        "ColorMap": "rbxassetid://86251560837981",
-        "MeshId": "rbxassetid://98279911565621",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://91893204867121",
-        "RoughnessMap": "rbxassetid://79402333519183",
-        "center": [
-          110.9803,
-          678.2248,
-          -122.0378
-        ],
-        "operations": {
-          "Asset": "aec43aab-903e-47f8-8e7f-c13887aa82d4"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_04_Part06": {
-        "Asset": "rbxassetid://133773795949664",
-        "ColorMap": "rbxassetid://86251560837981",
-        "MeshId": "rbxassetid://94303611202014",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://91893204867121",
-        "RoughnessMap": "rbxassetid://79402333519183",
-        "center": [
-          118.1442,
-          698.2725,
-          -108.2763
-        ],
-        "operations": {
-          "Asset": "aec43aab-903e-47f8-8e7f-c13887aa82d4"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_05_Part01": {
-        "Asset": "rbxassetid://72624550512804",
-        "ColorMap": "rbxassetid://79572273674249",
-        "MeshId": "rbxassetid://99252897587684",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://77630103240752",
-        "RoughnessMap": "rbxassetid://74546009099646",
-        "center": [
-          107.0832,
-          706.5083,
-          -89.7635
-        ],
-        "operations": {
-          "Asset": "09964368-c2f0-44f6-82a4-6df0be17e1ee"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_05_Part02": {
-        "Asset": "rbxassetid://72624550512804",
-        "ColorMap": "rbxassetid://79572273674249",
-        "MeshId": "rbxassetid://111504708355120",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://77630103240752",
-        "RoughnessMap": "rbxassetid://74546009099646",
-        "center": [
-          103.4348,
-          701.3866,
-          -101.493
-        ],
-        "operations": {
-          "Asset": "09964368-c2f0-44f6-82a4-6df0be17e1ee"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_05_Part03": {
-        "Asset": "rbxassetid://72624550512804",
-        "ColorMap": "rbxassetid://79572273674249",
-        "MeshId": "rbxassetid://88526708200201",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://77630103240752",
-        "RoughnessMap": "rbxassetid://74546009099646",
-        "center": [
-          108.3694,
-          715.4838,
-          -90.1008
-        ],
-        "operations": {
-          "Asset": "09964368-c2f0-44f6-82a4-6df0be17e1ee"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_05_Part04": {
-        "Asset": "rbxassetid://72624550512804",
-        "ColorMap": "rbxassetid://79572273674249",
-        "MeshId": "rbxassetid://138942350482899",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://77630103240752",
-        "RoughnessMap": "rbxassetid://74546009099646",
-        "center": [
-          115.269,
-          731.3586,
-          -77.789
-        ],
-        "operations": {
-          "Asset": "09964368-c2f0-44f6-82a4-6df0be17e1ee"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_05_Part05": {
-        "Asset": "rbxassetid://72624550512804",
-        "ColorMap": "rbxassetid://79572273674249",
-        "MeshId": "rbxassetid://139057779007648",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://77630103240752",
-        "RoughnessMap": "rbxassetid://74546009099646",
-        "center": [
-          124.2835,
-          738.6652,
-          -72.6778
-        ],
-        "operations": {
-          "Asset": "09964368-c2f0-44f6-82a4-6df0be17e1ee"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_05_Part06": {
-        "Asset": "rbxassetid://72624550512804",
-        "ColorMap": "rbxassetid://79572273674249",
-        "MeshId": "rbxassetid://89773997612947",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://77630103240752",
-        "RoughnessMap": "rbxassetid://74546009099646",
-        "center": [
-          125.0396,
-          730.8303,
-          -66.2884
-        ],
-        "operations": {
-          "Asset": "09964368-c2f0-44f6-82a4-6df0be17e1ee"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_06_Part01": {
-        "Asset": "rbxassetid://139691122770414",
-        "ColorMap": "rbxassetid://104036628513716",
-        "MeshId": "rbxassetid://72336227336875",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://100489941254538",
-        "RoughnessMap": "rbxassetid://96575564716834",
-        "center": [
-          114.4043,
-          731.5676,
-          -73.5174
-        ],
-        "operations": {
-          "Asset": "be65edc4-5528-4369-b525-f1132591cca6"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_06_Part02": {
-        "Asset": "rbxassetid://139691122770414",
-        "ColorMap": "rbxassetid://104036628513716",
-        "MeshId": "rbxassetid://89926760323950",
-        "MetalnessMap": "rbxassetid://120424557713434",
-        "NormalMap": "rbxassetid://100489941254538",
-        "RoughnessMap": "rbxassetid://96575564716834",
-        "center": [
-          121.0193,
-          707.7244,
-          28.0205
-        ],
-        "operations": {
-          "Asset": "be65edc4-5528-4369-b525-f1132591cca6"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF66_06_Part03": {
-        "Asset": "rbxassetid://103744698970739",
-        "ColorMap": "rbxassetid://104036628513716",
-        "MeshId": "rbxassetid://80607510273805",
-        "MetalnessMap": "rbxassetid://97691167287266",
-        "NormalMap": "rbxassetid://100489941254538",
-        "RoughnessMap": "rbxassetid://96575564716834",
-        "center": [
-          127.9155,
-          655.0473,
-          115.5372
-        ],
-        "operations": {
-          "Asset": "e848f629-27b8-46fa-affa-878a3d276738"
+          "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF68_01_Part01": {
-        "Asset": "rbxassetid://86697380521450",
-        "ColorMap": "rbxassetid://101888388909636",
-        "MeshId": "rbxassetid://118965126328450",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://81952780749675",
-        "RoughnessMap": "rbxassetid://76096001160478",
+        "Asset": "rbxassetid://110256656738703",
+        "ColorMap": "rbxassetid://140680023723486",
+        "MeshId": "rbxassetid://115695258275976",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://131313007030384",
+        "RoughnessMap": "rbxassetid://76797041554488",
         "center": [
-          11.4367,
-          696.895,
-          -220.0763
+          -33.9807,
+          710.8876,
+          -219.646
         ],
         "operations": {
-          "Asset": "22baa15c-a2e7-4194-84fa-09ec994c9233"
+          "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF68_01_Part02": {
-        "Asset": "rbxassetid://86697380521450",
-        "ColorMap": "rbxassetid://101888388909636",
-        "MeshId": "rbxassetid://136047008327832",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://81952780749675",
-        "RoughnessMap": "rbxassetid://76096001160478",
+        "Asset": "rbxassetid://110256656738703",
+        "ColorMap": "rbxassetid://140680023723486",
+        "MeshId": "rbxassetid://88151287025010",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://131313007030384",
+        "RoughnessMap": "rbxassetid://76797041554488",
         "center": [
-          37.7357,
-          702.4632,
-          -218.9303
+          -37.0924,
+          714.2943,
+          -150.9154
         ],
         "operations": {
-          "Asset": "22baa15c-a2e7-4194-84fa-09ec994c9233"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_01_Part03": {
-        "Asset": "rbxassetid://86697380521450",
-        "ColorMap": "rbxassetid://101888388909636",
-        "MeshId": "rbxassetid://80034206502926",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://81952780749675",
-        "RoughnessMap": "rbxassetid://76096001160478",
-        "center": [
-          21.7566,
-          708.8986,
-          -217.3056
-        ],
-        "operations": {
-          "Asset": "22baa15c-a2e7-4194-84fa-09ec994c9233"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_01_Part04": {
-        "Asset": "rbxassetid://86697380521450",
-        "ColorMap": "rbxassetid://101888388909636",
-        "MeshId": "rbxassetid://124025249579474",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://81952780749675",
-        "RoughnessMap": "rbxassetid://76096001160478",
-        "center": [
-          31.818,
-          703.271,
-          -231.4415
-        ],
-        "operations": {
-          "Asset": "22baa15c-a2e7-4194-84fa-09ec994c9233"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_01_Part05": {
-        "Asset": "rbxassetid://86697380521450",
-        "ColorMap": "rbxassetid://101888388909636",
-        "MeshId": "rbxassetid://101654310337428",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://81952780749675",
-        "RoughnessMap": "rbxassetid://76096001160478",
-        "center": [
-          24.374,
-          729.0034,
-          -222.5607
-        ],
-        "operations": {
-          "Asset": "22baa15c-a2e7-4194-84fa-09ec994c9233"
+          "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF68_02_Part01": {
-        "Asset": "rbxassetid://75531787095160",
-        "ColorMap": "rbxassetid://109751457780169",
-        "MeshId": "rbxassetid://101787563739014",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://138743290547996",
-        "RoughnessMap": "rbxassetid://120867512395855",
+        "Asset": "rbxassetid://110256656738703",
+        "ColorMap": "rbxassetid://121037814612301",
+        "MeshId": "rbxassetid://109850579449940",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://107060306324209",
+        "RoughnessMap": "rbxassetid://133441718442159",
         "center": [
-          -47.6511,
-          693.8312,
-          -104.3073
+          -36.9874,
+          722.9925,
+          -209.0939
         ],
         "operations": {
-          "Asset": "9aeb444b-9d16-42b2-8445-899e0ba07612"
+          "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF68_02_Part02": {
-        "Asset": "rbxassetid://75531787095160",
-        "ColorMap": "rbxassetid://109751457780169",
-        "MeshId": "rbxassetid://79341599724920",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://138743290547996",
-        "RoughnessMap": "rbxassetid://120867512395855",
+        "Asset": "rbxassetid://110256656738703",
+        "ColorMap": "rbxassetid://121037814612301",
+        "MeshId": "rbxassetid://81261714804080",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://107060306324209",
+        "RoughnessMap": "rbxassetid://133441718442159",
         "center": [
-          -97.9688,
-          682.8724,
-          -169.9768
+          -37.2217,
+          703.4426,
+          -189.53
         ],
         "operations": {
-          "Asset": "9aeb444b-9d16-42b2-8445-899e0ba07612"
+          "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF68_02_Part03": {
-        "Asset": "rbxassetid://75531787095160",
-        "ColorMap": "rbxassetid://109751457780169",
-        "MeshId": "rbxassetid://71818250467625",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://138743290547996",
-        "RoughnessMap": "rbxassetid://120867512395855",
+        "Asset": "rbxassetid://110256656738703",
+        "ColorMap": "rbxassetid://121037814612301",
+        "MeshId": "rbxassetid://116608144717388",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://107060306324209",
+        "RoughnessMap": "rbxassetid://133441718442159",
         "center": [
-          -93.9388,
-          682.7775,
-          -173.5461
+          8.4661,
+          678.0339,
+          -245.2251
         ],
         "operations": {
-          "Asset": "9aeb444b-9d16-42b2-8445-899e0ba07612"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_02_Part04": {
-        "Asset": "rbxassetid://75531787095160",
-        "ColorMap": "rbxassetid://109751457780169",
-        "MeshId": "rbxassetid://89858412525598",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://138743290547996",
-        "RoughnessMap": "rbxassetid://120867512395855",
-        "center": [
-          -91.9013,
-          714.4956,
-          -195.2924
-        ],
-        "operations": {
-          "Asset": "9aeb444b-9d16-42b2-8445-899e0ba07612"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_02_Part05": {
-        "Asset": "rbxassetid://75531787095160",
-        "ColorMap": "rbxassetid://109751457780169",
-        "MeshId": "rbxassetid://110771134127951",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://138743290547996",
-        "RoughnessMap": "rbxassetid://120867512395855",
-        "center": [
-          -100.3222,
-          709.4126,
-          -185.277
-        ],
-        "operations": {
-          "Asset": "9aeb444b-9d16-42b2-8445-899e0ba07612"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_02_Part06": {
-        "Asset": "rbxassetid://75531787095160",
-        "ColorMap": "rbxassetid://109751457780169",
-        "MeshId": "rbxassetid://128435974767046",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://138743290547996",
-        "RoughnessMap": "rbxassetid://120867512395855",
-        "center": [
-          -91.0599,
-          716.5916,
-          -187.433
-        ],
-        "operations": {
-          "Asset": "9aeb444b-9d16-42b2-8445-899e0ba07612"
+          "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF68_03_Part01": {
-        "Asset": "rbxassetid://93879054492213",
-        "ColorMap": "rbxassetid://132898254130588",
-        "MeshId": "rbxassetid://116557877866943",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://100568774203485",
-        "RoughnessMap": "rbxassetid://91815893960036",
+        "Asset": "rbxassetid://133272494732484",
+        "ColorMap": "rbxassetid://129040353547028",
+        "MeshId": "rbxassetid://94106287833470",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://109425351798251",
+        "RoughnessMap": "rbxassetid://108112335280431",
         "center": [
-          -97.6083,
-          712.8446,
-          -186.9316
+          -35.4812,
+          710.8338,
+          -157.5148
         ],
         "operations": {
-          "Asset": "65d7120e-49dc-48a0-8db1-cac821c9e048"
+          "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF68_03_Part02": {
-        "Asset": "rbxassetid://93879054492213",
-        "ColorMap": "rbxassetid://132898254130588",
-        "MeshId": "rbxassetid://112713303236162",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://100568774203485",
-        "RoughnessMap": "rbxassetid://91815893960036",
+        "Asset": "rbxassetid://133272494732484",
+        "ColorMap": "rbxassetid://129040353547028",
+        "MeshId": "rbxassetid://105307544470748",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://109425351798251",
+        "RoughnessMap": "rbxassetid://108112335280431",
         "center": [
-          -49.9697,
-          702.7027,
-          -208.0791
+          -37.1342,
+          720.7678,
+          -87.0807
         ],
         "operations": {
-          "Asset": "65d7120e-49dc-48a0-8db1-cac821c9e048"
+          "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF68_03_Part03": {
-        "Asset": "rbxassetid://93879054492213",
-        "ColorMap": "rbxassetid://132898254130588",
-        "MeshId": "rbxassetid://107680088707227",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://100568774203485",
-        "RoughnessMap": "rbxassetid://91815893960036",
+        "Asset": "rbxassetid://133272494732484",
+        "ColorMap": "rbxassetid://129040353547028",
+        "MeshId": "rbxassetid://103395449596093",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://109425351798251",
+        "RoughnessMap": "rbxassetid://108112335280431",
         "center": [
-          -83.6671,
-          682.461,
-          -209.4972
+          -37.4942,
+          664.763,
+          1.0788
         ],
         "operations": {
-          "Asset": "65d7120e-49dc-48a0-8db1-cac821c9e048"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_03_Part04": {
-        "Asset": "rbxassetid://93879054492213",
-        "ColorMap": "rbxassetid://132898254130588",
-        "MeshId": "rbxassetid://136286038504193",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://100568774203485",
-        "RoughnessMap": "rbxassetid://91815893960036",
-        "center": [
-          -101.4053,
-          688.6348,
-          -173.4885
-        ],
-        "operations": {
-          "Asset": "65d7120e-49dc-48a0-8db1-cac821c9e048"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_03_Part05": {
-        "Asset": "rbxassetid://93879054492213",
-        "ColorMap": "rbxassetid://132898254130588",
-        "MeshId": "rbxassetid://139816408756208",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://100568774203485",
-        "RoughnessMap": "rbxassetid://91815893960036",
-        "center": [
-          -103.2234,
-          689.1387,
-          -187.693
-        ],
-        "operations": {
-          "Asset": "65d7120e-49dc-48a0-8db1-cac821c9e048"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_03_Part06": {
-        "Asset": "rbxassetid://93879054492213",
-        "ColorMap": "rbxassetid://132898254130588",
-        "MeshId": "rbxassetid://93037510266040",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://100568774203485",
-        "RoughnessMap": "rbxassetid://91815893960036",
-        "center": [
-          -109.5164,
-          684.2755,
-          -192.3689
-        ],
-        "operations": {
-          "Asset": "65d7120e-49dc-48a0-8db1-cac821c9e048"
+          "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF68_04_Part01": {
-        "Asset": "rbxassetid://99579794721904",
-        "ColorMap": "rbxassetid://85049912838246",
-        "MeshId": "rbxassetid://102661248929479",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://71495308808454",
-        "RoughnessMap": "rbxassetid://126326197123445",
+        "Asset": "rbxassetid://74115344317719",
+        "ColorMap": "rbxassetid://103887413322669",
+        "MeshId": "rbxassetid://130033775807379",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://88312022479465",
+        "RoughnessMap": "rbxassetid://73515370184048",
         "center": [
-          -110.9402,
-          686.0006,
-          -174.3407
+          -36.2481,
+          687.7217,
+          52.8228
         ],
         "operations": {
-          "Asset": "dc5f2866-6256-455c-9e91-d8fbd0fa1b96"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_04_Part02": {
-        "Asset": "rbxassetid://99579794721904",
-        "ColorMap": "rbxassetid://85049912838246",
-        "MeshId": "rbxassetid://75599294962462",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://71495308808454",
-        "RoughnessMap": "rbxassetid://126326197123445",
-        "center": [
-          -36.1512,
-          684.3169,
-          -191.3403
-        ],
-        "operations": {
-          "Asset": "dc5f2866-6256-455c-9e91-d8fbd0fa1b96"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_04_Part03": {
-        "Asset": "rbxassetid://99579794721904",
-        "ColorMap": "rbxassetid://85049912838246",
-        "MeshId": "rbxassetid://118031354368113",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://71495308808454",
-        "RoughnessMap": "rbxassetid://126326197123445",
-        "center": [
-          -13.8473,
-          687.2209,
-          -173.248
-        ],
-        "operations": {
-          "Asset": "dc5f2866-6256-455c-9e91-d8fbd0fa1b96"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_04_Part04": {
-        "Asset": "rbxassetid://99579794721904",
-        "ColorMap": "rbxassetid://85049912838246",
-        "MeshId": "rbxassetid://131711519731363",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://71495308808454",
-        "RoughnessMap": "rbxassetid://126326197123445",
-        "center": [
-          -88.8192,
-          665.2668,
-          -97.9756
-        ],
-        "operations": {
-          "Asset": "dc5f2866-6256-455c-9e91-d8fbd0fa1b96"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_04_Part05": {
-        "Asset": "rbxassetid://99579794721904",
-        "ColorMap": "rbxassetid://85049912838246",
-        "MeshId": "rbxassetid://103145174416521",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://71495308808454",
-        "RoughnessMap": "rbxassetid://126326197123445",
-        "center": [
-          -85.0346,
-          683.6095,
-          -95.6514
-        ],
-        "operations": {
-          "Asset": "dc5f2866-6256-455c-9e91-d8fbd0fa1b96"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_04_Part06": {
-        "Asset": "rbxassetid://99579794721904",
-        "ColorMap": "rbxassetid://85049912838246",
-        "MeshId": "rbxassetid://97456915782318",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://71495308808454",
-        "RoughnessMap": "rbxassetid://126326197123445",
-        "center": [
-          -70.0373,
-          696.0347,
-          -71.0173
-        ],
-        "operations": {
-          "Asset": "dc5f2866-6256-455c-9e91-d8fbd0fa1b96"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_05_Part01": {
-        "Asset": "rbxassetid://92886250105471",
-        "ColorMap": "rbxassetid://130645871609400",
-        "MeshId": "rbxassetid://75936457724521",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://133553089778306",
-        "RoughnessMap": "rbxassetid://132226028296216",
-        "center": [
-          -84.3966,
-          713.5471,
-          -58.8697
-        ],
-        "operations": {
-          "Asset": "5fcad304-0c0e-49d1-8751-dd087c3f09e8"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_05_Part02": {
-        "Asset": "rbxassetid://92886250105471",
-        "ColorMap": "rbxassetid://130645871609400",
-        "MeshId": "rbxassetid://96680142662788",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://133553089778306",
-        "RoughnessMap": "rbxassetid://132226028296216",
-        "center": [
-          -86.9487,
-          716.2858,
-          -71.0391
-        ],
-        "operations": {
-          "Asset": "5fcad304-0c0e-49d1-8751-dd087c3f09e8"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_05_Part03": {
-        "Asset": "rbxassetid://92886250105471",
-        "ColorMap": "rbxassetid://130645871609400",
-        "MeshId": "rbxassetid://85905288799858",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://133553089778306",
-        "RoughnessMap": "rbxassetid://132226028296216",
-        "center": [
-          -92.5659,
-          729.6399,
-          -40.4751
-        ],
-        "operations": {
-          "Asset": "5fcad304-0c0e-49d1-8751-dd087c3f09e8"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_05_Part04": {
-        "Asset": "rbxassetid://92886250105471",
-        "ColorMap": "rbxassetid://130645871609400",
-        "MeshId": "rbxassetid://138552126898609",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://133553089778306",
-        "RoughnessMap": "rbxassetid://132226028296216",
-        "center": [
-          -97.6889,
-          748.601,
-          -26.8478
-        ],
-        "operations": {
-          "Asset": "5fcad304-0c0e-49d1-8751-dd087c3f09e8"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_05_Part05": {
-        "Asset": "rbxassetid://92886250105471",
-        "ColorMap": "rbxassetid://130645871609400",
-        "MeshId": "rbxassetid://108793277066999",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://133553089778306",
-        "RoughnessMap": "rbxassetid://132226028296216",
-        "center": [
-          -27.1805,
-          711.3415,
-          -77.5171
-        ],
-        "operations": {
-          "Asset": "5fcad304-0c0e-49d1-8751-dd087c3f09e8"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_05_Part06": {
-        "Asset": "rbxassetid://92886250105471",
-        "ColorMap": "rbxassetid://130645871609400",
-        "MeshId": "rbxassetid://110092272964362",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://133553089778306",
-        "RoughnessMap": "rbxassetid://132226028296216",
-        "center": [
-          -47.4021,
-          655.733,
-          8.5213
-        ],
-        "operations": {
-          "Asset": "5fcad304-0c0e-49d1-8751-dd087c3f09e8"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_06_Part01": {
-        "Asset": "rbxassetid://132921847214358",
-        "ColorMap": "rbxassetid://97690280506900",
-        "MeshId": "rbxassetid://79059055038937",
-        "MetalnessMap": "rbxassetid://94502384622539",
-        "NormalMap": "rbxassetid://101241205522306",
-        "RoughnessMap": "rbxassetid://115075849443458",
-        "center": [
-          -7.9576,
-          668.2305,
-          16.2138
-        ],
-        "operations": {
-          "Asset": "a5f0a57a-9753-4498-b43d-a88ef971acc0"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF68_06_Part02": {
-        "Asset": "rbxassetid://72252384662309",
-        "ColorMap": "rbxassetid://97690280506900",
-        "MeshId": "rbxassetid://85923982299218",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://101241205522306",
-        "RoughnessMap": "rbxassetid://115075849443458",
-        "center": [
-          -29.5679,
-          663.1988,
-          46.2373
-        ],
-        "operations": {
-          "Asset": "93460635-f557-477c-aa69-19991e419ceb"
+          "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF70_01_Part01": {
-        "Asset": "rbxassetid://81579792406001",
-        "ColorMap": "rbxassetid://132073177831146",
-        "MeshId": "rbxassetid://74141184214057",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://123071284392737",
-        "RoughnessMap": "rbxassetid://114832626291102",
+        "Asset": "rbxassetid://133272494732484",
+        "ColorMap": "rbxassetid://78907862026953",
+        "MeshId": "rbxassetid://112367421363565",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://87999418280732",
+        "RoughnessMap": "rbxassetid://103563520555519",
         "center": [
-          -248.446,
-          655.9228,
-          -25.2804
+          -246.9344,
+          680.3148,
+          -82.0218
         ],
         "operations": {
-          "Asset": "46fb5f15-ae35-4588-9880-a75c8ed62023"
+          "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF70_01_Part02": {
-        "Asset": "rbxassetid://81579792406001",
-        "ColorMap": "rbxassetid://132073177831146",
-        "MeshId": "rbxassetid://76825253698307",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://123071284392737",
-        "RoughnessMap": "rbxassetid://114832626291102",
+        "Asset": "rbxassetid://133272494732484",
+        "ColorMap": "rbxassetid://78907862026953",
+        "MeshId": "rbxassetid://113492932389369",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://87999418280732",
+        "RoughnessMap": "rbxassetid://103563520555519",
         "center": [
-          -287.8079,
-          658.1872,
-          14.8769
+          -179.6279,
+          717.9916,
+          -186.1507
         ],
         "operations": {
-          "Asset": "46fb5f15-ae35-4588-9880-a75c8ed62023"
+          "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF70_01_Part03": {
-        "Asset": "rbxassetid://81579792406001",
-        "ColorMap": "rbxassetid://132073177831146",
-        "MeshId": "rbxassetid://91100937768304",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://123071284392737",
-        "RoughnessMap": "rbxassetid://114832626291102",
+        "Asset": "rbxassetid://133272494732484",
+        "ColorMap": "rbxassetid://78907862026953",
+        "MeshId": "rbxassetid://136669239986700",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://87999418280732",
+        "RoughnessMap": "rbxassetid://103563520555519",
         "center": [
-          -320.366,
-          659.984,
-          19.3886
+          -187.8553,
+          695.8779,
+          -185.0845
         ],
         "operations": {
-          "Asset": "46fb5f15-ae35-4588-9880-a75c8ed62023"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF70_01_Part04": {
-        "Asset": "rbxassetid://81579792406001",
-        "ColorMap": "rbxassetid://132073177831146",
-        "MeshId": "rbxassetid://91973222891462",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://123071284392737",
-        "RoughnessMap": "rbxassetid://114832626291102",
-        "center": [
-          -245.6246,
-          680.401,
-          -76.7455
-        ],
-        "operations": {
-          "Asset": "46fb5f15-ae35-4588-9880-a75c8ed62023"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF70_01_Part05": {
-        "Asset": "rbxassetid://81579792406001",
-        "ColorMap": "rbxassetid://132073177831146",
-        "MeshId": "rbxassetid://118179104319079",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://123071284392737",
-        "RoughnessMap": "rbxassetid://114832626291102",
-        "center": [
-          -162.4906,
-          680.2527,
-          -184.6957
-        ],
-        "operations": {
-          "Asset": "46fb5f15-ae35-4588-9880-a75c8ed62023"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsF70_01_Part06": {
-        "Asset": "rbxassetid://81579792406001",
-        "ColorMap": "rbxassetid://132073177831146",
-        "MeshId": "rbxassetid://76503385667249",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://123071284392737",
-        "RoughnessMap": "rbxassetid://114832626291102",
-        "center": [
-          -161.4971,
-          688.6876,
-          -179.4153
-        ],
-        "operations": {
-          "Asset": "46fb5f15-ae35-4588-9880-a75c8ed62023"
+          "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF70_02_Part01": {
-        "Asset": "rbxassetid://118304105727183",
-        "ColorMap": "rbxassetid://135133383326773",
-        "MeshId": "rbxassetid://102143859199243",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://139230668281702",
-        "RoughnessMap": "rbxassetid://88065221148945",
+        "Asset": "rbxassetid://133272494732484",
+        "ColorMap": "rbxassetid://96518407606488",
+        "MeshId": "rbxassetid://106355577843141",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://93525188839806",
+        "RoughnessMap": "rbxassetid://96929946332028",
         "center": [
-          -163.1548,
-          680.5118,
-          -177.8423
+          -245.5321,
+          718.3339,
+          -17.2513
         ],
         "operations": {
-          "Asset": "61996baa-a00e-40b4-a86e-d06bef58b890"
+          "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsF70_02_Part02": {
-        "Asset": "rbxassetid://118304105727183",
-        "ColorMap": "rbxassetid://135133383326773",
-        "MeshId": "rbxassetid://78550190169829",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://139230668281702",
-        "RoughnessMap": "rbxassetid://88065221148945",
+        "Asset": "rbxassetid://133272494732484",
+        "ColorMap": "rbxassetid://96518407606488",
+        "MeshId": "rbxassetid://97840157571258",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://93525188839806",
+        "RoughnessMap": "rbxassetid://96929946332028",
         "center": [
-          -171.7113,
-          669.544,
-          -150.2624
+          -130.3118,
+          738.6102,
+          -50.7037
         ],
         "operations": {
-          "Asset": "61996baa-a00e-40b4-a86e-d06bef58b890"
+          "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsF70_02_Part03": {
-        "Asset": "rbxassetid://118304105727183",
-        "ColorMap": "rbxassetid://135133383326773",
-        "MeshId": "rbxassetid://123547142902906",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://139230668281702",
-        "RoughnessMap": "rbxassetid://88065221148945",
+      "Bellwood_ColossalTemple__CrownShootsM32_01_Part01": {
+        "Asset": "rbxassetid://133272494732484",
+        "ColorMap": "rbxassetid://120328610162002",
+        "MeshId": "rbxassetid://119814227514003",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://80096877346769",
+        "RoughnessMap": "rbxassetid://124222281373740",
         "center": [
-          -185.7198,
-          673.6127,
-          -145.5724
+          356.6456,
+          424.7851,
+          -76.1913
         ],
         "operations": {
-          "Asset": "61996baa-a00e-40b4-a86e-d06bef58b890"
+          "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsF70_02_Part04": {
-        "Asset": "rbxassetid://118304105727183",
-        "ColorMap": "rbxassetid://135133383326773",
-        "MeshId": "rbxassetid://81620628721948",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://139230668281702",
-        "RoughnessMap": "rbxassetid://88065221148945",
+      "Bellwood_ColossalTemple__CrownShootsM34_01_Part01": {
+        "Asset": "rbxassetid://86496708752269",
+        "ColorMap": "rbxassetid://90179579143297",
+        "MeshId": "rbxassetid://91263694917253",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://121330101152952",
+        "RoughnessMap": "rbxassetid://81135979288183",
         "center": [
-          -223.8411,
-          674.6378,
-          -139.041
+          187.3132,
+          418.7467,
+          -89.2767
         ],
         "operations": {
-          "Asset": "61996baa-a00e-40b4-a86e-d06bef58b890"
+          "Asset": "90c4b1fa-7b37-44b6-920b-3f77dd893bc6"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsF70_02_Part05": {
-        "Asset": "rbxassetid://118304105727183",
-        "ColorMap": "rbxassetid://135133383326773",
-        "MeshId": "rbxassetid://94403982227841",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://139230668281702",
-        "RoughnessMap": "rbxassetid://88065221148945",
+      "Bellwood_ColossalTemple__CrownShootsM34_02_Part01": {
+        "Asset": "rbxassetid://86496708752269",
+        "ColorMap": "rbxassetid://116083259213883",
+        "MeshId": "rbxassetid://123671420781578",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://134246579609492",
+        "RoughnessMap": "rbxassetid://135054392283327",
         "center": [
-          -273.0983,
-          660.8835,
-          -19.1651
+          47.5127,
+          483.8469,
+          -89.1294
         ],
         "operations": {
-          "Asset": "61996baa-a00e-40b4-a86e-d06bef58b890"
+          "Asset": "90c4b1fa-7b37-44b6-920b-3f77dd893bc6"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsF70_02_Part06": {
-        "Asset": "rbxassetid://86697380521450",
-        "ColorMap": "rbxassetid://135133383326773",
-        "MeshId": "rbxassetid://102426654128522",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://139230668281702",
-        "RoughnessMap": "rbxassetid://88065221148945",
+      "Bellwood_ColossalTemple__CrownShootsM50_01_Part01": {
+        "Asset": "rbxassetid://86496708752269",
+        "ColorMap": "rbxassetid://111254375400736",
+        "MeshId": "rbxassetid://78105207187939",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://109619513961576",
+        "RoughnessMap": "rbxassetid://75712183246715",
         "center": [
-          -368.0903,
-          657.3657,
-          38.7264
+          180.0393,
+          544.1276,
+          -126.2071
         ],
         "operations": {
-          "Asset": "22baa15c-a2e7-4194-84fa-09ec994c9233"
+          "Asset": "90c4b1fa-7b37-44b6-920b-3f77dd893bc6"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsM32_01a_Part01": {
-        "Asset": "rbxassetid://133773795949664",
-        "ColorMap": "rbxassetid://134355804803377",
-        "MeshId": "rbxassetid://128244687432788",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://133207996625428",
-        "RoughnessMap": "rbxassetid://104883146441495",
+      "Bellwood_ColossalTemple__CrownShootsM50_02_Part01": {
+        "Asset": "rbxassetid://140448544835608",
+        "ColorMap": "rbxassetid://139267149765404",
+        "MeshId": "rbxassetid://95430419000055",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://140467932448296",
+        "RoughnessMap": "rbxassetid://131941026136160",
         "center": [
-          309.485,
-          439.7166,
-          -61.8319
+          173.2656,
+          554.9664,
+          -162.3959
         ],
         "operations": {
-          "Asset": "aec43aab-903e-47f8-8e7f-c13887aa82d4"
+          "Asset": "c8f3574a-df88-4e8d-9ed9-8bb52c3e3e96"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsM32_01b_Part01": {
-        "Asset": "rbxassetid://72624550512804",
-        "ColorMap": "rbxassetid://93618265041076",
-        "MeshId": "rbxassetid://102051170986505",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://112410885894213",
-        "RoughnessMap": "rbxassetid://105282118128203",
+      "Bellwood_ColossalTemple__CrownShootsM50_03_Part01": {
+        "Asset": "rbxassetid://140448544835608",
+        "ColorMap": "rbxassetid://78392663760698",
+        "MeshId": "rbxassetid://133647121928456",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://123084543356457",
+        "RoughnessMap": "rbxassetid://79923830413423",
         "center": [
-          325.6085,
-          455.9843,
-          -79.4438
+          145.8423,
+          567.4615,
+          -203.3087
         ],
         "operations": {
-          "Asset": "09964368-c2f0-44f6-82a4-6df0be17e1ee"
+          "Asset": "c8f3574a-df88-4e8d-9ed9-8bb52c3e3e96"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsM34_01a_Part01": {
-        "Asset": "rbxassetid://75531787095160",
-        "ColorMap": "rbxassetid://131373030914442",
-        "MeshId": "rbxassetid://90659370762513",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://127460081295146",
-        "RoughnessMap": "rbxassetid://134299096880561",
+      "Bellwood_ColossalTemple__CrownShootsM50_04_Part01": {
+        "Asset": "rbxassetid://140448544835608",
+        "ColorMap": "rbxassetid://120226460989101",
+        "MeshId": "rbxassetid://135191118257341",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://118363054444529",
+        "RoughnessMap": "rbxassetid://121440393252622",
         "center": [
-          157.7319,
-          449.9355,
-          -82.7923
+          142.2497,
+          577.553,
+          -266.0773
         ],
         "operations": {
-          "Asset": "9aeb444b-9d16-42b2-8445-899e0ba07612"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM34_01b_Part01": {
-        "Asset": "rbxassetid://93879054492213",
-        "ColorMap": "rbxassetid://138637935198164",
-        "MeshId": "rbxassetid://134316245878012",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://130170028694348",
-        "RoughnessMap": "rbxassetid://124898146866742",
-        "center": [
-          203.2213,
-          447.1475,
-          -46.7717
-        ],
-        "operations": {
-          "Asset": "65d7120e-49dc-48a0-8db1-cac821c9e048"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM34_02a_Part01": {
-        "Asset": "rbxassetid://99579794721904",
-        "ColorMap": "rbxassetid://94253480924175",
-        "MeshId": "rbxassetid://84254672119592",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://94960096441982",
-        "RoughnessMap": "rbxassetid://82382595112204",
-        "center": [
-          234.1441,
-          441.8822,
-          -63.5816
-        ],
-        "operations": {
-          "Asset": "dc5f2866-6256-455c-9e91-d8fbd0fa1b96"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM34_02b_Part01": {
-        "Asset": "rbxassetid://92886250105471",
-        "ColorMap": "rbxassetid://112673386198356",
-        "MeshId": "rbxassetid://93652604520912",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://93043423441029",
-        "RoughnessMap": "rbxassetid://87075205518576",
-        "center": [
-          241.1557,
-          406.2186,
-          -42.8664
-        ],
-        "operations": {
-          "Asset": "5fcad304-0c0e-49d1-8751-dd087c3f09e8"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM38_01_Part01": {
-        "Asset": "rbxassetid://118606283599320",
-        "ColorMap": "rbxassetid://98270156403539",
-        "MeshId": "rbxassetid://90600468197875",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://79724848421795",
-        "RoughnessMap": "rbxassetid://121116511970466",
-        "center": [
-          49.9827,
-          502.5469,
-          -70.5432
-        ],
-        "operations": {
-          "Asset": "41b41720-cf63-4817-95ef-800a5d7a50a4"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM38_01_Part02": {
-        "Asset": "rbxassetid://118304105727183",
-        "ColorMap": "rbxassetid://98270156403539",
-        "MeshId": "rbxassetid://127040368130086",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://79724848421795",
-        "RoughnessMap": "rbxassetid://121116511970466",
-        "center": [
-          342.4382,
-          487.4256,
-          -66.5435
-        ],
-        "operations": {
-          "Asset": "61996baa-a00e-40b4-a86e-d06bef58b890"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM50_01a_Part01": {
-        "Asset": "rbxassetid://81579792406001",
-        "ColorMap": "rbxassetid://99546342236558",
-        "MeshId": "rbxassetid://88004630963351",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://99473395729946",
-        "RoughnessMap": "rbxassetid://105592244766033",
-        "center": [
-          189.9755,
-          539.4127,
-          -104.4686
-        ],
-        "operations": {
-          "Asset": "46fb5f15-ae35-4588-9880-a75c8ed62023"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM50_01b_Part01": {
-        "Asset": "rbxassetid://118606283599320",
-        "ColorMap": "rbxassetid://76527912471430",
-        "MeshId": "rbxassetid://93540121965783",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://136095367869872",
-        "RoughnessMap": "rbxassetid://118389975234580",
-        "center": [
-          175.335,
-          514.6583,
-          -109.5153
-        ],
-        "operations": {
-          "Asset": "41b41720-cf63-4817-95ef-800a5d7a50a4"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM50_02a_Part01": {
-        "Asset": "rbxassetid://118606283599320",
-        "ColorMap": "rbxassetid://112270509719732",
-        "MeshId": "rbxassetid://109630945795540",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://102180746486472",
-        "RoughnessMap": "rbxassetid://139198021094192",
-        "center": [
-          127.6156,
-          547.9673,
-          -140.5713
-        ],
-        "operations": {
-          "Asset": "41b41720-cf63-4817-95ef-800a5d7a50a4"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM50_02b_Part01": {
-        "Asset": "rbxassetid://83661683356758",
-        "ColorMap": "rbxassetid://131526419884063",
-        "MeshId": "rbxassetid://75770472100303",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://104719855041827",
-        "RoughnessMap": "rbxassetid://94898959575754",
-        "center": [
-          119.6228,
-          551.5036,
-          -137.4093
-        ],
-        "operations": {
-          "Asset": "a63d2ff2-bae4-4174-933a-902cab4deade"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM50_03a_Part01": {
-        "Asset": "rbxassetid://83661683356758",
-        "ColorMap": "rbxassetid://90264517557629",
-        "MeshId": "rbxassetid://138183608395905",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://124975974551519",
-        "RoughnessMap": "rbxassetid://130442495472243",
-        "center": [
-          140.4839,
-          577.1868,
-          -97.1538
-        ],
-        "operations": {
-          "Asset": "a63d2ff2-bae4-4174-933a-902cab4deade"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM50_03b_Part01": {
-        "Asset": "rbxassetid://83661683356758",
-        "ColorMap": "rbxassetid://132428839441135",
-        "MeshId": "rbxassetid://112254482970836",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://133057924508171",
-        "RoughnessMap": "rbxassetid://97247724489931",
-        "center": [
-          133.6432,
-          553.9252,
-          -116.2384
-        ],
-        "operations": {
-          "Asset": "a63d2ff2-bae4-4174-933a-902cab4deade"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM50_04a_Part01": {
-        "Asset": "rbxassetid://81170375693612",
-        "ColorMap": "rbxassetid://128139091373402",
-        "MeshId": "rbxassetid://75022199367255",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://79508268276413",
-        "RoughnessMap": "rbxassetid://95721908028821",
-        "center": [
-          119.4295,
-          555.8504,
-          -180.2724
-        ],
-        "operations": {
-          "Asset": "123dd8c7-84a3-4bc6-85f8-f8591b998cc7"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM50_04b_Part01": {
-        "Asset": "rbxassetid://81170375693612",
-        "ColorMap": "rbxassetid://93989827141099",
-        "MeshId": "rbxassetid://96261800318509",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://126325344946577",
-        "RoughnessMap": "rbxassetid://111791397829075",
-        "center": [
-          130.4163,
-          568.3342,
-          -190.8001
-        ],
-        "operations": {
-          "Asset": "123dd8c7-84a3-4bc6-85f8-f8591b998cc7"
+          "Asset": "c8f3574a-df88-4e8d-9ed9-8bb52c3e3e96"
         }
       },
       "Bellwood_ColossalTemple__CrownShootsM50_05_Part01": {
-        "Asset": "rbxassetid://103806768187573",
-        "ColorMap": "rbxassetid://139655609045911",
-        "MeshId": "rbxassetid://120258393528168",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://103579721151826",
-        "RoughnessMap": "rbxassetid://120764279888807",
+        "Asset": "rbxassetid://119651478830844",
+        "ColorMap": "rbxassetid://116265811423722",
+        "MeshId": "rbxassetid://114206794811798",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://136917573808474",
+        "RoughnessMap": "rbxassetid://131131228144523",
         "center": [
-          134.7379,
-          575.0693,
-          -198.9325
+          170.7282,
+          561.2507,
+          -144.0239
         ],
         "operations": {
-          "Asset": "1d92a82b-ec7e-44b7-90b4-4bbd711fc4de"
+          "Asset": "3bf83d12-c0e3-49ce-88b6-4d58c213ce33"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsM50_05_Part02": {
-        "Asset": "rbxassetid://103806768187573",
-        "ColorMap": "rbxassetid://139655609045911",
-        "MeshId": "rbxassetid://107614389597018",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://103579721151826",
-        "RoughnessMap": "rbxassetid://120764279888807",
+      "Bellwood_ColossalTemple__CrownShootsM50_06_Part01": {
+        "Asset": "rbxassetid://86496708752269",
+        "ColorMap": "rbxassetid://94477526533950",
+        "MeshId": "rbxassetid://103196143947228",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://140578365124609",
+        "RoughnessMap": "rbxassetid://106101690522912",
         "center": [
-          133.1612,
-          584.1753,
-          -233.6168
+          161.0112,
+          557.4465,
+          -85.4926
         ],
         "operations": {
-          "Asset": "1d92a82b-ec7e-44b7-90b4-4bbd711fc4de"
+          "Asset": "90c4b1fa-7b37-44b6-920b-3f77dd893bc6"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsM50_06a_Part01": {
-        "Asset": "rbxassetid://81170375693612",
-        "ColorMap": "rbxassetid://118521226645358",
-        "MeshId": "rbxassetid://132125130846844",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://129240603680225",
-        "RoughnessMap": "rbxassetid://129584301086683",
+      "Bellwood_ColossalTemple__CrownShootsM52_01_Part01": {
+        "Asset": "rbxassetid://119651478830844",
+        "ColorMap": "rbxassetid://83899168056585",
+        "MeshId": "rbxassetid://137094534409997",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://92186323854561",
+        "RoughnessMap": "rbxassetid://138098241707876",
         "center": [
-          132.0106,
-          578.2172,
-          -237.5558
+          -36.0743,
+          563.725,
+          -147.7988
         ],
         "operations": {
-          "Asset": "123dd8c7-84a3-4bc6-85f8-f8591b998cc7"
+          "Asset": "3bf83d12-c0e3-49ce-88b6-4d58c213ce33"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsM50_06b_Part01": {
-        "Asset": "rbxassetid://103806768187573",
-        "ColorMap": "rbxassetid://84069242946130",
-        "MeshId": "rbxassetid://70736259256111",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://89216605771893",
-        "RoughnessMap": "rbxassetid://119513102100289",
+      "Bellwood_ColossalTemple__CrownShootsM52_02_Part01": {
+        "Asset": "rbxassetid://119651478830844",
+        "ColorMap": "rbxassetid://132513818320365",
+        "MeshId": "rbxassetid://135880463940384",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://104249808971103",
+        "RoughnessMap": "rbxassetid://129100313895860",
         "center": [
-          118.6452,
-          585.3663,
-          -239.0324
+          -35.7075,
+          572.6579,
+          -140.5304
         ],
         "operations": {
-          "Asset": "1d92a82b-ec7e-44b7-90b4-4bbd711fc4de"
+          "Asset": "3bf83d12-c0e3-49ce-88b6-4d58c213ce33"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsM50_07_Part01": {
-        "Asset": "rbxassetid://107091798446938",
-        "ColorMap": "rbxassetid://105143109966901",
-        "MeshId": "rbxassetid://97899198261925",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://93591085427160",
-        "RoughnessMap": "rbxassetid://112212851798832",
+      "Bellwood_ColossalTemple__CrownShootsM52_03_Part01": {
+        "Asset": "rbxassetid://131267710325275",
+        "ColorMap": "rbxassetid://135244260537120",
+        "MeshId": "rbxassetid://90198030997149",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://121603050720983",
+        "RoughnessMap": "rbxassetid://115116630804575",
         "center": [
-          117.3865,
-          602.4561,
-          -252.1244
+          -36.0901,
+          579.0136,
+          -130.9301
         ],
         "operations": {
-          "Asset": "f0dac35f-a822-4e2e-9bba-8d4077a90fc3"
+          "Asset": "a034e533-6b39-48bd-b958-da010e91f9de"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsM50_07_Part02": {
-        "Asset": "rbxassetid://107091798446938",
-        "ColorMap": "rbxassetid://105143109966901",
-        "MeshId": "rbxassetid://119043695989046",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://93591085427160",
-        "RoughnessMap": "rbxassetid://112212851798832",
+      "Bellwood_ColossalTemple__CrownShootsM54_01_Part01": {
+        "Asset": "rbxassetid://131267710325275",
+        "ColorMap": "rbxassetid://91134336253968",
+        "MeshId": "rbxassetid://117102961130764",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://89889051800120",
+        "RoughnessMap": "rbxassetid://107522206106497",
         "center": [
-          92.2053,
-          615.9928,
-          -282.003
+          -202.7942,
+          559.3225,
+          -118.1049
         ],
         "operations": {
-          "Asset": "f0dac35f-a822-4e2e-9bba-8d4077a90fc3"
+          "Asset": "a034e533-6b39-48bd-b958-da010e91f9de"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsM50_08_Part01": {
-        "Asset": "rbxassetid://123595947383742",
-        "ColorMap": "rbxassetid://107183178600794",
-        "MeshId": "rbxassetid://95336535654400",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://76489107035093",
-        "RoughnessMap": "rbxassetid://80179960755348",
+      "Bellwood_ColossalTemple__CrownShootsM54_02_Part01": {
+        "Asset": "rbxassetid://131267710325275",
+        "ColorMap": "rbxassetid://82184565885991",
+        "MeshId": "rbxassetid://107936955117156",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://98133743834349",
+        "RoughnessMap": "rbxassetid://118094563059365",
         "center": [
-          105.7802,
-          605.857,
-          -267.7171
+          -63.1516,
+          640.0832,
+          -158.6619
         ],
         "operations": {
-          "Asset": "5ac27e31-3a37-431f-98d3-49c55f66d97b"
+          "Asset": "a034e533-6b39-48bd-b958-da010e91f9de"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsM50_08_Part02": {
-        "Asset": "rbxassetid://123595947383742",
-        "ColorMap": "rbxassetid://107183178600794",
-        "MeshId": "rbxassetid://123082415271704",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://76489107035093",
-        "RoughnessMap": "rbxassetid://80179960755348",
+      "Bellwood_ColossalTemple__CrownShootsM68_01_Part01": {
+        "Asset": "rbxassetid://131267710325275",
+        "ColorMap": "rbxassetid://102342585340817",
+        "MeshId": "rbxassetid://104874927192005",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://119805960134794",
+        "RoughnessMap": "rbxassetid://128522727855780",
         "center": [
-          115.1423,
-          610.3019,
-          -255.0453
+          -35.7577,
+          719.3905,
+          -211.0183
         ],
         "operations": {
-          "Asset": "5ac27e31-3a37-431f-98d3-49c55f66d97b"
+          "Asset": "a034e533-6b39-48bd-b958-da010e91f9de"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsM50_09a_Part01": {
-        "Asset": "rbxassetid://107091798446938",
-        "ColorMap": "rbxassetid://106102098806354",
-        "MeshId": "rbxassetid://117029933702703",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://99867792956377",
-        "RoughnessMap": "rbxassetid://88262984669270",
+      "Bellwood_ColossalTemple__CrownShootsM68_02_Part01": {
+        "Asset": "rbxassetid://80293496765699",
+        "ColorMap": "rbxassetid://95173579376102",
+        "MeshId": "rbxassetid://99625853481817",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://134973688900400",
+        "RoughnessMap": "rbxassetid://132716316326937",
         "center": [
-          128.6567,
-          563.0603,
-          -139.1411
+          -64.8712,
+          721.4707,
+          -188.9782
         ],
         "operations": {
-          "Asset": "f0dac35f-a822-4e2e-9bba-8d4077a90fc3"
+          "Asset": "f92adaf1-6513-4780-8f92-baa67bdcc044"
         }
       },
-      "Bellwood_ColossalTemple__CrownShootsM50_09b_Part01": {
-        "Asset": "rbxassetid://123595947383742",
-        "ColorMap": "rbxassetid://122836464724201",
-        "MeshId": "rbxassetid://111919125420643",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://89885837812357",
-        "RoughnessMap": "rbxassetid://94693885178959",
+      "Bellwood_ColossalTemple__CrownShootsR52_01_Part01": {
+        "Asset": "rbxassetid://137353214566956",
+        "ColorMap": "rbxassetid://118044463774227",
+        "MeshId": "rbxassetid://134134306994121",
+        "MetalnessMap": "rbxassetid://94272519757526",
+        "NormalMap": "rbxassetid://110453147512736",
+        "RoughnessMap": "rbxassetid://83091727083601",
         "center": [
-          107.8805,
-          515.894,
-          -15.718
+          57.1362,
+          514.9961,
+          -174.5434
         ],
         "operations": {
-          "Asset": "5ac27e31-3a37-431f-98d3-49c55f66d97b"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM50_10a_Part01": {
-        "Asset": "rbxassetid://73858410797030",
-        "ColorMap": "rbxassetid://137270875800798",
-        "MeshId": "rbxassetid://94693952670938",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://106163780056316",
-        "RoughnessMap": "rbxassetid://73513402038316",
-        "center": [
-          107.2834,
-          566.6915,
-          -95.9901
-        ],
-        "operations": {
-          "Asset": "21e2c66d-c4b8-4f6d-ba71-00b5a5467bff"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM50_10b_Part01": {
-        "Asset": "rbxassetid://73858410797030",
-        "ColorMap": "rbxassetid://129202486678197",
-        "MeshId": "rbxassetid://139515253342542",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://129284813452694",
-        "RoughnessMap": "rbxassetid://114071391737182",
-        "center": [
-          129.8808,
-          564.7079,
-          -65.5112
-        ],
-        "operations": {
-          "Asset": "21e2c66d-c4b8-4f6d-ba71-00b5a5467bff"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM50_11_Part01": {
-        "Asset": "rbxassetid://135775780011526",
-        "ColorMap": "rbxassetid://110886766876800",
-        "MeshId": "rbxassetid://87356354197749",
-        "MetalnessMap": "rbxassetid://106480914179412",
-        "NormalMap": "rbxassetid://85293690096029",
-        "RoughnessMap": "rbxassetid://82332064377403",
-        "center": [
-          180.4765,
-          522.6653,
-          -55.9109
-        ],
-        "operations": {
-          "Asset": "8917694e-472b-4a28-b6d9-95ac5c439eb4"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM52_01a_Part01": {
-        "Asset": "rbxassetid://73858410797030",
-        "ColorMap": "rbxassetid://114898228903363",
-        "MeshId": "rbxassetid://102124000795028",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://82679452360049",
-        "RoughnessMap": "rbxassetid://111500150801109",
-        "center": [
-          -36.297,
-          563.7112,
-          -138.1896
-        ],
-        "operations": {
-          "Asset": "21e2c66d-c4b8-4f6d-ba71-00b5a5467bff"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM52_01b_Part01": {
-        "Asset": "rbxassetid://120555714126927",
-        "ColorMap": "rbxassetid://122947345800549",
-        "MeshId": "rbxassetid://84033088756745",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://118809433337967",
-        "RoughnessMap": "rbxassetid://95556353159699",
-        "center": [
-          -102.1977,
-          566.4821,
-          -132.091
-        ],
-        "operations": {
-          "Asset": "1a5d16b9-a96b-4c0e-842e-28c10b1bef0b"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM52_02a_Part01": {
-        "Asset": "rbxassetid://120555714126927",
-        "ColorMap": "rbxassetid://78941353931077",
-        "MeshId": "rbxassetid://79554173040155",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://83846979131004",
-        "RoughnessMap": "rbxassetid://132144595456183",
-        "center": [
-          -115.0047,
-          602.3017,
-          -136.6628
-        ],
-        "operations": {
-          "Asset": "1a5d16b9-a96b-4c0e-842e-28c10b1bef0b"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM52_02b_Part01": {
-        "Asset": "rbxassetid://120555714126927",
-        "ColorMap": "rbxassetid://128489233382619",
-        "MeshId": "rbxassetid://91676567421530",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://108768458718406",
-        "RoughnessMap": "rbxassetid://126371369163675",
-        "center": [
-          -112.0996,
-          617.0237,
-          -134.3323
-        ],
-        "operations": {
-          "Asset": "1a5d16b9-a96b-4c0e-842e-28c10b1bef0b"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM52_03a_Part01": {
-        "Asset": "rbxassetid://122483432396842",
-        "ColorMap": "rbxassetid://132204072152574",
-        "MeshId": "rbxassetid://100670210090726",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://121439708071881",
-        "RoughnessMap": "rbxassetid://76111049248598",
-        "center": [
-          -104.1475,
-          607.4058,
-          -135.2026
-        ],
-        "operations": {
-          "Asset": "9db60ac4-5ce6-4fb4-84e6-583b18d4309d"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM52_03b_Part01": {
-        "Asset": "rbxassetid://122483432396842",
-        "ColorMap": "rbxassetid://111582753788208",
-        "MeshId": "rbxassetid://130306929448184",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://135407628513769",
-        "RoughnessMap": "rbxassetid://107949104377653",
-        "center": [
-          -35.9154,
-          572.1047,
-          -124.8107
-        ],
-        "operations": {
-          "Asset": "9db60ac4-5ce6-4fb4-84e6-583b18d4309d"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM52_04a_Part01": {
-        "Asset": "rbxassetid://122483432396842",
-        "ColorMap": "rbxassetid://123321100206345",
-        "MeshId": "rbxassetid://101821809778430",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://109433657883165",
-        "RoughnessMap": "rbxassetid://104386345536618",
-        "center": [
-          -8.9783,
-          624.5706,
-          -183.1245
-        ],
-        "operations": {
-          "Asset": "9db60ac4-5ce6-4fb4-84e6-583b18d4309d"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM52_04b_Part01": {
-        "Asset": "rbxassetid://107189484285737",
-        "ColorMap": "rbxassetid://84846603853674",
-        "MeshId": "rbxassetid://114604727208223",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://88117416827379",
-        "RoughnessMap": "rbxassetid://77087184512905",
-        "center": [
-          -14.496,
-          613.0358,
-          -140.4057
-        ],
-        "operations": {
-          "Asset": "970fef19-ae6e-4548-ac8d-7dc06a04c410"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM52_05a_Part01": {
-        "Asset": "rbxassetid://107189484285737",
-        "ColorMap": "rbxassetid://78492716181727",
-        "MeshId": "rbxassetid://115339214635045",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://115583890528211",
-        "RoughnessMap": "rbxassetid://133745493796977",
-        "center": [
-          -18.3716,
-          605.3301,
-          -133.0191
-        ],
-        "operations": {
-          "Asset": "970fef19-ae6e-4548-ac8d-7dc06a04c410"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM52_05b_Part01": {
-        "Asset": "rbxassetid://107189484285737",
-        "ColorMap": "rbxassetid://85443075110616",
-        "MeshId": "rbxassetid://134136045714995",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://126486936098093",
-        "RoughnessMap": "rbxassetid://122253216834928",
-        "center": [
-          -79.8788,
-          596.001,
-          -66.7796
-        ],
-        "operations": {
-          "Asset": "970fef19-ae6e-4548-ac8d-7dc06a04c410"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM52_06_Part01": {
-        "Asset": "rbxassetid://126799207645790",
-        "ColorMap": "rbxassetid://85934128715566",
-        "MeshId": "rbxassetid://120002033262069",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://84860419889369",
-        "RoughnessMap": "rbxassetid://94593162434943",
-        "center": [
-          -16.558,
-          579.6534,
-          -79.6509
-        ],
-        "operations": {
-          "Asset": "78027919-2ee3-4928-be3e-3c2965a9aca2"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM54_01a_Part01": {
-        "Asset": "rbxassetid://126799207645790",
-        "ColorMap": "rbxassetid://134259524752123",
-        "MeshId": "rbxassetid://72447537549562",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://122127219149533",
-        "RoughnessMap": "rbxassetid://89220925888751",
-        "center": [
-          -187.9915,
-          559.3991,
-          -108.5357
-        ],
-        "operations": {
-          "Asset": "78027919-2ee3-4928-be3e-3c2965a9aca2"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM54_01b_Part01": {
-        "Asset": "rbxassetid://126799207645790",
-        "ColorMap": "rbxassetid://124888967202687",
-        "MeshId": "rbxassetid://105380917068844",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://80659510816107",
-        "RoughnessMap": "rbxassetid://81315930013295",
-        "center": [
-          -193.5273,
-          513.7262,
-          -68.4689
-        ],
-        "operations": {
-          "Asset": "78027919-2ee3-4928-be3e-3c2965a9aca2"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM54_02a_Part01": {
-        "Asset": "rbxassetid://136945810694254",
-        "ColorMap": "rbxassetid://104589478611496",
-        "MeshId": "rbxassetid://97558220026520",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://125658747904460",
-        "RoughnessMap": "rbxassetid://124898220041975",
-        "center": [
-          -183.0372,
-          562.147,
-          -77.8949
-        ],
-        "operations": {
-          "Asset": "3dd0ba6d-2772-4f73-ac39-2b12c5f28c70"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM54_02b_Part01": {
-        "Asset": "rbxassetid://136945810694254",
-        "ColorMap": "rbxassetid://77847506059480",
-        "MeshId": "rbxassetid://97710229855523",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://83580962627267",
-        "RoughnessMap": "rbxassetid://118150231609440",
-        "center": [
-          -157.6626,
-          605.7088,
-          -132.2095
-        ],
-        "operations": {
-          "Asset": "3dd0ba6d-2772-4f73-ac39-2b12c5f28c70"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM54_03_Part01": {
-        "Asset": "rbxassetid://136945810694254",
-        "ColorMap": "rbxassetid://127517648861257",
-        "MeshId": "rbxassetid://128263499770638",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://92106253257199",
-        "RoughnessMap": "rbxassetid://114667180765576",
-        "center": [
-          -66.3479,
-          578.4736,
-          -159.3413
-        ],
-        "operations": {
-          "Asset": "3dd0ba6d-2772-4f73-ac39-2b12c5f28c70"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM68_01a_Part01": {
-        "Asset": "rbxassetid://140276618595157",
-        "ColorMap": "rbxassetid://100137090151636",
-        "MeshId": "rbxassetid://83236122443091",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://93524157580164",
-        "RoughnessMap": "rbxassetid://97682689609224",
-        "center": [
-          -36.1923,
-          699.6046,
-          -194.6348
-        ],
-        "operations": {
-          "Asset": "3e37f649-ed15-4329-9407-52599e1e59be"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM68_01b_Part01": {
-        "Asset": "rbxassetid://140276618595157",
-        "ColorMap": "rbxassetid://119838552612333",
-        "MeshId": "rbxassetid://95092859610356",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://117496868284515",
-        "RoughnessMap": "rbxassetid://127102660080323",
-        "center": [
-          -37.3702,
-          657.8977,
-          -176.7501
-        ],
-        "operations": {
-          "Asset": "3e37f649-ed15-4329-9407-52599e1e59be"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM68_02a_Part01": {
-        "Asset": "rbxassetid://140276618595157",
-        "ColorMap": "rbxassetid://88632853592796",
-        "MeshId": "rbxassetid://94921400710003",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://139351506963096",
-        "RoughnessMap": "rbxassetid://114234478344510",
-        "center": [
-          -58.274,
-          662.2182,
-          -217.4497
-        ],
-        "operations": {
-          "Asset": "3e37f649-ed15-4329-9407-52599e1e59be"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM68_02b_Part01": {
-        "Asset": "rbxassetid://140276618595157",
-        "ColorMap": "rbxassetid://106198554923370",
-        "MeshId": "rbxassetid://115070461215562",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://84345366418315",
-        "RoughnessMap": "rbxassetid://127194745910391",
-        "center": [
-          -77.529,
-          661.7989,
-          -213.5155
-        ],
-        "operations": {
-          "Asset": "3e37f649-ed15-4329-9407-52599e1e59be"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM68_03a_Part01": {
-        "Asset": "rbxassetid://136281199621294",
-        "ColorMap": "rbxassetid://73445261692380",
-        "MeshId": "rbxassetid://113494207197481",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://119725751135900",
-        "RoughnessMap": "rbxassetid://97288651655821",
-        "center": [
-          -25.9569,
-          660.7461,
-          -201.8634
-        ],
-        "operations": {
-          "Asset": "721f973d-dcdc-4e51-9e6f-52e6346548e0"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM68_03b_Part01": {
-        "Asset": "rbxassetid://136281199621294",
-        "ColorMap": "rbxassetid://115780092396690",
-        "MeshId": "rbxassetid://90500403990752",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://84073639193214",
-        "RoughnessMap": "rbxassetid://103218911064082",
-        "center": [
-          31.3928,
-          661.7049,
-          -215.6283
-        ],
-        "operations": {
-          "Asset": "721f973d-dcdc-4e51-9e6f-52e6346548e0"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM68_04a_Part01": {
-        "Asset": "rbxassetid://72252384662309",
-        "ColorMap": "rbxassetid://86045820772519",
-        "MeshId": "rbxassetid://102997904947405",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://134520352246093",
-        "RoughnessMap": "rbxassetid://73816655109283",
-        "center": [
-          -6.0587,
-          664.4192,
-          -187.6066
-        ],
-        "operations": {
-          "Asset": "93460635-f557-477c-aa69-19991e419ceb"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsM68_04b_Part01": {
-        "Asset": "rbxassetid://136281199621294",
-        "ColorMap": "rbxassetid://134831092269891",
-        "MeshId": "rbxassetid://93181013399530",
-        "MetalnessMap": "rbxassetid://70997109360200",
-        "NormalMap": "rbxassetid://105015455793056",
-        "RoughnessMap": "rbxassetid://70971287611832",
-        "center": [
-          -47.2568,
-          652.6921,
-          -137.8502
-        ],
-        "operations": {
-          "Asset": "721f973d-dcdc-4e51-9e6f-52e6346548e0"
-        }
-      },
-      "Bellwood_ColossalTemple__CrownShootsR50_01_Part01": {
-        "Asset": "rbxassetid://134513453181188",
-        "ColorMap": "rbxassetid://96665279310694",
-        "MeshId": "rbxassetid://94043039848506",
-        "MetalnessMap": "rbxassetid://106480914179412",
-        "NormalMap": "rbxassetid://84443472708936",
-        "RoughnessMap": "rbxassetid://103702206855444",
-        "center": [
-          58.8076,
-          519.3856,
-          -193.7537
-        ],
-        "operations": {
-          "Asset": "8c4fff19-3edb-44bf-bbcc-d2db4fef8314"
+          "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
         }
       },
       "Bellwood_ColossalTemple__DarkStone02_01_Part01": {

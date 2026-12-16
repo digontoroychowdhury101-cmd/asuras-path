@@ -143,8 +143,18 @@ The orchestrator chose route (a): the bare fans on the crown shoots only, one ti
 - Tint and fallback: `Kit.place` keys the tint by the role's first word, so CrownShoots get the saved tint and the dark fallback colour with no code change.
 - Not run: an in-game check. Nothing reaches Studio before the creator's yes on the 11 GLBs.
 
+## Bare crown uploaded and merged (15-16 Dec)
+
+Creator: "Yes, upload" (15 Dec, relayed by the orchestrator) for the 11 bare-crown GLBs only.
+
+- Upload (studio lane, 15 Dec 15:23-15:28): all 11 Approved on the first pass. Ledger: `work/claude-bellwood-v22/bare/upload-ledger.json`.
+- Merge: `read_full.py` tree-only (`BELLWOOD_TASK=work/claude-bellwood-v22/bare`, `BELLWOOD_DELTA=bare/delta.json`, `BELLWOOD_STAGE_OUT=upload/bare`) read back all 11 models. Kept 617, added 74, final 691. The other pieces and the 617 kept records are byte-identical; the 74 sit in 11 models with 41 colour maps.
+- Generator manifest: `bare/manifest_swap.py` swaps the same 244 for the 74 (backup `bare/manifest.v22_live.json`); `kit_registry.py landmark` regenerated the module. The piece bbox is unchanged, since neither the builder nor the game reads it.
+- verify_all in a clean worktree (16 Dec, 12:23): SUCCESS.
+- The 36 fan GLBs in `upload/fans` were never uploaded and go once the bare set is confirmed in the place.
+
 ## Next
 
 1. The creator's read of the tinted bark. Against the dark storm sky the tree's silhouette now has less contrast in the front view.
 2. Vault veins: kept, dim amber (creator, 15 Dec). The iris ring is unchanged; no answer on it.
-3. Bare crown: built and staged; the upload of the 11 GLBs in `upload/bare` waits on the creator's yes. The 36 fan GLBs in `upload/fans` are superseded. The trunk below the fork is a separate model job.
+3. Bare crown: uploaded and merged; Studio sync, Play stills and the save follow. The trunk below the fork is a separate model job.
