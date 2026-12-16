@@ -190,6 +190,19 @@ Orchestrator's ruling: the overlay is not uploaded; the cords go into the recipe
 - Times come from the v21c build (under 2 min) and the v22 bark chunks (15 and 6 min). The whole job is about 36 min, not the 90 I estimated earlier.
 - Upload, when the creator says yes, is bigger than the change looks. The fuse remeshes the whole bark shell, so every Crown and Roots part is new. Before any upload, `tools/assets/bellwood_tree_delta.py` must show the root grip's `Replaces` list unchanged.
 
+### Stage 1 result (16 Dec, 15:33-15:36, one heavy claim)
+
+- Build under 2 min. `Tree {...}` stats MATCH v21c, so limbs, roots and root-grip cuts are unchanged. 26 of 26 cords poured into roots. Twist 65-200 degrees. Bark is one shell (28 islands, largest 99.8%), 1.76 M vertices (v21c 1.59 M).
+- Grey gate: `captures/win/bellwood_v22_swap/fused_gate_pair.jpg` (v21c above, fused below; plate, approach and trunk cameras).
+- My read: the twist reads on the upper trunk from both stair cameras. The foot does not spill over the middle roofs: the cords leave the trunk at z 383-436 and pile on the top roofs beside it.
+- agy blind (sides randomised): picked the fused tree for the twist in both views (high confidence) and for the spill in both (medium). Overall "partly": the trunk still reads as one solid column, not separated cords fanning wide.
+- Verdict: the twist passes, the foot fails. No second fuse today (orchestrator). Next round, change these numbers before stage 1 again:
+  1. Twist: set each bundle's turn rate from its own roof contact, so every bundle turns 150-200 degrees before it leaves. Today bundles 2-4 turned only 65-97 degrees because they meet a roof at z 409-436.
+  2. Separation: 6 bundles become 5, half-width 9.5-12 becomes 11-14, centres pushed out from 1.15 to 1.6 bundle half-widths, so bark shows in dark grooves between bundles. Cords 26 become 20 at 6-9 studs, so the braid survives the voxel fuse at 250+ studs.
+  3. Foot: give `root()` a cords-only option (existing roots unchanged). Stair-side pours of 160-240 studs instead of 80-150, fork depth 2 instead of 1, and allow eave drops up to 30 studs where a wall or roof is found below. Today root() turns along any open-air lip, which is why nothing reaches the middle roofs.
+- Upload ids for the next round: `handoff/bellwood_fused_live_bark_ids.json`, made by `work/claude-bellwood-v22/cords/fused/upload_ids.py`. Live bark is 221 parts (Crown 149, Roots 72): 221 mesh ids and 209 map ids, all replaced. 24 are hidden in game today by the root grip. Run the script again with the stage 2-3 pack dirs and it lists which names are re-uploaded, which live ids go unused, which names are new, and any root-grip `Replaces` name that disappears.
+- `s4_sheet.sh` now adds a matched crown view (stair foot, looking up at the crown) and prints the share of changed crown pixels. That proves the crown approved today is unchanged.
+
 ## Next
 
 1. The creator's read of the tinted bark. Against the dark storm sky the tree's silhouette now has less contrast in the front view.
