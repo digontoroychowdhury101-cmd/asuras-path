@@ -21,6 +21,8 @@ Pose.__index = Pose
 -- Called when a foot lands from a swing (Footsteps sets it): the model, its root, "Left" or "Right" and where the foot
 -- came down. Releases, teleports and knockback re-seats are not landings.
 Pose.OnPlant = nil :: ((model: Model, root: BasePart, side: string, at: Vector3) -> ())?
+-- The effects twin of OnPlant (GroundFx dust), so a sound hook and a dust hook never displace each other.
+Pose.OnPlantFx = nil :: ((model: Model, root: BasePart, side: string, at: Vector3) -> ())?
 
 local JOINTS: { { Part: string, Joint: string } } = {
 	{ Part = "LowerTorso", Joint = "Root" }, { Part = "UpperTorso", Joint = "Waist" }, { Part = "Head", Joint = "Neck" },
@@ -442,6 +444,15 @@ function Pose.ApplyFeet(self: ActorPose, rootCF: CFrame, dt: number, now: number
 		end
 		if SfxCues.landed(rightWas, plant.Right) then
 			pcall(onPlant, self.Model, self.Root, "Right", Vector3.new(plant.Right.X, plant.Right.Y, plant.Right.Z))
+		end
+	end
+	local onPlantFx = Pose.OnPlantFx
+	if onPlantFx and not release then -- the dust twin, on the same landings
+		if SfxCues.landed(leftWas, plant.Left) then
+			pcall(onPlantFx, self.Model, self.Root, "Left", Vector3.new(plant.Left.X, plant.Left.Y, plant.Left.Z))
+		end
+		if SfxCues.landed(rightWas, plant.Right) then
+			pcall(onPlantFx, self.Model, self.Root, "Right", Vector3.new(plant.Right.X, plant.Right.Y, plant.Right.Z))
 		end
 	end
 	-- A contact point is world space; physics moves an owned root after this write, so it leads by this frame's motion.

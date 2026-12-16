@@ -1514,6 +1514,15 @@
             "Footsteps": {
               "$path": "src/client/Controllers/Footsteps.luau"
             },
+            "GroundFx": {
+              "$path": "src/client/Controllers/GroundFx.luau"
+            },
+            "FlaskFx": {
+              "$path": "src/client/Controllers/FlaskFx.luau"
+            },
+            "ContactFx": {
+              "$path": "src/client/Controllers/ContactFx.luau"
+            },
             "CombatFeedback": {
               "$path": "src/client/Controllers/CombatFeedback.luau"
             },

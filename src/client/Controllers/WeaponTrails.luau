@@ -17,8 +17,15 @@ local Trajectories = require(Shared.Shared.StrikeTrajectories)
 local PlaybackScale = require(script.Parent.PlaybackScale)
 local Controller = {}
 Controller.__index = Controller
+-- Each weapon family's own trail (styl-vfx coverage B2, 12 Dec): a colour keyed by weapon id, and a width where the weapon's
+-- weight should show in the stroke (fists and daggers thin, polearms and great blades broad). Any other weapon draws the default.
 local COLORS = { CalamityBoneCleaver=Color3.fromRGB(215,33,27), HeavenPiercingGuandao=Color3.fromRGB(74,222,255),
-	TwinDaggers=Color3.fromRGB(139,66,221), Catalyst=Color3.fromRGB(83,241,208) } -- keyed by weapon id; any other weapon draws the default
+	TwinDaggers=Color3.fromRGB(139,66,221), Catalyst=Color3.fromRGB(83,241,208),
+	Unarmed=Color3.fromRGB(222,214,198), Jian=Color3.fromRGB(206,216,230), Dao=Color3.fromRGB(236,200,150),
+	Guandao=Color3.fromRGB(214,160,92), Odachi=Color3.fromRGB(190,204,232), ChainScythe=Color3.fromRGB(150,152,164),
+	WarFan=Color3.fromRGB(188,230,220), PrayerOfTheDefiled=Color3.fromRGB(168,146,182), IronBullMaul=Color3.fromRGB(212,122,64) }
+local WIDTHS: { [string]: number } = { Unarmed=0.18, TwinDaggers=0.2, ChainScythe=0.24, Guandao=0.4, Odachi=0.38,
+	HeavenPiercingGuandao=0.4, WarFan=0.46, PrayerOfTheDefiled=0.36, CalamityBoneCleaver=0.44, IronBullMaul=0.5 }
 local DEFAULT_COLOR = Color3.fromRGB(237, 192, 118)
 local SAMPLES = 8
 local FADE = 0.15 -- shorter than any recovery, so a fading arc never reads as the next attack
@@ -180,7 +187,7 @@ local function bakedTrail(self: any, id: number, root: BasePart, model: Model, d
 		local weapon = string.split(key, "_")[1]
 		local style = if move then STYLES[move] else nil
 		ribbon = { Key = key, Model = model, Carrier = carrierAt(self.Folder, root.CFrame), Last = nil, Drawn = 0,
-			Color = (COLORS :: any)[weapon] or DEFAULT_COLOR, Width = if style then style.Width else 0.3, Debug = debug, Style = style }
+			Color = (COLORS :: any)[weapon] or DEFAULT_COLOR, Width = if style then style.Width else WIDTHS[weapon] or 0.3, Debug = debug, Style = style }
 		self.Ribbons[id] = ribbon
 	end
 	if ribbon.Drawn >= #samples then
@@ -280,7 +287,7 @@ local function updateTrails(self: any, now: number)
 				finishGeneric(self.Generic, id)
 				local style = if fresh.Move then STYLES[fresh.Move] else nil
 				self.Generic[id] = { Strike = fresh, Ribbon = { Key = record, Model = e.Model, Carrier = carrierAt(self.Folder, CFrame.new(root.Position)),
-					Last = nil, Drawn = 0, Color = (COLORS :: any)[fresh.Weapon] or DEFAULT_COLOR, Width = if style then style.Width else 0.32,
+					Last = nil, Drawn = 0, Color = (COLORS :: any)[fresh.Weapon] or DEFAULT_COLOR, Width = if style then style.Width else WIDTHS[fresh.Weapon] or 0.32,
 					Debug = debug, Style = style } :: Ribbon }
 			end
 		end

@@ -780,6 +780,99 @@ do
 	end
 	check("the twin daggers and the catalyst have their own colours", table.find(keys, "TwinDaggers") ~= nil and table.find(keys, "Catalyst") ~= nil)
 	check("a weapon with no key falls back to the default colour", string.find(trails, "or DEFAULT_COLOR", 1, true) ~= nil)
+	for _, family in { "Unarmed", "Jian", "Dao", "Guandao", "Odachi", "TwinDaggers", "ChainScythe", "WarFan", "Catalyst",
+		"PrayerOfTheDefiled", "CalamityBoneCleaver", "HeavenPiercingGuandao", "IronBullMaul" } do
+		check("weapon family " .. family .. " has its own trail colour", table.find(keys, family) ~= nil)
+	end
+	local widths = string.match(trails, "local WIDTHS: [^=]+= (%b{})")
+	local w = {}
+	for key, value in string.gmatch(widths or "", "([%w_]+)=([%d%.]+)") do
+		check("trail width key " .. key .. " is a weapon id", Weapons.Weapons[key] ~= nil)
+		w[key] = tonumber(value)
+	end
+	check("fists and daggers draw thinner than the default, polearms and great blades broader",
+		w.Unarmed < 0.3 and w.TwinDaggers < 0.3 and w.Guandao > 0.3 and w.IronBullMaul > 0.3 and w.CalamityBoneCleaver > 0.3)
+	check("the Jian keeps the default width its presentation suite pins", w.Jian == nil)
+	check("both trail paths read the family width", select(2, string.gsub(trails, "else WIDTHS%[", "")) == 2)
+end
+
+-------------------------------------------------------------------------------------------------
+-- 9. A wound reads by its damage type, a guarded blow by what it did to the guard (styl-vfx coverage B3-B4)
+-------------------------------------------------------------------------------------------------
+do
+	local V3 = require("@lune/roblox").Vector3
+	local calls: { string } = {}
+	local emitted = 0
+	local made: { any } = {}
+	local reducedNow = false
+	local vfx = { Folder = {},
+		thrust = function() table.insert(calls, "thrust") end,
+		burst = function(_, _, _, color, count, _, blood) table.insert(calls, "burst" .. count .. (if blood then "b" else "")); return {} end,
+		blood = function() table.insert(calls, "blood") end }
+	local stub = { AsurasPath = { Shared = {
+		PresentationAssets = { Textures = { Smoke = "rbxassetid://1" } },
+		EffectsPreference = { reduced = function() return reducedNow end },
+		CombatCueNames = (function() local N: any = { Effects = {} }; function N.register(n, f) N.Effects[n] = f end; return N end)() },
+		Simulation = { WeaponSchema = Weapons } } }
+	local kicks: { number } = {}
+	local Contact = Scene.load("src/client/Controllers/ContactFx.luau", {
+		game = { GetService = function() return stub end },
+		workspace = {},
+		script = { Parent = { CombatVfx = { new = function() return vfx end }, CombatSurfaces = { stain = function() table.insert(calls, "stain") end },
+			GroundFx = { kick = function(_, at, strength) table.insert(calls, "kick"); table.insert(kicks, at.Y); table.insert(kicks, strength) end } } },
+		Instance = { new = function() local e: any = { Emit = function(_, n) emitted += n end, Destroy = function() end }; table.insert(made, e); return e end },
+	})
+	local function run(kind: string?)
+		table.clear(calls); emitted = 0; table.clear(made)
+		Contact.wound(vfx, V3.new(0, 3, 0), V3.new(0, 0, -1), kind, {})
+		return table.concat(calls, ",")
+	end
+	check("a cut keeps the blood spray and stain, with a soft (never stretched) blood mist", run("Slash") == "blood,burst6b" and emitted == 12 and made[1].Orientation == nil)
+	check("an untyped hit draws a cut", run(nil) == "blood,burst6b")
+	check("a thrust jets a narrow spray with fewer drops and a thin mist, and stains", run("Pierce") == "thrust,burst9b,stain" and emitted == 10 and made[1].SpreadAngle.X < 20)
+	check("the thrust streaks along its jet and travels further than its puffs grow", made[1].Orientation ~= nil
+		and made[1].Speed.Min / made[1].Drag > made[1].Size.Keypoints[#made[1].Size.Keypoints].Value)
+	run("Slash")
+	check("the cut's mist fans flat, an arc and not a ball", made[1].SpreadAngle.X >= 4 * made[1].SpreadAngle.Y)
+	check("a blunt blow knocks lit dust with a few drops, no stain", run("Blunt") == "burst5b" and emitted == 18 and made[1].SpreadAngle.X > 80
+		and made[1].LightEmission == 0 and made[1].LightInfluence == 1)
+	reducedNow = true
+	run("Blunt")
+	check("reduced effects thins the blunt puff", emitted == 9)
+	for id, w in Weapons.Weapons do
+		for _, move in (w :: any).Moves or {} do
+			check(id .. " " .. tostring(move.Id) .. " has a damage type the wound reads",
+				move.DamageType == "Blunt" or move.DamageType == "Slash" or move.DamageType == "Pierce")
+		end
+	end
+	local function guard(kind: string, defender: any?)
+		table.clear(calls); emitted = 0; table.clear(made)
+		Contact.guard(vfx, V3.new(0, 3, 0), V3.new(0, 0, -1), kind, defender)
+		return table.concat(calls, ",")
+	end
+	reducedNow = false
+	local root = { Position = V3.new(0, 3, 0), FindFirstAncestorWhichIsA = function() return "model" end }
+	check("a block sparks off the guard with a wisp of steel", guard("Block", root) == "burst12" and emitted == 6)
+	check("a guard break tears sparks and a steel puff through", guard("GuardBreak", root) == "burst30" and emitted == 16)
+	check("a stance break also knocks the defender's footing", guard("StanceBreak", root) == "burst22,kick" and emitted == 18
+		and kicks[1] == 0 and kicks[2] > 2)
+	check("three guarded reads differ", guard("Block") ~= guard("GuardBreak") and guard("GuardBreak") ~= guard("StanceBreak"))
+	check("ContactFx is mapped in the project", fs.readFile("default.project.json"):find('"ContactFx"', 1, true) ~= nil)
+	-- registered against CUE_NAMES.md: every player weapon's four move kinds and three guard reads, and stop clears them
+	local Effects = stub.AsurasPath.Shared.CombatCueNames.Effects
+	local stop = Contact.start()
+	local count = 0
+	for _ in Effects do count += 1 end
+	check("every player weapon registers Hit per move kind and its three guard reads", count == #Weapons.WeaponKeys * 7
+		and Effects.Hit_Jian_Light ~= nil and Effects.Block_Dao ~= nil and Effects.StanceBreak_Unarmed ~= nil)
+	table.clear(calls)
+	Effects.Hit_Jian_Light({ Point = V3.new(0, 3, 0), Direction = V3.new(0, 0, -1) })
+	local jianLight = Weapons.moveForKind(Weapons.Weapons.Jian, "Light")
+	check("a named hit draws the wound of that move's damage type",
+		(table.concat(calls, ",") == "blood,burst6b") == (jianLight.DamageType == "Slash"))
+	stop()
+	check("stop unregisters every named contact", next(Effects) == nil)
+	check("the client bootstrap starts ContactFx", fs.readFile("src/client/Bootstrap.client.luau"):find("ContactFx.start()", 1, true) ~= nil)
 end
 
 print(string.format("vfx cues: %d passed, %d failed (payload shapes; the ring rule on the offline BossEffects scene; no Studio)", passed, failed))
