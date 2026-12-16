@@ -151,10 +151,14 @@ Creator: "Yes, upload" (15 Dec, relayed by the orchestrator) for the 11 bare-cro
 - Merge: `read_full.py` tree-only (`BELLWOOD_TASK=work/claude-bellwood-v22/bare`, `BELLWOOD_DELTA=bare/delta.json`, `BELLWOOD_STAGE_OUT=upload/bare`) read back all 11 models. Kept 617, added 74, final 691. The other pieces and the 617 kept records are byte-identical; the 74 sit in 11 models with 41 colour maps.
 - Generator manifest: `bare/manifest_swap.py` swaps the same 244 for the 74 (backup `bare/manifest.v22_live.json`); `kit_registry.py landmark` regenerated the module. The piece bbox is unchanged, since neither the builder nor the game reads it.
 - verify_all in a clean worktree (16 Dec, 12:23): SUCCESS.
-- The 36 fan GLBs in `upload/fans` were never uploaded and go once the bare set is confirmed in the place.
+- In game, the first Play showed the 74 new parts hanging 355 studs low, under the limbs. The read-back had measured their centres against the bare set's own bounds, not the whole tree's. `bare/fix_centres.py` re-derived them from the staged GLBs with the offset all 398 kept tree records share with their own GLBs (constant to 0.0001; the bad set was equally constant, so only the base was wrong). Commit 850ff231 changes only those 74 centres; verify_all SUCCESS on it (16 Dec, 13:13).
+- Play on 850ff231 (16 Dec): 74 placed, all with colour maps, tint 0.45/0.40/0.34, and the dark fallback colour on all 74. Centres Y 417-737, along the limbs. Stills: `captures/win/bellwood_v22_swap/bare_after_front.jpg`, `bare_after_stairMid.jpg`; before/after sheet `bare_before_after.jpg`.
+- agy blind read (sides randomised): picked the new crown as closer to the plate in both views, high confidence. Only fault noted: faint pale speckle on the finest upper twigs from the stair, read as distance aliasing.
+- Pre-save: DuplicateSiblingScan PASS, PreSaveAssetCheck PASS (56), no STYL data. Saved to Roblox as v722 (16 Dec, 13:22). Never Published.
+- The 36 unuploaded fan GLBs in `upload/fans` are deleted.
 
 ## Next
 
 1. The creator's read of the tinted bark. Against the dark storm sky the tree's silhouette now has less contrast in the front view.
 2. Vault veins: kept, dim amber (creator, 15 Dec). The iris ring is unchanged; no answer on it.
-3. Bare crown: uploaded and merged; Studio sync, Play stills and the save follow. The trunk below the fork is a separate model job.
+3. Bare crown: live in the place (v722). The creator's look at it in game is next. The trunk below the fork is a separate model job.

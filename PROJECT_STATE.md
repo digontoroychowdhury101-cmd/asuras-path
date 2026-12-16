@@ -1,3 +1,5 @@
+16 Dec: Bellwood bare crown live, saved v722. The 74 new twig parts sat 355 studs low (read-back offset); fixed in 850ff231, verify_all SUCCESS, Play shows them along the limbs with the dark fallback; agy blind picked the new crown in both views. Next: creator's in-game look; trunk is a separate job.
+
 - 16 Dec 13:11 elevenlabs-sfx: HealLand take a is live and saved to Roblox as v720; the Play heal check passed. ElevenLabs takes still can't be downloaded, so A1 stays held.
 - 16 Dec 13:06 elevenlabs-sfx: HealLand swapped to the non-ringing take a (71921761470433, Approved, creator's yes). Verify passed. Next: a Play heal check and Save to Roblox. ElevenLabs downloads are still broken, so A1 stays held.
 16 Dec: Combat Systems landed the creator's "Kill outright": a finishing blow kills an ordinary foe (no one-time Reward) whatever its health; bosses, reward minibosses and players keep 60%. Next: solo1b recorded take (finisher, deaf boss, HUD) with agy critique.
