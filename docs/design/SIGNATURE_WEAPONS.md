@@ -74,12 +74,13 @@ The effect modules belong to the styl-vfx and SfxCues lanes, so this section is 
 - **Idle aura (always on while equipped):**
   - The `Runes` part is Neon and breathes slowly, about 0.5 Hz, between deep crimson (205, 28, 60) and violet-ash (120, 96, 140).
   - Two emitters, parented to the weapon model so they clean up on unequip, respawn and stream-out:
-    - curling shadow-flame wisps at `blade_mid` and `blade_tip`: rate 3 to 5, lifetime 1.2 to 2 s, a soft smoke flipbook (`tools/vfx/make_flipbook`), light emission 0.3, not locked to the part;
+    - curling shadow-flame wisps at `blade_mid` and `blade_tip`: rate 8 to 12, lifetime 0.5 to 0.8 s (short, so they read as torn shadow, not haze; rate raised to keep about as many on screen), a soft smoke flipbook (`tools/vfx/make_flipbook`), light emission 0.3, not locked to the part;
     - rising crimson ash at `collar`: rate 4, small, slight upward drift.
   - A low PointLight at the collar: range 6, brightness 0.6, crimson.
 - **Swing:**
   - A Trail between `blade_tip` and `blade_base`, on only during each move's active frames.
-  - The trail runs from violet-black at the haft to a sharp crimson streak at the edge, lifetime about 0.18 s.
+  - The trail runs from violet-black at the haft to a sharp crimson streak at the edge, lifetime 0.35 to 0.45 s (0.6 s on the heavy reap), its tail fading to nothing so it reads as torn
+    shadow rather than a hard-edged plane (16 Dec, after agy's s9 critique; the earlier 0.18 s read as a plane).
   - On the heavy reap, the wisps flare (rate x6 for 0.3 s), and the runes flash to full and fade back.
 - **Weapon art, "Midnight Reap" (working name):**
   - A full turn that leaves a ring of ash hanging at blade height for a second before it falls.
