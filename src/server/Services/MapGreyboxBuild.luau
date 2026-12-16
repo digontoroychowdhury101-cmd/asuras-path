@@ -35,19 +35,30 @@ local function aqueductArt(f: any, model: Model, template: (string, any) -> Inst
 			return false
 		end
 		local k = Vector3.new(e.SX / box[1], e.SY / box[2], e.SZ / box[3])
-		local frame = CFrame.new(e.X, e.Y - e.SY / 2, e.Z) * CFrame.Angles(0, math.rad(e.Yaw), 0)
-		for key, entry in reg do
+		local base = e.Y - e.SY / 2
+		local frame = CFrame.new(e.X, base - AqueductKit.skirt(f, e.Piece, AqueductRegistry), e.Z) * CFrame.Angles(0, math.rad(e.Yaw), 0)
+		local function put(key: string, entry: any, name: string, drop: number): boolean
 			local tpl = template(key, entry)
 			if not tpl or type(entry.center) ~= "table" then
-				made:Destroy()
 				return false
 			end
 			local p = tpl:Clone() :: any
-			p.Name = key
+			p.Name = name
 			p.Size *= k
-			p.CFrame = frame * CFrame.new(Vector3.new(entry.center[1], entry.center[2], entry.center[3]) * k)
+			p.CFrame = CFrame.new(0, -drop, 0) * frame * CFrame.new(Vector3.new(entry.center[1], entry.center[2], entry.center[3]) * k)
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
 			p.Parent = made
+			return true
+		end
+		for key, entry in reg do
+			if not put(key, entry, key, 0) then
+				made:Destroy()
+				return false
+			end
+		end
+		local seat = AqueductKit.Seat[e.Piece]
+		for i, drop in AqueductKit.fill(f, e.Piece, AqueductRegistry, base, Overworld.heightAt) do -- visual only: the grey blocks stay the collision
+			put(seat.Fill, reg[seat.Fill], seat.Fill .. "_Fill" .. i, drop)
 		end
 	end
 	for _, b in model:GetChildren() do

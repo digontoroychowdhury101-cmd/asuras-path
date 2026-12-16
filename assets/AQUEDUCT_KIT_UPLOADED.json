@@ -1882,7 +1882,12 @@
         ],
         "operations": {
           "Asset": "c7b84251-fd10-498f-8618-8521e308b194"
-        }
+        },
+        "size": [
+          21.2,
+          38.8,
+          21.2
+        ]
       },
       "Fort_TollGate_A4__WallE": {
         "ColorMap": "rbxassetid://91480384655451",
@@ -1927,7 +1932,12 @@
         ],
         "operations": {
           "Asset": "c7b84251-fd10-498f-8618-8521e308b194"
-        }
+        },
+        "size": [
+          42.726,
+          27.036,
+          22.716
+        ]
       }
     },
     "Shrine_NorthRim_B1": {
@@ -1974,7 +1984,12 @@
         ],
         "operations": {
           "Asset": "0f85efd9-59e8-45df-817e-94edb3b7079d"
-        }
+        },
+        "size": [
+          43.15,
+          3.866,
+          35.95
+        ]
       },
       "Shrine_NorthRim_B1__Footing": {
         "ColorMap": "rbxassetid://91480384655451",
@@ -1989,7 +2004,12 @@
         ],
         "operations": {
           "Asset": "0f85efd9-59e8-45df-817e-94edb3b7079d"
-        }
+        },
+        "size": [
+          53.7,
+          15.016,
+          57.05
+        ]
       },
       "Shrine_NorthRim_B1__Gate": {
         "ColorMap": "rbxassetid://91480384655451",

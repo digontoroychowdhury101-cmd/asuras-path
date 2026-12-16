@@ -87,7 +87,7 @@ def validate(kit, root, allow_missing=(), vesp_manifests=None):
                 need = ("MeshId",) + tuple(m for m in MAPS if m in slots)
                 # A piece over the 20 MB upload limit is split (tools/assets/glb_split.py); its later parts name their own Asset.
                 asset = entry.get("Asset") or (models.get(piece) or {}).get("assetId")
-                bad = [k for k in entry if k not in MAPS + ("MeshId", "center", "operations", "Asset")]
+                bad = [k for k in entry if k not in MAPS + ("MeshId", "center", "size", "operations", "Asset")]
                 errs += [f"{key}: unknown field {k}" for k in bad]
                 # No SurfaceAppearance (far trees): every map empty is accepted; otherwise each listed map must be present.
                 bare = not any(entry.get(m) for m in MAPS)
@@ -107,9 +107,10 @@ def validate(kit, root, allow_missing=(), vesp_manifests=None):
                         prev = seen.setdefault((asset, v), key)
                         if prev != key:
                             errs.append(f"{key}.MeshId: ID {v} already used by {prev}")
-                c = entry.get("center")
-                if c is not None and not (isinstance(c, list) and len(c) == 3 and all(isinstance(n, (int, float)) and not isinstance(n, bool) for n in c)):
-                    errs.append(f"{key}.center: want [x, y, z] numbers")
+                for fld in ("center", "size"):  # size: the sub's modelled extents, where a placer needs them (AqueductKit.Seat)
+                    c = entry.get(fld)
+                    if c is not None and not (isinstance(c, list) and len(c) == 3 and all(isinstance(n, (int, float)) and not isinstance(n, bool) for n in c)):
+                        errs.append(f"{key}.{fld}: want [x, y, z] numbers")
                 ops = entry.get("operations")
                 if ops is not None and not (isinstance(ops, dict) and all(isinstance(v, (str, int)) and str(v) for v in ops.values())):
                     errs.append(f"{key}.operations: want {{field: operation id}}")
@@ -134,8 +135,9 @@ def luau(kit, pieces):
         for key in sorted(pieces[piece]):
             e = pieces[piece][key]
             f = [f"{k} = {json.dumps(e[k])}" for k in ("MeshId", "Asset") + MAPS if e.get(k)]
-            if e.get("center"):
-                f.append("center = { " + ", ".join(repr(float(n)) for n in e["center"]) + " }")
+            for fld in ("center", "size"):
+                if e.get(fld):
+                    f.append(fld + " = { " + ", ".join(repr(float(n)) for n in e[fld]) + " }")
             lines.append(f"\t\t[{json.dumps(key)}] = {{ " + ", ".join(f) + " },")
         lines.append("\t},")
     return "\n".join(lines + ["}", ""])
