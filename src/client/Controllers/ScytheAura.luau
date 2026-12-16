@@ -16,7 +16,7 @@ Aura.Aspects = table.freeze({
 	-- crimson, not pink: Neon brightens a deep red (weapon styles on film s8, 15 Dec: 205,28,60 read magenta)
 	-- agy on s9 (16 Dec): runes breathe 215,25,30 to 110,10,15; body 145-190 crimson; a hot salmon leading edge and reap flash
 	BloodMoon = { RuneLow = rgb(215, 25, 30), RuneHigh = rgb(110, 10, 15), Wisp = rgb(170, 18, 24), WispCore = rgb(30, 18, 20),
-		Ash = rgb(230, 70, 50), Light = rgb(150, 20, 24), Haft = rgb(24, 6, 10), Edge = rgb(250, 150, 120) },
+		Ash = rgb(230, 70, 50), Light = rgb(150, 20, 24), Haft = rgb(24, 6, 10), Edge = rgb(255, 226, 214) }, -- white-hot with a red cast (s11, agy: the 250,150,120 edge read salmon)
 	AshenVigil = { RuneLow = rgb(222, 216, 204), RuneHigh = rgb(118, 116, 126), Wisp = rgb(196, 192, 186), WispCore = rgb(66, 66, 72),
 		Ash = rgb(240, 236, 228), Light = rgb(220, 212, 196), Haft = rgb(40, 40, 46), Edge = rgb(236, 232, 224) },
 	Starless = { RuneLow = rgb(104, 46, 176), RuneHigh = rgb(30, 16, 54), Wisp = rgb(72, 32, 124), WispCore = rgb(8, 4, 18),
