@@ -62,7 +62,7 @@ local function newView(): any
 		Text = { AnchorPoint = { X = 0.5 }, Position = udim2(0.5, 0, 0.34, 0), Text = "", TextTransparency = 1, TextStrokeTransparency = 1, BackgroundTransparency = 1, BorderSizePixel = 0 },
 		Pop = { Scale = 1 }, TextLimit = { MaxTextSize = 40 },
 		Until = 0, Live = 0, Priority = 0, WarnUntil = 0, OwnState = "Dashing",
-		Guard = { Visible = false }, GuardStroke = {}, GuardFill = {},
+		Guard = { Visible = false }, GuardStroke = {}, GuardFill = {}, Stroke = { Transparency = 1 },
 	}
 end
 local function later(view: any) clock = view.Until + 1 end
