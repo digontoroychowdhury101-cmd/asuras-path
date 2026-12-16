@@ -6431,9 +6431,9 @@
         "NormalMap": "rbxassetid://80720590362559",
         "RoughnessMap": "rbxassetid://103703890656944",
         "center": [
-          374.2635,
-          74.3496,
-          60.864
+          368.5702,
+          429.8742,
+          -18.937
         ],
         "operations": {
           "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
@@ -6447,9 +6447,9 @@
         "NormalMap": "rbxassetid://80720590362559",
         "RoughnessMap": "rbxassetid://103703890656944",
         "center": [
-          51.5214,
-          80.3881,
-          93.7778
+          45.8281,
+          435.9126,
+          13.9768
         ],
         "operations": {
           "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
@@ -6463,9 +6463,9 @@
         "NormalMap": "rbxassetid://80720590362559",
         "RoughnessMap": "rbxassetid://103703890656944",
         "center": [
-          13.38,
-          125.07,
-          65.2257
+          7.6867,
+          480.5945,
+          -14.5753
         ],
         "operations": {
           "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
@@ -6479,9 +6479,9 @@
         "NormalMap": "rbxassetid://82872220766381",
         "RoughnessMap": "rbxassetid://96907382767785",
         "center": [
-          345.5521,
-          219.4528,
-          33.257
+          339.8588,
+          574.9773,
+          -46.544
         ],
         "operations": {
           "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
@@ -6495,9 +6495,9 @@
         "NormalMap": "rbxassetid://82872220766381",
         "RoughnessMap": "rbxassetid://96907382767785",
         "center": [
-          365.3793,
-          200.3822,
-          38.043
+          359.6859,
+          555.9068,
+          -41.758
         ],
         "operations": {
           "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
@@ -6511,9 +6511,9 @@
         "NormalMap": "rbxassetid://82872220766381",
         "RoughnessMap": "rbxassetid://96907382767785",
         "center": [
-          406.6668,
-          160.4948,
-          65.7957
+          400.9734,
+          516.0193,
+          -14.0053
         ],
         "operations": {
           "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
@@ -6527,9 +6527,9 @@
         "NormalMap": "rbxassetid://98120101742019",
         "RoughnessMap": "rbxassetid://87475018393900",
         "center": [
-          386.9612,
-          205.2908,
-          53.2248
+          381.2678,
+          560.8153,
+          -26.5762
         ],
         "operations": {
           "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
@@ -6543,9 +6543,9 @@
         "NormalMap": "rbxassetid://98120101742019",
         "RoughnessMap": "rbxassetid://87475018393900",
         "center": [
-          356.6292,
-          205.1658,
-          51.4733
+          350.9358,
+          560.6904,
+          -28.3277
         ],
         "operations": {
           "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
@@ -6559,9 +6559,9 @@
         "NormalMap": "rbxassetid://121160188807120",
         "RoughnessMap": "rbxassetid://76951647576431",
         "center": [
-          195.2423,
-          204.8519,
-          -3.2944
+          189.5489,
+          560.3765,
+          -83.0954
         ],
         "operations": {
           "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
@@ -6575,9 +6575,9 @@
         "NormalMap": "rbxassetid://121160188807120",
         "RoughnessMap": "rbxassetid://76951647576431",
         "center": [
-          199.2663,
-          221.6538,
-          21.5352
+          193.573,
+          577.1784,
+          -58.2658
         ],
         "operations": {
           "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
@@ -6591,9 +6591,9 @@
         "NormalMap": "rbxassetid://121160188807120",
         "RoughnessMap": "rbxassetid://76951647576431",
         "center": [
-          183.8536,
-          237.3491,
-          -62.7444
+          178.1602,
+          592.8737,
+          -142.5454
         ],
         "operations": {
           "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
@@ -6607,9 +6607,9 @@
         "NormalMap": "rbxassetid://95678438144986",
         "RoughnessMap": "rbxassetid://118192992702108",
         "center": [
-          173.365,
-          228.3828,
-          -83.7528
+          167.6717,
+          583.9073,
+          -163.5538
         ],
         "operations": {
           "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
@@ -6623,9 +6623,9 @@
         "NormalMap": "rbxassetid://95678438144986",
         "RoughnessMap": "rbxassetid://118192992702108",
         "center": [
-          175.4632,
-          213.0943,
-          75.8828
+          169.7698,
+          568.6188,
+          -3.9182
         ],
         "operations": {
           "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
@@ -6639,9 +6639,9 @@
         "NormalMap": "rbxassetid://95678438144986",
         "RoughnessMap": "rbxassetid://118192992702108",
         "center": [
-          184.0862,
-          204.8056,
-          -16.6473
+          178.3928,
+          560.3301,
+          -96.4483
         ],
         "operations": {
           "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
@@ -6655,9 +6655,9 @@
         "NormalMap": "rbxassetid://86282502985697",
         "RoughnessMap": "rbxassetid://71640115196280",
         "center": [
-          178.5967,
-          205.4627,
-          19.0458
+          172.9033,
+          560.9873,
+          -60.7551
         ],
         "operations": {
           "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
@@ -6671,9 +6671,9 @@
         "NormalMap": "rbxassetid://131226741052236",
         "RoughnessMap": "rbxassetid://77366583694747",
         "center": [
-          171.8308,
-          242.3736,
-          206.4239
+          166.1375,
+          597.8982,
+          126.623
         ],
         "operations": {
           "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
@@ -6687,9 +6687,9 @@
         "NormalMap": "rbxassetid://131226741052236",
         "RoughnessMap": "rbxassetid://77366583694747",
         "center": [
-          168.405,
-          204.5772,
-          194.1853
+          162.7117,
+          560.1017,
+          114.3843
         ],
         "operations": {
           "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
@@ -6703,9 +6703,9 @@
         "NormalMap": "rbxassetid://130746878247521",
         "RoughnessMap": "rbxassetid://125141906487518",
         "center": [
-          74.5369,
-          204.438,
-          7.2864
+          68.8436,
+          559.9626,
+          -72.5146
         ],
         "operations": {
           "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
@@ -6719,9 +6719,9 @@
         "NormalMap": "rbxassetid://130746878247521",
         "RoughnessMap": "rbxassetid://125141906487518",
         "center": [
-          -30.7699,
-          230.335,
-          56.0268
+          -36.4633,
+          585.8595,
+          -23.7742
         ],
         "operations": {
           "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
@@ -6735,9 +6735,9 @@
         "NormalMap": "rbxassetid://99795908350838",
         "RoughnessMap": "rbxassetid://101936531087342",
         "center": [
-          -31.1748,
-          238.3328,
-          203.6767
+          -36.8681,
+          593.8574,
+          123.8757
         ],
         "operations": {
           "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
@@ -6751,9 +6751,9 @@
         "NormalMap": "rbxassetid://109762674089022",
         "RoughnessMap": "rbxassetid://116473047095676",
         "center": [
-          -241.0901,
-          217.4284,
-          7.7569
+          -246.7834,
+          572.953,
+          -72.0441
         ],
         "operations": {
           "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
@@ -6767,9 +6767,9 @@
         "NormalMap": "rbxassetid://109762674089022",
         "RoughnessMap": "rbxassetid://116473047095676",
         "center": [
-          -241.1216,
-          205.1981,
-          21.7712
+          -246.8149,
+          560.7226,
+          -58.0298
         ],
         "operations": {
           "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
@@ -6783,9 +6783,9 @@
         "NormalMap": "rbxassetid://109762674089022",
         "RoughnessMap": "rbxassetid://116473047095676",
         "center": [
-          -291.2761,
-          174.6943,
-          47.72
+          -296.9694,
+          530.2188,
+          -32.081
         ],
         "operations": {
           "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
@@ -6799,9 +6799,9 @@
         "NormalMap": "rbxassetid://79346897551101",
         "RoughnessMap": "rbxassetid://140262985895402",
         "center": [
-          -241.9284,
-          205.3698,
-          14.82
+          -247.6218,
+          560.8943,
+          -64.981
         ],
         "operations": {
           "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
@@ -6815,9 +6815,9 @@
         "NormalMap": "rbxassetid://79346897551101",
         "RoughnessMap": "rbxassetid://140262985895402",
         "center": [
-          -241.0706,
-          219.1319,
-          34.4967
+          -246.7639,
+          574.6564,
+          -45.3043
         ],
         "operations": {
           "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
@@ -6831,9 +6831,9 @@
         "NormalMap": "rbxassetid://79346897551101",
         "RoughnessMap": "rbxassetid://140262985895402",
         "center": [
-          -170.0963,
-          240.2509,
-          72.5309
+          -175.7896,
+          595.7755,
+          -7.2701
         ],
         "operations": {
           "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
@@ -6847,9 +6847,9 @@
         "NormalMap": "rbxassetid://85090795409426",
         "RoughnessMap": "rbxassetid://83105422748812",
         "center": [
-          -239.745,
-          205.2606,
-          23.122
+          -245.4384,
+          560.7852,
+          -56.679
         ],
         "operations": {
           "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
@@ -6863,9 +6863,9 @@
         "NormalMap": "rbxassetid://85090795409426",
         "RoughnessMap": "rbxassetid://83105422748812",
         "center": [
-          -215.5233,
-          235.1636,
-          206.1484
+          -221.2167,
+          590.6882,
+          126.3474
         ],
         "operations": {
           "Asset": "adc6b3eb-3b18-4675-9547-5ed2f5ddfe00"
@@ -6879,9 +6879,9 @@
         "NormalMap": "rbxassetid://76291874457422",
         "RoughnessMap": "rbxassetid://84688710067896",
         "center": [
-          -390.056,
-          203.9795,
-          36.7422
+          -395.7493,
+          559.5041,
+          -43.0588
         ],
         "operations": {
           "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
@@ -6895,9 +6895,9 @@
         "NormalMap": "rbxassetid://76291874457422",
         "RoughnessMap": "rbxassetid://84688710067896",
         "center": [
-          -411.6917,
-          194.6429,
-          65.3282
+          -417.3851,
+          550.1675,
+          -14.4728
         ],
         "operations": {
           "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
@@ -6911,9 +6911,9 @@
         "NormalMap": "rbxassetid://76291874457422",
         "RoughnessMap": "rbxassetid://84688710067896",
         "center": [
-          -407.3922,
-          187.6092,
-          81.6432
+          -413.0855,
+          543.1337,
+          1.8422
         ],
         "operations": {
           "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
@@ -6927,9 +6927,9 @@
         "NormalMap": "rbxassetid://112466696389621",
         "RoughnessMap": "rbxassetid://136971318202073",
         "center": [
-          -37.5465,
-          233.9306,
-          72.3271
+          -43.2399,
+          589.4552,
+          -7.4739
         ],
         "operations": {
           "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
@@ -6943,9 +6943,9 @@
         "NormalMap": "rbxassetid://112466696389621",
         "RoughnessMap": "rbxassetid://136971318202073",
         "center": [
-          357.8519,
-          329.006,
-          -4.2982
+          352.1585,
+          684.5306,
+          -84.0992
         ],
         "operations": {
           "Asset": "66682fe9-28f3-4899-9e3d-403972402aa5"
@@ -6959,9 +6959,9 @@
         "NormalMap": "rbxassetid://115521920825389",
         "RoughnessMap": "rbxassetid://114365936361086",
         "center": [
-          177.9335,
-          353.9295,
-          -69.95
+          172.2402,
+          709.454,
+          -149.751
         ],
         "operations": {
           "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
@@ -6975,9 +6975,9 @@
         "NormalMap": "rbxassetid://115521920825389",
         "RoughnessMap": "rbxassetid://114365936361086",
         "center": [
-          143.8979,
-          365.0641,
-          -141.276
+          138.2046,
+          720.5887,
+          -221.077
         ],
         "operations": {
           "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
@@ -6991,9 +6991,9 @@
         "NormalMap": "rbxassetid://108520544240085",
         "RoughnessMap": "rbxassetid://85694452784867",
         "center": [
-          156.0695,
-          360.6101,
-          -129.1747
+          150.3761,
+          716.1347,
+          -208.9757
         ],
         "operations": {
           "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
@@ -7007,9 +7007,9 @@
         "NormalMap": "rbxassetid://108520544240085",
         "RoughnessMap": "rbxassetid://85694452784867",
         "center": [
-          179.3525,
-          344.4336,
-          -135.308
+          173.6591,
+          699.9581,
+          -215.109
         ],
         "operations": {
           "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
@@ -7023,9 +7023,9 @@
         "NormalMap": "rbxassetid://108520544240085",
         "RoughnessMap": "rbxassetid://85694452784867",
         "center": [
-          257.2931,
-          334.3398,
-          -138.7009
+          251.5997,
+          689.8644,
+          -218.5019
         ],
         "operations": {
           "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
@@ -7039,9 +7039,9 @@
         "NormalMap": "rbxassetid://98008632701028",
         "RoughnessMap": "rbxassetid://139969777777863",
         "center": [
-          180.0739,
-          337.9589,
-          -76.3957
+          174.3806,
+          693.4834,
+          -156.1967
         ],
         "operations": {
           "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
@@ -7055,9 +7055,9 @@
         "NormalMap": "rbxassetid://98008632701028",
         "RoughnessMap": "rbxassetid://139969777777863",
         "center": [
-          134.5084,
-          361.6201,
-          -15.9581
+          128.8151,
+          717.1446,
+          -95.7591
         ],
         "operations": {
           "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
@@ -7071,9 +7071,9 @@
         "NormalMap": "rbxassetid://98008632701028",
         "RoughnessMap": "rbxassetid://139969777777863",
         "center": [
-          154.2811,
-          379.5567,
-          -0.3333
+          148.5878,
+          735.0812,
+          -80.1343
         ],
         "operations": {
           "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
@@ -7087,9 +7087,9 @@
         "NormalMap": "rbxassetid://126632004358114",
         "RoughnessMap": "rbxassetid://134821176909547",
         "center": [
-          149.5372,
-          365.7911,
-          25.0985
+          143.8439,
+          721.3156,
+          -54.7025
         ],
         "operations": {
           "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
@@ -7103,9 +7103,9 @@
         "NormalMap": "rbxassetid://126632004358114",
         "RoughnessMap": "rbxassetid://134821176909547",
         "center": [
-          158.701,
-          334.9519,
-          154.2525
+          153.0077,
+          690.4765,
+          74.4515
         ],
         "operations": {
           "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
@@ -7119,9 +7119,9 @@
         "NormalMap": "rbxassetid://131313007030384",
         "RoughnessMap": "rbxassetid://76797041554488",
         "center": [
-          -28.2873,
-          355.363,
-          -139.845
+          -33.9807,
+          710.8876,
+          -219.646
         ],
         "operations": {
           "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
@@ -7135,9 +7135,9 @@
         "NormalMap": "rbxassetid://131313007030384",
         "RoughnessMap": "rbxassetid://76797041554488",
         "center": [
-          -31.399,
-          358.7697,
-          -71.1144
+          -37.0924,
+          714.2943,
+          -150.9154
         ],
         "operations": {
           "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
@@ -7151,9 +7151,9 @@
         "NormalMap": "rbxassetid://107060306324209",
         "RoughnessMap": "rbxassetid://133441718442159",
         "center": [
-          -31.294,
-          367.4679,
-          -129.2929
+          -36.9874,
+          722.9925,
+          -209.0939
         ],
         "operations": {
           "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
@@ -7167,9 +7167,9 @@
         "NormalMap": "rbxassetid://107060306324209",
         "RoughnessMap": "rbxassetid://133441718442159",
         "center": [
-          -31.5284,
-          347.9181,
-          -109.729
+          -37.2217,
+          703.4426,
+          -189.53
         ],
         "operations": {
           "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
@@ -7183,9 +7183,9 @@
         "NormalMap": "rbxassetid://107060306324209",
         "RoughnessMap": "rbxassetid://133441718442159",
         "center": [
-          14.1594,
-          322.5093,
-          -165.4241
+          8.4661,
+          678.0339,
+          -245.2251
         ],
         "operations": {
           "Asset": "19ec9ce7-bd61-4f09-a0cb-05515af068b2"
@@ -7199,9 +7199,9 @@
         "NormalMap": "rbxassetid://109425351798251",
         "RoughnessMap": "rbxassetid://108112335280431",
         "center": [
-          -29.7878,
-          355.3092,
-          -77.7138
+          -35.4812,
+          710.8338,
+          -157.5148
         ],
         "operations": {
           "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
@@ -7215,9 +7215,9 @@
         "NormalMap": "rbxassetid://109425351798251",
         "RoughnessMap": "rbxassetid://108112335280431",
         "center": [
-          -31.4408,
-          365.2433,
-          -7.2797
+          -37.1342,
+          720.7678,
+          -87.0807
         ],
         "operations": {
           "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
@@ -7231,9 +7231,9 @@
         "NormalMap": "rbxassetid://109425351798251",
         "RoughnessMap": "rbxassetid://108112335280431",
         "center": [
-          -31.8009,
-          309.2384,
-          80.8798
+          -37.4942,
+          664.763,
+          1.0788
         ],
         "operations": {
           "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
@@ -7247,9 +7247,9 @@
         "NormalMap": "rbxassetid://88312022479465",
         "RoughnessMap": "rbxassetid://73515370184048",
         "center": [
-          -30.5547,
-          332.1971,
-          132.6238
+          -36.2481,
+          687.7217,
+          52.8228
         ],
         "operations": {
           "Asset": "bc13e349-a9b8-4db5-adde-ae8be784f1b6"
@@ -7263,9 +7263,9 @@
         "NormalMap": "rbxassetid://87999418280732",
         "RoughnessMap": "rbxassetid://103563520555519",
         "center": [
-          -241.241,
-          324.7902,
-          -2.2208
+          -246.9344,
+          680.3148,
+          -82.0218
         ],
         "operations": {
           "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
@@ -7279,9 +7279,9 @@
         "NormalMap": "rbxassetid://87999418280732",
         "RoughnessMap": "rbxassetid://103563520555519",
         "center": [
-          -173.9345,
-          362.467,
-          -106.3497
+          -179.6279,
+          717.9916,
+          -186.1507
         ],
         "operations": {
           "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
@@ -7295,9 +7295,9 @@
         "NormalMap": "rbxassetid://87999418280732",
         "RoughnessMap": "rbxassetid://103563520555519",
         "center": [
-          -182.162,
-          340.3533,
-          -105.2835
+          -187.8553,
+          695.8779,
+          -185.0845
         ],
         "operations": {
           "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
@@ -7311,9 +7311,9 @@
         "NormalMap": "rbxassetid://93525188839806",
         "RoughnessMap": "rbxassetid://96929946332028",
         "center": [
-          -239.8387,
-          362.8093,
-          62.5497
+          -245.5321,
+          718.3339,
+          -17.2513
         ],
         "operations": {
           "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
@@ -7327,9 +7327,9 @@
         "NormalMap": "rbxassetid://93525188839806",
         "RoughnessMap": "rbxassetid://96929946332028",
         "center": [
-          -124.6184,
-          383.0856,
-          29.0973
+          -130.3118,
+          738.6102,
+          -50.7037
         ],
         "operations": {
           "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
@@ -7343,9 +7343,9 @@
         "NormalMap": "rbxassetid://80096877346769",
         "RoughnessMap": "rbxassetid://124222281373740",
         "center": [
-          362.339,
-          69.2606,
-          3.6096
+          356.6456,
+          424.7851,
+          -76.1913
         ],
         "operations": {
           "Asset": "b7ef6193-7b6e-4e7e-8bd0-f2179983f47b"
@@ -7359,9 +7359,9 @@
         "NormalMap": "rbxassetid://121330101152952",
         "RoughnessMap": "rbxassetid://81135979288183",
         "center": [
-          193.0066,
-          63.2221,
-          -9.4757
+          187.3132,
+          418.7467,
+          -89.2767
         ],
         "operations": {
           "Asset": "90c4b1fa-7b37-44b6-920b-3f77dd893bc6"
@@ -7375,9 +7375,9 @@
         "NormalMap": "rbxassetid://134246579609492",
         "RoughnessMap": "rbxassetid://135054392283327",
         "center": [
-          53.206,
-          128.3224,
-          -9.3284
+          47.5127,
+          483.8469,
+          -89.1294
         ],
         "operations": {
           "Asset": "90c4b1fa-7b37-44b6-920b-3f77dd893bc6"
@@ -7391,9 +7391,9 @@
         "NormalMap": "rbxassetid://109619513961576",
         "RoughnessMap": "rbxassetid://75712183246715",
         "center": [
-          185.7327,
-          188.603,
-          -46.4061
+          180.0393,
+          544.1276,
+          -126.2071
         ],
         "operations": {
           "Asset": "90c4b1fa-7b37-44b6-920b-3f77dd893bc6"
@@ -7407,9 +7407,9 @@
         "NormalMap": "rbxassetid://140467932448296",
         "RoughnessMap": "rbxassetid://131941026136160",
         "center": [
-          178.9589,
-          199.4418,
-          -82.5949
+          173.2656,
+          554.9664,
+          -162.3959
         ],
         "operations": {
           "Asset": "c8f3574a-df88-4e8d-9ed9-8bb52c3e3e96"
@@ -7423,9 +7423,9 @@
         "NormalMap": "rbxassetid://123084543356457",
         "RoughnessMap": "rbxassetid://79923830413423",
         "center": [
-          151.5356,
-          211.9369,
-          -123.5077
+          145.8423,
+          567.4615,
+          -203.3087
         ],
         "operations": {
           "Asset": "c8f3574a-df88-4e8d-9ed9-8bb52c3e3e96"
@@ -7439,9 +7439,9 @@
         "NormalMap": "rbxassetid://118363054444529",
         "RoughnessMap": "rbxassetid://121440393252622",
         "center": [
-          147.943,
-          222.0284,
-          -186.2763
+          142.2497,
+          577.553,
+          -266.0773
         ],
         "operations": {
           "Asset": "c8f3574a-df88-4e8d-9ed9-8bb52c3e3e96"
@@ -7455,9 +7455,9 @@
         "NormalMap": "rbxassetid://136917573808474",
         "RoughnessMap": "rbxassetid://131131228144523",
         "center": [
-          176.4215,
-          205.7261,
-          -64.2229
+          170.7282,
+          561.2507,
+          -144.0239
         ],
         "operations": {
           "Asset": "3bf83d12-c0e3-49ce-88b6-4d58c213ce33"
@@ -7471,9 +7471,9 @@
         "NormalMap": "rbxassetid://140578365124609",
         "RoughnessMap": "rbxassetid://106101690522912",
         "center": [
-          166.7045,
-          201.922,
-          -5.6916
+          161.0112,
+          557.4465,
+          -85.4926
         ],
         "operations": {
           "Asset": "90c4b1fa-7b37-44b6-920b-3f77dd893bc6"
@@ -7487,9 +7487,9 @@
         "NormalMap": "rbxassetid://92186323854561",
         "RoughnessMap": "rbxassetid://138098241707876",
         "center": [
-          -30.381,
-          208.2005,
-          -67.9978
+          -36.0743,
+          563.725,
+          -147.7988
         ],
         "operations": {
           "Asset": "3bf83d12-c0e3-49ce-88b6-4d58c213ce33"
@@ -7503,9 +7503,9 @@
         "NormalMap": "rbxassetid://104249808971103",
         "RoughnessMap": "rbxassetid://129100313895860",
         "center": [
-          -30.0141,
-          217.1334,
-          -60.7294
+          -35.7075,
+          572.6579,
+          -140.5304
         ],
         "operations": {
           "Asset": "3bf83d12-c0e3-49ce-88b6-4d58c213ce33"
@@ -7519,9 +7519,9 @@
         "NormalMap": "rbxassetid://121603050720983",
         "RoughnessMap": "rbxassetid://115116630804575",
         "center": [
-          -30.3967,
-          223.489,
-          -51.1291
+          -36.0901,
+          579.0136,
+          -130.9301
         ],
         "operations": {
           "Asset": "a034e533-6b39-48bd-b958-da010e91f9de"
@@ -7535,9 +7535,9 @@
         "NormalMap": "rbxassetid://89889051800120",
         "RoughnessMap": "rbxassetid://107522206106497",
         "center": [
-          -197.1009,
-          203.7979,
-          -38.3039
+          -202.7942,
+          559.3225,
+          -118.1049
         ],
         "operations": {
           "Asset": "a034e533-6b39-48bd-b958-da010e91f9de"
@@ -7551,9 +7551,9 @@
         "NormalMap": "rbxassetid://98133743834349",
         "RoughnessMap": "rbxassetid://118094563059365",
         "center": [
-          -57.4583,
-          284.5587,
-          -78.8609
+          -63.1516,
+          640.0832,
+          -158.6619
         ],
         "operations": {
           "Asset": "a034e533-6b39-48bd-b958-da010e91f9de"
@@ -7567,9 +7567,9 @@
         "NormalMap": "rbxassetid://119805960134794",
         "RoughnessMap": "rbxassetid://128522727855780",
         "center": [
-          -30.0644,
-          363.8659,
-          -131.2173
+          -35.7577,
+          719.3905,
+          -211.0183
         ],
         "operations": {
           "Asset": "a034e533-6b39-48bd-b958-da010e91f9de"
@@ -7583,9 +7583,9 @@
         "NormalMap": "rbxassetid://134973688900400",
         "RoughnessMap": "rbxassetid://132716316326937",
         "center": [
-          -59.1778,
-          365.9461,
-          -109.1772
+          -64.8712,
+          721.4707,
+          -188.9782
         ],
         "operations": {
           "Asset": "f92adaf1-6513-4780-8f92-baa67bdcc044"
@@ -7599,9 +7599,9 @@
         "NormalMap": "rbxassetid://110453147512736",
         "RoughnessMap": "rbxassetid://83091727083601",
         "center": [
-          62.8296,
-          159.4716,
-          -94.7424
+          57.1362,
+          514.9961,
+          -174.5434
         ],
         "operations": {
           "Asset": "6f539895-3898-489a-8b3b-04179203d6e2"
