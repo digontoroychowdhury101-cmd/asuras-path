@@ -220,6 +220,41 @@ What round 2 taught:
 3. Twist: cap the lean, not the total angle. Each bundle's visible run is short (30-60 studs before its roof), so 150-200 degrees over that run makes rings. Round 1's fixed rate (about 48 degrees off vertical, 65-200 degrees in total) read correctly. Keep it.
 4. Separation could not be judged under the collar. Retest the 5-bundle, 1.6-half-width layout with round 1's twist.
 
+### Rounds 3 and 4 (16 Dec evening, after the week reset): the foot spills; the look is not there yet
+
+The orchestrator asked for authored root routes and a separation retest, with two gate rounds at most.
+
+- **Geometry probe** (`work/claude-bellwood-v23/r3/probe.py`, read-only, on the v21c blend). It corrects my round 2 note: the trunk foot already stands on the tier 1 roof (z about 250, x 0-80). The cords stopped short because of my own `z > 300` loop limit. Roof heights in front of the trunk:
+  - tier 2 roof: z 335 to 320, y -130 to -104;
+  - tier 1 roof: z 258 to 240, y -100 to -74;
+  - tier 0 (gate hall) roof: z 186 to 178.
+- **Code** (recipe gitignored; tracked record in `tools/blender/landmarks/bellwood_fused_cords_r3_patch.py` and `..._r4_patch.py`): six `STAIR_ROUTES` swept by `stair_roots()` into the bark.
+  - Every 3 studs the spine is pressed onto the nearest stone, roof or timber within r+16 studs. Walls sit back under the eaves; at r+6 three routes found no wall.
+  - A route with any sample off a surface is dropped and logged.
+  - An assert keeps every sample off the player route (y < -46) and above the gate front (z >= 176 where |x| < 72).
+  - It uses no global randomness, so tree stats still match v21c.
+- **Round 3** (round 1 twist, separation retest at 5 bundles of 4 and 1.6 half-widths out, routes lying on the roofs) failed. Pair: `captures/win/bellwood_v22_swap/fused_gate_pair_r3.jpg`. The wider bundles brought the collar back. Roots lying on roofs barely show from the stairs, because the roofs are seen edge-on.
+  - agy, blind: collar and blobs, tips stuck on, no spill (high confidence). Target match "no".
+  - **Separation verdict: keep round 1's six bundles.**
+- **Round 4** (round 1's cords exactly, plus six thick drapes): 10-stud roots tapering slowly, from the trunk foot over the tier 2 and tier 1 eaves, hanging down the front to the gate-hall roof (z 175-185). Pair, with the creator's plate beside it: `captures/win/bellwood_v22_swap/fused_gate_pair_r4.jpg`.
+  - Tree stats MATCH v21c. 26/26 cords, 6/6 routes kept (94-274 studs each). Bark is one shell (30 islands, largest 99.8%), 1.80 M vertices.
+  - My read: the foot now spills over the middle roofs and down the front from both stair cameras. The drapes hang too straight and evenly, a little like columns, and the wrap under the fork shows.
+  - agy, blind: the fused tree visibly spills over the middle roofs and down to the entrance gable, in both views, high confidence. It reads wrong in four places: a horizontal collar under the fork, blobby lumps where roots cross the left-center eave, roots that look stuck on, and stiff pipe-like drapes on the right. Overall "partly".
+- **Status:** the gate's pass condition (visible spill) is met; the look is not. Stages 2-4 not run, pending the orchestrator. The recipe is left at round 4. Backups are in `work/claude-bellwood-v22/cords/` (`after_round1`, `round2`, `round3`).
+- **Next round fixes, in order:**
+  1. **Collar:** ease the twist in from the fork (`rate x smoothstep(drop / 60)`) so cords leave the fork near vertical instead of turning at full rate at once.
+  2. **Stiff pipes:** give each drape a sideways meander of 6-10 studs and vary its radius. Split each drape's lower third into 2-3 fingers that grip the gable, as terrace_roots' fingers do.
+  3. **Blobs at the eaves:** smooth the pressed spine (moving average over 3 samples) and arch over each lip at 0.6r above it. Today the samples snap between the lip and the wall behind it.
+  4. **Continuity:** start each route at a cord's hand-off point, so the cords flow into the drapes instead of the drapes starting on their own inside the bark.
+
+### Bronze crown colour, no green (16 Dec evening)
+
+- Live `Vesp_Bellwood_GiantCrown__Bronze_Color` (`rbxassetid://94965113237175`, used by all seven `Bellwood_GiantCrown__Bronze*` subs of model `rbxassetid://70377213417316`) measured 46/51/36 mean RGB, with green above red in 89.8% of pixels.
+- Regraded by `tools/blender/landmarks/bellwood_bronze_nogreen.py`. Each pixel keeps its luminance and takes a new hue, with R >= G >= B everywhere. The result is `assets/source/landmarks/bellwood_face/maps/Vesp_Bellwood_GiantCrown__Bronze_Color_nogreen.png` (2048, gitignored): mean 61/46/31, G>R 0.00%, mean luminance -0.2%.
+- Side-by-side in Bellwood v21 light and in a warm low sun: `captures/win/bellwood_v22_swap/bronze_nogreen_sidebyside.jpg`. The new bronze reads as aged dark bronze with no green; in flat light it leans a little towards dark wood. Raising the mean towards 70/52/34 or lowering roughness would add shine.
+- Where the green came from: `tools/blender/landmarks/bellwood_giant_crown.py` `materials()`, `Hi_Bronze tint=(0.42, 0.55, 0.42)` and `stone_tint=(0.6, 0.75, 0.6), moss=0.5`. Change these before any crown rebake.
+- **Not uploaded.** Creator question: upload `_nogreen` and repoint those seven ColorMaps?
+
 ## Next
 
 1. The creator's read of the tinted bark. Against the dark storm sky the tree's silhouette now has less contrast in the front view.
