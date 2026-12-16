@@ -166,6 +166,11 @@ check(blank.Kind == "CelestialThunder" and blank.Icon.Parent == blank.Fill and #
 -- Lune instances have no signals: keep the real HudKit, minus the viewport binding.
 loaded.HudKit = setmetatable({ bindScale = function() return function() end end }, { __index = load("HudKit") })
 loaded.ActionBar = nil
+local Art = load("HotbarArt")
+check(Art.ready() and Art.Ids.Rail:match("^rbxassetid://%d+$") and Art.Ids.Selected:match("^rbxassetid://%d+$")
+	and Art.Ids.Locked:match("^rbxassetid://%d+$"), "shipped: all three Bell Rail ids set")
+local shipped = table.clone(Art.Ids)
+Art.Ids.Rail, Art.Ids.Selected, Art.Ids.Locked = "", "", "" -- sections 1-9 pin the forged fallback
 local Bar = load("ActionBar")
 local view = Bar.new(roblox.Instance.new("ScreenGui"))
 local names, right = {}, 0
@@ -208,15 +213,14 @@ check(view.Count.Text == "" and view.Cells[8].Ui.Look == "Off" and view.Cells[8]
 
 -- 9b. Bell Rail art (HotbarArt): with no ids the forged bar above stands; with all three, the rail image goes under the row,
 -- the forged chrome hides, the glyph sits in the octagon well, the key on its tab, and the two sprites carry the states.
-local Art = load("HotbarArt")
 check(not Art.ready() and view.Root:FindFirstChild("Rail") == nil and view.Cells[1].Ui.Sel == nil, "no art ids: no rail, the forged bar as it was")
 Art.Ids.Rail, Art.Ids.Selected, Art.Ids.Locked = "rbxassetid://1", "rbxassetid://2", "rbxassetid://3"
 loaded.ActionBar = nil
 local Dressed = load("ActionBar")
 local dv = Dressed.new(roblox.Instance.new("ScreenGui"))
 local rail = dv.Root:FindFirstChild("Rail")
-check(rail ~= nil and rail.Image == "rbxassetid://1" and rail.ZIndex == 0 and math.abs(rail.Size.X.Offset - 530 * 60 / 58) < 1e-3
-	and math.abs(rail.Position.X.Offset - (26 - 62 * 60 / 58)) < 1e-3, "the rail image sits under the row, render pitch 58 on the 60 px step")
+check(rail ~= nil and rail.Image == "rbxassetid://1" and rail.ZIndex == 0 and math.abs(rail.Size.X.Offset - 554 * 60 / 58) < 1e-3
+	and math.abs(rail.Position.X.Offset - (26 - 74 * 60 / 58)) < 1e-3, "the rail image sits under the row, render pitch 58 on the 60 px step (v2d: 12 units of shadow room a side)")
 local dcell = dv.Cells[3].Ui
 local dbody = dcell.Root:FindFirstChild("Body")
 check(dbody.BackgroundTransparency == 1 and not dcell.Rim.Enabled and not dcell.Root:FindFirstChild("HaloX").Visible and not dcell.Pip.Visible,
@@ -228,7 +232,7 @@ Dressed.update(dv, { State = "Blocking" }, input, false)
 check(dcell.Sel.Visible and not dcell.Lock.Visible and not dv.Cells[1].Ui.Sel.Visible, "held guard: the gilt lip on Guard only")
 Dressed.update(dv, { State = "StaminaBroken" }, input, false)
 check(dcell.Lock.Visible and not dcell.Sel.Visible and not dcell.Pip.Visible and dcell.Icon.GroupTransparency == 0.7, "winded: every slot barred by the hasp, its glyph stepped back")
-Art.Ids.Rail, Art.Ids.Selected, Art.Ids.Locked = "", "", ""
+Art.Ids.Rail, Art.Ids.Selected, Art.Ids.Locked = shipped.Rail, shipped.Selected, shipped.Locked
 
 -- 10. Hygiene.
 local text = fs.readFile("src/client/Controllers/Hotbar.luau")

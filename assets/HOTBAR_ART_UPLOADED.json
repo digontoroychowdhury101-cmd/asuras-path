@@ -1,0 +1,30 @@
+{
+  "source": "tools/blender/ui/hotbar_directions.py --game (headless Cycles) -> work/hotbar-art/game/sprites.py; Bell Rail v2d (15 Dec), judged at 1x in Play (agy 8/10)",
+  "uploader": "Studio MCP upload_image (Creator: Me), 2026-12-15 15:22 AEDT, Development universe 10777041159, on the creator's yes ('Yes, upload', 15 Dec, relayed verbatim by the orchestrator)",
+  "images": {
+    "BellRail": {
+      "id": "rbxassetid://136665306884024",
+      "sha256": "fdc5852d9189793e13bf3b5612603aeab83cbd6b8a48269ef27cc119c6497268",
+      "bytes": 182885,
+      "size": "1024x226"
+    },
+    "BellSelected": {
+      "id": "rbxassetid://94229279732002",
+      "sha256": "5c9570a9ac887a055ba2c62b8d77a8275487e02989f1d4358b4b23464a8225d4",
+      "bytes": 10373,
+      "size": "120x120",
+      "note": "byte-identical to v2c, so the 14 Dec upload is reused (no duplicate)"
+    },
+    "BellLocked": {
+      "id": "rbxassetid://94117092421980",
+      "sha256": "20d61fdec4fd27a94f9197e7f3b642e68723908cd72148932f7c7d107b3272ec",
+      "bytes": 6052,
+      "size": "120x120"
+    }
+  },
+  "moderation": "Approved (Open Cloud assets v1, BellRail and BellLocked checked 15 Dec 15:23; BellSelected 14 Dec), assetType Image",
+  "superseded": {
+    "BellRail v2c": "rbxassetid://78129746936476",
+    "BellLocked v2c": "rbxassetid://136949449486940"
+  }
+}
