@@ -1,9 +1,10 @@
 --!strict
 -- LocalScript: plays the Abbot's flashback (Shared/AbbotFlashback) once, on this client only, when WorldService sets the
--- read-only attribute. The people are ghost bodies: this player's own rig, cloned and stripped to a pale ForceField shell,
+-- read-only attribute. The people are ghost bodies: this player's own rig, cloned and stripped to a pale ash-white shell with a soft glow,
 -- posed by joint rotation only (hand-run forward kinematics on anchored parts) with the feet put on the ground each frame.
--- Props are plain ghost parts. Nothing collides. For its 26 seconds the camera holds a three-quarter view from up the stair
--- and the HUD is put away; walking Leave studs away ends it and gives both back.
+-- Props are plain ghost parts. Nothing collides. For its 26 seconds the camera holds a low, close view from the stair (the
+-- figures half the frame high, the bell beside them, the far shore a dim backdrop) with one slow push-in, the world dims
+-- around them, and the HUD is put away; walking Leave studs away ends it and gives all of it back.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,7 +17,8 @@ local CAMERA_STEP = "AsuraFlashbackCamera"
 
 type Joint = { Name: string, P0: BasePart, P1: BasePart, C0: CFrame, C1: CFrame }
 type Ghost = { Model: Model, Root: BasePart, Parts: { BasePart }, Joints: { Joint }, Hand: BasePart? }
-type Play = { Folder: Folder, Parts: { Part }, Ghosts: { Ghost }, Frame: CFrame, Started: number, Hidden: { ScreenGui } }
+type Play = { Folder: Folder, Parts: { Part }, Ghosts: { Ghost }, Frame: CFrame, Started: number, Hidden: { ScreenGui },
+	Dim: ColorCorrectionEffect, Eye: Vector3, Focus: Vector3 }
 
 local active: Play? = nil
 local played = false
@@ -71,7 +73,7 @@ local function ghost(character: Model, f: any, parent: Instance): Ghost?
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow = true, false, false, false, false
-			d.Material = Enum.Material.ForceField
+			d.Material = Enum.Material.SmoothPlastic -- lit, so the body's shape reads (ForceField read as glitches, Neon as a toy)
 			d.Color = rgb(Kit.Tones[f.Tone])
 			d.Transparency = 1
 			if d:IsA("MeshPart") then d.TextureID = "" end
@@ -79,6 +81,10 @@ local function ghost(character: Model, f: any, parent: Instance): Ghost?
 		end
 	end
 	model.Name = f.Name
+	local glow = Instance.new("Highlight") -- the soft pale glow round a body that still shows its shape
+	glow.FillColor, glow.OutlineColor = rgb(Kit.Tones[f.Tone]), rgb(Kit.Tones[f.Tone])
+	glow.FillTransparency, glow.OutlineTransparency, glow.DepthMode = 1, 1, Enum.HighlightDepthMode.Occluded
+	glow.Parent = model
 	model.Parent = parent
 	local hand = model:FindFirstChild("RightHand")
 	return { Model = model, Root = root, Parts = parts, Joints = order, Hand = if hand and hand:IsA("BasePart") then hand else nil }
@@ -112,12 +118,23 @@ local function pose(g: Ghost, frame: CFrame, x: number, z: number, yaw: number, 
 	Workspace:BulkMoveTo(list, where, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
+-- The player's own body stays out of the memory's shot (it stood in the camera's foreground, agy 18 Dec).
+local function seeSelf(hidden: number)
+	local character = player.Character
+	if not character then return end
+	for _, d in character:GetDescendants() do
+		if d:IsA("BasePart") then d.LocalTransparencyModifier = hidden end
+	end
+end
+
 local function stop()
 	local play = active
 	active = nil
 	if not play then return end
 	RunService:UnbindFromRenderStep(CAMERA_STEP)
 	for _, gui in play.Hidden do if gui.Parent then gui.Enabled = true end end
+	seeSelf(0)
+	play.Dim:Destroy()
 	play.Folder:Destroy()
 end
 
@@ -162,25 +179,37 @@ local function start()
 	if #ghosts ~= #Kit.Figures then folder:Destroy(); return end -- an unclonable rig: no half scene
 	played = true
 	folder.Parent = Workspace
-	-- The camera: up the stair, off to the shore side, looking down across the scene to the lake.
-	local eye = (frame * CFrame.new(7, 0, 15)).Position
+	-- The camera: low and close on the stair, about 10 studs from the action, so the figures stand half the frame high
+	-- with the bell beside them and the lake and far shore behind; it pushes in slowly over the whole scene.
+	local eye = (frame * CFrame.new(Kit.Camera.X, 0, Kit.Camera.Z)).Position
 	local under = Workspace:Raycast(eye + Vector3.new(0, 40, 0), Vector3.new(0, -80, 0), rays)
-	eye = Vector3.new(eye.X, (if under then under.Position.Y else eye.Y) + 6, eye.Z)
-	local view = CFrame.lookAt(eye, (frame * CFrame.new(-3, 3, 0)).Position)
+	eye = Vector3.new(eye.X, math.max(origin.Y + Kit.Camera.Height, (if under then under.Position.Y else eye.Y) + 2), eye.Z)
+	local focus = (frame * CFrame.new(Kit.Camera.X, Kit.Camera.FocusY, 0)).Position
 	RunService:BindToRenderStep(CAMERA_STEP, Enum.RenderPriority.Camera.Value + 2, function()
-		Workspace.CurrentCamera.CFrame = view
+		local play = active
+		if not play then return end
+		local k = math.clamp((os.clock() - play.Started) / Kit.Length, 0, 1)
+		Workspace.CurrentCamera.CFrame = CFrame.lookAt(play.Eye:Lerp(play.Focus, Kit.Camera.Push * k), play.Focus)
 	end)
+	local dim = Instance.new("ColorCorrectionEffect") -- the world dims round the memory; destroyed (so restored) at the end
+	dim.Name, dim.Brightness, dim.Saturation, dim.Contrast = "AsuraFlashbackDim", 0, 0, 0
+	dim.Parent = Workspace.CurrentCamera
 	local hidden: { ScreenGui } = {}
 	for _, gui in player:WaitForChild("PlayerGui"):GetChildren() do
 		if gui:IsA("ScreenGui") and gui.Enabled then gui.Enabled = false; table.insert(hidden, gui) end
 	end
-	active = { Folder = folder, Parts = parts, Ghosts = ghosts, Frame = frame, Started = os.clock(), Hidden = hidden }
+	active = { Folder = folder, Parts = parts, Ghosts = ghosts, Frame = frame, Started = os.clock(), Hidden = hidden,
+		Dim = dim, Eye = eye, Focus = focus }
 end
 
 local function step()
 	local play = active
 	if not play then return end
 	local t = os.clock() - play.Started
+	seeSelf(1) -- each frame: the camera scripts reset the modifier
+	-- dim in over the first second, back out over the last
+	local fade = math.clamp(math.min(t, Kit.Length - t), 0, 1)
+	play.Dim.Brightness, play.Dim.Saturation, play.Dim.Contrast = Kit.Dim.Brightness * fade, Kit.Dim.Saturation * fade, Kit.Dim.Contrast * fade
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if t >= Kit.Length or not (root and root:IsA("BasePart")) or (root.Position - play.Frame.Position).Magnitude >= Kit.Leave then
@@ -194,6 +223,8 @@ local function step()
 		pose(g, play.Frame, x, z, yaw, angles)
 		local see = Kit.Ghost + (1 - Kit.Ghost) * hidden
 		for _, part in g.Parts do part.Transparency = if part == g.Root then 1 else see end
+		local glow = g.Model:FindFirstChildOfClass("Highlight")
+		if glow then glow.FillTransparency, glow.OutlineTransparency = 0.7 + 0.3 * hidden, 0.45 + 0.55 * hidden end
 		if g.Hand then hands[fig.Name] = g.Hand end
 	end
 	for i, r in Kit.Rows do

@@ -90,11 +90,14 @@ return "hid " .. n .. " tutorial panels (take only)"'''
 note("hide", luau("Client", HIDE))
 call("video_capture", {"studio_id": SID, "datamodel_type": "Client", "is_start": True})
 # 16 Dec: the character left the stair before the trigger (live input reached Studio) and the scene closed at once
-# (Kit.Leave). Put the player back on the stair if they drifted, and say so.
+# (Kit.Leave). The creator may be playing: if the player drifted, stop the take and report, never fight the input.
 import re as _re
 m = _re.search(r"(\d+) studs from the stage", luau("Client", WHERE))
 if not m or int(m.group(1)) > 40:
-    note("replace", luau("Server", PLACE)); time.sleep(3); note("where_again", luau("Client", WHERE))
+    note("MOVED", "the player drifted off the stair before the trigger: input not ours; take stopped")
+    call("video_capture", {"studio_id": SID, "datamodel_type": "Client", "is_start": False})
+    call("start_stop_play", {"studio_id": SID, "is_start": False}); title.kill()
+    json.dump(log, open(os.path.join(OUT, "take.json"), "w"), indent=1); sys.exit(3)
 note("trigger", luau("Server", '''local pl = game:GetService("Players"):GetPlayers()[1]; pl:SetAttribute("AsuraFlashback", "FlashbackAbbot"); return "set"'''))
 time.sleep(1)
 note("where2", luau("Client", WHERE))

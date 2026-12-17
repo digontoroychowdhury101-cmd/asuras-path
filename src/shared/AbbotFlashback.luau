@@ -31,12 +31,17 @@ Kit.Length = 26
 Kit.Leave = 150
 Kit.MaxParts = 20 -- props (Rows); the figures are rigs, at most MaxFigures of them
 Kit.MaxFigures = 5
-Kit.Ghost = 0.35 -- transparency of a shown ghost (ForceField); flames are Neon and show at Flame
+Kit.Ghost = 0.2 -- transparency of a shown ghost (lit SmoothPlastic under a soft Highlight glow); flames are Neon and show at Flame
+-- The shot (stage-local studs): low and about 10 studs back up the stair from the action's middle, looking at chest
+-- height on the bell's line, pushing a tenth of the way in over the scene.
+Kit.Camera = table.freeze({ X = -2.5, Z = 10, Height = 3.5, FocusY = 2.8, Push = 0.1 })
+-- How far the world dims while the memory plays (a ColorCorrectionEffect, eased in and out over a second).
+Kit.Dim = table.freeze({ Brightness = -0.12, Saturation = -0.35, Contrast = 0.08 })
 Kit.Flame = 0.05
 Kit.Tones = table.freeze({
-	Cloth = { 186, 212, 240 }, -- cool ghost blue against the warm flames (agy, 15 Dec)
-	Abbot = { 150, 170, 205 },
-	Veil = { 236, 240, 250 },
+	Cloth = { 212, 212, 208 }, -- pale ash-white ghosts (orchestrator, 18 Dec); the Abbot a shade darker and larger
+	Abbot = { 186, 184, 180 },
+	Veil = { 242, 240, 236 },
 	Bronze = { 92, 74, 58 }, -- aged dark bronze, no green
 	Flame = { 255, 176, 92 },
 	Crown = { 246, 246, 240 },

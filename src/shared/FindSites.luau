@@ -36,6 +36,11 @@ export type Site = {
 
 local Kit = {}
 
+-- Uploaded model asset ids for the finds (the Expansion chat builds the five props), keyed by site Id, e.g.
+-- RingedScale = "rbxassetid://123". A model's pivot is its foot centre, set on the site floor at the site's yaw. When one
+-- is set and loads, it stands in for the part build: the parts stay, invisible, as the prompt anchor and the collision.
+Kit.Models = {} :: { [string]: string }
+
 Kit.Tag = "AsuraFindSite" -- CollectionService tag on each built site model
 Kit.SiteAttribute = "AsuraFindId"
 Kit.RoleAttribute = "AsuraFindRole"
@@ -64,7 +69,7 @@ Kit.Colors = table.freeze({
 	SaltWhite = { 232, 228, 218 },
 	Iron = { 70, 70, 74 },
 	SandDrift = { 196, 164, 118 },
-	WyrmScale = { 52, 62, 72 },
+	WyrmScale = { 92, 138, 172 }, -- azure, so the shed scale shows on dark basalt in the gallery's shade
 	Ash = { 96, 94, 92 },
 } :: { [string]: { number } })
 

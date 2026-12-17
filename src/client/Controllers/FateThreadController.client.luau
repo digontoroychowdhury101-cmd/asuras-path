@@ -25,7 +25,7 @@ local Opening = require(Shared:WaitForChild("OpeningRules") :: ModuleScript) :: 
 local player = Players.LocalPlayer
 local POINTS = math.floor(Fate.Ahead / Fate.Step) + 2
 local WIDTH = Fate.Width * 1.5 -- thin core; the soft layer carries it at walking distance
-local SAG = 0.7 -- studs each span hangs at its middle, breathing a quarter stud either way
+local SAG = 0.4 -- studs each span hangs at its middle, breathing 0.15 either way (0.7 kinked at every point, agy 18 Dec)
 local DRIFT = 0.7 -- studs the points wander in the air, none at the player
 local CALM = 3 -- seconds after a lock-on ends before the thread returns
 
@@ -50,7 +50,7 @@ for i = 1, POINTS do
 		for _, beam in { b, g } do
 			beam.Attachment0, beam.Attachment1 = points[i - 1], a
 			beam.Color = ColorSequence.new(Fate.Color)
-			beam.Segments, beam.FaceCamera, beam.CurveSize0, beam.CurveSize1 = 6, true, SAG * 4 / 3, -SAG * 4 / 3
+			beam.Segments, beam.FaceCamera, beam.CurveSize0, beam.CurveSize1 = 10, true, SAG * 4 / 3, -SAG * 4 / 3
 			beam.Enabled = false
 			beam.Parent = anchor
 		end
@@ -95,15 +95,16 @@ local lastFrom: Vector3?, lastGoal: Vector3? = nil, nil
 local line: { Vector3 }, left, calm, shown, drawn = {}, 0, 0, 1, 0
 
 -- Every frame: the points drift and the spans breathe, so it reads as a thread in the air, not a line on the ground.
+-- Neighbours drift nearly together (a slow wave along the thread), so the line bends smoothly instead of kinking.
 RunService.Heartbeat:Connect(function()
 	local t = os.clock()
 	for i = 1, math.min(drawn, #line) do
 		local free = math.clamp((i - 1) / 2, 0, 1) * DRIFT
 		points[i].WorldPosition = line[i]
-			+ Vector3.new(math.sin(t * 0.6 + i * 0.9), 0.4 * math.sin(t * 0.45 + i * 1.7), math.cos(t * 0.5 + i * 1.3)) * free
+			+ Vector3.new(math.sin(t * 0.6 + i * 0.3), 0.4 * math.sin(t * 0.45 + i * 0.4), math.cos(t * 0.5 + i * 0.25)) * free
 	end
 	for i = 1, drawn - 1 do
-		local sag = SAG + 0.25 * math.sin(t * 0.7 + i)
+		local sag = SAG + 0.15 * math.sin(t * 0.7 + i * 0.3)
 		beams[i].CurveSize0, beams[i].CurveSize1 = sag * 4 / 3, -sag * 4 / 3
 		glows[i].CurveSize0, glows[i].CurveSize1 = sag * 4 / 3, -sag * 4 / 3
 	end
@@ -135,7 +136,7 @@ while true do
 		if on then
 			local near, alpha = glowAt(i - 1, drawn - 1, strength), glowAt(i, drawn - 1, strength)
 			b.Transparency = NumberSequence.new(1 - near, 1 - alpha)
-			glows[i].Transparency = NumberSequence.new(1 - near * 0.35, 1 - alpha * 0.35)
+			glows[i].Transparency = NumberSequence.new(1 - near * 0.22, 1 - alpha * 0.22) -- fainter: 0.35 drew a double edge
 			b.Width0, b.Width1 = WIDTH * (0.6 + 0.4 * strength), WIDTH * (0.6 + 0.4 * strength)
 		end
 	end
