@@ -454,18 +454,20 @@ SOUNDS = {
     'Hit_Odachi_Heavy': dict(set="dec17", cls="hit", label='Hit_Odachi_Heavy', secs=0.9, infl=0.5, loop=False,
         prompt='A huge two-handed blade landing a full swing, a massive cleave and a low thud. Close and short, peaking at once. No voice, no music.',
         takes={'a': 'KwScIAHbzqkWJWxeZPHW', 'b': 'bFhKMB3ISea2fxPIeqgq'}),
+    # Block_Odachi d-f: retake round 18 Dec 00:00 at influence 0.6 for the 3/5 group; prompt: The broad flat of a huge greatsword catching a heavy blow, a deep dull dead steel thunk, muffled at once like steel struck against a padded post. Close and short, peaking at once. No ring, no bell, no tone, no voice, no music.
     'Block_Odachi': dict(set="dec17", cls="hit", label='Block_Odachi', secs=0.6, infl=0.5, loop=False,
         prompt='A wide long blade braced against a blow, a deep heavy steel clank, damped at once, no ring. Close and short, peaking at once. No voice, no music.',
-        takes={'a': 'nE52srzSDqzXRwGEmx1s', 'b': '2hOGvHwR7iV5z8Ap4qT5', 'c': 'eQEpkUaWB9Fginb7AqC9'}),
+        takes={'a': 'nE52srzSDqzXRwGEmx1s', 'b': '2hOGvHwR7iV5z8Ap4qT5', 'c': 'eQEpkUaWB9Fginb7AqC9', 'd': 'ayDnxgPCmDAYq79VAqXW', 'e': 'whGbTK4uxvX7ztrxkb87', 'f': 'FjwBXqNyNoI8ERIvVu4N'}),
     'Hit_TwinDaggers': dict(set="dec17", cls="hit", label='Hit_TwinDaggers', secs=0.6, infl=0.5, loop=False,
         prompt='Two short blades stabbing in quick succession, two small sharp punctures. Close and short, peaking at once. No voice, no music.',
         takes={'a': '1SdDVlf3c6gANBGHHIfn', 'b': 'nPVBqp53VolIO0h0b1f2', 'c': 'Dvnmb5MdQI4Wzog1o2cz'}),
     'Hit_TwinDaggers_Heavy': dict(set="dec17", cls="hit", label='Hit_TwinDaggers_Heavy', secs=0.9, infl=0.5, loop=False,
         prompt='Both daggers driven in together, a doubled stab and a short twist of cloth. Close and short, peaking at once. No voice, no music.',
         takes={'a': 'GjGOhDfQboTKkc6DSVSP', 'b': '4K0Xch36oUtI2o3BDEgk', 'c': '2EoXSgunetle2ePn22y1'}),
+    # Block_TwinDaggers d-f: retake round 18 Dec 00:00 at influence 0.6 for the 3/5 group; prompt: Two short iron daggers crossed to catch a blade, a tight dry double clack of iron, dull and dead at once. Close and short, peaking at once. No ring, no chime, no ping, no voice, no music.
     'Block_TwinDaggers': dict(set="dec17", cls="hit", label='Block_TwinDaggers', secs=0.6, infl=0.5, loop=False,
         prompt='Two short sai crossed to catch a blade, a quick double metal click. Close and short, peaking at once. No voice, no music.',
-        takes={'a': 'p3E8NwYfgYPFDKQeKdRG', 'b': 'BbeUU3bjdxOl0H8i10fX', 'c': '0BqqElnz5PAm2iUEWTgE'}),
+        takes={'a': 'p3E8NwYfgYPFDKQeKdRG', 'b': 'BbeUU3bjdxOl0H8i10fX', 'c': '0BqqElnz5PAm2iUEWTgE', 'd': 'zQXZPpBh8Jnnm3ymcj4D', 'e': 'QK7MdZAuGnx3dH66Esvl', 'f': 'UJ16mKHcXRL187TFCFs4'}),
     'Hit_ChainScythe': dict(set="dec17", cls="hit", label='Hit_ChainScythe', secs=0.6, infl=0.5, loop=False,
         prompt='A sickle hooking into a body with a chain rattle trailing behind. Close and short, peaking at once. No voice, no music.',
         takes={'a': 'Cv4BZFe0m0FDzuuxEX0a', 'b': 'KWTU9J0um6e5U6Q72GDs', 'c': 'Y0V1X2nFTnv24ccEPZEC'}),
@@ -512,15 +514,17 @@ SOUNDS = {
     'Block_CalamityBoneCleaver': dict(set="dec17", cls="hit", label='Block_CalamityBoneCleaver', secs=0.6, infl=0.5, loop=False,
         prompt='A thick cleaver flat taking a blow, a dead, heavy iron thunk. Close and short, peaking at once. No voice, no music.',
         takes={'a': 'iGbCMne6LnVvoIN9gv26', 'b': 'hxSln3W1hGMuW7TdXIk3', 'c': 'j6bsvpSNYBDxfjAO8Q25'}),
+    # Hit_HeavenPiercingGuandao d-f: retake round 18 Dec 00:00 at influence 0.6 for the 3/5 group; prompt: A heavy glaive blade slicing into a body, an instant sharp cut into cloth and flesh with a quick electric snap right at the impact. The cut lands first and the snap is brief. Close and short, peaking at once. No long buzz, no hum, no voice, no music.
     'Hit_HeavenPiercingGuandao': dict(set="dec17", cls="hit", label='Hit_HeavenPiercingGuandao', secs=0.6, infl=0.5, loop=False,
         prompt='A glaive cut with a faint electric crackle riding the blade. Close and short, peaking at once. No voice, no music.',
-        takes={'a': '0xc4ShAzRCvDLrnPpNzj', 'b': '6Or2kWplalal8uXYjvC9', 'c': 'zurUQphzI7XSt93AfICM'}),
+        takes={'a': '0xc4ShAzRCvDLrnPpNzj', 'b': '6Or2kWplalal8uXYjvC9', 'c': 'zurUQphzI7XSt93AfICM', 'd': 'fQFYtLXI5RV1hjnDZ7gy', 'e': 'WI0Va6jCtr8AYkEbDuPQ', 'f': 'w2ESpU2a6qPzCsGH9OxK'}),
     'Hit_HeavenPiercingGuandao_Heavy': dict(set="dec17", cls="hit", label='Hit_HeavenPiercingGuandao_Heavy', secs=0.9, infl=0.5, loop=False,
         prompt='A glaive cleave landing with a short thunder snap at the moment of impact. Close and short, peaking at once. No voice, no music.',
         takes={'a': 'DIMsTssDJ5ZCiDTqek97', 'b': 'nOhYHIl7mXQYotPjzqmt', 'c': 'nukw9jji4LKBAOZYMXGT'}),
+    # Block_HeavenPiercingGuandao d-f: retake round 18 Dec 00:00 at influence 0.6 for the 3/5 group; prompt: A wooden glaive haft knocking hard against a sword, an instant dry crack of hardwood with one short electric snap. Close and short, peaking at once. No hiss, no long static, no ring, no voice, no music.
     'Block_HeavenPiercingGuandao': dict(set="dec17", cls="hit", label='Block_HeavenPiercingGuandao', secs=0.6, infl=0.5, loop=False,
         prompt='A glaive haft blocking with a brief static crackle off the blade. Close and short, peaking at once. No voice, no music.',
-        takes={'a': '0dNidLJhrg9M9uFu5t2U', 'b': 'd5Z2Srk5GCtchzduqEVW', 'c': 'TqztmC1jFYpp1NERIO8m'}),
+        takes={'a': '0dNidLJhrg9M9uFu5t2U', 'b': 'd5Z2Srk5GCtchzduqEVW', 'c': 'TqztmC1jFYpp1NERIO8m', 'd': '7fasJJ8JOuYdl1RISNbD', 'e': 'JOvCZFbryLAqQVfoEqx7', 'f': 'wDa1qXVQl0bOg0zIfzsm'}),
     'Swing_MidnightScythe': dict(set="dec17", cls="hit", label='Swing_MidnightScythe', secs=0.9, infl=0.5, loop=False,
         prompt='A colossal scythe blade sweeping low through the air, a deep slow whoosh peaking almost at once, with a muted bronze hum under it like a large bell vibrating that was never struck, no strike, no ring-out. No voice, no music.',
         takes={'a': '2xgugDpa4H1bSrFRwppc', 'b': 'PiWdM42VkqvZVtVbq0Zn', 'c': 'llmc2KLQLT8QV2gJD2PX'}),
@@ -542,15 +546,18 @@ SOUNDS = {
     'Skarn_DiveBeat': dict(set="dec17", cls="hit", label='Skarn_DiveBeat', secs=0.5, infl=0.5, loop=False,
         prompt='One short shallow beat of huge half-folded leather wings in a steep dive, a quick low whump with rushing air, lighter and faster than a full wingbeat. No roar, no voice, no music.',
         takes={'a': '3NnFljfPt2D5ZUKAmYcN', 'b': 'YnGNP2hAgzy2hHFbqcvO', 'c': 'i1HbiVB30fUa8mfpAA4t', 'd': 'cfK1daelGXcjfIwGKE1i'}),
+    # Swing_ChainScythe d-f: retake round 18 Dec 00:00 at influence 0.6 for the 3/5 group; prompt: A sickle on a weighted iron chain whipped through the air in a tight arc, a fast low whoosh with a soft dry rattle of iron links. No metallic ping, no ring, no clang, no voice, no music.
     'Swing_ChainScythe': dict(set="dec17", cls="hit", label='Swing_ChainScythe', secs=0.55, infl=0.5, loop=False,
         prompt='A weighted chain and sickle whipped through the air in a tight arc, a fast low whoosh with a soft dry chain rattle trailing, no metallic ping, no ring, no clang. No voice, no music.',
-        takes={'a': 'Wk1zNehAEBCz4c3mHJKa', 'b': 'dFSOQjeCE8V5wf0a1K2l', 'c': 'fi2mzDR8xFTeSuc4jkFP'}),
+        takes={'a': 'Wk1zNehAEBCz4c3mHJKa', 'b': 'dFSOQjeCE8V5wf0a1K2l', 'c': 'fi2mzDR8xFTeSuc4jkFP', 'd': 'd9XLN6mlcFIVZ7aeSbyj', 'e': 'UQslbMWjAav22bxuGYCw', 'f': 'JJu7UsHQ2jFUYQdPdsCg'}),
+    # Swing_Odachi d-f: retake round 18 Dec 00:00 at influence 0.6 for the 3/5 group; prompt: A huge two-handed greatsword swung hard through the air, a deep heavy broad whoosh, low and full-bodied, swelling and falling away. No high whistle, no ring, no metal ping, no voice, no music.
     'Swing_Odachi': dict(set="dec17", cls="hit", label='Swing_Odachi', secs=0.6, infl=0.5, loop=False,
         prompt='A very long two-handed greatsword cleaving slowly through the air, a deep heavy low whoosh with weight and body, broader than a sword, no ring, no metal ping. No voice, no music.',
-        takes={'a': 'W9U0SNYoGDc5dpXD3sXe', 'b': '9hsoCNkHqJxCPtyJlXf2', 'c': 'xnzPSfKUsU9PWBLNLGE8'}),
+        takes={'a': 'W9U0SNYoGDc5dpXD3sXe', 'b': '9hsoCNkHqJxCPtyJlXf2', 'c': 'xnzPSfKUsU9PWBLNLGE8', 'd': 'uM9XHuKYmof7Lf1DN4tT', 'e': 'ut7iDvJ8Id6x5xE4STdX', 'f': '9Rb1Zp3NHpnZIms2MzRO'}),
+    # StanceBreakStumble d-f: retake round 18 Dec 00:00 at influence 0.6 for the 3/5 group; prompt: Boots skidding briefly on gravel and stone, then a heavy body dropping onto one knee with a deep dull thud of armour and cloth. Two clear beats, weighty and close. No metal ring, no voice, no music.
     'StanceBreakStumble': dict(set="dec17", cls="hit", label='StanceBreakStumble', secs=0.8, infl=0.5, loop=False,
         prompt='Boots skidding coarsely on stone, then the heavy low thud of a warrior dropping to one knee, weighty and close. No metal, no voice, no music.',
-        takes={'a': 'yAlM1H3Gztem3oJAKs7A', 'b': 'aWkGt2wuJCFfYVNhTm7h', 'c': 'UuTBvgJshl2bswG1E41x'}),
+        takes={'a': 'yAlM1H3Gztem3oJAKs7A', 'b': 'aWkGt2wuJCFfYVNhTm7h', 'c': 'UuTBvgJshl2bswG1E41x', 'd': 'byAX6UI5cs44Zm0j2fRC', 'e': 'uYEfBLddaLjMAKNwStHG', 'f': 'zNI41e2dw1rid9OTGzdp'}),
 }
 SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
 RULES = {"swell": (-24.0, -6.0, "I"), "hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}

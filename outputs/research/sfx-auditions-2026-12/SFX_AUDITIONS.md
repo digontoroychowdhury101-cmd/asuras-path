@@ -1123,3 +1123,64 @@ The creator's resume on 17 Dec unblocked the batches held since 14-16 Dec. The b
 | `Swing_ChainScythe` | c > a > b | **c** (3/5) | b (differs) | no ping; b clinky |
 | `Swing_Odachi` | c > b > a | **c** (3/5) | c | a rings |
 | `StanceBreakStumble` | a > c > b | **a** (3/5) | c (differs) |  |
+
+## 31. Final picks for the upload question (18 Dec 2026)
+
+The Orchestrator measured the section 30 picks and sent five fixes before the creator sees them. This section is the result; `auditions/dec17/final_picks.html` plays the picks on a phone, and `auditions/dec17/final_picks.sha256` lists the 52 files in `auditions/dec17/final/` that an upload would send.
+
+- **Late starts trimmed.** Every hit, block, Skarn footfall and landing now reaches 25% of its peak within 15 ms. `scripts/final_picks.py` cuts a later start to 3 ms before that point with a 3 ms fade-in and asserts the result. It trimmed 23 files: Hit_Unarmed_Heavy_b, Block_Unarmed_b, Block_Dao_c, Hit_Guandao_Heavy_f, Hit_Odachi_Heavy_a, Hit_TwinDaggers_b, Hit_TwinDaggers_Heavy_b, Block_TwinDaggers_a, Hit_ChainScythe_b, Hit_ChainScythe_Heavy_a, Block_ChainScythe_a, Hit_WarFan_b, Block_WarFan_b, Hit_Catalyst_b, Hit_Catalyst_Heavy_a, Block_Catalyst_a, Block_PrayerOfTheDefiled_b, Hit_CalamityBoneCleaver_b, Hit_CalamityBoneCleaver_Heavy_c, Block_CalamityBoneCleaver_a, Hit_HeavenPiercingGuandao_f, Block_HeavenPiercingGuandao_e, Skarn_Footfall_a. Untrimmed files are copied byte for byte, so the aura loop keeps its seam.
+- **Retake round for the 3/5 group.** Block_Odachi, Block_TwinDaggers, Hit_HeavenPiercingGuandao, Block_HeavenPiercingGuandao, Swing_ChainScythe, Swing_Odachi and StanceBreakStumble each got 3 new takes (d-f) at influence 0.6, with prompts that name the fault heard (ring, chime, ping, buzz, thin). 21 credits.
+- **Blind ranking.** agy re-ranked both regenerated heavy hits and then all seven retake keys from files with shuffled names (`work/sfx/gen17/shuffle_map*.json`). It picked take f for both heavy hits, not e as in the named run. In the seven-key run it flagged the same takes it had heard ring before (Block_Odachi c, Block_TwinDaggers b, Swing_Odachi a), which suggests it does hear the files. Every key reached 5/5, so none is left out.
+- **Peak check.** Hit_HeavenPiercingGuandao's blind first choice (d) still peaked 107 ms after its start, so take f (5/5, peak at 47 ms) ships instead. The old a takes of both glaive sounds peaked at 420-450 ms and are out.
+- **Still open.** 18 impacts reach 25% at once but have their loudest point more than 60 ms in: a quick transient, then the body. They are Hit_Unarmed_Heavy b, Hit_Jian a, Hit_Jian_Heavy b, Hit_Dao b, Block_Dao c, Hit_Guandao c, Hit_Odachi a, Hit_TwinDaggers b, Hit_TwinDaggers_Heavy b, Hit_ChainScythe b, Hit_ChainScythe_Heavy a, Block_ChainScythe a, Hit_Catalyst b, Hit_PrayerOfTheDefiled a, Block_PrayerOfTheDefiled b, Hit_CalamityBoneCleaver_Heavy c, Skarn_Footfall b and Skarn_LopeLand b (a double thud). agy rated them 4/5 by ear. If the creator hears them as soft, the next step is a transient-led retake, not more trimming.
+- **Wiring.** `src/shared/PresentationAssets.luau` holds every key with an empty id, so each keeps today's cue until an upload fills it. Skarn's takes become `Skarn_Footfall_1-4` (d, a, b, c), `Skarn_LopeLand_1-2` (a, b) and `Skarn_DiveBeat_1-3` (d, b, a). Whoever plays them (the Wyrm session for `SfxCues.BossStep`, the Expansion session for the Midnight Scythe and its aura) adds the call.
+- **Credits.** 21 this round. The account reads 278 used of 35,894, with no overage.
+
+| Key | Take(s) shipped |
+|---|---|
+| `Hit_Unarmed` | a |
+| `Hit_Unarmed_Heavy` | b |
+| `Block_Unarmed` | b |
+| `Hit_Jian` | a |
+| `Hit_Jian_Heavy` | b |
+| `Block_Jian` | c |
+| `Hit_Dao` | b |
+| `Hit_Dao_Heavy` | b |
+| `Block_Dao` | c |
+| `Hit_Guandao` | c |
+| `Hit_Guandao_Heavy` | f |
+| `Block_Guandao` | a |
+| `Hit_Odachi` | a |
+| `Hit_Odachi_Heavy` | a |
+| `Block_Odachi` | f |
+| `Hit_TwinDaggers` | b |
+| `Hit_TwinDaggers_Heavy` | b |
+| `Block_TwinDaggers` | a |
+| `Hit_ChainScythe` | b |
+| `Hit_ChainScythe_Heavy` | a |
+| `Block_ChainScythe` | a |
+| `Hit_WarFan` | b |
+| `Hit_WarFan_Heavy` | b |
+| `Block_WarFan` | b |
+| `Hit_Catalyst` | b |
+| `Hit_Catalyst_Heavy` | a |
+| `Block_Catalyst` | a |
+| `Hit_PrayerOfTheDefiled` | a |
+| `Hit_PrayerOfTheDefiled_Heavy` | f |
+| `Block_PrayerOfTheDefiled` | b |
+| `Hit_CalamityBoneCleaver` | b |
+| `Hit_CalamityBoneCleaver_Heavy` | c |
+| `Block_CalamityBoneCleaver` | a |
+| `Hit_HeavenPiercingGuandao` | f |
+| `Hit_HeavenPiercingGuandao_Heavy` | a |
+| `Block_HeavenPiercingGuandao` | e |
+| `Swing_MidnightScythe` | b |
+| `Swing_MidnightScythe_Heavy` | b |
+| `Aura_MidnightScythe` | a_loop |
+| `Swing_MidnightScythe_WeaponArt` | a |
+| `Skarn_Footfall` | d, a, b, c |
+| `Skarn_LopeLand` | a, b |
+| `Skarn_DiveBeat` | d, b, a |
+| `Swing_ChainScythe` | d |
+| `Swing_Odachi` | e |
+| `StanceBreakStumble` | f |

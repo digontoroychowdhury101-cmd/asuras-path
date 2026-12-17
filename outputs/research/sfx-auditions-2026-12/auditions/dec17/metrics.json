@@ -251,7 +251,10 @@
    "takes": {
     "a": "nE52srzSDqzXRwGEmx1s",
     "b": "2hOGvHwR7iV5z8Ap4qT5",
-    "c": "eQEpkUaWB9Fginb7AqC9"
+    "c": "eQEpkUaWB9Fginb7AqC9",
+    "d": "ayDnxgPCmDAYq79VAqXW",
+    "e": "whGbTK4uxvX7ztrxkb87",
+    "f": "FjwBXqNyNoI8ERIvVu4N"
    }
   },
   "Hit_TwinDaggers": {
@@ -293,7 +296,10 @@
    "takes": {
     "a": "p3E8NwYfgYPFDKQeKdRG",
     "b": "BbeUU3bjdxOl0H8i10fX",
-    "c": "0BqqElnz5PAm2iUEWTgE"
+    "c": "0BqqElnz5PAm2iUEWTgE",
+    "d": "zQXZPpBh8Jnnm3ymcj4D",
+    "e": "QK7MdZAuGnx3dH66Esvl",
+    "f": "UJ16mKHcXRL187TFCFs4"
    }
   },
   "Hit_ChainScythe": {
@@ -520,7 +526,10 @@
    "takes": {
     "a": "0xc4ShAzRCvDLrnPpNzj",
     "b": "6Or2kWplalal8uXYjvC9",
-    "c": "zurUQphzI7XSt93AfICM"
+    "c": "zurUQphzI7XSt93AfICM",
+    "d": "fQFYtLXI5RV1hjnDZ7gy",
+    "e": "WI0Va6jCtr8AYkEbDuPQ",
+    "f": "w2ESpU2a6qPzCsGH9OxK"
    }
   },
   "Hit_HeavenPiercingGuandao_Heavy": {
@@ -548,7 +557,10 @@
    "takes": {
     "a": "0dNidLJhrg9M9uFu5t2U",
     "b": "d5Z2Srk5GCtchzduqEVW",
-    "c": "TqztmC1jFYpp1NERIO8m"
+    "c": "TqztmC1jFYpp1NERIO8m",
+    "d": "7fasJJ8JOuYdl1RISNbD",
+    "e": "JOvCZFbryLAqQVfoEqx7",
+    "f": "wDa1qXVQl0bOg0zIfzsm"
    }
   },
   "Swing_MidnightScythe": {
@@ -662,7 +674,10 @@
    "takes": {
     "a": "Wk1zNehAEBCz4c3mHJKa",
     "b": "dFSOQjeCE8V5wf0a1K2l",
-    "c": "fi2mzDR8xFTeSuc4jkFP"
+    "c": "fi2mzDR8xFTeSuc4jkFP",
+    "d": "d9XLN6mlcFIVZ7aeSbyj",
+    "e": "UQslbMWjAav22bxuGYCw",
+    "f": "JJu7UsHQ2jFUYQdPdsCg"
    }
   },
   "Swing_Odachi": {
@@ -676,7 +691,10 @@
    "takes": {
     "a": "W9U0SNYoGDc5dpXD3sXe",
     "b": "9hsoCNkHqJxCPtyJlXf2",
-    "c": "xnzPSfKUsU9PWBLNLGE8"
+    "c": "xnzPSfKUsU9PWBLNLGE8",
+    "d": "uM9XHuKYmof7Lf1DN4tT",
+    "e": "ut7iDvJ8Id6x5xE4STdX",
+    "f": "9Rb1Zp3NHpnZIms2MzRO"
    }
   },
   "StanceBreakStumble": {
@@ -690,7 +708,10 @@
    "takes": {
     "a": "yAlM1H3Gztem3oJAKs7A",
     "b": "aWkGt2wuJCFfYVNhTm7h",
-    "c": "UuTBvgJshl2bswG1E41x"
+    "c": "UuTBvgJshl2bswG1E41x",
+    "d": "byAX6UI5cs44Zm0j2fRC",
+    "e": "uYEfBLddaLjMAKNwStHG",
+    "f": "zNI41e2dw1rid9OTGzdp"
    }
   }
  },
@@ -763,7 +784,7 @@
     "air": 0.0009454680227896373
    },
    "gapless": true,
-   "sha256": "fae37c588bd036d449e0d74e9eea3c8c30ff841de7c0486cd45d1cb6d1f3b48a"
+   "sha256": "14ce0d336829e5a5c1ff1806820fe112649fd52070d644ec4e0a6a8489ff7efe"
   },
   {
    "file": "Hit_Unarmed_b.ogg",
@@ -828,7 +849,7 @@
     "air": 0.004987749750394312
    },
    "gapless": true,
-   "sha256": "72f439b9d4250be64b1b4f253d968a47e3b6300d9d55a2c9a9e3cb055a063ad7"
+   "sha256": "6d44ecf12ac01b6ae0c79865247f880b499d7a0e19e9e95a1c6b9c5f602a1a51"
   },
   {
    "file": "Hit_Unarmed_c.ogg",
@@ -893,7 +914,7 @@
     "air": 0.010003414268099415
    },
    "gapless": true,
-   "sha256": "1d5525eeca575de785a7130d9ac84970864b35af994038b777a4834bc707b163"
+   "sha256": "1b47b8cf18471659eea9c9114846138614f92f9ac1526d559fecf86ee4d5a740"
   },
   {
    "file": "Hit_Unarmed_Heavy_a.ogg",
@@ -959,7 +980,7 @@
     "air": 0.00022241979101889244
    },
    "gapless": true,
-   "sha256": "fc7c3d7aca29cfe829faeaeecbfd17c5529c4d84ba45cc228cef5e01126675c5"
+   "sha256": "faca69fc1e49ffd868cc043d02640eaf271e9e9165976a1fb19210e44b488d8e"
   },
   {
    "file": "Hit_Unarmed_Heavy_b.ogg",
@@ -1025,7 +1046,7 @@
     "air": 9.503638721650624e-05
    },
    "gapless": true,
-   "sha256": "aa973f216cd561968ff817552ba3299bc9512e25d253fc74a38171c42a0490da"
+   "sha256": "7dbdf59c109c5f7b5b4e7b2e7f538b18c917e2cd284e112bc802bdf133b51eb4"
   },
   {
    "file": "Hit_Unarmed_Heavy_c.ogg",
@@ -1091,7 +1112,7 @@
     "air": 0.00025636347456879107
    },
    "gapless": true,
-   "sha256": "08cebb59b86431c51e9652cd7acedb2515b3947581b3c80c4fdbeb0c83aa06e4"
+   "sha256": "ef9f3e1bee521b51893a198f4e7a7fe179935c88ac0c414fe6a07b8f356b1602"
   },
   {
    "file": "Block_Unarmed_a.ogg",
@@ -1156,7 +1177,7 @@
     "air": 0.004342985433608497
    },
    "gapless": true,
-   "sha256": "850ad8c6212c95b1f2fa8d688225ecdf522f032a38e1b223ea2cd74014d983ec"
+   "sha256": "7db79d0c41da9f4ae09f0e78b1748061ce426c6768682e4fe2600471e77f2986"
   },
   {
    "file": "Block_Unarmed_b.ogg",
@@ -1219,7 +1240,7 @@
     "air": 0.004358745188134039
    },
    "gapless": true,
-   "sha256": "23dd3647508562d5a803e93070c6faf2c542592e9eeab375ccacd3c58b99e5b1"
+   "sha256": "de5ba07849150a36260f210a5c3b812d24ea5cbbaa2160cd6d061dc59bf48fdb"
   },
   {
    "file": "Block_Unarmed_c.ogg",
@@ -1284,7 +1305,7 @@
     "air": 0.047400822749420736
    },
    "gapless": true,
-   "sha256": "0ef8fc718cbb2aabad736eb488a4153dd3d550affc7d90b3bd0415b614cdcbcb"
+   "sha256": "0c34e447e28f2c6d4ec6f341f276adf8ce721d6aa2176b1923423a76124d3c48"
   },
   {
    "file": "Hit_Jian_a.ogg",
@@ -1347,7 +1368,7 @@
     "air": 0.2331645314350432
    },
    "gapless": true,
-   "sha256": "7b1696961a5ed364fabce3dd345d119bad57e359a7bf79010bdd6d27eceaca9f"
+   "sha256": "0c636af0b43589417230e1825e6644086bde7091546088c9987957f38a83d1e5"
   },
   {
    "file": "Hit_Jian_b.ogg",
@@ -1410,7 +1431,7 @@
     "air": 0.2825585294630804
    },
    "gapless": true,
-   "sha256": "92a787cf8fd7c760cfb26f9ed1637c700e93eea5314dc96411de4c269f6fafc5"
+   "sha256": "2f0b55efc0e5e43611d57bb78d92d5e0c91204f13eb581c98c4fe2c767204f4a"
   },
   {
    "file": "Hit_Jian_c.ogg",
@@ -1473,7 +1494,7 @@
     "air": 0.20003807101170046
    },
    "gapless": true,
-   "sha256": "4b07616211c7d9d24cd6236ebc3a03eef2ca41747ec5506446d30f0b723f7e68"
+   "sha256": "f95c3b1405796dd50e3f0ce4189e801c9a235b972265411874042a8d3f2dc47b"
   },
   {
    "file": "Hit_Jian_Heavy_a.ogg",
@@ -1538,7 +1559,7 @@
     "air": 0.15449230962708127
    },
    "gapless": true,
-   "sha256": "2b5a8793ec96db416168dd788ba2f3f2ada6876b08a095a73835adc980148bc3"
+   "sha256": "88e497c14763c51793f0c62e8a0b3627d1d1db7dbfe50a7073230f7208ac22d6"
   },
   {
    "file": "Hit_Jian_Heavy_b.ogg",
@@ -1603,7 +1624,7 @@
     "air": 0.2248600575714515
    },
    "gapless": true,
-   "sha256": "a247f9cc4909ea5e5389112b474b4ff03d50d30ef2bf092ac6752b231bbd06d2"
+   "sha256": "618a3b584740309a2aec59898576078b83b2827a020bc7a49096cf46d4f5ec1e"
   },
   {
    "file": "Hit_Jian_Heavy_c.ogg",
@@ -1668,7 +1689,7 @@
     "air": 0.07172036224801889
    },
    "gapless": true,
-   "sha256": "93045719e302f0023a9bb7bc4137b1016b14d81249f55d6ab90716ef60016af5"
+   "sha256": "50b650f700e4ab7e146d3a4ae3f0b1b58aff443ab08a70a5ef9fb1cc220b843c"
   },
   {
    "file": "Block_Jian_a.ogg",
@@ -1731,7 +1752,7 @@
     "air": 0.0002030369667776381
    },
    "gapless": true,
-   "sha256": "30faa5e815f21549c77935b31a8b1fcf121a9df8228da68783070f71e33d5b92"
+   "sha256": "155d096bb16f29d099f61fffa009593f157e2ab54505ac79098bc0e468d5a8b6"
   },
   {
    "file": "Block_Jian_b.ogg",
@@ -1794,7 +1815,7 @@
     "air": 0.17555894396227684
    },
    "gapless": true,
-   "sha256": "67424d6ea6e3393f3b463d6f88d66e45cccb49dbf4f58825071ad797d258fc6d"
+   "sha256": "198c062445bc006d35f5d284e0863089a6ef2713d6bc53abc2e4647488d5515f"
   },
   {
    "file": "Block_Jian_c.ogg",
@@ -1857,7 +1878,7 @@
     "air": 0.19747406887895744
    },
    "gapless": true,
-   "sha256": "7e10d703c302f29d0b8ea8a5ba37225c778e9649309d894373763cbff08ca71d"
+   "sha256": "ed15599b4f8eb5da0d864f155bee46b329623fcd3f493614e10e0509972ec719"
   },
   {
    "file": "Hit_Dao_a.ogg",
@@ -1923,7 +1944,7 @@
     "air": 0.05935874643644569
    },
    "gapless": true,
-   "sha256": "6c2646f99bdafdbe9be25381c03bffbcf55a8a95479825ec7375eeb87f688113"
+   "sha256": "e30e5c74e94fabb0ce32553469bd30257715c3efda2b0cdba9a03fb324b15216"
   },
   {
    "file": "Hit_Dao_b.ogg",
@@ -1986,7 +2007,7 @@
     "air": 0.08628830440363354
    },
    "gapless": true,
-   "sha256": "a2611cf4ad4508ca3976422b0b7462b4ec99d26e641bfa03e6d30bbe394d4d3c"
+   "sha256": "a8d64a0ee014c8362d763352de1afa16216152a5606604dd27c1a4f69634b679"
   },
   {
    "file": "Hit_Dao_c.ogg",
@@ -2051,7 +2072,7 @@
     "air": 0.06124505451912489
    },
    "gapless": true,
-   "sha256": "b8919a1ba287a77f2c6e797319cd1272033c2a24c226ad9afa5c33e28e9a4c70"
+   "sha256": "6cc9f56d866fa4487561049cdbbaabd3d5f326130459800f9e893ab9fc5d3def"
   },
   {
    "file": "Hit_Dao_Heavy_a.ogg",
@@ -2116,7 +2137,7 @@
     "air": 0.04529463292422199
    },
    "gapless": true,
-   "sha256": "b6aef75a27ce7ae2c8597ba2fa05ffad5665f514df5775766b89fd851ac07324"
+   "sha256": "204a08c55527dcb4b2d86e9b8868fec02a049d8d825c942987a889935a6fd6ff"
   },
   {
    "file": "Hit_Dao_Heavy_b.ogg",
@@ -2182,7 +2203,7 @@
     "air": 0.022097001621129986
    },
    "gapless": true,
-   "sha256": "f17f65658ac2ad132fd0a5e53a357f59f278b195f50528ac29f27cf5e63ee8b8"
+   "sha256": "d00cc0c8f900579934cf2f0e95057323c12f84f970a419de3d9a772946d711e3"
   },
   {
    "file": "Hit_Dao_Heavy_c.ogg",
@@ -2247,7 +2268,7 @@
     "air": 0.08340283930557135
    },
    "gapless": true,
-   "sha256": "c6f123b4fc7890c9f6ed6ca138a95e11570e93ad7726d20ee5dc3c92daff2a4a"
+   "sha256": "475261ccbe0ef6c745a1673879202becba676ac00c822212cf6dc51f49e5f770"
   },
   {
    "file": "Block_Dao_a.ogg",
@@ -2310,7 +2331,7 @@
     "air": 0.008107426243186697
    },
    "gapless": true,
-   "sha256": "8c27ab638e7d89fdd87ac7a7d4fd085124d57dbc88852f6d7782cf42ce77c92e"
+   "sha256": "91314e9b249b8a22f55a89f0dbb52169a1ae24e1997646a28e607e3d20e1444e"
   },
   {
    "file": "Block_Dao_b.ogg",
@@ -2373,7 +2394,7 @@
     "air": 0.006248480054535361
    },
    "gapless": true,
-   "sha256": "10b0aa30d282934fab320f3c07083ee3b07b7feea800e0a6cf0ed5c434358abc"
+   "sha256": "2cb6a4cbdd5444366eeced01c6fb9e77d4a35040e38f04490495b59527a62b06"
   },
   {
    "file": "Block_Dao_c.ogg",
@@ -2438,7 +2459,7 @@
     "air": 0.008737100043151105
    },
    "gapless": true,
-   "sha256": "c792a2be9542d1dd467a9a9e7e760b3f73e0e5dca1d9d3a511b24a480ab85cf5"
+   "sha256": "18d750f217232d1fd244598905b0a384cbba2509458329ad1812ce95ef9c3a1d"
   },
   {
    "file": "Hit_Guandao_a.ogg",
@@ -2503,7 +2524,7 @@
     "air": 0.25008380688722154
    },
    "gapless": true,
-   "sha256": "bf76bfdaece33e291a968410f1b35966dc6b4590beeb5f5807beafe500210bd6"
+   "sha256": "0dee28672880bbcfcd91299a1c35cc1b84be4bbd94e33591a020adb972373cf3"
   },
   {
    "file": "Hit_Guandao_b.ogg",
@@ -2566,7 +2587,7 @@
     "air": 0.3699764041060522
    },
    "gapless": true,
-   "sha256": "a50d3ad66286f49e52b2c37f70af55a3ae3a5d4cf6cbab669aea1430096c8266"
+   "sha256": "08a51bb8db7d3e7ed7f408fe69484dcb9a49ea0c114ed9b3a2b59383003816e8"
   },
   {
    "file": "Hit_Guandao_c.ogg",
@@ -2629,7 +2650,7 @@
     "air": 0.27416083811984215
    },
    "gapless": true,
-   "sha256": "260617cedfb3e07c9fb3f2fe7cc41b0bb603e0a7e9a59ab5e59a0cab3cbe1690"
+   "sha256": "c0057c2debe713114df468ab397e8eb30f1a88ffdc157284f8ff586cc115d6ea"
   },
   {
    "file": "Hit_Guandao_Heavy_a.ogg",
@@ -2698,7 +2719,7 @@
     "air": 6.450138220963282e-08
    },
    "gapless": true,
-   "sha256": "6567a31f6728135496e60a625b76122875103c2a2b6f67fca2924d0470e7a66a"
+   "sha256": "3f28790d2c3ccddddfaadc77910578c82afcdf0243a8864dba9f370e07a91c3f"
   },
   {
    "file": "Hit_Guandao_Heavy_b.ogg",
@@ -2765,7 +2786,7 @@
     "air": 1.9396588232529302e-07
    },
    "gapless": true,
-   "sha256": "450b7973775e86d261ceec3ce95436b5aae2bf126a9ca24bc5703e9e058d1d16"
+   "sha256": "f508bcd438711158f75ef7f9ca0718374cef5fb83f67d53d3f6c3bf43fde269b"
   },
   {
    "file": "Hit_Guandao_Heavy_c.ogg",
@@ -2832,7 +2853,7 @@
     "air": 5.5928556384290684e-08
    },
    "gapless": true,
-   "sha256": "d8475730202de3829e5981404553721f910d621da1980269f36974e16150d4b7"
+   "sha256": "e8289b39e83d42f20f62b4de92a3b12f3bd41c712a991b17f49a8f4f52506f22"
   },
   {
    "file": "Hit_Guandao_Heavy_d.ogg",
@@ -2897,7 +2918,7 @@
     "air": 0.00883217703976157
    },
    "gapless": true,
-   "sha256": "9be09af1a11ed79941e1fc9c5cef138779a27ca0314a9c6bedc43fada3e71625"
+   "sha256": "510b4b25a1c87d31008f3f789a2904a287e03e17e27f98040d33bf246ef1409a"
   },
   {
    "file": "Hit_Guandao_Heavy_e.ogg",
@@ -2962,7 +2983,7 @@
     "air": 0.012075623256591972
    },
    "gapless": true,
-   "sha256": "241813214018d73cf2d6bc21b09f2b855480929a5661b1c72817ba7fbae85ec4"
+   "sha256": "838145c42ee7077b921ba3f4934302a0ddf408360e01ca02ee9646a111910303"
   },
   {
    "file": "Hit_Guandao_Heavy_f.ogg",
@@ -3027,7 +3048,7 @@
     "air": 0.012826690552232862
    },
    "gapless": true,
-   "sha256": "f101267671069c1886c9dd4e3874ee01033d6b55219788ec723cf908fb40f05d"
+   "sha256": "79e8ec8bdd080d7b0e29b0f12cc4dc27c6101bae9efb233c41f5df052e0cf437"
   },
   {
    "file": "Block_Guandao_a.ogg",
@@ -3093,7 +3114,7 @@
     "air": 0.15673983277691111
    },
    "gapless": true,
-   "sha256": "d47a49887b175ff22f55806c37a191fefae2851c532b24b0b67ef0f4a4453ab5"
+   "sha256": "96e729e667e7861cfaa82cf23eb979afd54fea56d10bf5bed06f8bdf263433b1"
   },
   {
    "file": "Block_Guandao_b.ogg",
@@ -3156,7 +3177,7 @@
     "air": 0.00032244715643398123
    },
    "gapless": true,
-   "sha256": "f39c258972d5f3c4fb6090078a94fe1cce2e8a5b51f16c5795c8f1521d22ec93"
+   "sha256": "ba6667a750e1d9e93fb7f0f1ee638cc6807c1a5666f206dd2364e1676c10c407"
   },
   {
    "file": "Block_Guandao_c.ogg",
@@ -3221,7 +3242,7 @@
     "air": 0.31964504500728524
    },
    "gapless": true,
-   "sha256": "da7e8b206dae4a459c940cc1271c8b6c5b4d4a9a04670afbfb0471974a21b8fb"
+   "sha256": "c7bcaaaafe1bce4c4a99582efc471c08fb5b01dacabe3a6d8ae5fed2ef7616f7"
   },
   {
    "file": "Hit_Odachi_a.ogg",
@@ -3286,7 +3307,7 @@
     "air": 0.2703744787882589
    },
    "gapless": true,
-   "sha256": "3bbc2ba2a8de920a602c68b6eeae14730ed0910d3d2f291a2f61628a3d1bff51"
+   "sha256": "fdb2dd78dbcd03bec797aa824697ad40c18224ec382c47ebd9470221a0c1ea41"
   },
   {
    "file": "Hit_Odachi_b.ogg",
@@ -3349,7 +3370,7 @@
     "air": 0.1482074827855256
    },
    "gapless": true,
-   "sha256": "5b3ce33f3cbdc8de03f529e753548ad25b1c1a45c3974dc0df387aa48ece824b"
+   "sha256": "dd263a2e9e2d851b46fc2aa363578b7829901ec8488722f3e63817d5f1224f48"
   },
   {
    "file": "Hit_Odachi_c.ogg",
@@ -3412,7 +3433,7 @@
     "air": 0.13436976034450748
    },
    "gapless": true,
-   "sha256": "407dad231aac71cab87892a661e9ca76a49fe996f81f29c327e5a96d317aadf8"
+   "sha256": "fd66d44a0808594bf86cc2be9b5196b852d6267ee42e8633d55153ea09f2af5d"
   },
   {
    "file": "Hit_Odachi_Heavy_a.ogg",
@@ -3477,7 +3498,7 @@
     "air": 0.08762962156072221
    },
    "gapless": true,
-   "sha256": "d1b0434e803afb8475079fa7f2f22f1da176b37aa8ef82744faae0d6b62d1824"
+   "sha256": "acb1d0d29f6e854ab0b78a6517340f7e7f53230dc45d2e567724340dc12bf760"
   },
   {
    "file": "Hit_Odachi_Heavy_b.ogg",
@@ -3542,7 +3563,7 @@
     "air": 0.009654154779588961
    },
    "gapless": true,
-   "sha256": "179a70a9c84e624af15259695c6074caad2801c5dfecb7b9d3f9ff896a5caf44"
+   "sha256": "583a0d05d8ee75fb120d16ea31183b1c7715845fda1dccfc4cc9d23718712df2"
   },
   {
    "file": "Block_Odachi_a.ogg",
@@ -3605,7 +3626,7 @@
     "air": 5.1835944018910085e-06
    },
    "gapless": true,
-   "sha256": "fe2398c13729f170ce6eb3f9134dc8ebf77673d172d2dc016245ddf11383bf00"
+   "sha256": "56bbbd72e4a0d3477405678a2905482c8dc2b1ffe7163a6e6e219f3a42d4fa9f"
   },
   {
    "file": "Block_Odachi_b.ogg",
@@ -3668,7 +3689,7 @@
     "air": 0.13460883077596913
    },
    "gapless": true,
-   "sha256": "8c5398adb46babc32e0509d3c3430028984e3c258023b3c093a9598c09cb806b"
+   "sha256": "9cec052ec3543a337ca623b97bd6eb49c71eca0b0edbaf55f236beffaa3b789f"
   },
   {
    "file": "Block_Odachi_c.ogg",
@@ -3731,7 +3752,198 @@
     "air": 0.0036155716335428446
    },
    "gapless": true,
-   "sha256": "8a7fc6b4d09d0dc9072b180d703d7d7de45323c3e784030b9fc96b89ef7bd842"
+   "sha256": "7a5e8fa8b329e347b3d775741e109975f0c45825c1214dad59336a46e7868be6"
+  },
+  {
+   "file": "Block_Odachi_d.ogg",
+   "sound": "Block_Odachi",
+   "take": "d",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Block_Odachi",
+   "generation_id": "ayDnxgPCmDAYq79VAqXW",
+   "source": "Block_Odachi_d.mp3",
+   "source_sha256": "1dfbc8fbe59b1e703da34cbfe2cf510ff1340296a3bc851993d9e93e0a8f0b01",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -32.876213757369804,
+    "mmax": -28.969969235984717,
+    "tp": -17.615099944687415,
+    "dc": 4.570230530879487e-05,
+    "clipped": 0,
+    "lr_corr": 0.9953572919518561,
+    "mono_loss_db": -0.010202274569593196
+   },
+   "out": {
+    "seconds": 0.6,
+    "channels": 1,
+    "lufs_i": -19.44111044704714,
+    "lufs_padded": false,
+    "mmax": -15.840119111666676,
+    "tp": -3.132156656001569,
+    "lufs_small": -20.047719146801533,
+    "lufs_phone": -20.05016409084018
+   },
+   "level": {
+    "gain_db": 17.931142114022933,
+    "limiter_db": 2.8988882777940055,
+    "shortfall_lu": 1.4798213703893275
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     600.0
+    ],
+    "tail_floor_db": -56.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 180
+   },
+   "attacks": [],
+   "centroid": 2239.6432868172433,
+   "bands": {
+    "sub": 0.0017920752294689792,
+    "low": 0.20063527389663033,
+    "lowmid": 0.00879431485781832,
+    "mid": 0.7564481483046774,
+    "high": 0.03232996929036267,
+    "air": 2.1842104247905964e-07
+   },
+   "gapless": true,
+   "sha256": "8d612dd58002123d06af268ffaa7d10e9fb176f043cce988462196f28f3e98dd"
+  },
+  {
+   "file": "Block_Odachi_e.ogg",
+   "sound": "Block_Odachi",
+   "take": "e",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Block_Odachi",
+   "generation_id": "whGbTK4uxvX7ztrxkb87",
+   "source": "Block_Odachi_e.mp3",
+   "source_sha256": "beec1dcd9dcc535fe95a236bbbe18f7fc3baaec7f64e26728d22237546f9ce79",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -37.25279217553596,
+    "mmax": -34.079413212974785,
+    "tp": -23.40620733809619,
+    "dc": 4.588219084698254e-05,
+    "clipped": 0,
+    "lr_corr": 0.9750729626208473,
+    "mono_loss_db": -0.057374724580600944
+   },
+   "out": {
+    "seconds": 0.6,
+    "channels": 1,
+    "lufs_i": -18.653817494733428,
+    "lufs_padded": false,
+    "mmax": -15.720312101122298,
+    "tp": -3.0591816248176986,
+    "lufs_small": -19.255443824633467,
+    "lufs_phone": -19.25935801355863
+   },
+   "level": {
+    "gain_db": 22.34006155606172,
+    "limiter_db": 1.7037945181541567,
+    "shortfall_lu": 0.6747699644406673
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     600.0
+    ],
+    "tail_floor_db": -51.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 180
+   },
+   "attacks": [],
+   "centroid": 1075.520830223439,
+   "bands": {
+    "sub": 0.005391712606896409,
+    "low": 0.520449239777572,
+    "lowmid": 0.039273767666570404,
+    "mid": 0.4227671106239579,
+    "high": 0.012117911003881729,
+    "air": 2.583211213511006e-07
+   },
+   "gapless": true,
+   "sha256": "e642c95cb486aa03d7c5388fce638e9fe38a0b0ace41bb1b982f9fc341e0822a"
+  },
+  {
+   "file": "Block_Odachi_f.ogg",
+   "sound": "Block_Odachi",
+   "take": "f",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Block_Odachi",
+   "generation_id": "FjwBXqNyNoI8ERIvVu4N",
+   "source": "Block_Odachi_f.mp3",
+   "source_sha256": "bcdd5bc5932927030131f41eb322bfe4754ffe5129364cf7204a9e9563711fa6",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -26.299311523544635,
+    "mmax": -22.97186733318349,
+    "tp": -10.598843530560044,
+    "dc": 0.0005495414694861779,
+    "clipped": 0,
+    "lr_corr": 0.9423066369479712,
+    "mono_loss_db": -0.12883917035130285
+   },
+   "out": {
+    "seconds": 0.6,
+    "channels": 1,
+    "lufs_i": -19.449489320830825,
+    "lufs_padded": false,
+    "mmax": -16.615149124892458,
+    "tp": -3.0140097045202636,
+    "lufs_small": -22.449951298054522,
+    "lufs_phone": -22.450017006492725
+   },
+   "level": {
+    "gain_db": 11.304927015080544,
+    "limiter_db": 3.1944726249690563,
+    "shortfall_lu": 1.4929413716474507
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     600.0
+    ],
+    "tail_floor_db": -45.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 180
+   },
+   "attacks": [
+    22
+   ],
+   "centroid": 496.0802637952627,
+   "bands": {
+    "sub": 0.001314467639195111,
+    "low": 0.7380820036711532,
+    "lowmid": 0.07163667499980797,
+    "mid": 0.18770802372389192,
+    "high": 0.0012587489896924199,
+    "air": 8.097625934113595e-08
+   },
+   "gapless": true,
+   "sha256": "2b2d2d47b5bcc3b6ee8e32b6ca0d62db5c2c6a403d30d4df863bcf80d3a0e5af"
   },
   {
    "file": "Hit_TwinDaggers_a.ogg",
@@ -3797,7 +4009,7 @@
     "air": 0.0792586756690194
    },
    "gapless": true,
-   "sha256": "8a8cd3ac8c7d6558f4995df18acc06aeb4c43f6b913afe1a600a0ee2eba7a9ef"
+   "sha256": "767cd234567d080041b1246242fff3a33e7964346caf84d56775bec4917133d5"
   },
   {
    "file": "Hit_TwinDaggers_b.ogg",
@@ -3862,7 +4074,7 @@
     "air": 0.05342035746265247
    },
    "gapless": true,
-   "sha256": "20c3788cf9ab8eedaa47293007f19320c3469cdf90bb586e7d32e6a04fccc738"
+   "sha256": "55d1f5f705b0516e3cb480b713a9cfe7466c0ab97a9d4bc4362f3752bd78c6f6"
   },
   {
    "file": "Hit_TwinDaggers_c.ogg",
@@ -3927,7 +4139,7 @@
     "air": 0.12954140523955682
    },
    "gapless": true,
-   "sha256": "5f7d1883f777644bf70efaf6747f466aa76d382be3b18944c43d6697e20de233"
+   "sha256": "79a06c482940a5d9cf85af6afabdd548e5e72cd5d43fdc8bb61fb1b24f2fe8dd"
   },
   {
    "file": "Hit_TwinDaggers_Heavy_a.ogg",
@@ -3993,7 +4205,7 @@
     "air": 0.22346166414978902
    },
    "gapless": true,
-   "sha256": "5eccdad344428d44486accecaafb217d52f9582487fbc314b34490da19d40fbc"
+   "sha256": "a60fa9e84f8428b11076f4c0a8581155d2f674bed1905c2c484f06950512add7"
   },
   {
    "file": "Hit_TwinDaggers_Heavy_b.ogg",
@@ -4058,7 +4270,7 @@
     "air": 0.17007089879390802
    },
    "gapless": true,
-   "sha256": "8d574719f387aebca8ffbc080bc5fd10e65b701166cee60fba6fec98cd26df0b"
+   "sha256": "42cc0f96a62f3d44619a88678c2164ca8fd520c2ab4f9fda636f7c48f5462256"
   },
   {
    "file": "Hit_TwinDaggers_Heavy_c.ogg",
@@ -4121,7 +4333,7 @@
     "air": 0.2534468496385168
    },
    "gapless": true,
-   "sha256": "6ea1b543e52f84ce4d8068d0491b9ebd906d4e98c833aabaf8d97cbabb9f109b"
+   "sha256": "a8a8b95dd7f94a1d26251c749172ab700214d5336401e34dcd0766ecbec346a0"
   },
   {
    "file": "Block_TwinDaggers_a.ogg",
@@ -4186,7 +4398,7 @@
     "air": 0.02732013477626682
    },
    "gapless": true,
-   "sha256": "f5edaa9c522aadbf91dba02811ee300c9a1911ea49212bfdc4578bef2097ec0c"
+   "sha256": "175611fd463a39ece97716775b8f15b1a888bf3e44dcb76ab12aa1875e7400f1"
   },
   {
    "file": "Block_TwinDaggers_b.ogg",
@@ -4251,7 +4463,7 @@
     "air": 0.08710620567255777
    },
    "gapless": true,
-   "sha256": "0148325031a6c6ae35ddee43cdedc2f714b263cd513f5697e3d804da7bdf37e4"
+   "sha256": "8bb974e0674340eddac21455ab8334df41e49380a834fe7bab0db87fb23012fd"
   },
   {
    "file": "Block_TwinDaggers_c.ogg",
@@ -4316,7 +4528,198 @@
     "air": 0.06795806745928192
    },
    "gapless": true,
-   "sha256": "43dcf06cd0e5d7cea46c413af36cd79cc609720c05043b1fc8fc748dba6d9116"
+   "sha256": "b922d2f0539609681c8db5ee25b025e302ed70235393aeceeb76b3f8156177ff"
+  },
+  {
+   "file": "Block_TwinDaggers_d.ogg",
+   "sound": "Block_TwinDaggers",
+   "take": "d",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Block_TwinDaggers",
+   "generation_id": "zQXZPpBh8Jnnm3ymcj4D",
+   "source": "Block_TwinDaggers_d.mp3",
+   "source_sha256": "bb5eee5410c89330d8756e213e726f67b5b4a4a6cd1627b11d1e08428f4f25dd",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -23.073062704835024,
+    "mmax": -20.385482901916934,
+    "tp": -3.6369891138401895,
+    "dc": 0.005237867097947824,
+    "clipped": 0,
+    "lr_corr": 0.8634356787826137,
+    "mono_loss_db": -0.3019924574452418
+   },
+   "out": {
+    "seconds": 0.6,
+    "channels": 1,
+    "lufs_i": -22.301759508711267,
+    "lufs_padded": false,
+    "mmax": -19.795741208470677,
+    "tp": -3.4915160865423522,
+    "lufs_small": -22.308226514930666,
+    "lufs_phone": -24.504305737666854
+   },
+   "level": {
+    "gain_db": 6.565815266916463,
+    "limiter_db": 3.178084230981515,
+    "shortfall_lu": 4.20888464980823
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     600.0
+    ],
+    "tail_floor_db": -51.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 180
+   },
+   "attacks": [],
+   "centroid": 7324.870886550751,
+   "bands": {
+    "sub": 0.0009133453115142432,
+    "low": 0.004487664196521096,
+    "lowmid": 0.0036351468112909876,
+    "mid": 0.06703557000029706,
+    "high": 0.7902755098630785,
+    "air": 0.1336527638172981
+   },
+   "gapless": true,
+   "sha256": "a9c445d16148483db84cca8507f1659c2a33d689ff657c5738ef7f610932803c"
+  },
+  {
+   "file": "Block_TwinDaggers_e.ogg",
+   "sound": "Block_TwinDaggers",
+   "take": "e",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Block_TwinDaggers",
+   "generation_id": "QK7MdZAuGnx3dH66Esvl",
+   "source": "Block_TwinDaggers_e.mp3",
+   "source_sha256": "a26c0b251e2cb359a14b39b225c829106c2140567205a2d409e0a3f1807c4613",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -38.14539593706681,
+    "mmax": -34.777689745591765,
+    "tp": -20.33777763137398,
+    "dc": 0.0030898635668640305,
+    "clipped": 0,
+    "lr_corr": 0.9920928327924531,
+    "mono_loss_db": -0.018505108506951796
+   },
+   "out": {
+    "seconds": 0.6,
+    "channels": 1,
+    "lufs_i": -18.640963285728887,
+    "lufs_padded": false,
+    "mmax": -15.456266307756886,
+    "tp": -2.9671756778601144,
+    "lufs_small": -18.66812928489293,
+    "lufs_phone": -18.991713771257015
+   },
+   "level": {
+    "gain_db": 23.231268943327116,
+    "limiter_db": 1.1620595084567922,
+    "shortfall_lu": 0.5425164956861828
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     600.0
+    ],
+    "tail_floor_db": -44.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 180
+   },
+   "attacks": [
+    225
+   ],
+   "centroid": 5471.693902694407,
+   "bands": {
+    "sub": 0.017561163006536765,
+    "low": 0.004438354403257867,
+    "lowmid": 0.002380287116242239,
+    "mid": 0.031276395009490573,
+    "high": 0.9405369808977649,
+    "air": 0.003806819566707485
+   },
+   "gapless": true,
+   "sha256": "f9ed7ec23918338926c1bea5b106045eed191106365147505afc693482d4bbc4"
+  },
+  {
+   "file": "Block_TwinDaggers_f.ogg",
+   "sound": "Block_TwinDaggers",
+   "take": "f",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Block_TwinDaggers",
+   "generation_id": "UJ16mKHcXRL187TFCFs4",
+   "source": "Block_TwinDaggers_f.mp3",
+   "source_sha256": "9111101342a995631865ed82e22c7f7df2986890b1c4a2c3f06c65aebdf3a9b4",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -43.66849565190805,
+    "mmax": -40.61092605893832,
+    "tp": -27.740627981092807,
+    "dc": 0.0014028681103022032,
+    "clipped": 0,
+    "lr_corr": 0.983552817283542,
+    "mono_loss_db": -0.03321113891573837
+   },
+   "out": {
+    "seconds": 0.4448979591836735,
+    "channels": 1,
+    "lufs_i": -18.107570379327687,
+    "lufs_padded": false,
+    "mmax": -18.107570379327665,
+    "tp": -2.9875860461322485,
+    "lufs_small": -18.1305697229081,
+    "lufs_phone": -18.60200122893045
+   },
+   "level": {
+    "gain_db": 25.708300433385368,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.0658141036401503e-14
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     444.9
+    ],
+    "tail_floor_db": -35.0,
+    "tail_flat": true,
+    "tail_cut_db": -29.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [],
+   "centroid": 5685.297730708628,
+   "bands": {
+    "sub": 0.0019811320890534214,
+    "low": 0.0044644521277046895,
+    "lowmid": 0.006569430319705075,
+    "mid": 0.04262703595757335,
+    "high": 0.9428568261985785,
+    "air": 0.001501123307385168
+   },
+   "gapless": true,
+   "sha256": "42b8810d96745702426355b9c25b06a441e6a872fed10c77735e67930f07f7b4"
   },
   {
    "file": "Hit_ChainScythe_a.ogg",
@@ -4381,7 +4784,7 @@
     "air": 0.018795376537673984
    },
    "gapless": true,
-   "sha256": "3dd228117249c9693e365e8d9f1c778cf6828b48ebc23e30e3a48923f7510c54"
+   "sha256": "3a13c94a4fa526d5b7e8a6db368982cbdb7c56be699db67b55fcee98b43511ce"
   },
   {
    "file": "Hit_ChainScythe_b.ogg",
@@ -4444,7 +4847,7 @@
     "air": 0.016926208156465533
    },
    "gapless": true,
-   "sha256": "e140fef6619601d88269ebc6d94720c6808200363d7d827f4f735b0e4ee3019b"
+   "sha256": "87af8ce1c98b83c9bc60d1122acc0611765c03918ed66d60b2a43999691bdf9c"
   },
   {
    "file": "Hit_ChainScythe_c.ogg",
@@ -4509,7 +4912,7 @@
     "air": 0.012241969053464006
    },
    "gapless": true,
-   "sha256": "3c93a43489d8eb737abff186adef8ed40198d114107ec5621c5319a72dd01b34"
+   "sha256": "e17a278a21d2d6fbfa3e364dee39486862ade9ab76d788f96eb5c5a34de863ac"
   },
   {
    "file": "Hit_ChainScythe_Heavy_a.ogg",
@@ -4574,7 +4977,7 @@
     "air": 0.03451673062410973
    },
    "gapless": true,
-   "sha256": "11681a56914456138342a79818c7de219ec9b5da935749361b2a57b5828935e3"
+   "sha256": "2ad70bbe0da19ecd07ec99e45ee227acb3fa4e06a6fb4bd1582e2a34b20b2369"
   },
   {
    "file": "Hit_ChainScythe_Heavy_b.ogg",
@@ -4640,7 +5043,7 @@
     "air": 0.015588923731556506
    },
    "gapless": true,
-   "sha256": "9d69ce93090588f009ef169d696b8b0da8be26dc8d4cda3f934c568dfd65173c"
+   "sha256": "135a64cab1fc42947da249055134e4ffce1d1fd74f31fe62728f4c6caf367f6b"
   },
   {
    "file": "Hit_ChainScythe_Heavy_c.ogg",
@@ -4703,7 +5106,7 @@
     "air": 0.02997088158985733
    },
    "gapless": true,
-   "sha256": "13a117985a14880541a783b1e039acfc8ad45142c8d2d0aab1cd79eb3a75ae48"
+   "sha256": "cce0fba31ac786002d79f5c0762979c688f1df21efe296e332b9f8b4f2f7fc2d"
   },
   {
    "file": "Block_ChainScythe_a.ogg",
@@ -4768,7 +5171,7 @@
     "air": 0.7320464296397923
    },
    "gapless": true,
-   "sha256": "d8b3e7278dd44256217c9bb62108329856b94cb9c918212c203172c876c7dc92"
+   "sha256": "b42d8e74bec2e02f0fb7633cf54651c4f4f248d9537f10afc22d4707158120de"
   },
   {
    "file": "Block_ChainScythe_b.ogg",
@@ -4835,7 +5238,7 @@
     "air": 0.5111471425405777
    },
    "gapless": true,
-   "sha256": "ea8f51eb00ca584eecb382d680632b57a88bb80b5f7cec40ea9857bfd902389a"
+   "sha256": "55ac13d4f21be06074bf0122f6bc0cfce3fc73bf3c3026cc5acf85e3b33e54a7"
   },
   {
    "file": "Block_ChainScythe_c.ogg",
@@ -4901,7 +5304,7 @@
     "air": 0.4111475823201376
    },
    "gapless": true,
-   "sha256": "893236d3e10287ad8372927a231bb763410010d130bf8f36b406bbf321a2793c"
+   "sha256": "1b48eac0e05702df78d71abdacb52cf3f803385ce1c0cb315d663b017e47166e"
   },
   {
    "file": "Hit_WarFan_a.ogg",
@@ -4966,7 +5369,7 @@
     "air": 0.012998550987566384
    },
    "gapless": true,
-   "sha256": "e6ca370149fbd1fbe285e6e07808468ccd950837955def308864930fcecde33f"
+   "sha256": "46786b1e67547d982530c9c4832777e9cb601265ac4c30968b3220eaad0c5ab0"
   },
   {
    "file": "Hit_WarFan_b.ogg",
@@ -5032,7 +5435,7 @@
     "air": 0.013839772717253571
    },
    "gapless": true,
-   "sha256": "13ae0228079b6a8b139d70d2a578aa37c4b752537e8198043a33787828cf19f1"
+   "sha256": "d2ca50fa8a7b65a3fcd4173809a66a2ce0f100572fdeb60c4b3ea14db47258e8"
   },
   {
    "file": "Hit_WarFan_c.ogg",
@@ -5097,7 +5500,7 @@
     "air": 0.0035434032689716758
    },
    "gapless": true,
-   "sha256": "0ee4f0b0de935d4c7b6181bfe858a25a3d6ca7cde4ad85721e12e07204145b24"
+   "sha256": "274dd9d5b575f51a5e7dfb4933d34be76cfe0980d18fed2e52f6a38dda8c55c4"
   },
   {
    "file": "Hit_WarFan_Heavy_a.ogg",
@@ -5160,7 +5563,7 @@
     "air": 1.131647682627912e-05
    },
    "gapless": true,
-   "sha256": "a6b2ac1c6cc35404de9335335e0c0b0eaca4dd7ba5b6ab88ae448771d76a16cd"
+   "sha256": "35fd0df16afde4d090996f6cd4faf2c6a01c012b53cb2a70a760275dc20e1555"
   },
   {
    "file": "Hit_WarFan_Heavy_b.ogg",
@@ -5225,7 +5628,7 @@
     "air": 0.06713141881447085
    },
    "gapless": true,
-   "sha256": "110c1ff8bb7158269887167da758ebb4863e3c8d8ea81ad5fa2f28c8cccce9ed"
+   "sha256": "77e66276e6a29c5d9040534faf3214cfa9b33dd721f19246e4927c72eb925079"
   },
   {
    "file": "Hit_WarFan_Heavy_c.ogg",
@@ -5290,7 +5693,7 @@
     "air": 0.03676669654080837
    },
    "gapless": true,
-   "sha256": "65e10881c052c1f8245f90b7738f873b9487246a8ba1db513294c41d99c2d336"
+   "sha256": "6895ec78687f06f5381322c4b79a0f092c87e6e7e9daa7c4f4317fdec5a1fbea"
   },
   {
    "file": "Block_WarFan_a.ogg",
@@ -5353,7 +5756,7 @@
     "air": 0.0010974510902476546
    },
    "gapless": true,
-   "sha256": "614773035b77cae2a03ce1e0553ff7665789e31986bc94e39b3c31a5dab9ab86"
+   "sha256": "4218706f5e3d67f0a464e23d05badabf1ba626b4306928274370b42fe898d75e"
   },
   {
    "file": "Block_WarFan_b.ogg",
@@ -5418,7 +5821,7 @@
     "air": 0.024104106214045795
    },
    "gapless": true,
-   "sha256": "9a99c3c2e0b060998bc3160f2b007fcc280615b2d09b0389f3d596f1f6701818"
+   "sha256": "705447810405221b9fbdde47efb07c37a0246660f9ddf23e6232d5d42d496d9e"
   },
   {
    "file": "Block_WarFan_c.ogg",
@@ -5483,7 +5886,7 @@
     "air": 0.004339478866477545
    },
    "gapless": true,
-   "sha256": "c45abc5e1328f094b6d852df097d5304366274ad348aed90a05e13c87feaadd1"
+   "sha256": "6c2b9354c0015b901d56514553c1cbd27618ebc998e9a96dbcdd7de151630d1a"
   },
   {
    "file": "Hit_Catalyst_a.ogg",
@@ -5548,7 +5951,7 @@
     "air": 0.00028133929499097975
    },
    "gapless": true,
-   "sha256": "9a17224af809f16c6ae62072598b228954168a1f21dcbb9069068cd5cad09809"
+   "sha256": "ebd023ebf16b2f019d95912badc2c58d93b59d3fa3717276e8a6063808053d52"
   },
   {
    "file": "Hit_Catalyst_b.ogg",
@@ -5613,7 +6016,7 @@
     "air": 0.0008646061305684597
    },
    "gapless": true,
-   "sha256": "d77235f6fb5b62a9068c713ffb44132364dfbb8e5748172a4664c1d2e20663a0"
+   "sha256": "b15c458863516f11d8128684500c89332a73a3604a5367352630e1dfb9b00d84"
   },
   {
    "file": "Hit_Catalyst_c.ogg",
@@ -5678,7 +6081,7 @@
     "air": 0.0003350146184222752
    },
    "gapless": true,
-   "sha256": "75274b020f7929e887ccd52b8b234e4ba63d679029f67a83b30b8f14b7503af1"
+   "sha256": "586484ddada73c0b1cd1f3396f8783295d3c599a2d6c5e5b7ee4e0b87e935a83"
   },
   {
    "file": "Hit_Catalyst_Heavy_a.ogg",
@@ -5743,7 +6146,7 @@
     "air": 0.00024076010789886692
    },
    "gapless": true,
-   "sha256": "06e7a50dc0ec4bc86e981f7fe0a6aaee422a519605e2e96748c2e18eaf8dfb5a"
+   "sha256": "452af4a118a47d1328f62f45798874b4a21faf40f29a89111b8a46a0a0c864d6"
   },
   {
    "file": "Hit_Catalyst_Heavy_b.ogg",
@@ -5808,7 +6211,7 @@
     "air": 0.00042374472341508666
    },
    "gapless": true,
-   "sha256": "ebb12fb032fcb8b5f8ad4cb2d4cfb4f3249a920a6e2cb8ea3a0c01bab2c6e498"
+   "sha256": "08a83323e92b01c4b00d6736b2dee56e43b4a73b0ef834b5885cec5aea45d5da"
   },
   {
    "file": "Hit_Catalyst_Heavy_c.ogg",
@@ -5873,7 +6276,7 @@
     "air": 0.00034084918410243957
    },
    "gapless": true,
-   "sha256": "5d55349fb5e41189242d7acafb4a1f762c862b7e8b66919113f1ce5c4e4a7e8f"
+   "sha256": "59a440bbb0361de3676086020af5a3d14d2a5456d72383fd8a742919566adbc7"
   },
   {
    "file": "Block_Catalyst_a.ogg",
@@ -5938,7 +6341,7 @@
     "air": 0.0013693636711316958
    },
    "gapless": true,
-   "sha256": "d49fada143b19564d338da6028c12b40ba4e21e1a157c7b893c109513f3df48d"
+   "sha256": "84d9267db76f14f000a98b1bb9e0faf2cc5d8037a91dba8782646071c8353d9b"
   },
   {
    "file": "Block_Catalyst_b.ogg",
@@ -6003,7 +6406,7 @@
     "air": 8.91762803389124e-05
    },
    "gapless": true,
-   "sha256": "04dd3a0ba6663abc06d71c3bd9e10a53894cc355ae9580f10c1b295d60683c80"
+   "sha256": "f9b078ebc093fb3f7f325330386c54a307810f76a7095ff066e5685a9c80e6e4"
   },
   {
    "file": "Block_Catalyst_c.ogg",
@@ -6068,7 +6471,7 @@
     "air": 6.033751676323172e-05
    },
    "gapless": true,
-   "sha256": "ebe6502741a4959320fb3916978b35b3da470076e36bd429088ea38a59a4b98f"
+   "sha256": "e7ef2c7bb053addfeee99c55a8885af73a1f0cbbc849e1c74120ab41db784d7c"
   },
   {
    "file": "Hit_PrayerOfTheDefiled_a.ogg",
@@ -6135,7 +6538,7 @@
     "air": 0.3795322396357297
    },
    "gapless": true,
-   "sha256": "86765af81ce3ba004819266c75e8a0ce4d6e451404353f2ceede70fed20762a3"
+   "sha256": "33f08007772c5c27b02c17797f5d47aaa03fdaa70f842593957b38e2b2601ce5"
   },
   {
    "file": "Hit_PrayerOfTheDefiled_b.ogg",
@@ -6201,7 +6604,7 @@
     "air": 0.012377695699027056
    },
    "gapless": true,
-   "sha256": "f63b9885f6ae6cfef5ef71eb0cb4162611262cab6385abd8a4c93756da6db0c3"
+   "sha256": "d76079272b46b98787ce9ad70ad3bb485dff81b18d99f8143361d37634daf1ea"
   },
   {
    "file": "Hit_PrayerOfTheDefiled_c.ogg",
@@ -6268,7 +6671,7 @@
     "air": 0.18008026245079914
    },
    "gapless": true,
-   "sha256": "17987daddf783cf6f8c96bdff081a8dd6c0289d3e5b3a47c1c03b624d2f5b356"
+   "sha256": "b65b356c5d5d461f329b79aed5401db0507af9737ed719b49a4b7f29d8e0e24f"
   },
   {
    "file": "Hit_PrayerOfTheDefiled_Heavy_a.ogg",
@@ -6334,7 +6737,7 @@
     "air": 7.3922538755197775e-06
    },
    "gapless": true,
-   "sha256": "01a96b7731ee7a81f903339817cf0c2624f5342341d21e0b1d91cd76d53d629e"
+   "sha256": "c041f9921f3cb416fc5df75d643d93c0be31aff48b4c9bd651668b35344b366d"
   },
   {
    "file": "Hit_PrayerOfTheDefiled_Heavy_b.ogg",
@@ -6397,7 +6800,7 @@
     "air": 0.0012947253598653168
    },
    "gapless": true,
-   "sha256": "b7d079e7446268609c5412eaf0e06396d5bdab521dea8514d353b575d51b00f5"
+   "sha256": "cf6df01a6335ed9e6c32fa74d776ab4a7f6fbccc21765a442b49ff8d7cb5b2dc"
   },
   {
    "file": "Hit_PrayerOfTheDefiled_Heavy_c.ogg",
@@ -6464,7 +6867,7 @@
     "air": 3.8012258550588815e-07
    },
    "gapless": true,
-   "sha256": "c053fe23618c0669c33f82278c7784b1ae3ca8f5a775ee9cccc5ccb5798fd647"
+   "sha256": "27d2ad97dc4f4188bdaac904278bf924707b573e80b167dd5a53798993f5ea41"
   },
   {
    "file": "Hit_PrayerOfTheDefiled_Heavy_d.ogg",
@@ -6530,7 +6933,7 @@
     "air": 0.00024202246104844768
    },
    "gapless": true,
-   "sha256": "c5a68a85aeba471d661370b84c15f5e5a222c3129928e354d8ded2de8590d1ce"
+   "sha256": "23275cbfe2af31ab2e020f36c13cbcee61662002cb224de9a3b2bd92bc93c28b"
   },
   {
    "file": "Hit_PrayerOfTheDefiled_Heavy_e.ogg",
@@ -6596,7 +6999,7 @@
     "air": 0.0006181226298304171
    },
    "gapless": true,
-   "sha256": "dee739d7e4eb7eff7e22ea44015856b2c2cbcdd43eae28547cdb48bdcb618886"
+   "sha256": "d5c6d7521a9d8f0261964ef4b545991e0d3272172c4f1d8b2d5b9dab245b1892"
   },
   {
    "file": "Hit_PrayerOfTheDefiled_Heavy_f.ogg",
@@ -6662,7 +7065,7 @@
     "air": 0.00014834007403698518
    },
    "gapless": true,
-   "sha256": "1a7cddeafc9ed7a0cf57b08e6fbe0e693ddf88b3c7957be490f93786fbf04894"
+   "sha256": "191bc1af20862f1eacada0a4a4b5cc100a1580b978b661b34f49de56f13b9ad3"
   },
   {
    "file": "Block_PrayerOfTheDefiled_a.ogg",
@@ -6727,7 +7130,7 @@
     "air": 0.9039665301213673
    },
    "gapless": true,
-   "sha256": "0b849e8483ca593fecd61a192b429078bc7fd3a0232c6ed88e65f8d87f54894b"
+   "sha256": "0c4687d450f8e59da671f7789c7bd84c25ecbd23740de696fe19c418f3f7460c"
   },
   {
    "file": "Block_PrayerOfTheDefiled_b.ogg",
@@ -6795,7 +7198,7 @@
     "air": 0.9403456297342087
    },
    "gapless": true,
-   "sha256": "7103c2aeb05cce0a2887e2d12fea92adec936582122e9b1481388749451904c1"
+   "sha256": "03d8a03ec013caf290e1b4639b0f7a1bcc7fd9ff0d3416f40bf02cf639d5b14e"
   },
   {
    "file": "Block_PrayerOfTheDefiled_c.ogg",
@@ -6861,7 +7264,7 @@
     "air": 0.7907732811286712
    },
    "gapless": true,
-   "sha256": "771504bbc590d0661582c71fa746543a2c127c8124d5b40d5fb4af7cd29f9091"
+   "sha256": "227cabd3670bfde35c4565f60bce3bd466c4a9f65bdf3d1b9b4198489d6a1402"
   },
   {
    "file": "Hit_CalamityBoneCleaver_a.ogg",
@@ -6926,7 +7329,7 @@
     "air": 0.031135227526182578
    },
    "gapless": true,
-   "sha256": "7c39efa3d8ddadd4a8747b23151a7635ac0a2ecaa649c1126c31dd9cb1b7902e"
+   "sha256": "a3f91e7c4962d9eaf2a702a81ef4d8844e36fd455aa3e2dea4dcf60554874b11"
   },
   {
    "file": "Hit_CalamityBoneCleaver_b.ogg",
@@ -6991,7 +7394,7 @@
     "air": 0.008970117627887391
    },
    "gapless": true,
-   "sha256": "4059463272ebe374b0092146d24ee972e5b597c547cb40bb2b9220cdcd7daeb2"
+   "sha256": "4d44b42d3d43ab1bb802f942dae02004f9004318f15e59c4bcc677dc000d6c2a"
   },
   {
    "file": "Hit_CalamityBoneCleaver_c.ogg",
@@ -7056,7 +7459,7 @@
     "air": 0.004961696025728556
    },
    "gapless": true,
-   "sha256": "6c676fb7fcac466c1aecd5b2244c8ed2b198ab4d33405b39e7e180b5f5c172f7"
+   "sha256": "7ae1ab5bd6ad50e503b45859e05c5ffbb7807bcf02d92310d4e9a965a40900d3"
   },
   {
    "file": "Hit_CalamityBoneCleaver_Heavy_a.ogg",
@@ -7121,7 +7524,7 @@
     "air": 0.020696620306057116
    },
    "gapless": true,
-   "sha256": "2413020f452c67cc4c8fa3bbd7a1268677abb52f0d4179cdafa2e9f3a8d8185b"
+   "sha256": "bef6b104f59463dfacf32b8b30cdfa75a8481059032cc216a7333ccb33e671e7"
   },
   {
    "file": "Hit_CalamityBoneCleaver_Heavy_b.ogg",
@@ -7187,7 +7590,7 @@
     "air": 0.046077852839672695
    },
    "gapless": true,
-   "sha256": "22c8200e4b3b435e47a012255ae8d539f1dac03b87ab6c993511cccaa460a3a2"
+   "sha256": "1a0a182cdbbc0f843d64fc616e35487c71f6db5172cd56fc7934748276aa97ab"
   },
   {
    "file": "Hit_CalamityBoneCleaver_Heavy_c.ogg",
@@ -7252,7 +7655,7 @@
     "air": 0.049820926796548815
    },
    "gapless": true,
-   "sha256": "53d89e3b3c419b2a512c1c7fb97766c850ef307bd8c21ea9384800e0065e5996"
+   "sha256": "688aede186773f0bd31e1cb9a0c315012948cbd2db05564f5cacb0da30f4088f"
   },
   {
    "file": "Block_CalamityBoneCleaver_a.ogg",
@@ -7317,7 +7720,7 @@
     "air": 0.028809317349894555
    },
    "gapless": true,
-   "sha256": "961ab4a387b529a5f4b7ba34b15e3bce2ffd0bf45585e4b5e970bc4cdaf8aeb3"
+   "sha256": "91e5e063f15baf7ea7f3f7a8630b91e9b58911e01bce48e62a239af4f27f1d87"
   },
   {
    "file": "Block_CalamityBoneCleaver_b.ogg",
@@ -7380,7 +7783,7 @@
     "air": 0.26558225199787827
    },
    "gapless": true,
-   "sha256": "139a85d33efbb5732de70d2416d6c7ff7c0176643627d24460427b9d7622c502"
+   "sha256": "08d7f79ce606f886f466ae60c922f8d02192fa11272aeef8b232e20ca421c3af"
   },
   {
    "file": "Block_CalamityBoneCleaver_c.ogg",
@@ -7445,7 +7848,7 @@
     "air": 0.04007683354091809
    },
    "gapless": true,
-   "sha256": "6c21da69586be5c322fc9805f6cff35a4f2a7d459fbe81630de05e889820d4ec"
+   "sha256": "c3e252581a22ee2e28e7628c8d1df01930013dae7683a6d11403fbc2b5da7cb7"
   },
   {
    "file": "Hit_HeavenPiercingGuandao_a.ogg",
@@ -7511,7 +7914,7 @@
     "air": 0.035056591730751034
    },
    "gapless": true,
-   "sha256": "a48d0a83e549881a97bc24ca86f1ae43cc06e2d615c0ef01fecaad43b4a22979"
+   "sha256": "ab01a853ca20031ad606b2cd6db80cfc3459e97e364ca1cd17f98bfdc28c486e"
   },
   {
    "file": "Hit_HeavenPiercingGuandao_b.ogg",
@@ -7574,7 +7977,7 @@
     "air": 0.02076410111980362
    },
    "gapless": true,
-   "sha256": "fb5729cbcd610d72f12fc28fa3d958911751f0d70d837d3c6f72ee535b5743e7"
+   "sha256": "8fece666a9183f4285a099a11a2b2614347239a324d202c3255e148a01c6e118"
   },
   {
    "file": "Hit_HeavenPiercingGuandao_c.ogg",
@@ -7641,7 +8044,202 @@
     "air": 0.029938724677143033
    },
    "gapless": true,
-   "sha256": "53c6d22891c0945cf230bafab20bfaf280eaa861a70b96d6576e9e3233d6553a"
+   "sha256": "f7b7193cf262abeecd805f339fb58f825f66f5f8a527193d99bde17fa67153cb"
+  },
+  {
+   "file": "Hit_HeavenPiercingGuandao_d.ogg",
+   "sound": "Hit_HeavenPiercingGuandao",
+   "take": "d",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Hit_HeavenPiercingGuandao",
+   "generation_id": "fQFYtLXI5RV1hjnDZ7gy",
+   "source": "Hit_HeavenPiercingGuandao_d.mp3",
+   "source_sha256": "45b1f79f77708c62814cdc8a70c688e6fd3766a76bbd61429195e72b0a675f84",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -14.237981437766843,
+    "mmax": -13.914668726083677,
+    "tp": -2.5049957936010263,
+    "dc": 0.00018999907893513826,
+    "clipped": 0,
+    "lr_corr": 0.9642155897212258,
+    "mono_loss_db": -0.07840910883681856
+   },
+   "out": {
+    "seconds": 0.564875283446712,
+    "channels": 1,
+    "lufs_i": -18.249409156433227,
+    "lufs_padded": false,
+    "mmax": -17.772161583438326,
+    "tp": -3.679736138513575,
+    "lufs_small": -18.332677336729617,
+    "lufs_phone": -21.527790685707778
+   },
+   "level": {
+    "gain_db": -0.5118415975360904,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.4210854715202004e-14
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 22.3,
+    "cut_ms": [
+     17.3,
+     582.2
+    ],
+    "tail_floor_db": -65.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 169
+   },
+   "attacks": [
+    151
+   ],
+   "centroid": 7905.927432442484,
+   "bands": {
+    "sub": 0.0004265135067993516,
+    "low": 0.0398597465600746,
+    "lowmid": 0.01596933609957353,
+    "mid": 0.1410610071734167,
+    "high": 0.43653195554535446,
+    "air": 0.36615144111478143
+   },
+   "gapless": true,
+   "sha256": "4caee993062bfc75bfed2d097526f29bb3a6d8cdfd9244c793aaf8f559b54e2f"
+  },
+  {
+   "file": "Hit_HeavenPiercingGuandao_e.ogg",
+   "sound": "Hit_HeavenPiercingGuandao",
+   "take": "e",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Hit_HeavenPiercingGuandao",
+   "generation_id": "WI0Va6jCtr8AYkEbDuPQ",
+   "source": "Hit_HeavenPiercingGuandao_e.mp3",
+   "source_sha256": "247e0ef457925ef8106b3d71596818cd2471559f8acd7f27702d424ea7f66f13",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -14.563465431318361,
+    "mmax": -12.899427995499103,
+    "tp": -0.4197813524948893,
+    "dc": 0.00022165470645980033,
+    "clipped": 0,
+    "lr_corr": 0.14817885057575206,
+    "mono_loss_db": -2.412287455930601
+   },
+   "out": {
+    "seconds": 0.5780952380952381,
+    "channels": 1,
+    "lufs_i": -18.556365494269155,
+    "lufs_padded": false,
+    "mmax": -18.370145014039526,
+    "tp": -3.5693873322296144,
+    "lufs_small": -18.596422886088234,
+    "lufs_phone": -20.90596842716641
+   },
+   "level": {
+    "gain_db": -2.2705673873790158,
+    "limiter_db": 0.45840076557814025,
+    "shortfall_lu": 0.25958727281456007
+   },
+   "downmix": "left",
+   "cut": {
+    "onset_ms": 12.2,
+    "cut_ms": [
+     7.3,
+     585.4
+    ],
+    "tail_floor_db": -65.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 173
+   },
+   "attacks": [
+    113
+   ],
+   "centroid": 7179.1602456145465,
+   "bands": {
+    "sub": 0.000358261259445471,
+    "low": 0.018525865469473154,
+    "lowmid": 0.016070230370980564,
+    "mid": 0.1525435101415916,
+    "high": 0.569165074312086,
+    "air": 0.24333705844642317
+   },
+   "gapless": true,
+   "sha256": "0f96837fd1f873e36d2e267d32001891b6cd64a9f55876f753cf95c5b821c732"
+  },
+  {
+   "file": "Hit_HeavenPiercingGuandao_f.ogg",
+   "sound": "Hit_HeavenPiercingGuandao",
+   "take": "f",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Hit_HeavenPiercingGuandao",
+   "generation_id": "w2ESpU2a6qPzCsGH9OxK",
+   "source": "Hit_HeavenPiercingGuandao_f.mp3",
+   "source_sha256": "bde5683817f7086ed2aaf09a0e6af72626e789516f58c7c89bf9bd8f31ef57ba",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -18.034611309478315,
+    "mmax": -16.593253299421928,
+    "tp": -1.2900970084299086,
+    "dc": 0.00018929563672152319,
+    "clipped": 0,
+    "lr_corr": 0.9540516135457109,
+    "mono_loss_db": -0.1011185155391191
+   },
+   "out": {
+    "seconds": 0.5226984126984127,
+    "channels": 1,
+    "lufs_i": -20.48397221625568,
+    "lufs_padded": false,
+    "mmax": -19.886292377270287,
+    "tp": -3.9592517864168064,
+    "lufs_small": -20.505048050531634,
+    "lufs_phone": -24.389335719686333
+   },
+   "level": {
+    "gain_db": 1.672344566208448,
+    "limiter_db": 3.0195852458624333,
+    "shortfall_lu": 2.1480155089922306
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 61.9,
+    "cut_ms": [
+     56.9,
+     579.6
+    ],
+    "tail_floor_db": -64.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    116
+   ],
+   "centroid": 8695.522763998864,
+   "bands": {
+    "sub": 0.0041849724476194896,
+    "low": 0.01109644141542636,
+    "lowmid": 0.0047333103858844565,
+    "mid": 0.05990700297066623,
+    "high": 0.5522454732014237,
+    "air": 0.36783279957897996
+   },
+   "gapless": true,
+   "sha256": "c0ecaeed353ae6fac4ea947b0dd47c320d2b0ee9e75902465b4283e44416643c"
   },
   {
    "file": "Hit_HeavenPiercingGuandao_Heavy_a.ogg",
@@ -7707,7 +8305,7 @@
     "air": 0.00019832310994867227
    },
    "gapless": true,
-   "sha256": "cc122da5f773e755f73652a41d94e87ef4c6f758068dc854dadceaa9ad05d4b1"
+   "sha256": "04a6f1d3e3a9eea594c266ccf5d0162ee8013ca14028d19f3a74d5afe37b7f7b"
   },
   {
    "file": "Hit_HeavenPiercingGuandao_Heavy_b.ogg",
@@ -7773,7 +8371,7 @@
     "air": 0.037770688814518866
    },
    "gapless": true,
-   "sha256": "8af8899500650bfbcac62a1fbc4ff0d91ab705a38adce33f777c51dab1a31b84"
+   "sha256": "fb574cb751c0890742ca85b5df4dea19c2e53f5dcf737a69053a6774a174f08c"
   },
   {
    "file": "Hit_HeavenPiercingGuandao_Heavy_c.ogg",
@@ -7838,7 +8436,7 @@
     "air": 0.013865703462053017
    },
    "gapless": true,
-   "sha256": "96b2bb42e046b24b63e5909edf641691d7aa5cb119c0ba8bdf90b493ae10a59d"
+   "sha256": "5f3ccf456ebf7d58915bd35fcfbcdbecad9044301645dbccab7e10090a9e30f4"
   },
   {
    "file": "Block_HeavenPiercingGuandao_a.ogg",
@@ -7904,7 +8502,7 @@
     "air": 0.3886904985387564
    },
    "gapless": true,
-   "sha256": "b4ab1836be42eac043ebc980a8574a4999f7af366afe6f68a26825b5afe6be56"
+   "sha256": "e029928442e37b5f3f229d41cfbd057feeb8a06e8269a8f80f495bda31099a87"
   },
   {
    "file": "Block_HeavenPiercingGuandao_b.ogg",
@@ -7970,7 +8568,7 @@
     "air": 0.32047596839303805
    },
    "gapless": true,
-   "sha256": "e09c75cdba6b68a173073362c1fd8d31019d5a427ef148f150790859cd333756"
+   "sha256": "1f7897b35ade7c656fbc22ee3e40ab79164d6bde17c55af50cc83001451d90a1"
   },
   {
    "file": "Block_HeavenPiercingGuandao_c.ogg",
@@ -8036,7 +8634,202 @@
     "air": 0.12364490019464906
    },
    "gapless": true,
-   "sha256": "585385af69340d90a8fb8905f6355bfed38b7e78cd4c5a5ac11b36ec5de386a6"
+   "sha256": "e9bf85e5a7058181e5cd8effecbcd88af5aea5e69dc96f6b263f9d6fbe0fef54"
+  },
+  {
+   "file": "Block_HeavenPiercingGuandao_d.ogg",
+   "sound": "Block_HeavenPiercingGuandao",
+   "take": "d",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Block_HeavenPiercingGuandao",
+   "generation_id": "7fasJJ8JOuYdl1RISNbD",
+   "source": "Block_HeavenPiercingGuandao_d.mp3",
+   "source_sha256": "09af96b108ac2bda9c31923e5faf6bcf772251c0e7c0540094aea481e5d54696",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -19.557811481456554,
+    "mmax": -19.557811481456543,
+    "tp": 0.1618496933713991,
+    "dc": 0.00051085331862214,
+    "clipped": 1,
+    "lr_corr": 0.5235249054370446,
+    "mono_loss_db": -1.2032993623479966
+   },
+   "out": {
+    "seconds": 0.4829251700680272,
+    "channels": 1,
+    "lufs_i": -25.176051140509955,
+    "lufs_padded": false,
+    "mmax": -25.176051140509966,
+    "tp": -3.185808742492192,
+    "lufs_small": -25.93257016527421,
+    "lufs_phone": -26.27846865463048
+   },
+   "level": {
+    "gain_db": 1.6585151038375125,
+    "limiter_db": 3.1944726249689297,
+    "shortfall_lu": 7.157701027722052
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     482.9
+    ],
+    "tail_floor_db": -73.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    9
+   ],
+   "centroid": 1002.0609681950885,
+   "bands": {
+    "sub": 0.006034011181749992,
+    "low": 0.6009518500817514,
+    "lowmid": 0.204865296069426,
+    "mid": 0.11649438166819538,
+    "high": 0.058618938655742546,
+    "air": 0.013035522343134431
+   },
+   "gapless": true,
+   "sha256": "2741912d5d3a2df86cc94ae6d7a74390acb20524476a1610837126e0bc868b40"
+  },
+  {
+   "file": "Block_HeavenPiercingGuandao_e.ogg",
+   "sound": "Block_HeavenPiercingGuandao",
+   "take": "e",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Block_HeavenPiercingGuandao",
+   "generation_id": "JOvCZFbryLAqQVfoEqx7",
+   "source": "Block_HeavenPiercingGuandao_e.mp3",
+   "source_sha256": "419fc7aeb33ff79a377c3665f4fba07918c52067b20c1194a5901edd7bac2393",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -19.51960200705866,
+    "mmax": -19.519602007058626,
+    "tp": -1.7511667946435836,
+    "dc": 0.000220855225213837,
+    "clipped": 0,
+    "lr_corr": 0.8986846286906351,
+    "mono_loss_db": -0.28292588308140726
+   },
+   "out": {
+    "seconds": 0.504671201814059,
+    "channels": 1,
+    "lufs_i": -23.267957582071677,
+    "lufs_padded": false,
+    "mmax": -23.267957582071624,
+    "tp": -3.415347205155225,
+    "lufs_small": -23.589977565027294,
+    "lufs_phone": -24.15298067848894
+   },
+   "level": {
+    "gain_db": 2.2407211404181155,
+    "limiter_db": 3.1944726249689297,
+    "shortfall_lu": 5.111032650694938
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 3.1,
+    "cut_ms": [
+     0.0,
+     504.7
+    ],
+    "tail_floor_db": -69.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    26
+   ],
+   "centroid": 3303.031184913216,
+   "bands": {
+    "sub": 0.005168808831960494,
+    "low": 0.1896932187721789,
+    "lowmid": 0.08211057055680344,
+    "mid": 0.40941391651303916,
+    "high": 0.2810757148520986,
+    "air": 0.03253777047391948
+   },
+   "gapless": true,
+   "sha256": "ad67a482c99100008a8248e05cfaa70b12f9ac72ba054215b6f1b66654d7dd0c"
+  },
+  {
+   "file": "Block_HeavenPiercingGuandao_f.ogg",
+   "sound": "Block_HeavenPiercingGuandao",
+   "take": "f",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Block_HeavenPiercingGuandao",
+   "generation_id": "wDa1qXVQl0bOg0zIfzsm",
+   "source": "Block_HeavenPiercingGuandao_f.mp3",
+   "source_sha256": "cb614fc2d2afc808ab79f5ec5ab197ffd4480cd68c5bff4c667ea7079b0731cf",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -19.24452918653294,
+    "mmax": -19.244527350507937,
+    "tp": -0.30186185140084265,
+    "dc": 0.0007376846622455408,
+    "clipped": 0,
+    "lr_corr": 0.11262323860204337,
+    "mono_loss_db": -2.5537796197018374
+   },
+   "out": {
+    "seconds": 0.4629705215419501,
+    "channels": 1,
+    "lufs_i": -23.530002848475206,
+    "lufs_padded": false,
+    "mmax": -23.530002848475206,
+    "tp": -2.9957574213216325,
+    "lufs_small": -24.40515181359414,
+    "lufs_phone": -24.7929813370377
+   },
+   "level": {
+    "gain_db": 0.26564569001378335,
+    "limiter_db": 3.0289214681230754,
+    "shortfall_lu": 5.543662407552311
+   },
+   "downmix": "right",
+   "cut": {
+    "onset_ms": 29.2,
+    "cut_ms": [
+     24.2,
+     487.1
+    ],
+    "tail_floor_db": -76.9,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    30
+   ],
+   "centroid": 1805.82517997267,
+   "bands": {
+    "sub": 0.019994956642581045,
+    "low": 0.36217577605644286,
+    "lowmid": 0.2152337551423962,
+    "mid": 0.22699502519968653,
+    "high": 0.16055932895579644,
+    "air": 0.015041158003096935
+   },
+   "gapless": true,
+   "sha256": "9b97c7cfc98d36d3dc4863763bd03148ef76ac705ecc74bae4e4c05b4a87afcd"
   },
   {
    "file": "Swing_MidnightScythe_a.ogg",
@@ -8099,7 +8892,7 @@
     "air": 0.31632889759275196
    },
    "gapless": true,
-   "sha256": "cd836d5e497dba1e936efceee6523d8c62bd6f1018787f5a5749d1f3a95458f8"
+   "sha256": "d0fadd1cc391a2fa0eb12b25e796a9484762e33b80b58f42b0b6aebdbd074944"
   },
   {
    "file": "Swing_MidnightScythe_b.ogg",
@@ -8162,7 +8955,7 @@
     "air": 0.2494482287820798
    },
    "gapless": true,
-   "sha256": "1223f25993dd988335c8a51b68d3899bb899164e4136c14f5091761abdc8e463"
+   "sha256": "e292d25c30a7f28256071b8d042f5d240eff2d7fab82e29f49eeb6423d6e20ef"
   },
   {
    "file": "Swing_MidnightScythe_c.ogg",
@@ -8225,7 +9018,7 @@
     "air": 0.19697640673943628
    },
    "gapless": true,
-   "sha256": "cbd4a0a3e4ca841ed00c32c3d032d9a570c3a2d5826c2b76a0e1b4dc69014199"
+   "sha256": "4418dc04e202b07c82457479b69245d7b1f94bdfee6c6f29424059c4825ac91c"
   },
   {
    "file": "Swing_MidnightScythe_Heavy_a.ogg",
@@ -8294,7 +9087,7 @@
     "air": 5.756682026229799e-05
    },
    "gapless": true,
-   "sha256": "f1ab5b886656da090b6bdff82b81bff982d454b42519406b6e3115488ba31433"
+   "sha256": "7ce4408d170eaf5b22e3bd3586ee1fdfb00d272467217f765a1b2ea6c845afca"
   },
   {
    "file": "Swing_MidnightScythe_Heavy_b.ogg",
@@ -8365,7 +9158,7 @@
     "air": 1.7836240508304135e-06
    },
    "gapless": true,
-   "sha256": "91f103007e2a273d35c3b990bb8f432463ab0aeacf510ce6185952686a1e51f5"
+   "sha256": "71335f760401b34a822675b3d7bbcba8aac9347b1cb8529cbce8e187792da288"
   },
   {
    "file": "Swing_MidnightScythe_Heavy_c.ogg",
@@ -8433,7 +9226,7 @@
     "air": 1.3203457499478978e-05
    },
    "gapless": true,
-   "sha256": "7e50f6705a2725ed9210570d471989ede01d3a7a788107944dd5829e1b9d9a83"
+   "sha256": "c05e30ccfedc1476d2a744a823b4afb2dc246af876be6981746c33f47390fa69"
   },
   {
    "file": "Aura_MidnightScythe_a_loop.ogg",
@@ -8502,7 +9295,7 @@
     "air": 0.001607358399835994
    },
    "gapless": true,
-   "sha256": "9550b231bdbccbc2f8facc0545b0606232efa5948087a9ed0868667ba701daab"
+   "sha256": "2258925b2241baaf691e3d39eb971d622c2784c9f68a4298e0b7daf736edfd20"
   },
   {
    "file": "Aura_MidnightScythe_b_loop.ogg",
@@ -8571,7 +9364,7 @@
     "air": 0.0006846491392458871
    },
    "gapless": true,
-   "sha256": "357f630c780516629ad4c7ade5b34b4381980340f9ac984c98758931fb33085f"
+   "sha256": "5a1dfda94d2778f462289c38afd0b754f688562599c3a7028fac3a51dacc843a"
   },
   {
    "file": "Aura_MidnightScythe_ab_loop.ogg",
@@ -8619,7 +9412,7 @@
    },
    "gapless": true,
    "note": "takes matched to -28 LUFS first (A -39.5, B -42.4); spectral match 0.907",
-   "sha256": "a2c7ed7e39b08b09805093e892dc3e92db3072af531c61fddfd88b452052c526"
+   "sha256": "002ffa829b422ed8e6a91578c71ab16cbf785e699ee2968935ed848f721d7c7b"
   },
   {
    "file": "Swing_MidnightScythe_WeaponArt_a.ogg",
@@ -8696,7 +9489,7 @@
     "air": 0.0010748017513098258
    },
    "gapless": true,
-   "sha256": "91af4345e327cb7252e4d0d1a11edc1be3bb5d9495bd0f07b988a5c1db928cb4"
+   "sha256": "855a1d144c2b61df125d346404cdea18aabb127736ab26779413a3a5bd92f6ac"
   },
   {
    "file": "Swing_MidnightScythe_WeaponArt_b.ogg",
@@ -8775,7 +9568,7 @@
     "air": 0.0009341560480773092
    },
    "gapless": true,
-   "sha256": "76b3d538ea022e56810df536433efc5f9be0712a388cf18f6e2986ac7a4e461f"
+   "sha256": "0c62a3bebb4498889ca11c3049bec31b8d9d7c74184ee7e2256f5bb5c9757d75"
   },
   {
    "file": "Swing_MidnightScythe_WeaponArt_c.ogg",
@@ -8853,7 +9646,7 @@
     "air": 0.0009983201714748454
    },
    "gapless": true,
-   "sha256": "7b5038dbf419edd414d911926570d1c605c6b620e7d183b7dbbab4ab1f992435"
+   "sha256": "513b8973c778632e0a32b09dd750da4cada08354494504d328cb84c60ca50f79"
   },
   {
    "file": "Skarn_Footfall_a.ogg",
@@ -8919,7 +9712,7 @@
     "air": 0.00015163641808914699
    },
    "gapless": true,
-   "sha256": "7ec252cc70bc5c46d9b05b8cb0b44ab710f11787e9c332324661918d4294d1f8"
+   "sha256": "6c7029e4a90c30b50e34d4aa6340d0dc7b45b123d93a34d3d3fa6e201af9efcc"
   },
   {
    "file": "Skarn_Footfall_b.ogg",
@@ -8985,7 +9778,7 @@
     "air": 0.0008030975146376701
    },
    "gapless": true,
-   "sha256": "fcfc6756cdacf9335497495839c69d437143913da96050ddc0fec7e9169c7e24"
+   "sha256": "1b34857127d09c599fc7e9f4be87198b2581e301d8b10f9aa0eca2144d203c33"
   },
   {
    "file": "Skarn_Footfall_c.ogg",
@@ -9050,7 +9843,7 @@
     "air": 0.0008190736754156064
    },
    "gapless": true,
-   "sha256": "f62d66abf6345da0c35f8a5e70207c8086bd56ba374ae727fb253100d8c259a0"
+   "sha256": "a530fe137384633c3daa0cc8bcf578f7c1e0cdd86eae1b81c0b997af0927730e"
   },
   {
    "file": "Skarn_Footfall_d.ogg",
@@ -9117,7 +9910,7 @@
     "air": 0.0004406716859296609
    },
    "gapless": true,
-   "sha256": "e743abebff15d5f3ef2498c6e4ddb5d6d90d6349aeafc6a1448b0e0aa5486191"
+   "sha256": "a65a0172891046bd877716016a33c24cdece1351e8d27c9f6622e1a692775705"
   },
   {
    "file": "Skarn_LopeLand_a.ogg",
@@ -9182,7 +9975,7 @@
     "air": 7.485279333382547e-05
    },
    "gapless": true,
-   "sha256": "a9fcdc599a6f929c4e2cc66793f48d86d024a6139b96e478fdb9189a2eca6870"
+   "sha256": "9e4c1cfba857a33ba13ff724e205ddfbbc8dfb9130372de95f420002358a474a"
   },
   {
    "file": "Skarn_LopeLand_b.ogg",
@@ -9248,7 +10041,7 @@
     "air": 1.0708065164420694e-05
    },
    "gapless": true,
-   "sha256": "351504478381beb59e90c6183dd1b17981203eccc06e9c09250fd8e91b9b3035"
+   "sha256": "1d037245d0480e5688cab6da0a36b8ac7519422839a0a47cf3aaafaf8f127ea4"
   },
   {
    "file": "Skarn_LopeLand_c.ogg",
@@ -9315,7 +10108,7 @@
     "air": 8.51083052082176e-05
    },
    "gapless": true,
-   "sha256": "f40e5d9414d921a1dc5014a04dac814c500ea3315c54a059ad6ca465cf663751"
+   "sha256": "f0aa1f5319dfcdf675b47a6e48e45a93a22e6e0940a923673b83bcfc8a73fa46"
   },
   {
    "file": "Skarn_LopeLand_d.ogg",
@@ -9381,7 +10174,7 @@
     "air": 4.3559270470007096e-05
    },
    "gapless": true,
-   "sha256": "356136a7bacc1f14d26d7d1d73383becef88f393a33115d0a7129d8642fb28d4"
+   "sha256": "b186eebe5835bf1d692aa75805e0391503eae1358f686bd126325b60265ddb78"
   },
   {
    "file": "Skarn_DiveBeat_a.ogg",
@@ -9446,7 +10239,7 @@
     "air": 2.7047806946713687e-05
    },
    "gapless": true,
-   "sha256": "98e128375182799a4638f4ee4cbd2cf70ab4dc4f555b610c4fa389b97ac46f4f"
+   "sha256": "6257b94e7b3cc2c120da1913ce3ec81d81195e4dee6607f38a3ba61bbcd7d6b0"
   },
   {
    "file": "Skarn_DiveBeat_b.ogg",
@@ -9511,7 +10304,7 @@
     "air": 0.023949409655813183
    },
    "gapless": true,
-   "sha256": "dac1aa81a813d649bfde87e1cc21469d34555a05cab12bc99370347d44111be9"
+   "sha256": "0a10c33527cc83b3381f2b8a169bad688d3480c7ef256258aad4514c97f67a7e"
   },
   {
    "file": "Skarn_DiveBeat_c.ogg",
@@ -9578,7 +10371,7 @@
     "air": 0.01334195577414056
    },
    "gapless": true,
-   "sha256": "398c691621a0c78a76188588f793f152954eb6db615300b96ef9553a54c54630"
+   "sha256": "f296bcad8a55aa389deb656f49924c016c88fa463612dfd75cbbb026352ce9c5"
   },
   {
    "file": "Skarn_DiveBeat_d.ogg",
@@ -9644,7 +10437,7 @@
     "air": 6.0376953016300464e-05
    },
    "gapless": true,
-   "sha256": "a463a4b449caa4aeed8fed1ec753e98debd7f31bbb7dbe975cefe2aaee28aace"
+   "sha256": "71659898f15aab4e1c735709072dfbba34395ff4cfc73aff318877b7db520bba"
   },
   {
    "file": "Swing_ChainScythe_a.ogg",
@@ -9709,7 +10502,7 @@
     "air": 0.024408318614428375
    },
    "gapless": true,
-   "sha256": "ba4e42b43239e75ef991f3c6edfce0cb57130b3e1d435bfac98648b1a06ba5ea"
+   "sha256": "344d56bd4bea2002ec4d0d0971d790181c8e3ce51a5be4638cb5d5f428e5e753"
   },
   {
    "file": "Swing_ChainScythe_b.ogg",
@@ -9774,7 +10567,7 @@
     "air": 0.13992540882731125
    },
    "gapless": true,
-   "sha256": "b7cba0300d26a53c906f24ee54b1f1478e222b46237456436082b5de7a04232d"
+   "sha256": "4b15f3dff47e336d18375420b3baae85ef810d46b02eb413af1ed3eaf98da6eb"
   },
   {
    "file": "Swing_ChainScythe_c.ogg",
@@ -9840,7 +10633,202 @@
     "air": 0.07023294563346968
    },
    "gapless": true,
-   "sha256": "ef7c876ae06775944a0a4bee23e42d1776ad0c8f893ea4c01c51c8e18273202d"
+   "sha256": "6115afd0823f474c93d673b854feeed4745f885294d46e882362e87b02de9fdc"
+  },
+  {
+   "file": "Swing_ChainScythe_d.ogg",
+   "sound": "Swing_ChainScythe",
+   "take": "d",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Swing_ChainScythe",
+   "generation_id": "d9XLN6mlcFIVZ7aeSbyj",
+   "source": "Swing_ChainScythe_d.mp3",
+   "source_sha256": "930621e89c68eb193074bc099fedbcf9d901ba34e416c1b8df18a26b918e5277",
+   "raw": {
+    "seconds": 0.52,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -15.28043076768456,
+    "mmax": -15.269923416141594,
+    "tp": -3.7891149332690652,
+    "dc": 0.0007373036134998357,
+    "clipped": 0,
+    "lr_corr": 0.9343710981149551,
+    "mono_loss_db": -0.1461322368481986
+   },
+   "out": {
+    "seconds": 0.4968707482993197,
+    "channels": 1,
+    "lufs_i": -18.136038330395024,
+    "lufs_padded": false,
+    "mmax": -18.12311490345231,
+    "tp": -3.098807502357119,
+    "lufs_small": -19.935296734329317,
+    "lufs_phone": -20.570331698566985
+   },
+   "level": {
+    "gain_db": 0.53782831845459,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 28.1,
+    "cut_ms": [
+     23.1,
+     520.0
+    ],
+    "tail_floor_db": -39.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 149
+   },
+   "attacks": [
+    189
+   ],
+   "centroid": 1573.2012108818171,
+   "bands": {
+    "sub": 0.1176589482973021,
+    "low": 0.3508210386368925,
+    "lowmid": 0.2366582810657917,
+    "mid": 0.1537772282000951,
+    "high": 0.11822569952885192,
+    "air": 0.02285880427106675
+   },
+   "gapless": true,
+   "sha256": "f5b7ac0023c697495f02a0d96fb915289ef0872036990d2bb371460e35af2fb5"
+  },
+  {
+   "file": "Swing_ChainScythe_e.ogg",
+   "sound": "Swing_ChainScythe",
+   "take": "e",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Swing_ChainScythe",
+   "generation_id": "UQslbMWjAav22bxuGYCw",
+   "source": "Swing_ChainScythe_e.mp3",
+   "source_sha256": "1075b58a56d713c3ffaac6b3583719a366d973b125c14cd9c1908a6f32a1b0df",
+   "raw": {
+    "seconds": 0.52,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -15.073678021373295,
+    "mmax": -15.060285657466542,
+    "tp": -0.8297872535576902,
+    "dc": 0.00289626467562411,
+    "clipped": 0,
+    "lr_corr": 0.7966370085661699,
+    "mono_loss_db": -0.46552910842466877
+   },
+   "out": {
+    "seconds": 0.5034240362811792,
+    "channels": 1,
+    "lufs_i": -19.2499710349564,
+    "lufs_padded": false,
+    "mmax": -19.21363160015264,
+    "tp": -2.9849741203733138,
+    "lufs_small": -21.289581367275797,
+    "lufs_phone": -21.72049156880083
+   },
+   "level": {
+    "gain_db": 1.0030579212934043,
+    "limiter_db": 2.680555456937052,
+    "shortfall_lu": 1.0661199548124642
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 21.6,
+    "cut_ms": [
+     16.6,
+     520.0
+    ],
+    "tail_floor_db": -43.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 151
+   },
+   "attacks": [
+    199
+   ],
+   "centroid": 1266.9574170121075,
+   "bands": {
+    "sub": 0.06024173386069517,
+    "low": 0.38690446110415616,
+    "lowmid": 0.3097363822738287,
+    "mid": 0.13372147812151006,
+    "high": 0.09622149033310445,
+    "air": 0.013174454306705313
+   },
+   "gapless": true,
+   "sha256": "ad56360cc02a40fe27b8562bf932786e7829db100a7ddf784940ea00b0fd35a5"
+  },
+  {
+   "file": "Swing_ChainScythe_f.ogg",
+   "sound": "Swing_ChainScythe",
+   "take": "f",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Swing_ChainScythe",
+   "generation_id": "JJu7UsHQ2jFUYQdPdsCg",
+   "source": "Swing_ChainScythe_f.mp3",
+   "source_sha256": "8f48ac54a0b49e4691c23513e42371373242c8bfddfbed0b30e199a476fc4f6e",
+   "raw": {
+    "seconds": 0.52,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -15.400311187761073,
+    "mmax": -15.38924207800613,
+    "tp": -3.6212191357858,
+    "dc": 0.0002352910511112054,
+    "clipped": 0,
+    "lr_corr": 0.9908389597121542,
+    "mono_loss_db": -0.020055601183717103
+   },
+   "out": {
+    "seconds": 0.5093650793650794,
+    "channels": 1,
+    "lufs_i": -18.154815073178842,
+    "lufs_padded": false,
+    "mmax": -18.140015622140435,
+    "tp": -3.766824273161597,
+    "lufs_small": -19.555969209419654,
+    "lufs_phone": -20.079964726200004
+   },
+   "level": {
+    "gain_db": 0.469120526955912,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.7763568394002505e-14
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 15.6,
+    "cut_ms": [
+     10.6,
+     520.0
+    ],
+    "tail_floor_db": -41.9,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 153
+   },
+   "attacks": [
+    206
+   ],
+   "centroid": 1826.8393567764408,
+   "bands": {
+    "sub": 0.09469217525385448,
+    "low": 0.2703184914037237,
+    "lowmid": 0.2615887729137983,
+    "mid": 0.21196679774642554,
+    "high": 0.13877887229663446,
+    "air": 0.022654890385563602
+   },
+   "gapless": true,
+   "sha256": "6789287690d9d8570cd5682852f6c4c577753ed5869fb9b96df17c14bc0a7778"
   },
   {
    "file": "Swing_Odachi_a.ogg",
@@ -9905,7 +10893,7 @@
     "air": 0.10202844612789537
    },
    "gapless": true,
-   "sha256": "4cbf2d3b804436a15cf8487297f3dedbfa167763fb5a00e93f02b2a2ec18c535"
+   "sha256": "2aba676c1b37a606bf4b8364a44bd545992df19610d5879ec7cc85eaf5a2e377"
   },
   {
    "file": "Swing_Odachi_b.ogg",
@@ -9970,7 +10958,7 @@
     "air": 0.10697541209344286
    },
    "gapless": true,
-   "sha256": "e847e518773d1018d4389c761766ef851e9890014195e03a5a46ac418ac9aea0"
+   "sha256": "172b686a9a87f899b2c96ae5de3fc2a9198ea0ee6d75c96aba018e8b8bd68a17"
   },
   {
    "file": "Swing_Odachi_c.ogg",
@@ -10035,7 +11023,201 @@
     "air": 0.10201029739979763
    },
    "gapless": true,
-   "sha256": "156da24834ddddb51b4b28297fb9d887bde20cbcf57d2d9cb0a761d22c722ddd"
+   "sha256": "31ed7537fee267584341af84448c354770c5a7592071c16a707bc49ae803e0d5"
+  },
+  {
+   "file": "Swing_Odachi_d.ogg",
+   "sound": "Swing_Odachi",
+   "take": "d",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Swing_Odachi",
+   "generation_id": "uM9XHuKYmof7Lf1DN4tT",
+   "source": "Swing_Odachi_d.mp3",
+   "source_sha256": "2bfba248d2637235a30c9d3aec6a2ae6739ea8bd171ad1323fe04f10a0687e71",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -17.029653573710664,
+    "mmax": -15.409150748255046,
+    "tp": -1.1242331226365896,
+    "dc": 0.0020088244895754273,
+    "clipped": 0,
+    "lr_corr": 0.44662141105939135,
+    "mono_loss_db": -1.409783864155337
+   },
+   "out": {
+    "seconds": 0.5401133786848072,
+    "channels": 1,
+    "lufs_i": -21.599746924351567,
+    "lufs_padded": false,
+    "mmax": -20.197916137101647,
+    "tp": -3.3175078648093854,
+    "lufs_small": -24.013037760141774,
+    "lufs_phone": -24.336468016388444
+   },
+   "level": {
+    "gain_db": -0.7294048264795485,
+    "limiter_db": 3.19027761836373,
+    "shortfall_lu": 3.5727970441898798
+   },
+   "downmix": "right",
+   "cut": {
+    "onset_ms": 53.5,
+    "cut_ms": [
+     48.5,
+     588.6
+    ],
+    "tail_floor_db": -62.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 162
+   },
+   "attacks": [
+    52,
+    157
+   ],
+   "centroid": 596.9700158998332,
+   "bands": {
+    "sub": 0.17549136131243695,
+    "low": 0.07310705210658151,
+    "lowmid": 0.6895968721899981,
+    "mid": 0.027968280607349977,
+    "high": 0.02498877923170161,
+    "air": 0.008847654551932054
+   },
+   "gapless": true,
+   "sha256": "81f6db06e990fe494218408572d9745cd53704f9d5950d1fa3f8da723dc8e21f"
+  },
+  {
+   "file": "Swing_Odachi_e.ogg",
+   "sound": "Swing_Odachi",
+   "take": "e",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Swing_Odachi",
+   "generation_id": "ut7iDvJ8Id6x5xE4STdX",
+   "source": "Swing_Odachi_e.mp3",
+   "source_sha256": "b74b5304ff0bb1cfee1d7e459611259fbfd972e9a806c0adb9cba2c26d97f484",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -20.681609873327943,
+    "mmax": -19.596836407427563,
+    "tp": -1.5481362599027215,
+    "dc": 0.004477816376264522,
+    "clipped": 0,
+    "lr_corr": 0.6963309344294436,
+    "mono_loss_db": -0.7212105120594443
+   },
+   "out": {
+    "seconds": 0.23598639455782314,
+    "channels": 1,
+    "lufs_i": -21.994934889631534,
+    "lufs_padded": true,
+    "mmax": -21.99493488963157,
+    "tp": -2.970740161656484,
+    "lufs_small": -24.090722478584603,
+    "lufs_phone": -24.297963486440906
+   },
+   "level": {
+    "gain_db": 3.0930977987078787,
+    "limiter_db": 3.1944726249690842,
+    "shortfall_lu": 3.9986994255743404
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 49.0,
+    "cut_ms": [
+     44.0,
+     280.0
+    ],
+    "tail_floor_db": -71.4,
+    "tail_flat": true,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 59
+   },
+   "attacks": [
+    30
+   ],
+   "centroid": 384.18146413997715,
+   "bands": {
+    "sub": 0.3256468574138633,
+    "low": 0.1450468978498514,
+    "lowmid": 0.4918294585870222,
+    "mid": 0.02396918606179349,
+    "high": 0.006844033852432566,
+    "air": 0.006663566235037159
+   },
+   "gapless": true,
+   "sha256": "aabf18855ac96202453e4193dd0299609c68c5f775796da0b7ba6ca744cc73be"
+  },
+  {
+   "file": "Swing_Odachi_f.ogg",
+   "sound": "Swing_Odachi",
+   "take": "f",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Swing_Odachi",
+   "generation_id": "9Rb1Zp3NHpnZIms2MzRO",
+   "source": "Swing_Odachi_f.mp3",
+   "source_sha256": "e21bf5c830b0ed9f22d6080f7b7c6a50407ac9e3b5368b1dcf5f4d8b4be539ad",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -19.91518333072911,
+    "mmax": -19.899514761499315,
+    "tp": -1.8101989689137554,
+    "dc": 0.00025650217953155605,
+    "clipped": 0,
+    "lr_corr": 0.9076325632527489,
+    "mono_loss_db": -0.2521653187104407
+   },
+   "out": {
+    "seconds": 0.37326530612244896,
+    "channels": 1,
+    "lufs_i": -23.388169076684388,
+    "lufs_padded": true,
+    "mmax": -23.38816907668442,
+    "tp": -3.3425243164275225,
+    "lufs_small": -26.28905239104665,
+    "lufs_phone": -26.44273348430585
+   },
+   "level": {
+    "gain_db": 2.2895469180704184,
+    "limiter_db": 3.194472624969105,
+    "shortfall_lu": 5.344468287058518
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 74.8,
+    "cut_ms": [
+     69.8,
+     443.0
+    ],
+    "tail_floor_db": -75.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [],
+   "centroid": 405.2903431669492,
+   "bands": {
+    "sub": 0.06935683378899145,
+    "low": 0.5610386088229317,
+    "lowmid": 0.3329920867508779,
+    "mid": 0.023937978836029803,
+    "high": 0.010075972535780853,
+    "air": 0.0025985192653882948
+   },
+   "gapless": true,
+   "sha256": "64e4610f1d202383a9f83f9ccb84e05a04eafdcdfc68269a4ee6604e3b7517f7"
   },
   {
    "file": "StanceBreakStumble_a.ogg",
@@ -10101,7 +11283,7 @@
     "air": 4.028572678464269e-05
    },
    "gapless": true,
-   "sha256": "6caa132e5e493b1d8825558084048be3dfd8481329704c2ea1e4c635c413daea"
+   "sha256": "978bcfc26724b8fea3c606cb1c8844b0d691bc3731066f5a39e45da181760f15"
   },
   {
    "file": "StanceBreakStumble_b.ogg",
@@ -10168,7 +11350,7 @@
     "air": 0.000204261430245718
    },
    "gapless": true,
-   "sha256": "a7c166b1831b49465c5c9afb50a33f7f6f7134acb1196512afa30c62a31696b3"
+   "sha256": "5e6ace116089c5d4bb09993477fa306d4d334a95e94436fe00473ceef5267692"
   },
   {
    "file": "StanceBreakStumble_c.ogg",
@@ -10234,7 +11416,205 @@
     "air": 9.596599753338587e-05
    },
    "gapless": true,
-   "sha256": "951156f86e97c28ba61d70b6b74f50b6873b445618aa979adcf657fce594db5d"
+   "sha256": "48d0561bda3dedb7647f7cff9f24cbb8addf64b2a178db08697d089b0a3b43af"
+  },
+  {
+   "file": "StanceBreakStumble_d.ogg",
+   "sound": "StanceBreakStumble",
+   "take": "d",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "StanceBreakStumble",
+   "generation_id": "byAX6UI5cs44Zm0j2fRC",
+   "source": "StanceBreakStumble_d.mp3",
+   "source_sha256": "71b5a9a999b608d1d37afc5c755f3afb1ae14ed39931d6bea56f7870c8b77e7d",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -17.529668238189675,
+    "mmax": -14.257788108861158,
+    "tp": -1.8991143827502883,
+    "dc": 8.121310433850262e-05,
+    "clipped": 0,
+    "lr_corr": 0.0792362078633787,
+    "mono_loss_db": -2.6898427783991314
+   },
+   "out": {
+    "seconds": 0.7019274376417234,
+    "channels": 1,
+    "lufs_i": -18.500882936617376,
+    "lufs_padded": false,
+    "mmax": -16.417601769529856,
+    "tp": -3.2434916658643074,
+    "lufs_small": -19.19708964802128,
+    "lufs_phone": -19.3188554586529
+   },
+   "level": {
+    "gain_db": 0.8667037216614553,
+    "limiter_db": 2.3220930810514586,
+    "shortfall_lu": 0.3323295424903705
+   },
+   "downmix": "right",
+   "cut": {
+    "onset_ms": 26.9,
+    "cut_ms": [
+     21.9,
+     723.8
+    ],
+    "tail_floor_db": -74.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    30,
+    169
+   ],
+   "centroid": 1225.2603526427313,
+   "bands": {
+    "sub": 0.001653725809895535,
+    "low": 0.21908622468370148,
+    "lowmid": 0.47630082798925616,
+    "mid": 0.21660069045677424,
+    "high": 0.08347936173059038,
+    "air": 0.0028791693297824435
+   },
+   "gapless": true,
+   "sha256": "37cd433e17ca6af83e6c20f8b93fd934550396a24df5d19f910caa224240c43b"
+  },
+  {
+   "file": "StanceBreakStumble_e.ogg",
+   "sound": "StanceBreakStumble",
+   "take": "e",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "StanceBreakStumble",
+   "generation_id": "uYEfBLddaLjMAKNwStHG",
+   "source": "StanceBreakStumble_e.mp3",
+   "source_sha256": "287e88416c6755e6235e0cb0afcb4f172f221b68d3a6a8d2a472fd40c5811f13",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -15.980616143859171,
+    "mmax": -13.643653075667407,
+    "tp": -1.7421997628007355,
+    "dc": 8.877260732677937e-05,
+    "clipped": 0,
+    "lr_corr": 0.178575700331881,
+    "mono_loss_db": -2.3093347429262407
+   },
+   "out": {
+    "seconds": 0.7600680272108844,
+    "channels": 1,
+    "lufs_i": -18.51246505027428,
+    "lufs_padded": false,
+    "mmax": -15.89115355518919,
+    "tp": -3.1738645520993525,
+    "lufs_small": -18.811857777165173,
+    "lufs_phone": -18.9574143327533
+   },
+   "level": {
+    "gain_db": 0.7225896349604284,
+    "limiter_db": 1.9409292586824944,
+    "shortfall_lu": 0.3188926206825329
+   },
+   "downmix": "right",
+   "cut": {
+    "onset_ms": 26.7,
+    "cut_ms": [
+     21.7,
+     781.8
+    ],
+    "tail_floor_db": -64.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 228
+   },
+   "attacks": [
+    26,
+    253,
+    347
+   ],
+   "centroid": 1809.1958036306582,
+   "bands": {
+    "sub": 0.0005703121833773228,
+    "low": 0.10569952357062277,
+    "lowmid": 0.4555477078666264,
+    "mid": 0.2610148746570018,
+    "high": 0.17183090159976944,
+    "air": 0.0053366801226021705
+   },
+   "gapless": true,
+   "sha256": "8a8d7b481df219324db0d4684471535a67d13c9445d40ef0d3b26cd389514930"
+  },
+  {
+   "file": "StanceBreakStumble_f.ogg",
+   "sound": "StanceBreakStumble",
+   "take": "f",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "StanceBreakStumble",
+   "generation_id": "zNI41e2dw1rid9OTGzdp",
+   "source": "StanceBreakStumble_f.mp3",
+   "source_sha256": "a756e45190f3e2d5322933781289fe3300423a960d19cf997c033f21b7d11f62",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -15.45420770442036,
+    "mmax": -13.235868189815944,
+    "tp": -0.5610245625980608,
+    "dc": 9.077122695289847e-05,
+    "clipped": 0,
+    "lr_corr": -0.14092467005555098,
+    "mono_loss_db": -3.669303209421564
+   },
+   "out": {
+    "seconds": 0.6877324263038549,
+    "channels": 1,
+    "lufs_i": -19.408188250812056,
+    "lufs_padded": false,
+    "mmax": -17.318859346979114,
+    "tp": -3.1652902073226343,
+    "lufs_small": -20.70482109436885,
+    "lufs_phone": -20.91807900244933
+   },
+   "level": {
+    "gain_db": 0.44715070145149616,
+    "limiter_db": 3.096165791289734,
+    "shortfall_lu": 1.277818275959003
+   },
+   "downmix": "right",
+   "cut": {
+    "onset_ms": 56.3,
+    "cut_ms": [
+     51.4,
+     739.1
+    ],
+    "tail_floor_db": -73.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    30
+   ],
+   "centroid": 851.0365142132664,
+   "bands": {
+    "sub": 0.002551586855077188,
+    "low": 0.33093659179718193,
+    "lowmid": 0.48191007294669386,
+    "mid": 0.1390074880131478,
+    "high": 0.04297145516451799,
+    "air": 0.002622805223381212
+   },
+   "gapless": true,
+   "sha256": "bf01a86e26f776d77f946c2dac878ea75d641e11a872d7dc9b2287fa537838d5"
   }
  ]
 }
