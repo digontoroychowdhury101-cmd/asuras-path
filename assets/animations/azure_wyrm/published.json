@@ -35,18 +35,18 @@
     "length": 2.4000000953674316
   },
   "AzureWyrm_P1_Glide": {
-    "id": "rbxassetid://72336042815571",
-    "keyframes": 35,
+    "id": "rbxassetid://73446473654727",
+    "keyframes": 45,
     "length": 2.4000000953674316
   },
   "AzureWyrm_P1_GlideBankLeft": {
-    "id": "rbxassetid://83198248420461",
-    "keyframes": 37,
+    "id": "rbxassetid://83564785519214",
+    "keyframes": 44,
     "length": 2.4000000953674316
   },
   "AzureWyrm_P1_GlideBankRight": {
-    "id": "rbxassetid://103406419408980",
-    "keyframes": 34,
+    "id": "rbxassetid://108909092930774",
+    "keyframes": 44,
     "length": 2.4000000953674316
   },
   "AzureWyrm_P1_HeavenlyBreathRun": {
@@ -85,12 +85,12 @@
     "length": 5.199999809265137
   },
   "AzureWyrm_P1_Land": {
-    "id": "rbxassetid://83901139176531",
-    "keyframes": 33,
+    "id": "rbxassetid://99103063550150",
+    "keyframes": 39,
     "length": 1.600000023841858
   },
   "AzureWyrm_P1_Orbit": {
-    "id": "rbxassetid://119642496385196",
+    "id": "rbxassetid://122876967968138",
     "keyframes": 135,
     "length": 4.800000190734863
   },

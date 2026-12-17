@@ -1,0 +1,27 @@
+{
+  "AzureWyrm_P1_Orbit": {
+    "id": "rbxassetid://119642496385196",
+    "keyframes": 135,
+    "length": 4.800000190734863
+  },
+  "AzureWyrm_P1_Glide": {
+    "id": "rbxassetid://72336042815571",
+    "keyframes": 35,
+    "length": 2.4000000953674316
+  },
+  "AzureWyrm_P1_GlideBankLeft": {
+    "id": "rbxassetid://83198248420461",
+    "keyframes": 37,
+    "length": 2.4000000953674316
+  },
+  "AzureWyrm_P1_GlideBankRight": {
+    "id": "rbxassetid://103406419408980",
+    "keyframes": 34,
+    "length": 2.4000000953674316
+  },
+  "AzureWyrm_P1_Land": {
+    "id": "rbxassetid://83901139176531",
+    "keyframes": 33,
+    "length": 1.600000023841858
+  }
+}

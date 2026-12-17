@@ -141,6 +141,7 @@ function Controller.Start(ui: any, camera: any?)
 	local function slump(model: Model?, who: string)
 		local set = Catalog.Characters[Rules.FallClips[who]]
 		local id = set and set.Death and set.Death.Custom
+		if who == "Player" and Rules.PlayerClips.Fall ~= "" then id = Rules.PlayerClips.Fall end
 		local humanoid = model and model:FindFirstChildOfClass("Humanoid")
 		local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
 		if type(id) ~= "string" or not animator then return end
@@ -162,9 +163,21 @@ function Controller.Start(ui: any, camera: any?)
 		thread = nil
 		dark()
 		if holding then holding:Disconnect(); holding = nil end
-		for _, t in held do t:Stop(0) end -- under the white veil: no get-up clip exists yet
+		local animator = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		animator = animator and animator:FindFirstChildOfClass("Animator")
+		if Rules.PlayerClips.GetUp ~= "" and animator and #held > 0 then
+			-- the get-up starts on the fall's held last frame, so it takes over with no blend; the sword comes back at its end
+			local clip = Instance.new("Animation")
+			clip.AnimationId = Rules.PlayerClips.GetUp
+			local up = animator:LoadAnimation(clip)
+			up.Priority, up.Looped = Enum.AnimationPriority.Action4, false
+			up:Play(0)
+			up.Stopped:Once(function() sword(true) end)
+		else
+			sword(true)
+		end
+		for _, t in held do t:Stop(0) end
 		table.clear(held)
-		sword(true)
 	end
 	-- The duel uses the game's own lock-on on the Warden (Rules.Foe), released when he falls.
 	-- The lock-on's own shoulder is widened while locked, so the Warden shows past the player; the side the player picked stays.

@@ -1,0 +1,82 @@
+{
+ "note": "Read-back ids of the Seventh Clapper clips (uploaded 17 Dec on the creator's yes). Unreleased: nothing in the game binds them yet. file_sha256 is the uploaded .rbxmx.",
+ "clips": {
+  "SeventhClapper_Equip": {
+   "asset_id": "rbxassetid://83685046426280",
+   "file_sha256": "1bf9284a87bac8cd398327784e620279a4ea1ebd8ae624c8742661f1061680f7",
+   "slot": "SeventhClapper.Equip",
+   "keyframes": 40,
+   "length": 0.7
+  },
+  "SeventhClapper_Guard": {
+   "asset_id": "rbxassetid://117190679684291",
+   "file_sha256": "812e134ea7c1dd82a1a26ce939882f331e76020670ff2e0c527cd4d91238cf0d",
+   "slot": "SeventhClapper.Guard",
+   "keyframes": 6,
+   "length": 2.0
+  },
+  "SeventhClapper_GuardImpact": {
+   "asset_id": "rbxassetid://114792861114877",
+   "file_sha256": "87a82dffe1fe12e8c7556722a98908332ba75b879a77e5591a197e61f67d30db",
+   "slot": "SeventhClapper.GuardImpact",
+   "keyframes": 19,
+   "length": 0.35
+  },
+  "SeventhClapper_Heavy": {
+   "asset_id": "rbxassetid://96085597226002",
+   "file_sha256": "fe0678164023069c1e736f7d2cb44c3f0501f538937b7ed1eeda50b1f7c2e0bc",
+   "slot": "SeventhClapper.Heavy",
+   "keyframes": 76,
+   "length": 1.3167
+  },
+  "SeventhClapper_Idle": {
+   "asset_id": "rbxassetid://134422089694733",
+   "file_sha256": "bfb803bb258a94b65ab6fca42b2103f32238e5d83b414baed86879f900ff3c37",
+   "slot": "SeventhClapper.Idle",
+   "keyframes": 18,
+   "length": 2.4
+  },
+  "SeventhClapper_Light1": {
+   "asset_id": "rbxassetid://130660965047729",
+   "file_sha256": "fd6527bcaf44821b84e013cc312fb30abe39b4a3aa9b24318c3015ddb436ecf5",
+   "slot": "SeventhClapper.Light1",
+   "keyframes": 47,
+   "length": 0.8
+  },
+  "SeventhClapper_Light2": {
+   "asset_id": "rbxassetid://118332518926164",
+   "file_sha256": "019321ed783617fd84ed8a81a6059d53efb721e3b9d2eaea57da2b5fc0e435c9",
+   "slot": "SeventhClapper.Light2",
+   "keyframes": 47,
+   "length": 0.8
+  },
+  "SeventhClapper_Light3": {
+   "asset_id": "rbxassetid://136996380100215",
+   "file_sha256": "55bb2c0821f6a19dbd88b54ca263bc2c4ac43c0370cc9d210ae402dd783a7d14",
+   "slot": "SeventhClapper.Light3",
+   "keyframes": 53,
+   "length": 0.9
+  },
+  "SeventhClapper_Move": {
+   "asset_id": "rbxassetid://136395728763299",
+   "file_sha256": "80b4ab32928a407405f6f82fdfa7d570d77b19743537a7693812ad94cc07a3ac",
+   "slot": "SeventhClapper.Move",
+   "keyframes": 7,
+   "length": 0.8
+  },
+  "SeventhClapper_Running": {
+   "asset_id": "rbxassetid://123067909961549",
+   "file_sha256": "e6a1cd958395ebb4b492f4b96c6bc7deb7fdc9098c848005b8f1c03ae9631bfa",
+   "slot": "SeventhClapper.Running",
+   "keyframes": 67,
+   "length": 1.15
+  },
+  "SeventhClapper_WeaponArt": {
+   "asset_id": "rbxassetid://88746163421584",
+   "file_sha256": "95dcb7870ee2ca695508924fa9e591b9edd029151a31b3ff6d4fb88d6a2c3371",
+   "slot": "SeventhClapper.WeaponArt",
+   "keyframes": 67,
+   "length": 1.15
+  }
+ }
+}

@@ -1,3 +1,4 @@
+- 2026-12-18 Wu: the 20 clips approved on 17 Dec are bound (Wyrm 5 and Baize P2 2 in the registry; the Seventh Clapper's 11 in a ledger only, still Unreleased; the opening's Fall and GetUp in OpeningRules, switch OFF). Baize's P2 walk start was reprinted to 0.867; verify_all passed. Next: the first take after this syncs and saves.
 2026-12-18 Bellwood: crown bronze no-green map uploaded (81374502496375, Approved) and swapped onto the 7 Bellwood_GiantCrown__Bronze ColorMaps, with its AsuraStoneFinish item so the server applies it; recipe default is the approved trunk with the fan off. Next: in-game still from the stairs, then fan Gate 1 lines.
 
 18 Dec 00:08 elevenlabs-sfx: SFX final picks ready (52 files, late starts trimmed, 3/5 group retaken and all at 5/5 blind); final_picks.html and .sha256 in auditions/dec17. Blank keys in PresentationAssets wait on verify. Nothing uploaded; next is the creator's yes.

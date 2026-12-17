@@ -22,6 +22,9 @@ Rules.StandIn = "CorruptWanderingMonk"
 -- The fall: live Death clips (AnimationCatalog.Characters) held on their last frame through the lift. No get-up clip exists
 -- yet, so the wake starts standing under the white veil.
 Rules.FallClips = table.freeze({ Player = "CursedSwordsman", Warden = Rules.StandIn })
+-- The player's own fall and get-up (getup_clip.py pair 2, round 3; uploaded 17 Dec, sha 0fab3b55 / a78ee219). Emptied,
+-- the player falls on FallClips.Player and the wake starts standing, as before.
+Rules.PlayerClips = table.freeze({ Fall = "rbxassetid://78171547068762", GetUp = "rbxassetid://118637350008926" })
 Rules.DuelShoulder = 2.4 -- the lock-on's own shoulder, widened for the duel so the Warden shows past the player
 
 -- Seconds per beat. The duel ends at Duel.Max, or once a fighter is held at the floor after Duel.Min.

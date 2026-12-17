@@ -85,13 +85,13 @@
     "length": 1.7999999523162842
   },
   "VenerableBaize_P2_Idle": {
-    "id": "rbxassetid://70408253634835",
-    "keyframes": 25,
+    "id": "rbxassetid://81601810761089",
+    "keyframes": 75,
     "length": 4
   },
   "VenerableBaize_P2_MeteorPounce": {
-    "id": "rbxassetid://138304449503098",
-    "keyframes": 69,
+    "id": "rbxassetid://93519201219946",
+    "keyframes": 68,
     "length": 2.9000000953674316
   },
   "VenerableBaize_P2_PostureBreak": {

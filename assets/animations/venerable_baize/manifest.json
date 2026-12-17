@@ -342,7 +342,7 @@
    "bones": 32,
    "clip": "Idle",
    "contacts": [],
-   "keyframes": 25,
+   "keyframes": 75,
    "length": 4.0,
    "loop": true,
    "phase": 2,
@@ -356,7 +356,7 @@
    "contacts": [
     2.1
    ],
-   "keyframes": 69,
+   "keyframes": 68,
    "length": 2.9,
    "loop": false,
    "phase": 2,

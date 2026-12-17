@@ -1573,14 +1573,14 @@
       "name": "VenerableBaize_P2_Idle",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://70408253634835"
+        "AnimationId": "rbxassetid://81601810761089"
       }
     },
     {
       "name": "VenerableBaize_P2_MeteorPounce",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://138304449503098"
+        "AnimationId": "rbxassetid://93519201219946"
       }
     },
     {
@@ -1713,21 +1713,21 @@
       "name": "AzureWyrm_P1_Glide",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://72336042815571"
+        "AnimationId": "rbxassetid://73446473654727"
       }
     },
     {
       "name": "AzureWyrm_P1_GlideBankLeft",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://83198248420461"
+        "AnimationId": "rbxassetid://83564785519214"
       }
     },
     {
       "name": "AzureWyrm_P1_GlideBankRight",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://103406419408980"
+        "AnimationId": "rbxassetid://108909092930774"
       }
     },
     {
@@ -1783,14 +1783,14 @@
       "name": "AzureWyrm_P1_Land",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://83901139176531"
+        "AnimationId": "rbxassetid://99103063550150"
       }
     },
     {
       "name": "AzureWyrm_P1_Orbit",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://119642496385196"
+        "AnimationId": "rbxassetid://122876967968138"
       }
     },
     {
