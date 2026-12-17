@@ -6,7 +6,11 @@
 -- It reads as thread, not a rod (orchestrator, 16 Dec, from Combat's frames): each span sags a little, a faint wider layer
 -- softens its edges, the span at the player's feet fades to nothing, and it fades away while the HUD shows a lock-on
 -- target, coming back a few seconds after the lock ends.
+-- It hangs in the air, not on the road (orchestrator, 18 Dec: the widened line read as white road tape): hip high, each
+-- span's sag breathing, the points drifting slowly like a thread in a draught, tied still at the player, thin with a
+-- soft glow, fading in from the player and out at the far end.
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -20,8 +24,9 @@ local Opening = require(Shared:WaitForChild("OpeningRules") :: ModuleScript) :: 
 
 local player = Players.LocalPlayer
 local POINTS = math.floor(Fate.Ahead / Fate.Step) + 2
-local WIDTH = Fate.Width * 1.8 -- the opening's width read as nothing at 20 studs on the road (16 Dec take)
-local SAG = 0.3 -- studs each span hangs at its middle
+local WIDTH = Fate.Width * 1.5 -- thin core; the soft layer carries it at walking distance
+local SAG = 0.7 -- studs each span hangs at its middle, breathing a quarter stud either way
+local DRIFT = 0.7 -- studs the points wander in the air, none at the player
 local CALM = 3 -- seconds after a lock-on ends before the thread returns
 
 local folder = Instance.new("Folder")
@@ -51,7 +56,7 @@ for i = 1, POINTS do
 		end
 		b.Width0, b.Width1 = WIDTH, WIDTH
 		b.LightEmission, b.LightInfluence, b.Brightness = Fate.Light.Emission, Fate.Light.Influence, Fate.Light.Brightness
-		g.Width0, g.Width1, g.LightEmission, g.LightInfluence = WIDTH * 4, WIDTH * 4, 1, 0 -- the opening thread's soft layer
+		g.Width0, g.Width1, g.LightEmission, g.LightInfluence = WIDTH * 5, WIDTH * 5, 1, 0 -- the opening thread's soft layer
 		beams[i - 1], glows[i - 1] = b, g
 	end
 end
@@ -80,8 +85,29 @@ local function locked(): boolean
 	return mark ~= nil and mark:IsA("BillboardGui") and mark.Enabled
 end
 
+-- 0..1 brightness at point k of n spans: none at the player, rising over a span and a half, fainter with distance,
+-- gone over the last four spans.
+local function glowAt(k: number, n: number, strength: number): number
+	return strength * 0.7 * (1 - 0.5 * k / n) * math.clamp(k / 1.5, 0, 1) * math.clamp((n - k) / 4, 0, 1)
+end
+
 local lastFrom: Vector3?, lastGoal: Vector3? = nil, nil
-local line: { Vector3 }, left, calm, shown = {}, 0, 0, 1
+local line: { Vector3 }, left, calm, shown, drawn = {}, 0, 0, 1, 0
+
+-- Every frame: the points drift and the spans breathe, so it reads as a thread in the air, not a line on the ground.
+RunService.Heartbeat:Connect(function()
+	local t = os.clock()
+	for i = 1, math.min(drawn, #line) do
+		local free = math.clamp((i - 1) / 2, 0, 1) * DRIFT
+		points[i].WorldPosition = line[i]
+			+ Vector3.new(math.sin(t * 0.6 + i * 0.9), 0.4 * math.sin(t * 0.45 + i * 1.7), math.cos(t * 0.5 + i * 1.3)) * free
+	end
+	for i = 1, drawn - 1 do
+		local sag = SAG + 0.25 * math.sin(t * 0.7 + i)
+		beams[i].CurveSize0, beams[i].CurveSize1 = sag * 4 / 3, -sag * 4 / 3
+		glows[i].CurveSize0, glows[i].CurveSize1 = sag * 4 / 3, -sag * 4 / 3
+	end
+end)
 while true do
 	task.wait(0.25)
 	local character = player.Character
@@ -102,20 +128,14 @@ while true do
 		line, left = Fate.sample(Fate.route(from, goal))
 	end
 	local strength = Fate.strength(left, inArena(root.Position) or lake == "Stilled" or lake == "Fight") * shown
-	local drawn = if strength <= 0 then 0 else math.min(#line, POINTS)
-	for i = 1, drawn do points[i].WorldPosition = line[i] end
+	drawn = if strength <= 0 then 0 else math.min(#line, POINTS)
 	for i, b in beams do
 		local on = i < drawn
 		b.Enabled, glows[i].Enabled = on, on
 		if on then
-			-- Faint at the feet, fainter toward the far end; the last few segments fade out, and the span at the player
-			-- fades from nothing so the thread never touches the body.
-			local f = i / (drawn - 1)
-			local tail = math.clamp((drawn - 1 - i) / 4, 0, 1)
-			local alpha = strength * 0.7 * (1 - 0.5 * f) * tail
-			local near = if i == 1 then 0 else alpha
+			local near, alpha = glowAt(i - 1, drawn - 1, strength), glowAt(i, drawn - 1, strength)
 			b.Transparency = NumberSequence.new(1 - near, 1 - alpha)
-			glows[i].Transparency = NumberSequence.new(1 - near * 0.3, 1 - alpha * 0.3)
+			glows[i].Transparency = NumberSequence.new(1 - near * 0.35, 1 - alpha * 0.35)
 			b.Width0, b.Width1 = WIDTH * (0.6 + 0.4 * strength), WIDTH * (0.6 + 0.4 * strength)
 		end
 	end

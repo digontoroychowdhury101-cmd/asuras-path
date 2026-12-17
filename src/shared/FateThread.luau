@@ -18,7 +18,7 @@ Fate.Light = table.freeze({ Emission = 0.6, Influence = 0.2, Brightness = 1.2 })
 Fate.Order = table.freeze({ "GrandmasterShen", "TwinSentinels", "SlumberingTitan", "VenerableBaize", "SovereignWu", "AzureWyrm" })
 Fate.Ahead = 300 -- studs of thread drawn ahead of the player
 Fate.Step = 10 -- studs between thread points
-Fate.Lift = 1.6 -- studs above the ground
+Fate.Lift = 3 -- studs above the ground: hip high, so it hangs in the air instead of lying on the road
 Fate.NearGoal = 160 -- the thread fades out over the last this many studs
 Fate.Merge = 8 -- studs past the nearest road point where the thread joins the road
 
