@@ -107,10 +107,10 @@ end
 -- its impact; a held rise stays put until its depart and still arrives on time.
 local entity
 local function stand(position)
-	local root = { Position = position, Anchored = false, Size = V3.new(2, 2, 1), AssemblyLinearVelocity = V3.zero }
+	local root = { Position = position, CFrame = Roblox.CFrame.new(position), Anchored = false, Size = V3.new(2, 2, 1), AssemblyLinearVelocity = V3.zero }
 	function root:SetNetworkOwner() end
 	local model = { GetAttribute = function() return nil end }
-	function model:PivotTo(cf) root.Position = cf.Position end
+	function model:PivotTo(cf) root.Position = cf.Position; root.CFrame = cf end
 	entity = { Id = 7, Root = root, Model = model, Fighter = { State = "Idle" }, Humanoid = { HipHeight = 3 } }
 	return entity
 end
