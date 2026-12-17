@@ -566,14 +566,16 @@ SliceDressing.Scatter = {
 		Pieces = { { "Outcrop_Mossy", 1 } }, Material = { Rock = 1, Ground = 0.5, LeafyGrass = 0.15, Grass = 0.1 } },
 	Scree = { Salt = 9, Spacing = 50, Base = 0.5, Jitter = 1, MaxSlope = 1.0, MinSlope = 0.15, Clearing = 0.9, Scale = { 0.8, 1.3 },
 		Pieces = { { "Scree_Patch_A", 1 }, { "Scree_Patch_B", 1 } }, Material = { Rock = 1, Ground = 0.6, Mud = 0.1 } },
-	Deadwood = { Salt = 11, Spacing = 30, Base = 0.3, Bank = 2, Jitter = 1, MaxSlope = 0.6, Clearing = 0.5, Tall = true, Under = 1.8, Gap = 0.5, Glade = 0.6, Scale = { 0.8, 1.2 },
+	Deadwood = { Salt = 11, Spacing = 30, Base = 0.3, Bank = 10, Jitter = 1, MaxSlope = 0.6, Clearing = 0.5, Tall = true, Under = 1.8, Gap = 0.5, Glade = 0.6, Scale = { 0.8, 1.2 },
+		BankPieces = { { "Fallen_Log_B", 0.35 }, { "Tree_Stump_A", 0.15 }, { "Exposed_Roots_A", 0.25 }, { "Exposed_Roots_B", 0.25 } },
 		Pieces = { { "Fallen_Log_A", 0.22 }, { "Fallen_Log_B", 0.2 }, { "Tree_Stump_A", 0.15 }, { "Tree_Stump_B", 0.15 }, { "Dead_Standing_Trunk", 0.06 }, { "Exposed_Roots_A", 0.11 }, { "Exposed_Roots_B", 0.11 } },
 		Material = { LeafyGrass = 1, Grass = 0.6, Ground = 0.6, Mud = 0.5 } },
 	Sapling = { Salt = 12, Spacing = 24, Base = 0.07, Bank = 2, Jitter = 1, MaxSlope = 0.6, Clearing = 0.6, Under = 0.5, Gap = 1.5, Glade = 2, Scale = { 0.8, 1.3 },
 		Pieces = { { "Sapling_Tree", 1 } }, Material = { LeafyGrass = 1, Grass = 0.8, Ground = 0.4, Mud = 0.3 } },
 	Shrub = { Salt = 2, Spacing = 16, Base = 0.26, Jitter = 1, MaxSlope = 0.7, Clearing = 0.5, Under = 1.3, Gap = 0.9, Glade = 1.8, Scale = { 0.8, 1.4 },
 		Pieces = { { "Understory_Shrub", 0.25 }, { "Understory_Shrub_Small", 0.25 }, { "Shrub_Hazel", 0.3 }, { "Shrub_Thicket", 0.15 }, { "Shrub_Berry", 0.05 } }, Material = { LeafyGrass = 1, Grass = 0.7, Ground = 0.45, Mud = 0.4, Rock = 0.12 } },
-	Fern = { Salt = 3, Spacing = 15, Base = 0.17, Bank = 4, Jitter = 1, MaxSlope = 0.8, Clearing = 0.3, Under = 1.0, Gap = 0.7, Glade = 1.6, Scale = { 0.8, 1.5 },
+	Fern = { Salt = 3, Spacing = 15, Base = 0.17, Bank = 12, Jitter = 1, MaxSlope = 0.8, Clearing = 0.3, Under = 1.0, Gap = 0.7, Glade = 1.6, Scale = { 0.8, 1.5 },
+		BankPieces = { { "Fern_Clump", 0.4 }, { "Fern_Bracken", 0.6 } },
 		Pieces = { { "Fern_Clump", 0.4 }, { "Fern_Bracken", 0.3 }, { "Fern_Sword", 0.3 } }, Material = { Mud = 1, LeafyGrass = 0.85, Grass = 0.45, Ground = 0.25 } },
 	Flower = { Salt = 13, Spacing = 14, Base = 0.05, Jitter = 1, MaxSlope = 0.5, Clearing = -0.3, Under = 0.1, Gap = 1.0, Glade = 2.4, Scale = { 0.9, 1.5 },
 		Pieces = { { "Flowers_Daisy", 0.5 }, { "Flowers_Foxglove", 0.5 } }, Material = { Grass = 1, LeafyGrass = 0.8, Ground = 0.2 } },
@@ -581,7 +583,7 @@ SliceDressing.Scatter = {
 		Pieces = { { "Mushroom_Cluster", 1 } }, Material = { Mud = 1, LeafyGrass = 0.8, Ground = 0.5, Grass = 0.3 } },
 	Reed = { Salt = 15, Spacing = 16, Base = 0.3, Jitter = 1, MaxSlope = 0.5, Clearing = 0, Under = 1, Gap = 1, Glade = 1, Scale = { 0.9, 1.4 },
 		Pieces = { { "Reed_Clump_A", 0.5 }, { "Reed_Clump_B", 0.5 } }, Material = { Mud = 1 } },
-	Grass = { Salt = 4, Spacing = 11, Base = 0.33, Bank = 1.5, Jitter = 1, MaxSlope = 0.6, Clearing = -0.6, Under = 0.15, Gap = 1.25, Glade = 1.5, Scale = { 0.9, 1.7 }, NearScale = { Dist = 32, Scale = { 0.5, 0.9 } },
+	Grass = { Salt = 4, Spacing = 11, Base = 0.33, Bank = -0.75, Jitter = 1, MaxSlope = 0.6, Clearing = -0.6, Under = 0.15, Gap = 1.25, Glade = 1.5, Scale = { 0.9, 1.7 }, NearScale = { Dist = 32, Scale = { 0.5, 0.9 } },
 		Pieces = { { "Grass_Clump", 0.4 }, { "Grass_Tall", 0.2 }, { "Grass_Lush", 0.25 }, { "Grass_Seed", 0.15 } }, Material = { Grass = 1, LeafyGrass = 0.65, Ground = 0.2, Mud = 0.2 } },
 }
 SliceDressing.CrownSpacing = 0.25 -- two crowns keep this fraction of their summed radii apart (they may overlap: that is a canopy)
@@ -745,6 +747,11 @@ end
 local function smooth(t: number): number
 	t = math.clamp(t, 0, 1)
 	return t * t * (3 - 2 * t)
+end
+
+local START_FADE = 180
+function SliceDressing.startDensity(distance: number, inner: number): number
+	return inner + (1 - inner) * smooth(0.5 + (distance - SliceDressing.StartRadius) / START_FADE)
 end
 
 -------------------------------------------------------------------------------------------------
@@ -1136,11 +1143,19 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 	local treeRule: any = (SliceDressing.Scatter :: any).Tree
 	local beltExtra = if treeRule.FarBelt then treeRule.FarBelt + C.Fade else 0 -- the tree grid and the road list reach this far past the corridor box
 	local roadSegs: { any } = {}
+	local otherSegs, lanePoints = {}, {}
+	for _, ln in Overworld.terrainData().lanes do
+		for k = ln.k0, ln.k1 do
+			if ln.cum[k + 1] >= ln.L.S0 and ln.cum[k] <= ln.L.S1 then lanePoints[ln.P[k]] = true end
+		end
+	end
 	for _, road in Overworld.terrainData().Roads do
 		for k = 2, #road.Points do
 			local p, q = road.Points[k - 1], road.Points[k]
 			if math.max(p[1], q[1]) > x0 - 20 - beltExtra and math.min(p[1], q[1]) < x1 + 20 + beltExtra and math.max(p[2], q[2]) > z0 - 20 - beltExtra and math.min(p[2], q[2]) < z1 + 20 + beltExtra then
-				table.insert(roadSegs, { p[1], p[2], q[1], q[2] })
+				local seg = { p[1], p[2], q[1], q[2] }
+				table.insert(roadSegs, seg)
+				if not lanePoints[p] then table.insert(otherSegs, seg) end
 			end
 		end
 	end
@@ -1552,6 +1567,7 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 		end
 		if not refilling and replaceScatter(class, x, z) then return end
 		table.insert(placements, { Id = id, Piece = pick, Class = class, Kind = "Scatter", Floor = floor, X = x, Z = z, GX = x, GZ = z, Y = h,
+			Tilt = if refilling and class == "Tree" then 10 * (rand(math.floor(x), math.floor(z), 926) - 0.5) else nil,
 			Yaw = yawR * 360 + (SliceDressing.ImportYaw[pick] or 0), Scale = scale, Sink = piece.Sink, Landmark = false, Cell = SliceDressing.cellOf(x, z) })
 	end
 	-- Missing uploads leave the understory in place but reserve no trunk space.
@@ -1592,17 +1608,28 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 					if wc <= 0 then continue end
 					local base, berry = rule.Base, false
 					local laneFoot = 0
-					if rule.Bank then -- denser at the foot of a sunken lane's banks and round its tree trunks (both chance gates)
+					if rule.Bank then -- both chance gates thin grass and favour understory at bank feet and root flares
 						local band, foot = Overworld.laneDress(x, z)
 						-- the whole lane floor at 0.4 of it, the bank foot and the trunks in full (moss-green clumps soften the root flares)
 						laneFoot = if band > 0 then math.max(foot, band * math.max(treeFoot(x, z), 0.4)) else foot
 						base *= 1 + rule.Bank * laneFoot
 					end
-					if refilling then
+					local grove, groveTree = 0, false
+					local density = 1
+					local distance = worldDist(x, z, gate.X, gate.Z)
+					if refilling or ((class == "Tree" or class == "Grass")
+						and distance > SliceDressing.StartRadius and distance < SliceDressing.StartRadius + START_FADE / 2
+						and Overworld.regionAt(x, gate.Y, z) == "Forest") then
+						if class == "Tree" or class == "Deadwood" or class == "Sapling" then
+							grove = smooth((valueNoise(x, z, 110, 925) - 0.36) / 0.32)
+						end
 						if class == "Tree" then
-							base *= 0.35
+							local _, _, standMin = standAt(x, z)
+							-- Keep the road canopy and capture stands continuous.
+							groveTree = standMin == 0 and nearRoad(x, z) >= rule.Taper.From
+							density = SliceDressing.startDensity(distance, if groveTree then 0.06 + 0.5 * grove else 0.35)
 						elseif class == "Grass" then
-							base *= 0.3
+							density = SliceDressing.startDensity(distance, 0.3)
 						elseif boost[class] then
 							for _, g in giants do
 								local d = worldDist(x, z, g.X, g.Z)
@@ -1614,7 +1641,9 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 							end
 						end
 					end
-					if rand(gi, gj, rule.Salt * 10 + 3) < base * wc * 1.6 and not hostile(x, z, class, list, roadSegs, lanes, rule.Tall == true) then
+					if refilling then base *= density end
+					local roll = rand(gi, gj, rule.Salt * 10 + 3)
+					if roll < base * wc * 1.6 and not hostile(x, z, class, list, roadSegs, lanes, rule.Tall == true) then
 						local h, roadW, channelW, chasmW = Overworld.sampleAt(x, z)
 						if roadW < 0.5 and channelW < 0.05 and chasmW < 0.01 and h > 3 then
 							local sx, sz = (Overworld.heightAt(x + 4, z) - h) / 4, (Overworld.heightAt(x, z + 4) - h) / 4
@@ -1645,11 +1674,19 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 							end
 							factor *= 1 + (rule.Bank or 0) * laneFoot
 							if rule.Gap then -- understory favours canopy gaps and glades
-								factor *= if underCrown(x, z) then rule.Under else rule.Gap
+								local covered = underCrown(x, z)
+								if refilling and (class == "Sapling" or class == "Deadwood") then
+									factor *= (if covered then 0.55 else 1.4) + 4 * grove * (1 - grove)
+								end
+								factor *= if covered then rule.Under else rule.Gap
 								factor *= 1 + (rule.Glade - 1) * glade
 							end
-							if rand(gi, gj, rule.Salt * 10 + 3) < base * wc * math.clamp(factor, 0, 1.6) then
-								local pick = pickPiece(if rule.RoadPieces and nearRoad(x, z) < rule.RoadMin[1] then { Pieces = rule.RoadPieces } elseif standW > 0.5 then { Pieces = rule.StandPieces } else rule, rand(gi, gj, rule.Salt * 10 + 4))
+							local chance = base * wc * math.clamp(factor, 0, 1.6)
+							if roll < chance then
+								local pool = if laneFoot > 0 and rule.BankPieces then { Pieces = rule.BankPieces }
+									elseif rule.RoadPieces and nearRoad(x, z) < rule.RoadMin[1] then { Pieces = rule.RoadPieces }
+									elseif standW > 0.5 then { Pieces = rule.StandPieces } else rule
+								local pick = pickPiece(pool, rand(gi, gj, rule.Salt * 10 + 4))
 								if berry and rand(gi, gj, 804) < 0.5 then pick = "Shrub_Berry" end
 								local isFar = belt and farFrom(x, z) > SliceDressing.FarSwitch
 								if isFar and SliceDressing.FarVariants then
@@ -1659,6 +1696,9 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 								local scale = plantScale(rule, x, z, rand(gi, gj, rule.Salt * 10 + 5), if standW > 0.5 then standMin elseif refilling and class == "Tree" then 0.9 else 0)
 								local fits = isFar or not beltOnly
 								if class == "Tree" then
+									if refilling and groveTree then
+										scale += 0.3 * (grove - 0.5)
+									end
 									local lift = piece.Under * piece.Size[2] - piece.Sink -- underside above the foot at scale 1
 									if nearRoad(x, z) < piece.Radius * scale and lift * scale < SliceDressing.RoadClearance then
 										scale = SliceDressing.RoadClearance / lift + 0.01 -- an overhanging crown clears the road, or is not planted
@@ -1673,6 +1713,8 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 								local radius, trunk = piece.Radius * scale, piece.Trunk * scale
 								if fits and not blocksSight(x, z, h, piece, scale) and (class == "Grass" or not crowded(x, z, class, radius, trunk)) then
 									n += 1
+									-- Reserve the original outside ordinal even when the fade removes this plant.
+									if not refilling and roll >= chance * density then continue end
 									accept(class, string.format(if refilling then "Start_%s_%04d" else "%s_%04d", class, n), pick, x, z, h, scale, if rule.FaceDownhill then math.deg(math.atan2(-sx, -sz)) / 360 else rand(gi, gj, rule.Salt * 10 + 6), radius, trunk, false)
 								end
 							end
@@ -1717,11 +1759,11 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 			skipped += 1
 		end
 	end
-	-- Stagger the trunks before the tower sightline closes the left bank.
-	for _, station in { { 190, 72 }, { 260, -50 }, { 360, 65 } } do
+	-- Keep Giant_360's seed when moving it up the bend towards Bell Terrace.
+	for _, station in { { 190, 72 }, { 260, -50 }, { 660, 65, 360 } } do
 		local arc, off = station[1], station[2]
 		local x, z, tx, tz = SliceDressing.pointAt(arc)
-		giant(x - tz * off, z + tx * off, arc)
+		giant(x - tz * off, z + tx * off, station[3] or arc)
 	end
 	for band, radius in { 180, 275, 430, 610 } do
 		local count = if band == 1 then 8 elseif band == 2 then 16 else 10
@@ -1764,6 +1806,43 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 					end
 				end
 			end
+		end
+	end
+
+	-- Hand-picked breaks in the paint (class, piece, x, z, scale, yaw). Keep the whole footprint five studs off centre.
+	for i, item: any in {
+		-- Hermit Hut
+		{ "Fern", "Fern_Bracken", -3130.7, -2241.9, 0.42, 35 },
+		{ "Grass", "Grass_Lush", -3141.3, -2244.8, 0.57, 112 },
+		{ "Deadwood", "Exposed_Roots_A", -3179.5, -2239.3, 0.24, 70 },
+		{ "Grass", "Grass_Lush", -3191.6, -2244.2, 0.76, 19 },
+		{ "Fern", "Fern_Bracken", -3216.6, -2275.3, 0.36, 178 },
+		{ "Grass", "Grass_Lush", -3242.5, -2272.3, 0.56, 65 },
+		{ "Deadwood", "Exposed_Roots_B", -3258.6, -2313.3, 0.28, 142 },
+		{ "Grass", "Grass_Lush", -3262.5, -2319.8, 0.71, 12 },
+		{ "Fern", "Fern_Bracken", -3271.4, -2353.3, 0.41, 290 },
+		{ "Grass", "Grass_Lush", -3289.3, -2388.2, 0.68, 231 },
+		-- Bell Terrace
+		{ "Grass", "Grass_Lush", -2775.6, -1882.7, 0.59, 88 },
+		{ "Fern", "Fern_Bracken", -2788, -1903.3, 0.37, 106 },
+		{ "Fern", "Fern_Bracken", -2793, -1912, 0.31, 12 },
+		{ "Grass", "Grass_Lush", -2786.7, -1931.7, 0.77, 250 },
+		-- River Ravine
+		{ "Grass", "Grass_Lush", -2426.9, -1877.4, 0.62, 43 },
+		{ "Fern", "Fern_Bracken", -2447.1, -1883.7, 0.36, 228 },
+		{ "Deadwood", "Exposed_Roots_A", -2478, -1913.3, 0.24, 116 },
+		{ "Grass", "Grass_Lush", -2487.7, -1915.8, 0.55, 324 },
+		{ "Scree", "Scree_Patch_A", -2533, -1916.6, 0.38, 17 },
+		{ "Grass", "Grass_Lush", -2565.4, -1953.9, 0.81, 95 },
+	} do
+		local class, pick, x, z, scale, yaw = table.unpack(item)
+		local piece, rule = P[pick], (SliceDressing.Scatter :: any)[class]
+		local radius = piece.Radius * scale
+		local h, paint, channel, chasm = Overworld.sampleAt(x, z)
+		if Overworld.laneDress(x, z) > 0 and paint >= 0.5 and paint < 1 and nearAnyRoad(x, z) >= 5 + radius
+			and h > 3 and channel < 0.05 and chasm < 0.01 and not hostile(x, z, class, list, otherSegs, lanes, rule.Tall == true)
+			and not blocksSight(x, z, h, piece, scale) and not crowded(x, z, class, radius, piece.Trunk * scale) then
+			accept(class, string.format("LaneEdge_%02d", i), pick, x, z, h, scale, yaw / 360, radius, piece.Trunk * scale, false)
 		end
 	end
 

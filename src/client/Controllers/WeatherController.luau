@@ -212,10 +212,11 @@ function Controller.Sample(self: any)
 	local encounter = player:GetAttribute("AsuraEncounter")
 	local ridge = if region == "Snowfields" then Overworld.vesperholdWeight(position.X, position.Z) else 0
 	local summit = Profiles.wyrmApexWeight(position, WYRM_CENTER)
-	local basin = if region == "Forest" then LandmarkLayout.basinWeight(position.X, position.Z) else 0
+	local forest = weights.Forest or 0
+	local basin = if forest > 0 then LandmarkLayout.basinWeight(position.X, position.Z) else 0
 	local glade = Overworld.Altars.Altar_MonasteryGate.Placement
-	local canopy = if region == "Forest" then Profiles.canopyWeight(position.X - glade.X, position.Z - glade.Z, weights.Forest or 0, basin) else 0
-	local lane = if region == "Forest" then Overworld.laneWood(position.X, position.Z, 120) else 0 -- sunken-lane mist, haze and shafts
+	local canopy = Profiles.canopyWeight(position.X - glade.X, position.Z - glade.Z, forest, basin)
+	local lane = if forest > 0 then forest * Overworld.laneWood(position.X, position.Z, 120) else 0
 	-- inside the Hollow's vault (LandmarkWorld flags it): a cave grade and no rain; the doorway band eases it at the wall
 	local cavern = if workspace:GetAttribute("AsuraCavern") == true then basin else 0
 	local covered = sheltered(position, if ridge > 0 then 230 else 60) or cavern > 0.5
@@ -245,11 +246,12 @@ function Controller.Sample(self: any)
 			if p then table.insert(sites, Vector3.new(p.X, p.Y + G.Lift, p.Z)) end
 		end
 		self.Ambience.Sites, self.Ambience.LavenderSpec = sites, { Color = G.Color, Range = G.Range, Brightness = G.Brightness }
-		-- sunken lanes' light shafts land on the road every 55 studs of the painted stretch, 5 studs off the centreline, side to side
+		-- candidate spots for the sunken lanes' light shafts, every 9 studs of the painted stretch, 5 studs off the centreline side to
+		-- side; OverworldAmbience keeps a spaced, unevenly thinned few
 		local spots = {}
 		for _, ln in Overworld.terrainData().lanes do
 			local P, cum, k, side = ln.P, ln.cum, 1, 1
-			for along = ln.L.S0 + 40, ln.L.S1 - 40, 55 do
+			for along = ln.L.S0 + 30, ln.L.S1 - 30, 9 do
 				while cum[k + 1] < along do k += 1 end
 				local dx, dz = P[k + 1][1] - P[k][1], P[k + 1][2] - P[k][2]
 				local len, u = math.sqrt(dx * dx + dz * dz), (along - cum[k]) / (cum[k + 1] - cum[k])

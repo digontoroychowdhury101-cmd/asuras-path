@@ -1291,6 +1291,18 @@ do
 	end
 	check("controller anchors the canopy to the Gateway Glade altar", near(softness(0), 0.4)
 		and near(softness(100), 0.4) and near(softness(300), 0.8))
+	now = epoch
+	for _, snow in { false, true } do
+		local previous, jump = nil, 0
+		for offset = 100, -100, -20 do
+			if snow then place(-3400, 300, -4200 + offset) else place(-5200 + offset, 100, -2400) end
+			woods:Sample()
+			local density = woods:Profile(nil).CB_Atmosphere.Density
+			if previous then jump = math.max(jump, math.abs(density - previous)) end
+			previous = density
+		end
+		check(string.format("Bellwood to %s fog step %.5f", if snow then "Snowfields" else "GoldenRavine", jump), jump <= 0.04)
+	end
 	woods:Destroy()
 end
 
