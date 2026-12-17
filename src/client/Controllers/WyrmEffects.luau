@@ -24,17 +24,17 @@ local IRON = Color3.fromRGB(168, 168, 170) -- iron-grey arcs and glow
 local ASH = Color3.fromRGB(92, 95, 102) -- grit and dust off the stone
 local CLOUD = Color3.fromRGB(46, 48, 54) -- rain-dark cloud
 local SCORCH = Color3.fromRGB(14, 15, 17)
--- shortcut: the kit textures are local to this PC's Studio (rbxasset://textures/asuras/kit/) until the creator approves
--- uploading them; then each becomes its rbxassetid here and players see them. Smoke and the ring are Roblox's own.
-local KIT = "rbxasset://textures/asuras/kit/"
+-- The kit (work/vfx-kit/textures), uploaded on the creator's yes (18 Dec). Smoke and the ring are Roblox's own.
 local TEX = {
 	-- Beam and Trail strips map an image's rows along their length (Studio check 10 Dec, work/styl-vfx/
 	-- beam_texture_axis_check.jpg), so the strip textures are the kit's horizontal strips turned 90 degrees (_t).
-	Bolt = { KIT .. "lightning_a_t.png", KIT .. "lightning_b_t.png", KIT .. "lightning_c_t.png" },
-	Band = KIT .. "soft_band_t.png",
-	Glow = KIT .. "glow_disc.png",
-	Spark = KIT .. "spark_streak.png",
-	Streak = KIT .. "streak_tile_t.png", -- tileable crop of slash_strip (work/vfx-kit/textures), turned
+	Bolt = { "rbxassetid://83634330863858", "rbxassetid://123627333531333", "rbxassetid://115877516403394" }, -- lightning_a/b/c_t
+	Band = "rbxassetid://139546609674187", -- soft_band_t
+	Glow = "rbxassetid://86438915917473", -- glow_disc
+	Spark = "rbxassetid://101037897911108", -- spark_streak
+	Streak = "rbxassetid://72864526467906", -- streak_tile_t: tileable crop of slash_strip, turned
+	Crack = "rbxassetid://127976703967127", -- crack_decal
+	CrackGlow = "rbxassetid://131825078404642", -- crack_decal_glow
 	Smoke = "rbxasset://textures/particles/smoke_main.dds",
 	Ring = "rbxasset://textures/particles/explosion01_shockwave_main.dds",
 }
@@ -770,8 +770,8 @@ local function strike(cue: Cue, at: Vector3, forward: Vector3, radius: number, t
 	local burn, scar
 	if lightning then
 		local half = radius * 0.55
-		burn = strip(root, "Burn", KIT .. "crack_decal_glow.png", HOT, { FaceCamera = false, Brightness = 3 })
-		scar = strip(root, "Scar", KIT .. "crack_decal.png", SCORCH, { FaceCamera = false, LightEmission = 0, LightInfluence = 1 })
+		burn = strip(root, "Burn", TEX.CrackGlow, HOT, { FaceCamera = false, Brightness = 3 })
+		scar = strip(root, "Scar", TEX.Crack, SCORCH, { FaceCamera = false, LightEmission = 0, LightInfluence = 1 })
 		local d = ray(forward, f.Random:NextNumber(0, 2 * math.pi))
 		flat(burn, at + UP * 0.05 - d * half, at + UP * 0.05 + d * half, half * 2)
 		flat(scar, at + UP * 0.04 - d * half, at + UP * 0.04 + d * half, half * 2)
@@ -1253,8 +1253,8 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		local burns, scars = {}, {}
 		for i = 1, 5 do
 			local d = ray(Vector3.zAxis, a0 + i * 2 * math.pi / 5 + (i * 0.37) % 0.6 - 0.3)
-			burns[i] = strip(root, "ArrivalBurn", KIT .. "crack_decal_glow.png", HOT, { FaceCamera = false, Brightness = 3 })
-			scars[i] = strip(root, "ArrivalScar", KIT .. "crack_decal.png", SCORCH, { FaceCamera = false, LightEmission = 0, LightInfluence = 1 })
+			burns[i] = strip(root, "ArrivalBurn", TEX.CrackGlow, HOT, { FaceCamera = false, Brightness = 3 })
+			scars[i] = strip(root, "ArrivalScar", TEX.Crack, SCORCH, { FaceCamera = false, LightEmission = 0, LightInfluence = 1 })
 			flat(burns[i], at + UP * 0.05 + d * 4, at + UP * 0.05 + d * 36, 10, 4)
 			flat(scars[i], at + UP * 0.04 + d * 3, at + UP * 0.04 + d * 37, 14, 6)
 		end

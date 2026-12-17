@@ -461,5 +461,21 @@ else
 	check("row 16: the vanish sends a warn cue", false)
 end
 
+-- The kit textures under rbxasset://textures/asuras/ exist only on the PC that installed them: a player would see flat
+-- bars. Shipped code must use the uploaded rbxassetid:// ids (creator yes, 18 Dec).
+do
+	local fs = require("@lune/fs")
+	local left = {}
+	local function walk(dir: string)
+		for _, name in fs.readDir(dir) do
+			local path = dir .. "/" .. name
+			if fs.isDir(path) then walk(path)
+			elseif string.sub(name, -5) == ".luau" and string.find(fs.readFile(path), "rbxasset://textures/asuras/", 1, true) then table.insert(left, path) end
+		end
+	end
+	walk("src")
+	check("no shipped source points at the local kit (" .. table.concat(left, ", ") .. ")", #left == 0)
+end
+
 print(string.format("wyrm kit: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_wyrm_kit failed") end
