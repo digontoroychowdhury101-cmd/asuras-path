@@ -31,6 +31,9 @@ local clapper = Weapons.Unreleased and Weapons.Unreleased.SeventhClapper
 check("clapper built while unreleased", clapper ~= nil and clapper.Heavy.Name == "Seventh Silence")
 check("clapper outside Weapons, ById and the wire", Weapons.Weapons.SeventhClapper == nil and Weapons.ById.SeventhClapper == nil
 	and table.find(Weapons.WireKeys, "SeventhClapper") == nil)
+check("clapper lights pay 14.5/15.5/16.5 with no hyper armour", clapper ~= nil
+	and clapper.Light[1].BaseDamage == 14.5 and clapper.Light[2].BaseDamage == 15.5 and clapper.Light[3].BaseDamage == 16.5
+	and not clapper.Light[1].HyperArmor and not clapper.Light[3].HyperArmor)
 check("clapper heavy holds its beat", clapper ~= nil and clapper.Heavy.Timing.StartupSeconds > Weapons.Weapons.Odachi.Heavy.Timing.StartupSeconds)
 check("isBossOnly", Weapons.isBossOnly and Weapons.isBossOnly("IronBullMaul") and not Weapons.isBossOnly("Guandao"))
 for _, path in { "src/shared/ArsenalCatalog.luau", "src/server/ProfileStore.luau", "src/shared/ProfileSchema.luau" } do

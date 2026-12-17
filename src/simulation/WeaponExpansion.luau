@@ -90,6 +90,8 @@ function Expansion.unreleasedSpecs(): {any}
  clapper.Light[1].Arc=150;clapper.Light[2].Arc=150;clapper.Light[3].Arc=30;clapper.Light[3].Recovery+=6
  -- the bell needs a longer windup than the family formula gives (orchestrator, 16 Dec: 0.40 s / 0.42 s); recovery unchanged
  clapper.Light[1].Startup=34;clapper.Light[2].Startup=34;clapper.Light[3].Startup=35
+ -- the slower chain still needs Odachi-class pay-off (orchestrator, 17 Dec): 14.5/15.5/16.5 over 2.50 s is ~18.6/s; no light hyper armour
+ for _,m in clapper.Light do m.BaseDamage+=2 end
  clapper.Heavy.Name="Seventh Silence";clapper.Heavy.Arc=30;clapper.Heavy.Startup+=8;clapper.Heavy.Recovery+=6
  clapper.RunningAttack.Name="Tongue of the Bell";clapper.RunningAttack.Arc=60
  clapper.WeaponArt.Name="Unrung Hour";clapper.WeaponArt.Arc=360;clapper.WeaponArt.QiCost=40
