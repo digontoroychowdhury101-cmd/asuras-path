@@ -112,6 +112,14 @@ check("ghost limbs turn at their joints only", string.find(client, "j.C0 * turn 
 check("ghost bodies never collide", string.find(client, "d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow = true, false, false, false, false", 1, true) ~= nil)
 check("the flashback gives the camera and HUD back", string.find(client, "RunService:UnbindFromRenderStep(CAMERA_STEP)", 1, true) ~= nil
 	and string.find(client, "gui.Enabled = true", 1, true) ~= nil)
+-- The shot (orchestrator, 18 Dec): close and low so the figures fill half the frame, one slow push-in, the world dimmed
+-- round them and given back, the player's own body out of shot.
+local cam = Kit.Camera
+local reach = math.sqrt(cam.Z ^ 2 + (cam.Height - cam.FocusY) ^ 2)
+check("the camera stands 8-12 studs from the action, low", reach >= 8 and reach <= 12 and cam.Height <= 5)
+check("one slow push-in at most", cam.Push > 0 and cam.Push <= 0.2)
+check("the world dims, and the dim goes at the end", Kit.Dim.Brightness < 0 and string.find(client, "play.Dim:Destroy()", 1, true) ~= nil)
+check("the player's own body is out of the shot and given back", string.find(client, "seeSelf(1)", 1, true) ~= nil and string.find(client, "seeSelf(0)", 1, true) ~= nil)
 local project = fs.readFile("default.project.json")
 check("project maps the module", string.find(project, '"$path": "src/shared/AbbotFlashback.luau"', 1, true) ~= nil)
 check("project maps the client script", string.find(project, '"$path": "src/client/Controllers/AbbotFlashback.client.luau"', 1, true) ~= nil)
