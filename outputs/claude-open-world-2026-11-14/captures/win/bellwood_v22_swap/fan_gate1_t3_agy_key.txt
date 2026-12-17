@@ -1,0 +1,2 @@
+A = live (no fan)
+B = try 3 fan

@@ -1,3 +1,5 @@
+2026-12-18 Bellwood: fan Gate 1 failed all three tries (plan-view try 3 too: our low plate camera cannot see the treads), so the fan is parked and the trunk default stands; crown bronze confirmed in Play, all 7 parts on the no-green map, old/new still on the board. Next: nothing queued.
+
 - 18 Dec 02:33 Biome dressing: 25 art-less pieces now stand on uploaded kit art through BiomeDressing.Slots (gates, huts, walls, cairns, posts, lift ends); statue head and salt crystals left out; 6 stair flights keep tread placeholders (path). No uploads. verify_all passed. f3take7 saved v749. Next: after-stills take.
 - 2026-12-18 (Windows) canon-world: the five finds can now take uploaded models (FindSites.Models, ids from the Expansion chat), with the part build kept as the prompt anchor and fallback. Next: Expansion builds the five props; their ids go into FindSites.Models.
 - 2026-12-18 (Windows) canon-world: the Abbot flashback shot moves in low and close, the ghosts are pale ash-white lit bodies with a soft glow, and the world dims while it plays. Next: the rf4 refilm of thread, flashback and finds, then the five find models from Expansion.

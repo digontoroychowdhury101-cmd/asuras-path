@@ -257,6 +257,7 @@ The orchestrator asked for authored root routes and a separation retest, with tw
 - Registry: the seven `Bellwood_GiantCrown__Bronze*` ColorMaps point at it in `assets/LANDMARK_KIT_UPLOADED.json`; `kit_registry.py landmark` regenerated `LandmarkKitRegistry.luau` (14 lines, nothing else).
 - In game a registry ColorMap alone changes nothing: the server cannot write SurfaceAppearance maps, so VesperholdKit swaps in a build-time finish from `ServerStorage.AsuraStoneFinish` keyed by ColorMap id. `build_stone_finish.py` now includes the crown bronze (metal, keeps its metalness map). Only that one item was added to `AsuraStoneFinish.rbxmx`.
 - **Stale finish file (not fixed, out of scope):** the committed `AsuraStoneFinish.rbxmx` was built from an older registry. A full rerun of `build_stone_finish.py` today would drop 155 temple finishes and add 133 for the current ColorMaps. Check the place's copy before rerunning it.
+- **In place (18 Dec 02:35).** The Edit patch (`work/claude-bellwood-v23/bronze_up/studio/edit_patch.luau`) added the finish item; the registry rows were already synced. In Play all seven parts drew 81374502496375. The crown sits on the GiantFace about 850 studs out along the approach, not in the stair view, so the still is a close shot of the bells. Old map, swapped in during Play only, beside the new: `captures/win/bellwood_v22_swap/crown_bronze_ingame_old_new.jpg`. The old reads olive-grey; the new reads warm dark bronze.
 
 ### Pass A: the left terrace fan (16 Dec night)
 
@@ -272,6 +273,15 @@ The orchestrator compared round 4 with the plate. Ruling: remove the six drapes 
 - **agy blind read (A = A4, B = live; key in work/claude-bellwood-v23/gate/agy_key_a4.txt):** it picked B, the live tree, as closer to the target (medium confidence). Not a fan: "a vertical column" with sparse, disconnected arcs; no roots cross the lowest wall or reach the rail; ends mostly blunt; pieces look stuck on under the upper balustrade. Verdict: fail. Biggest gap: no continuous, sweeping, multi-forked fan from the upper trunk down to the lowest walls. Per the ruling (no A5), Pass A stopped here and Pass B was not started.
 - **Lesson for a next attempt:** author the runs ACROSS the wall faces (mostly along X on each face, dropping slowly) and keep the terrace-top crossings short. Lay the face runs on the faces themselves, not over the tops. Split the tall hall and wing fronts into supported steps, or start below them.
 - **Recipe state:** left at A4. A3 is in `work/claude-bellwood-v22/cords/stair_reference_v21.passA3.py`; the patch scripts rebuild any step.
+
+### Fan Gate 1: root lines only, parked (17-18 Dec)
+
+After A4 the orchestrator ruled one new method, tested with bare tubes before any skinning. Scripts and logs are in `work/claude-bellwood-v23/g1` (gitignored).
+
+- **Tries 1-2 (screen space):** a smooth shell lofted through the outer lips, with curves drawn in plate-camera pixels and cast onto it. Both failed: the single limb reads as a pole, and from the left the runs make one parallel bundle down the slope. The plate camera looks down the stair, so every screen curve becomes a downhill run. Sheet: `captures/win/bellwood_v22_swap/fan_gate1_lines_t1_t2.jpg`.
+- **Try 3 (plan view, the last):** five runs start hidden in the live root bundle on the top terrace. Each runs sideways to its own drop point, then steps lip by lip. Heights come from a stone-only raycast grid, with an envelope that arches 3.5 studs off each riser; tips are tapered and end on stone. From the left the runs are apart and stepped; the approach is clean; the stair band and the lanterns are clear. Sheet: `fan_gate1_lines_t3.jpg`.
+- **Why it fails:** our plate camera sits at z14 and looks steeply up, so no tread is visible, and runs lying on treads show only as stubs on the risers. The creator's plate is shot from about terrace height. agy blind read: marginal, low confidence, "scattered stubs".
+- **Ruling:** the fan is parked. The recipe default stays the approved trunk with the fan off (`bellwood_default_trunk_patch.py`). Any future fan must hang across the wall faces, or the plate camera must be raised to terrace height first.
 
 ## Next
 
