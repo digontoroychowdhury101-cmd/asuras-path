@@ -1198,7 +1198,7 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			if owner == cue.Source and owned.Name == "WyrmDeparture" then owned:Destroy() end
 		end
 		-- he drops out of the storm as lightning: one bolt, a ring and grit off the stone, the cloud tearing open
-		local root = group(cue, "WyrmArrival", at, cue.Time + 2.6, trackArea)
+		local root = group(cue, "WyrmArrival", at, cue.Time + 3.4, trackArea)
 		if not root then return end
 		stormCloud(holder(root, "ArrivalCloud", at + Vector3.new(0, 52, 0)), 40)
 		-- film D (agy, 13 Dec): a single thin line with no climax. A thicker core over a longer hold, a soft white-hot bloom
@@ -1215,6 +1215,18 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			local hit = at + Vector3.new(math.cos(a), 0, math.sin(a)) * (14 + 4 * i)
 			table.insert(sides, bolt(root, from, hit, math.floor(at.Z) + i, 3.2, 0.26))
 		end
+		-- film K (agy 5/10, "a mid-tier spell"): the bolt starts at the storm, not the sky. It now falls from high above the
+		-- cloud through it, inside a soft column of light that dwarfs the pillars, and a shockwave and a wall of dust roll out
+		local cloudBase = at + Vector3.new(3, 52, -4)
+		local upper = bolt(root, at + Vector3.new(-6, 170, 5), cloudBase, math.floor(at.Z) + 7, 7, 0.34)
+		local column = strip(root, "ArrivalColumn", TEX.Band, HOT, { Brightness = 2 })
+		span(column, at + UP * 170, at, 30, 16)
+		local wave = {}
+		for i = 1, 4 do wave[i] = strip(root, "ArrivalWave", TEX.Band, IRON, { FaceCamera = false, Segments = 10, Brightness = 2.5 }) end
+		local wallHolder = holder(root, "ArrivalWall", at + UP * 1, Vector3.new(6, 1, 6))
+		burst(dust(wallHolder, 4, { Shape = Enum.ParticleEmitterShape.Cylinder, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
+			ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface, Speed = NumberRange.new(55, 75), SpreadAngle = Vector2.new(4, 4),
+			Drag = 3.5, Lifetime = NumberRange.new(0.9, 1.4), Transparency = seq({ { 0, 0.35 }, { 0.5, 0.6 }, { 1, 1 } }) }), 60)
 		burst(emitter(holder(root, "ArrivalBloom", at + UP * 1.5), {
 			Texture = TEX.Glow, Color = ColorSequence.new(HOT, IRON), LightEmission = 0.8, LightInfluence = 0,
 			Size = seq({ { 0, 8 }, { 1, 26 } }), Transparency = seq({ { 0, 0.3 }, { 1, 1 } }),
@@ -1241,16 +1253,25 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			Lifetime = NumberRange.new(1.4, 2.2), Speed = NumberRange.new(1.5, 4), SpreadAngle = Vector2.new(25, 25),
 			Acceleration = Vector3.new(0, 1.5, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-60, 60),
 		})
-		animate(root, cue.Time, cue.Time + 2.6, function()
+		animate(root, cue.Time, cue.Time + 3.4, function()
 			local age = now() - cue.Time
 			drawBolt(landing, age)
+			drawBolt(upper, age)
 			for _, s in sides do drawBolt(s, age) end
+			opacity(column, Comfort.flash(0.4 * (if age < 0.07 then 1 else math.max(0, 1 - (age - 0.07) / 0.45))))
+			-- one full ring racing out to 48 studs over half a second, thinning as it goes
+			local k = math.clamp(age / 0.55, 0, 1)
+			for i, s in wave do
+				flatArc(s, at + UP * 0.15, 6 + 42 * (1 - (1 - k) ^ 3), (i - 1) * math.pi / 2, math.pi / 2, math.max(0.3, 4 * (1 - k)))
+				opacity(s, if k < 1 then Comfort.flash(0.6 * (1 - k * k)) else 0)
+			end
 			ring(age)
 			ground(age)
-			opacity(burn, Comfort.flash(0.55 * smooth(1 - age / 2.2) * (0.45 + 0.55 * smooth(1 - age / 0.4))))
-			opacity(scar, 0.7 * math.min(1, age / 0.15) * math.max(0, 1 - math.max(age - 1.8, 0) / 0.8))
-			ash.Rate = if age > 0.25 and age < 1.8 then count(18 * (1 - smooth((age - 0.25) / 1.6))) else 0
-			glow.Brightness = Comfort.flash(STRIKE_LIGHT * math.max(smooth(1 - age / 0.6), 0.35 * smooth(1 - age / 2.6)))
+			-- film K: the scar was gone in a second; it glows and cools over three
+			opacity(burn, Comfort.flash(0.55 * smooth(1 - age / 3) * (0.45 + 0.55 * smooth(1 - age / 0.4))))
+			opacity(scar, 0.7 * math.min(1, age / 0.15) * math.max(0, 1 - math.max(age - 2.8, 0) / 0.6))
+			ash.Rate = if age > 0.25 and age < 2.6 then count(18 * (1 - smooth((age - 0.25) / 2.4))) else 0
+			glow.Brightness = Comfort.flash(STRIKE_LIGHT * math.max(smooth(1 - age / 0.6), 0.35 * smooth(1 - age / 3.2)))
 			flash.Brightness = Comfort.flash(STRIKE_LIGHT * 1.5 * smooth(1 - age / 0.4))
 		end)
 	elseif d.stage == "depart" then

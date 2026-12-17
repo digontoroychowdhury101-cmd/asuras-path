@@ -313,6 +313,11 @@ for _, s in (if arrival then arrival:GetDescendants() else {}) do
 end
 check("the arrival strikes with side bolts and leaves a scar and ash (" .. arrivalCores .. " core legs)", arrival ~= nil
 	and arrivalCores >= 3 + 3 * 3 and arrival:FindFirstChild("ArrivalScar", true) ~= nil and arrival:FindFirstChild("ArrivalAsh", true) ~= nil)
+-- film K (agy 5/10): it falls from the sky through the cloud inside a column of light, and a shockwave and dust wall roll out
+local waves = 0
+for _, s in (if arrival then arrival:GetDescendants() else {}) do if s.Name == "ArrivalWave" then waves += 1 end end
+check("the arrival falls from the sky in a column and throws a ring and a dust wall", arrival ~= nil and arrivalCores >= 3 + 3 * 3 + 4
+	and arrival:FindFirstChild("ArrivalColumn", true) ~= nil and waves == 4 and arrival:FindFirstChild("ArrivalWall", true) ~= nil)
 -- The thunder's layers (orchestrator, 11 Dec): dark body and sleeve, a white-hot core (no flat rays: they read as hard
 -- white wedges in Studio), the bolt's 16 legs, and the sky light the mark's lamp hands on to. Over the volley one storm eye
 -- (creator 11 Dec, the moon bar; pass 2): two banded walls and no core (no orb), eight rim arcs, grit, the payoff wave,
