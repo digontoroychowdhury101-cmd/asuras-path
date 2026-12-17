@@ -1200,7 +1200,8 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		-- he drops out of the storm as lightning: one bolt, a ring and grit off the stone, the cloud tearing open
 		local root = group(cue, "WyrmArrival", at, cue.Time + 3.4, trackArea)
 		if not root then return end
-		stormCloud(holder(root, "ArrivalCloud", at + Vector3.new(0, 52, 0)), 40)
+		-- film L (agy): a lone puff in a clear sky; a heavier mass
+		stormCloud(holder(root, "ArrivalCloud", at + Vector3.new(0, 52, 0)), 64)
 		-- film D (agy, 13 Dec): a single thin line with no climax. A thicker core over a longer hold, a soft white-hot bloom
 		-- that spreads on the stone where it lands, and a heavier iron-grey dust ring rolling out from it.
 		-- wider than the thunder bolts, the climax of his vanish (agy, film E); the slabs in films F to I were the kit textures
@@ -1221,8 +1222,13 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		local upper = bolt(root, at + Vector3.new(-6, 170, 5), cloudBase, math.floor(at.Z) + 7, 7, 0.34)
 		local column = strip(root, "ArrivalColumn", TEX.Band, HOT, { Brightness = 2 })
 		span(column, at + UP * 170, at, 30, 16)
+		-- film L (agy): one even-width ring read as a flat vector circle; each quarter runs its own width and lag
 		local wave = {}
-		for i = 1, 4 do wave[i] = strip(root, "ArrivalWave", TEX.Band, IRON, { FaceCamera = false, Segments = 10, Brightness = 2.5 }) end
+		local waveRandom = Random.new(math.floor(at.X + at.Z))
+		for i = 1, 4 do
+			wave[i] = { S = strip(root, "ArrivalWave", TEX.Band, IRON, { FaceCamera = false, Segments = 10, Brightness = 2.5 }),
+				W = waveRandom:NextNumber(0.5, 1.4), Lag = waveRandom:NextNumber(0, 0.06), A = waveRandom:NextNumber(-0.25, 0.25) }
+		end
 		local wallHolder = holder(root, "ArrivalWall", at + UP * 1, Vector3.new(6, 1, 6))
 		burst(dust(wallHolder, 4, { Shape = Enum.ParticleEmitterShape.Cylinder, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
 			ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface, Speed = NumberRange.new(55, 75), SpreadAngle = Vector2.new(4, 4),
@@ -1242,11 +1248,20 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		burst(sparks(root), 24)
 		-- film J (16 Dec): textured, the bolt reads, but the moment was gone in half a second. The thunder's aftermath:
 		-- a glowing crack that cools to a scar and ash lifting off it for two seconds, the stone keeping a low glow
-		local d0 = ray(Vector3.zAxis, (at.X * 7 + at.Z) % (2 * math.pi))
-		local burn = strip(root, "ArrivalBurn", KIT .. "crack_decal_glow.png", HOT, { FaceCamera = false, Brightness = 3 })
-		local scar = strip(root, "ArrivalScar", KIT .. "crack_decal.png", SCORCH, { FaceCamera = false, LightEmission = 0, LightInfluence = 1 })
-		flat(burn, at + UP * 0.05 - d0 * 11, at + UP * 0.05 + d0 * 11, 22)
-		flat(scar, at + UP * 0.04 - d0 * 11, at + UP * 0.04 + d0 * 11, 22)
+		-- film L (agy): his 55-stud body hid the one 22-stud crack. Five seared cracks run out from under him to 36 studs
+		local a0 = (at.X * 7 + at.Z) % (2 * math.pi)
+		local burns, scars = {}, {}
+		for i = 1, 5 do
+			local d = ray(Vector3.zAxis, a0 + i * 2 * math.pi / 5 + (i * 0.37) % 0.6 - 0.3)
+			burns[i] = strip(root, "ArrivalBurn", KIT .. "crack_decal_glow.png", HOT, { FaceCamera = false, Brightness = 3 })
+			scars[i] = strip(root, "ArrivalScar", KIT .. "crack_decal.png", SCORCH, { FaceCamera = false, LightEmission = 0, LightInfluence = 1 })
+			flat(burns[i], at + UP * 0.05 + d * 4, at + UP * 0.05 + d * 36, 10, 4)
+			flat(scars[i], at + UP * 0.04 + d * 3, at + UP * 0.04 + d * 37, 14, 6)
+		end
+		-- low smoke lying over the scorch and thinning out over the three seconds
+		local haze = dust(holder(root, "ArrivalHaze", at + UP * 0.6, Vector3.new(44, 0.5, 44)), 3,
+			{ Speed = NumberRange.new(0.5, 2), SpreadAngle = Vector2.new(60, 60), Lifetime = NumberRange.new(1.6, 2.4),
+				Acceleration = Vector3.new(0, 0.6, 0), Drag = 1 })
 		local ash = emitter(holder(root, "ArrivalAsh", at + UP * 0.5, Vector3.new(16, 0.5, 16)), {
 			Texture = TEX.Glow, Color = ColorSequence.new(HOT, IRON), LightInfluence = 0, LightEmission = 1, Brightness = 1.5,
 			Size = seq({ { 0, 0.8 }, { 1, 0.25 } }), Transparency = seq({ { 0, 1 }, { 0.2, 0.45 }, { 1, 1 } }),
@@ -1260,16 +1275,19 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			for _, s in sides do drawBolt(s, age) end
 			opacity(column, Comfort.flash(0.4 * (if age < 0.07 then 1 else math.max(0, 1 - (age - 0.07) / 0.45))))
 			-- one full ring racing out to 48 studs over half a second, thinning as it goes
-			local k = math.clamp(age / 0.55, 0, 1)
-			for i, s in wave do
-				flatArc(s, at + UP * 0.15, 6 + 42 * (1 - (1 - k) ^ 3), (i - 1) * math.pi / 2, math.pi / 2, math.max(0.3, 4 * (1 - k)))
-				opacity(s, if k < 1 then Comfort.flash(0.6 * (1 - k * k)) else 0)
+			for i, w in wave do
+				local q = math.clamp((age - w.Lag) / 0.55, 0, 1)
+				flatArc(w.S, at + UP * 0.15, 6 + 42 * (1 - (1 - q) ^ 3), (i - 1) * math.pi / 2 + w.A, math.pi / 2, math.max(0.3, 4 * w.W * (1 - q)))
+				opacity(w.S, if age >= w.Lag and q < 1 then Comfort.flash(0.6 * (1 - q * q)) else 0)
 			end
 			ring(age)
 			ground(age)
 			-- film K: the scar was gone in a second; it glows and cools over three
-			opacity(burn, Comfort.flash(0.55 * smooth(1 - age / 3) * (0.45 + 0.55 * smooth(1 - age / 0.4))))
-			opacity(scar, 0.7 * math.min(1, age / 0.15) * math.max(0, 1 - math.max(age - 2.8, 0) / 0.6))
+			for i = 1, 5 do
+				opacity(burns[i], Comfort.flash(0.7 * smooth(1 - age / 3.2) * (0.55 + 0.45 * smooth(1 - age / 0.4))))
+				opacity(scars[i], 0.85 * math.min(1, age / 0.15) * math.max(0, 1 - math.max(age - 2.8, 0) / 0.6))
+			end
+			haze.Rate = if age > 0.3 and age < 2.6 then count(14 * (1 - smooth((age - 0.3) / 2.3))) else 0
 			ash.Rate = if age > 0.25 and age < 2.6 then count(18 * (1 - smooth((age - 0.25) / 2.4))) else 0
 			glow.Brightness = Comfort.flash(STRIKE_LIGHT * math.max(smooth(1 - age / 0.6), 0.35 * smooth(1 - age / 3.2)))
 			flash.Brightness = Comfort.flash(STRIKE_LIGHT * 1.5 * smooth(1 - age / 0.4))
