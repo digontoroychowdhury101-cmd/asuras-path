@@ -253,7 +253,10 @@ The orchestrator asked for authored root routes and a separation retest, with tw
 - Regraded by `tools/blender/landmarks/bellwood_bronze_nogreen.py`. Each pixel keeps its luminance and takes a new hue, with R >= G >= B everywhere. The result is `assets/source/landmarks/bellwood_face/maps/Vesp_Bellwood_GiantCrown__Bronze_Color_nogreen.png` (2048, gitignored): mean 61/46/31, G>R 0.00%, mean luminance -0.2%.
 - Side-by-side in Bellwood v21 light and in a warm low sun: `captures/win/bellwood_v22_swap/bronze_nogreen_sidebyside.jpg`. The new bronze reads as aged dark bronze with no green; in flat light it leans a little towards dark wood. Raising the mean towards 70/52/34 or lowering roughness would add shine.
 - Where the green came from: `tools/blender/landmarks/bellwood_giant_crown.py` `materials()`, `Hi_Bronze tint=(0.42, 0.55, 0.42)` and `stone_tint=(0.6, 0.75, 0.6), moss=0.5`. Change these before any crown rebake.
-- **Not uploaded.** Creator question: upload `_nogreen` and repoint those seven ColorMaps?
+- **Uploaded (17 Dec, creator "Resume. Yes").** sha256 rechecked (94fa973f...) and uploaded once as an Image: `rbxassetid://81374502496375`, Approved. Ledger: `work/claude-bellwood-v23/bronze_up/upload-ledger.json`.
+- Registry: the seven `Bellwood_GiantCrown__Bronze*` ColorMaps point at it in `assets/LANDMARK_KIT_UPLOADED.json`; `kit_registry.py landmark` regenerated `LandmarkKitRegistry.luau` (14 lines, nothing else).
+- In game a registry ColorMap alone changes nothing: the server cannot write SurfaceAppearance maps, so VesperholdKit swaps in a build-time finish from `ServerStorage.AsuraStoneFinish` keyed by ColorMap id. `build_stone_finish.py` now includes the crown bronze (metal, keeps its metalness map). Only that one item was added to `AsuraStoneFinish.rbxmx`.
+- **Stale finish file (not fixed, out of scope):** the committed `AsuraStoneFinish.rbxmx` was built from an older registry. A full rerun of `build_stone_finish.py` today would drop 155 temple finishes and add 133 for the current ColorMaps. Check the place's copy before rerunning it.
 
 ### Pass A: the left terrace fan (16 Dec night)
 
