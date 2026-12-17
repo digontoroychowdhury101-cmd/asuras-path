@@ -1092,8 +1092,9 @@ for name in B.Pieces do if not usedPieces[name] and not familyUsed(name) then ta
 table.sort(unplaced)
 -- (the two uploaded kits may leave up to 20% of their own pieces unused per biome; that bound is checked per biome above)
 local unplacedOther = {}
--- Slots kept on purpose with nothing placed: the aqueduct hero, dropped on 8 Dec (Amberfall originality); its kit rows stay.
-local RETIRED = { Ravine_Aqueduct_Arch = true }
+-- Slots kept on purpose with nothing placed: the aqueduct hero, dropped on 8 Dec (Amberfall originality); its kit rows stay. The statue
+-- head and the salt crystals have no uploaded art and nothing of ours fits (18 Dec): left out until their models exist, specs kept.
+local RETIRED = { Ravine_Aqueduct_Arch = true, Basin_Statue_Head = true, Salt_Crystal_Cluster = true }
 for _, name in unplaced do
 	local inKit = RETIRED[name] == true
 	for _, rows in KITS do for _, m in rows do if m[1] == name then inKit = true end end end

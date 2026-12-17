@@ -280,7 +280,8 @@ check("start trees at least halved", current.Tree <= 124 / 2)
 -- 17 Dec 2026: the 610..790 fade removed Tree_0239 and Grass_0130 outside the circle. None moved (776 -> 774).
 check("outside placements match the start fade", outsideHash == 2023744763)
 do
-	local expected = { GoldenRavine = 961427719, AridBasin = 2094183104, Snowfields = 1933301738, MountainAscent = 900747979 }
+	-- 18 Dec: the art-less Basin and Snowfields dressing pieces stand on uploaded kit art (BiomeDressing.Slots), so their sizes and cells move.
+	local expected = { GoldenRavine = 961427719, AridBasin = 28456190, Snowfields = 600578196, MountainAscent = 900747979 }
 	local B = require("../src/shared/BiomeDressing")
 	for id, baseline in expected do
 		local plan = B.plan(id)

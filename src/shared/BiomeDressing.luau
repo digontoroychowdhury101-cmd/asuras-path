@@ -102,47 +102,22 @@ local P: { [string]: any } = {
 
 	-- Amberfall Ravine: every placeholder now has a mesh (Amber_* rows below, resolved through BiomeDressing.Slots; win-118)
 
-	-- The Saltreach
+	-- The Saltreach (most pieces now stand on uploaded kit art through BiomeDressing.Slots; the rest have no art yet)
 	Basin_Statue_Head = kit({ 26, 28, 30 }, 1.5, true, { s("Stone", "Sandstone", SND, 10000, true) }),
-	Basin_Cistern_Pavilion = kit({ 22, 16, 16 }, 0.5, true, { s("Stone", "Sandstone", SND, 3500, true), s("Roof", "Slate", STN, 2000) }),
 	Basin_Cistern_Stair = kit({ 12, 5, 22 }, 0.3, true, { steps(SND, 1500, 12, 0.4, 1.8, 12) }),
 	Basin_Cistern_Stair_Mid = kit({ 12, 8, 22 }, 0.3, true, { steps(SND, 1500, 12, 0.6, 1.8, 12) }),
-	Basin_Kiln_Shed = kit({ 30, 14, 20 }, 0.6, true, { s("Stone", "Sandstone", SND, 4200, true), s("Timber", "Wood", TIM, 3000, true), s("Roof", "Slate", STN, 2600) }),
-	Basin_Kiln_Stack = kit({ 14, 42, 14 }, 1, true, { s("Brick", "Brick", AMBD, 5200, true) }),
-	Basin_Clay_Heap = kit({ 10, 4, 10 }, 0.4, false, { s("Clay", "Mud", AMBD, 1500) }),
-	Basin_Caravan_Post = kit({ 2, 10, 2 }, 0.5, true, { s("Timber", "Wood", { 112, 100, 88 }, 300, true) }), -- no art yet: weathered grey timber stand-in, never a red slab
-	Basin_Canyon_Gate = kit({ 26, 22, 6 }, 0.8, true, { s("Stone", "Sandstone", SND, 5000, true) }),
-	Basin_Ruin_Wall = kit({ 16, 8, 3 }, 0.5, true, { s("Stone", "Sandstone", SND, 1500, true) }),
 	Basin_Obelisk = kit({ 5, 26, 5 }, 0.8, true, { s("Stone", "Sandstone", SND, 1800, true) }),
-	Basin_Caravan_Wreck = kit({ 16, 7, 8 }, 0.5, false, { s("Timber", "Wood", TIM, 3600), s("Cloth", "Fabric", SND, 1200) }),
-	Salt_Cairn = kit({ 4, 5, 4 }, 0.3, false, { s("Salt", "Salt", SLT, 600) }),
 	Salt_Crystal_Cluster = kit({ 9, 8, 9 }, 0.5, false, { s("Salt", "Salt", SLT, 3000) }),
 
 	-- Frostmere Heads
-	Snow_Ruin_Wall = kit({ 14, 8, 3 }, 0.5, true, { s("Stone", "Slate", STN, 1400, true) }),
 	Snow_Ruin_Pillar = kit({ 4, 14, 4 }, 0.6, true, { s("Stone", "Slate", STN, 600, true) }),
-	Snow_Refuge_Hut = kit({ 24, 12, 18 }, 0.5, true, { s("Stone", "Slate", STN, 4000, true), s("Timber", "Wood", TIM, 3600, true), s("Roof", "Wood", TIM, 2400) }),
-	Snow_Windbreak = kit({ 16, 7, 2.4 }, 0.4, true, { s("Stone", "Slate", STN, 800, true) }),
-	Snow_Trail_Stake = kit({ 1.2, 14, 1.2 }, 0.6, true, { s("Pole", "Wood", TIM, 120, true), s("Banner", "Fabric", { 190, 40, 40 }, 80) }),
-	Snow_Ice_Marker = kit({ 3, 9, 3 }, 0.4, true, { s("Ice", "Glacier", ICE, 400, true) }),
-	Snow_Pass_Gate = kit({ 22, 18, 5 }, 0.6, true, { s("Stone", "Slate", STN, 2600, true) }),
-	Snow_Pass_Cairn = kit({ 4, 5, 4 }, 0.3, false, { s("Stone", "Slate", STN, 600) }),
 
 	-- The Ashen Stair
-	Mtn_Thousand_Steps_Gate = kit({ 36, 34, 8 }, 1, true, { s("Stone", "Slate", STN, 7000, true), s("Timber", "Wood", TIM, 3000, true) }),
-	Mtn_Pass_Gate = kit({ 24, 18, 5 }, 0.6, true, { s("Stone", "Slate", STN, 3600, true) }),
 	Mtn_Stair_Run = kit({ 14, 12, 22 }, 0.4, true, { steps(STN, 2200, 14, 0.85, 1.6, 14) }),
 	-- steeper flights for the summit ramp, where the ground climbs 13 to 19 studs per 22 (Run climbs 11.9): same footprint, higher treads
 	Mtn_Stair_Low = kit({ 14, 7, 22 }, 0.4, true, { steps(STN, 2200, 14, 0.45, 1.6, 14) }),
 	Mtn_Stair_Mid = kit({ 14, 14, 22 }, 0.4, true, { steps(STN, 2200, 14, 0.95, 1.6, 14) }),
 	Mtn_Stair_Steep = kit({ 14, 19, 22 }, 0.4, true, { steps(STN, 2200, 14, 1.35, 1.6, 14) }),
-	Mtn_Retaining_Wall = kit({ 18, 10, 3.6 }, 0.6, true, { s("Stone", "Slate", STN, 1600, true) }),
-	Mtn_Refuge_Hall = kit({ 28, 14, 22 }, 0.6, true, { s("Stone", "Slate", STN, 5000, true), s("Timber", "Wood", TIM, 3800, true), s("Roof", "Slate", BAS, 2600) }),
-	Mtn_Windbreak = kit({ 18, 8, 2.6 }, 0.4, true, { s("Stone", "Slate", STN, 900, true) }),
-	Mtn_Lift_Station = kit({ 18, 24, 18 }, 0.8, true, { s("Stone", "Slate", STN, 3400, true), s("Timber", "Wood", TIM, 3000, true), s("Winch", "Metal", BRZ, 700) }),
-	Mtn_Lift_Pylon = kit({ 6, 46, 6 }, 0.8, true, { s("Timber", "Wood", TIM, 2000, true) }),
-	Mtn_Wind_Cairn = kit({ 4, 6, 4 }, 0.3, false, { s("Stone", "Slate", STN, 700) }),
-	Mtn_Viewpoint_Cairn = kit({ 8, 9, 8 }, 0.5, false, { s("Stone", "Slate", STN, 1800) }),
 }
 
 -------------------------------------------------------------------------------------------------
@@ -587,10 +562,21 @@ BiomeDressing.Slots = { Ravine_Aqueduct_Arch = "Amber_Aqueduct_Hero", Basin_Gate
 	Ravine_Span_Pylon = "Amber_Span_Pylon", Ravine_Rope_Post = "Amber_Rope_Post", Ravine_Lift_Station = "Amber_Lift_Station", Ravine_Lift_Pylon = "Amber_Lift_Pylon",
 	Ravine_Cliff_Stair = "Amber_Cliff_Stair", Ravine_Cliff_Stair_Low = "Amber_Cliff_Stair_Low", Ravine_Cliff_Stair_Mid = "Amber_Cliff_Stair_Mid",
 	Ravine_Cliff_Stair_Steep = "Amber_Cliff_Stair_Steep", Ravine_Cliff_Stair_Gentle = "Amber_Cliff_Stair_Gentle", Ravine_Grotto_Landing = "Amber_Grotto_Landing", Ravine_Bell_Post = "Amber_Bell_Post", Ravine_Cairn = "Amber_Cairn",
-	Cave_Rib_Arch = "Amber_Cave_Rib", Cave_Roof_Slab = "Amber_Cave_Roof", Cave_Stair_Run = "Amber_Cave_Stair" } :: { [string]: string }
+	Cave_Rib_Arch = "Amber_Cave_Rib", Cave_Roof_Slab = "Amber_Cave_Roof", Cave_Stair_Run = "Amber_Cave_Stair",
+	-- 18 Dec: the art-less dressing pieces on our uploaded kit art (no new uploads; the stair flights keep their tread placeholders)
+	Basin_Kiln_Stack = "Qasr_Wind_Tower", Basin_Clay_Heap = "Bazaar_Goods_Pile", Basin_Canyon_Gate = "Qasr_Caravan_Gate",
+	Basin_Caravan_Wreck = "Amber_Cart", Basin_Caravan_Post = "Amber_Rope_Post", Basin_Ruin_Wall = "Amber_Parapet",
+	Basin_Cistern_Pavilion = "Qasr_Arcade_Gallery", Basin_Kiln_Shed = "Qasr_Court_Flat_House", Salt_Cairn = "Amber_Cairn",
+	Snow_Pass_Gate = "Ash_Gate_Broken", Snow_Refuge_Hut = "Frost_Fishing_Hut", Snow_Ruin_Wall = "Frost_Obs_Balustrade",
+	Snow_Windbreak = "Frost_Obs_Balustrade", Snow_Trail_Stake = "Amber_Rope_Post", Snow_Ice_Marker = "Amber_Banner_Pole",
+	Snow_Pass_Cairn = "Amber_Cairn", Mtn_Thousand_Steps_Gate = "Amber_Village_Gate", Mtn_Pass_Gate = "Ash_Gate_Broken",
+	Mtn_Viewpoint_Cairn = "Frost_Cairn", Mtn_Wind_Cairn = "Amber_Cairn", Mtn_Windbreak = "Ash_Retaining_Wall_A",
+	Mtn_Retaining_Wall = "Ash_Retaining_Wall_A", Mtn_Refuge_Hall = "Ash_Rest_Pavilion", Mtn_Lift_Station = "Amber_Lift_Station",
+	Mtn_Lift_Pylon = "Amber_Lift_Pylon" } :: { [string]: string }
 for slot, hero in BiomeDressing.Slots do
 	assert(P[hero] and P[slot] == nil, "BiomeDressing.Slots: " .. slot .. " / " .. hero)
 	P[slot] = P[hero]
+	BiomeDressing.ImportYaw[slot] = BiomeDressing.ImportYaw[slot] or BiomeDressing.ImportYaw[hero] -- a Qasr or Bazaar stand-in faces as its own rows do
 end
 BiomeDressing.Pieces = P
 
@@ -1092,7 +1078,6 @@ local function basinHeroes(): { any }
 	local H: { any } = {
 		at("GateStatue", "Basin_Gate_Statue", -9585, -2905, 180, { Landmark = true }), -- beside the road end's sightline to the Salt Palace (win-117)
 		at("StatueHand", "Basin_Statue_Hand", -8480, -2800, 52, { Sink = 27.06, Landmark = true }), -- v2 (win-126): alone on the Cistern-Canyon road, 880 from the Sword and 500 from the kilns; hidden until the road crests 300 out; the forearm reaches 26.06 below the sand line
-		at("StatueHead", "Basin_Statue_Head", -9570, -2790, 300),
 		at("CisternMouthArch", "Cave_Mouth_Arch", portal("CisternCaveMouth").X, portal("CisternCaveMouth").Z, 0, { CaveMouth = "CisternCavern" }),
 		at("KilnStack_1", "Basin_Kiln_Stack", -8470, -3345, 0),
 		at("KilnStack_2", "Basin_Kiln_Stack", -8535, -3350, 0),
@@ -1659,7 +1644,7 @@ BiomeDressing.Defs = {
 			Rock = { Salt = 5, Spacing = 36, Base = 0.7, MaxSlope = 1.6, MinSlope = 0.1, Tall = true, Scale = { 0.8, 1.3 },
 				Pieces = { { "Tide_Boulder_A", 0.2 }, { "Tide_Boulder_B", 0.2 }, { "Tide_Boulder_C", 0.12 }, { "Salt_Crust_Slab_A", 0.04 }, { "Salt_Crust_Slab_B", 0.04 }, { "Sea_Stack_Base", 0.06 },
 					{ "Sea_Stack_Mid", 0.06 }, { "Sea_Stack_Cap", 0.06 }, { "Shore_Cliff_A", 0.06 }, { "Shore_Cliff_B", 0.06 }, { "Shore_Cliff_Corner", 0.1 } },
-				ByMaterial = { Salt = { { "Salt_Crust_Slab_A", 0.3 }, { "Salt_Crust_Slab_B", 0.3 }, { "Salt_Crystal_Cluster", 0.25 }, { "Salt_Cairn", 0.15 } } },
+				ByMaterial = { Salt = { { "Salt_Crust_Slab_A", 0.3 }, { "Salt_Crust_Slab_B", 0.3 }, { "Salt_Cairn", 0.15 } } },
 				Material = { Sandstone = 1, Limestone = 0.6, Sand = 0.35, Salt = 1.6, Ground = 0.4 } },
 			-- Base 0.6 (win-87): the rolling-hills pass left 18 sparse pines on the new slopes; 0.6 keeps the Saltreach above 20.
 			Tree = { Salt = 1, Spacing = 70, Base = 0.6, MaxSlope = 0.45, Tall = true, Scale = { 0.85, 1.2 },
