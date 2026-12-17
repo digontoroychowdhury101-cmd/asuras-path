@@ -1,0 +1,57 @@
+{
+  "SovereignWu_P1_HitLightBack": {
+    "id": "rbxassetid://98440947667721",
+    "keyframes": 13,
+    "length": 0.4000000059604645
+  },
+  "SovereignWu_P1_HitLightLeft": {
+    "id": "rbxassetid://129936153291209",
+    "keyframes": 13,
+    "length": 0.4000000059604645
+  },
+  "SovereignWu_P1_HitLightRight": {
+    "id": "rbxassetid://134429961477850",
+    "keyframes": 13,
+    "length": 0.4000000059604645
+  },
+  "SovereignWu_P1_StrafeLeft": {
+    "id": "rbxassetid://117284033757360",
+    "keyframes": 91,
+    "length": 3
+  },
+  "SovereignWu_P1_StrafeRight": {
+    "id": "rbxassetid://91341488770437",
+    "keyframes": 91,
+    "length": 3
+  },
+  "SovereignWu_P2_HitLightBack": {
+    "id": "rbxassetid://101458371949571",
+    "keyframes": 13,
+    "length": 0.4000000059604645
+  },
+  "SovereignWu_P2_HitLightFront": {
+    "id": "rbxassetid://136271028816574",
+    "keyframes": 13,
+    "length": 0.4000000059604645
+  },
+  "SovereignWu_P2_HitLightLeft": {
+    "id": "rbxassetid://127907935591794",
+    "keyframes": 13,
+    "length": 0.4000000059604645
+  },
+  "SovereignWu_P2_HitLightRight": {
+    "id": "rbxassetid://80540258993766",
+    "keyframes": 13,
+    "length": 0.4000000059604645
+  },
+  "SovereignWu_P2_StrafeLeft": {
+    "id": "rbxassetid://119253445362609",
+    "keyframes": 91,
+    "length": 3
+  },
+  "SovereignWu_P2_StrafeRight": {
+    "id": "rbxassetid://93170646749402",
+    "keyframes": 91,
+    "length": 3
+  }
+}

@@ -321,7 +321,7 @@
    "priority": "Movement"
   },
   "SovereignWu_P2_HitLightBack": {
-   "bones": 42,
+   "bones": 43,
    "clip": "HitLightBack",
    "contacts": [],
    "keyframes": 13,
@@ -331,7 +331,7 @@
    "priority": "Action2"
   },
   "SovereignWu_P2_HitLightFront": {
-   "bones": 42,
+   "bones": 43,
    "clip": "HitLightFront",
    "contacts": [],
    "keyframes": 13,
@@ -341,7 +341,7 @@
    "priority": "Action2"
   },
   "SovereignWu_P2_HitLightLeft": {
-   "bones": 42,
+   "bones": 43,
    "clip": "HitLightLeft",
    "contacts": [],
    "keyframes": 13,
@@ -351,7 +351,7 @@
    "priority": "Action2"
   },
   "SovereignWu_P2_HitLightRight": {
-   "bones": 42,
+   "bones": 43,
    "clip": "HitLightRight",
    "contacts": [],
    "keyframes": 13,

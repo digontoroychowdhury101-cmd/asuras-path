@@ -5,7 +5,7 @@
     "length": 3.4000000953674316
   },
   "SovereignWu_P1_HitLightBack": {
-    "id": "rbxassetid://98440947667721",
+    "id": "rbxassetid://104351433959027",
     "keyframes": 13,
     "length": 0.4000000059604645
   },
@@ -15,12 +15,12 @@
     "length": 0.4000000059604645
   },
   "SovereignWu_P1_HitLightLeft": {
-    "id": "rbxassetid://129936153291209",
+    "id": "rbxassetid://128662729959670",
     "keyframes": 13,
     "length": 0.4000000059604645
   },
   "SovereignWu_P1_HitLightRight": {
-    "id": "rbxassetid://134429961477850",
+    "id": "rbxassetid://91593441546081",
     "keyframes": 13,
     "length": 0.4000000059604645
   },
@@ -40,12 +40,12 @@
     "length": 3
   },
   "SovereignWu_P1_StrafeLeft": {
-    "id": "rbxassetid://117284033757360",
+    "id": "rbxassetid://134464521581280",
     "keyframes": 91,
     "length": 3
   },
   "SovereignWu_P1_StrafeRight": {
-    "id": "rbxassetid://91341488770437",
+    "id": "rbxassetid://125093287372931",
     "keyframes": 91,
     "length": 3
   },
@@ -65,22 +65,22 @@
     "length": 3.4000000953674316
   },
   "SovereignWu_P2_HitLightBack": {
-    "id": "rbxassetid://101458371949571",
+    "id": "rbxassetid://71191389307841",
     "keyframes": 13,
     "length": 0.4000000059604645
   },
   "SovereignWu_P2_HitLightFront": {
-    "id": "rbxassetid://136271028816574",
+    "id": "rbxassetid://131028317179470",
     "keyframes": 13,
     "length": 0.4000000059604645
   },
   "SovereignWu_P2_HitLightLeft": {
-    "id": "rbxassetid://127907935591794",
+    "id": "rbxassetid://80006157032732",
     "keyframes": 13,
     "length": 0.4000000059604645
   },
   "SovereignWu_P2_HitLightRight": {
-    "id": "rbxassetid://80540258993766",
+    "id": "rbxassetid://95104080849296",
     "keyframes": 13,
     "length": 0.4000000059604645
   },
@@ -100,12 +100,12 @@
     "length": 3
   },
   "SovereignWu_P2_StrafeLeft": {
-    "id": "rbxassetid://119253445362609",
+    "id": "rbxassetid://103482879307825",
     "keyframes": 91,
     "length": 3
   },
   "SovereignWu_P2_StrafeRight": {
-    "id": "rbxassetid://93170646749402",
+    "id": "rbxassetid://100930463698605",
     "keyframes": 91,
     "length": 3
   },

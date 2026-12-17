@@ -115,7 +115,10 @@ for side in ("Front", "Back", "Left", "Right"):
     ROBE["Robe%s2" % side] = (0.06, 0.9, 0.0)
     ROBE["Robe%s3" % side] = (0.06, 0.9, 0.0)
 SECONDARY = dict(SLEEVE, **ROBE, Collar=(0.08, 0.6, 0.0),
-                 **{"CrownString_%02d" % i: (0.12, 0.9, 0.7) for i in range(1, 6)})
+                 **{"CrownString_%02d" % i: (0.12, 0.9, 0.7) for i in range(1, 6)},
+                 # P2's blood orbs hang off the Root bone: when a clip banks or tips the Root they lurch late behind it
+                 # (orchestrator, 18 Dec). Clips that never turn the Root leave them as they were.
+                 **{"BloodOrb_%02d" % i: (0.09, 1.0, 0.0) for i in range(1, 6)})
 # the head and neck trail the spine a little (overlap); limbs are keyed explicitly
 LAG = {"Neck": 0.04, "Head": 0.07}
 YAW_GAIN = {b: 0.5 for b in ROBE}
@@ -354,7 +357,7 @@ FORWARD_BEAT = (("Hips", 2.8, 0.0, 0), ("Spine1", 3, 0.06, 0), ("Spine2", 4, 0.1
 
 def strafe_beat(s):
     # the hips shift and roll into the travel side, the chest after them, the head counter-rolls, the free arm trails
-    return (("Hips", 3 * s, 0.0, 1), ("Spine1", 2 * s, 0.06, 1), ("Spine2", 3 * s, 0.12, 1), ("Neck", -2 * s, 0.2, 1),
+    return (("Root", 2 * s, 0.0, 1), ("Hips", 3 * s, 0.0, 1),("Spine1", 2 * s, 0.06, 1), ("Spine2", 3 * s, 0.12, 1), ("Neck", -2 * s, 0.2, 1),
             ("Head", -3 * s, 0.26, 1), ("L_UpperArm", 6 * s, 0.35, 1), ("L_Forearm", 6, 0.42, 0), ("L_Hand", 7, 0.5, 0),
             ("R_Hand", 5 * s, 0.4, 1))
 
@@ -420,20 +423,24 @@ def drift_side(left, sharp):
     s = 1 if left else -1
     k = wrists(sharp)
     body = {
-        # she banks into the travel side (hips, then chest) and her chest and gaze turn toward it (agy, 12 Dec: left and right
-        # read alike). With the beat's 3/2/3 each joint stays under its back-cloth flap point (DEATH_LEAN notes: -9/-10.5/-12 toward
-        # the staff side), so the bank climbs the spine instead of piling into the hips
-        "Hips": (2, 5 * s, 2 * s), "Spine1": (0, 6 * s, 2 * s), "Spine2": (0, 7 * s, 4 * s),
-        "Neck": (0, -5 * s, 5 * s), "Head": (0, -5 * s, 12 * s),  # the head counter-rolls level and turns to where she is going
+        # The whole body banks into the travel side from the Root bone, rigid, so the back cloth never reaches its flap point
+        # (round 5, 18 Dec: the orchestrator saw almost no lean in 1.3 s; the spine-only bank was capped at 5/6/7 by that cloth).
+        # The hips and chest add a little on top; the neck and head counter-roll so her head stays level (world roll ~0).
+        "Root": (0, 12 * s, 0),
+        "Hips": (2, 3 * s, 2 * s), "Spine1": (0, 3 * s, 2 * s), "Spine2": (0, 4 * s, 4 * s),
+        "Neck": (0, -10 * s, 5 * s), "Head": (0, -12 * s, 12 * s),  # level, turned to where she is going
         ("L_UpperArm" if left else "R_UpperArm"): (-6, -12 * s, 0),  # the leading hand reaches out a little to the side
         ("L_Forearm" if left else "R_Forearm"): (-10, 0, 0),
         ("L_Hand" if left else "R_Hand"): (6 * k, 0, 6 * s * k),
-        ("R_UpperArm" if left else "L_UpperArm"): (-3, 3 * s, 0) if left else (-4, 9 * s, 0),  # the free arm trails a right drift
+        # the trailing arm drags back and out, away from the travel (the staff arm's shoulder never moves far)
+        ("R_UpperArm" if left else "L_UpperArm"): (4, 5 * s, 0) if left else (8, 14 * s, 0),
     }
     if left:
-        body["L_UpperArm"] = (-8, -20 * s, 0)  # the free arm leads a left drift, further out (the staff arm's shoulder never moves far)
+        body["L_UpperArm"] = (-8, -20 * s, 0)  # the free arm leads a left drift, further out
+    else:
+        body["L_Forearm"] = (6, 0, 0)  # the trailing free forearm hangs back behind the elbow
     out = held(body, L)
-    out.update(hem_trail(4, 18 * s, 3, L / 4, L))  # the hem trails away from the drift
+    out.update(hem_trail(4, 24 * s, 3, L / 4, L))  # the hem trails away from the drift, past the bank
     out.update(sleeves(4, 3, L / 4, L))
     out.update(crown(6, 4, L / 4, L))
     for b in ("CrownString_%02d" % i for i in range(1, 6)):
@@ -626,6 +633,14 @@ HIT_DIR = {  # blow from: root shove (rig units), body tip (x pitch, y roll), he
 }
 
 
+# Round 5 (18 Dec): only P1 HitLightFront read at fight distance (orchestrator). The spine's roll stops at the back cloth's
+# flap point, so the sideways and rear throws add a rigid tip of the whole body from the Root bone and a longer shove, and the
+# head turns away from a side blow. P1 Front is kept exactly as it was. In P2 the orbs and the wide dress hide the torso, so
+# what shows moves more: the head, the free arm and shoulder, and the halo, which whips late.
+ROOT_TIP = {"Front": (-6, 0, 0), "Back": (10, 0, 0), "Left": (0, -9, 0), "Right": (0, 9, 0)}
+SHOVE_GAIN = {"Front": 1.0, "Back": 1.5, "Left": 1.3, "Right": 1.3}
+
+
 def hit_light(side, sharp, idle0):
     shove, (px, py), (hx, hy) = HIT_DIR[side]
     k = wrists(sharp)
@@ -636,6 +651,20 @@ def hit_light(side, sharp, idle0):
             "L_UpperArm": (3, 1, 15) if side != "Back" else (8, -10, 0), "R_UpperArm": (-10 if side != "Back" else 5, 8, 0),
             "L_Forearm": (2, 38, -4) if side != "Back" else (12, 0, 0),  # from behind, the elbow opens as the arm flies forward
             "L_Hand": (14 * k, 0, 0), "R_Hand": (8 * k, 0, 0)}
+    if side != "Front" or sharp:
+        jolt["Root"] = ROOT_TIP[side]
+        shove = tuple(x * SHOVE_GAIN[side] for x in shove)
+        if py:  # a side blow turns the head and chest away from it
+            jolt["Head"] = (0, 10 * py, 18 * py)
+            jolt["Neck"] = (0, 5 * py, 8 * py)
+            jolt["Spine2"] = (0, 8 * py, 6 * py)
+    if sharp and side == "Right":  # the staff forearm is fused to P2's Collar: swung out while the Collar lags the tip, it stretched 27 triangles (wu_split_staff --check)
+        jolt["R_UpperArm"] = (-10, 0, 0)
+    if sharp:
+        hg = 1.3  # the head snaps further; Head stays under its 30 degree limit
+        jolt["Head"] = tuple(round(v * hg, 2) for v in jolt["Head"])
+        jolt["L_UpperArm"] = tuple(round(v * 1.4, 2) for v in jolt["L_UpperArm"])
+        jolt["L_Clavicle"] = (0, -9, 0)  # the free shoulder hunches up with the flinch (a negative Y raises the left side)
     out = {}
     for b in set(jolt) | set(idle0):
         z = idle0.get(b, Z3)
@@ -646,6 +675,8 @@ def hit_light(side, sharp, idle0):
         for i, d in enumerate((1.0, 0.55, 0.4), start=1):
             b = "%s%d" % (hs, i)
             out[b] = T((0, 0, 0, 0), (0.1, 15 * hx * w * d, 15 * hy * d, 0, "o"), (0.26, -5 * hx * w * d, -5 * hy * d, 0, "io"), (0.4, 0, 0, 0, "io"))
+    if sharp:  # the halo hangs back as the body is thrown, then whips past and settles
+        out["HaloRoot"] = T((0, 0, 0, 0), (0.07, -8 * px, -8 * py, 0, "o"), (0.2, 10 * px, 10 * py, 0, "io"), (0.4, 0, 0, 0, "io"))
     root = T((0, 0, 0, 0), (0.07, *[x * 1.4 for x in shove], "o"), (0.13, *[x * 1.3 for x in shove], "io"), (0.24, *[x * 0.4 for x in shove], "io"), (0.4, 0, 0, 0, "io"))
     return out, root, 0.4
 

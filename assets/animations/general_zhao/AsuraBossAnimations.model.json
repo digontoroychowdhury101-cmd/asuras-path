@@ -1846,28 +1846,28 @@
       "name": "SovereignWu_P1_StrafeLeft",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://117284033757360"
+        "AnimationId": "rbxassetid://134464521581280"
       }
     },
     {
       "name": "SovereignWu_P2_StrafeLeft",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://119253445362609"
+        "AnimationId": "rbxassetid://103482879307825"
       }
     },
     {
       "name": "SovereignWu_P1_StrafeRight",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://91341488770437"
+        "AnimationId": "rbxassetid://125093287372931"
       }
     },
     {
       "name": "SovereignWu_P2_StrafeRight",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://93170646749402"
+        "AnimationId": "rbxassetid://100930463698605"
       }
     },
     {
@@ -1881,49 +1881,49 @@
       "name": "SovereignWu_P2_HitLightFront",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://136271028816574"
+        "AnimationId": "rbxassetid://131028317179470"
       }
     },
     {
       "name": "SovereignWu_P1_HitLightBack",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://98440947667721"
+        "AnimationId": "rbxassetid://104351433959027"
       }
     },
     {
       "name": "SovereignWu_P2_HitLightBack",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://101458371949571"
+        "AnimationId": "rbxassetid://71191389307841"
       }
     },
     {
       "name": "SovereignWu_P1_HitLightLeft",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://129936153291209"
+        "AnimationId": "rbxassetid://128662729959670"
       }
     },
     {
       "name": "SovereignWu_P2_HitLightLeft",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://127907935591794"
+        "AnimationId": "rbxassetid://80006157032732"
       }
     },
     {
       "name": "SovereignWu_P1_HitLightRight",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://134429961477850"
+        "AnimationId": "rbxassetid://91593441546081"
       }
     },
     {
       "name": "SovereignWu_P2_HitLightRight",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://80540258993766"
+        "AnimationId": "rbxassetid://95104080849296"
       }
     }
   ]

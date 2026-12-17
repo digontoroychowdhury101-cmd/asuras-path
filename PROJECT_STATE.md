@@ -1,3 +1,4 @@
+Hester round 5 landed: 11 re-keyed strafes and light hits uploaded on the creator's yes (all Approved) and bound; wu_split_staff --check guards staff stretching on the live cut skin. Next: Studio sync to HEAD and save, then one front-view take at fight distance, both phases.
 18 Dec 02:46 expansion 98ba4c46: five story-find props built offline (tools/blender/finds, two builds). agy blind read: 4 of 5 named, looks 3-5 of 10, below the 7 bar; sheet and sha256 sent to the orchestrator for one upload question, nothing uploaded. A2 crossing is parked (agy 5/10), not shipping. Next: upload ruling, Clapper film take.
 
 2026-12-18 Bellwood: fan Gate 1 failed all three tries (plan-view try 3 too: our low plate camera cannot see the treads), so the fan is parked and the trunk default stands; crown bronze confirmed in Play, all 7 parts on the no-green map, old/new still on the board. Next: nothing queued.
