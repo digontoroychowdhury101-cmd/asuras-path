@@ -421,8 +421,32 @@ local ok, err = xpcall(function()
 		if e.Model:GetAttribute("AsuraBossAttack") then saw2 = true elseif saw2 and Attacks.lastImpact(id) == nil then break end
 	end
 	task.wait(2.5) -- the landing settle stays in the stage
-	stage(nil)
 	info("pounce2", { started = okStart2, ran = saw2, phase = e.Model:GetAttribute("AsuraBossPhase"), landed = vec(e.Root.Position) })
+	-- (g) 17 Dec: phase 2 on its new idle: turns both ways, then one attack started from the idle (FeralClaws)
+	stage("idle2b")
+	task.wait(SETTLE_SECONDS)
+	turnInPlace("turn3", 1)
+	turnInPlace("turn4", -1)
+	local attack2 = nil
+	for _, a in (boss.Phases[2] and boss.Phases[2].Attacks) or {} do
+		if a.Id == "FeralClaws" or (not attack2 and a.Id ~= "MeteorPounce") then attack2 = a end
+	end
+	local front3 = e.Root.Position + flat(e.Root.CFrame.LookVector).Unit * 14
+	holdPlayer(front3, e.Root.Position)
+	task.wait(SETTLE_SECONDS)
+	stage("attack2")
+	local okA2, sawA2 = false, false
+	if attack2 then
+		okA2 = pcall(Attacks.start, id, table.clone(attack2), A.UserId, { [A.UserId] = true }, C.Now())
+		local t3 = os.clock()
+		while os.clock() - t3 < attack2.Windup + (attack2.Duration or 0) + 6 do
+			task.wait(0.05)
+			if e.Model:GetAttribute("AsuraBossAttack") then sawA2 = true elseif sawA2 and Attacks.lastImpact(id) == nil then break end
+		end
+		task.wait(2)
+	end
+	stage(nil)
+	info("attack2", { move = attack2 and attack2.Id, started = okA2, ran = sawA2 })
 
 	event:FireClient(A, "Finish")
 	assert(untilTrue(function() return report ~= nil end, 30), "client report")
@@ -437,7 +461,7 @@ local ok, err = xpcall(function()
 		{ seconds = r2(rt), net = srvOf.run and srvOf.run.net, travel = srvOf.run and srvOf.run.travel, speed = r2(runSpeed) })
 	check(w2Arrived and (srvOf.walk2 and srvOf.walk2.net or 0) >= WALK_STUDS * 0.8, "walk2: he walked the second straight line",
 		{ seconds = r2(w2t), net = srvOf.walk2 and srvOf.walk2.net, travel = srvOf.walk2 and srvOf.walk2.travel, speed = r2(walkSpeed) })
-	for _, label in { "turn", "turn2" } do
+	for _, label in { "turn", "turn2", "turn3", "turn4" } do
 		local tn = turns[label] or { turned = 0, travel = 99, seconds = 0 }
 		check(tn.turned >= 170 and tn.travel <= 0.5, label .. ": 180 degrees in place with no travel",
 			{ turnedDeg = math.round(tn.turned), travelStuds = r2(tn.travel), seconds = r2(tn.seconds), rate = turnRate })
@@ -459,7 +483,7 @@ local ok, err = xpcall(function()
 			label .. ": a planted paw does not sink (drop <= " .. r2(SINK_MAX) .. ", never below the terrain)",
 			{ sinkMax = w.sinkMax, paw = w.sinkPaw, clearMin = w.clearMin })
 	end
-	for _, label in { "idle", "walk", "run", "turn", "walk2", "turn2" } do
+	for _, label in { "idle", "walk", "run", "turn", "walk2", "turn2", "turn3", "turn4" } do
 		local s = stats(label)
 		if s then
 			info(label .. " (client)", s)
@@ -480,11 +504,19 @@ local ok, err = xpcall(function()
 					slideP90 = f.slideP90, sinkP90 = f.sinkP90, clearMin = f.clearMin, glideFrames = f.glideFrames, walkingFrames = f.walkingFrames })
 		end
 	end
-	for _, label in { "turn", "turn2" } do
+	for _, label in { "turn", "turn2", "turn3", "turn4" } do
 		local s = stats(label)
 		local clips = s and s.clips or {}
-		check(clips[BOSS_ID .. "_P1_TurnLeft"] ~= nil or clips[BOSS_ID .. "_P1_TurnRight"] ~= nil, label .. ": a TurnLeft or TurnRight clip played",
+		local ph = if label == "turn3" or label == "turn4" then "_P2_" else "_P1_"
+		check(clips[BOSS_ID .. ph .. "TurnLeft"] ~= nil or clips[BOSS_ID .. ph .. "TurnRight"] ~= nil, label .. ": a TurnLeft or TurnRight clip played",
 			{ clips = clips })
+	end
+	do -- 17 Dec: the phase-2 attack from the new idle
+		local s = stats("attack2")
+		if s then info("attack2 (client)", s); pawChecks("attack2", s) else check(false, "attack2: the client sampled this stage", nil) end
+		check(s ~= nil and (s.clips or {})[BOSS_ID .. "_P2_FeralClaws"] ~= nil, "attack2: the P2 FeralClaws clip played", { clips = s and s.clips })
+		local i2 = stats("idle2b")
+		if i2 then info("idle2b (client)", i2); pawChecks("idle2b", i2) end
 	end
 	-- first against second: seconds from each stage's start until its gait clip carries the body (weight >= 0.9, time moving)
 	info("clip takeover, first vs second (client, s after stage start)", { walk = (stats("walk") or {}).takeover, walk2 = (stats("walk2") or {}).takeover,
