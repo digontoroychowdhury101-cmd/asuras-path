@@ -240,7 +240,8 @@ local function sample(args)
 
 	local function plantsOf(seg, i)
 		local out = {}
-		local base = (seg.label == "pounce2" and baseline2[TOES[i]]) or baseline[TOES[i]] or 0
+		local p2 = seg.label == "pounce2" or seg.label == "idle2b" or seg.label == "turn3" or seg.label == "turn4" or seg.label == "attack2"
+		local base = (p2 and baseline2[TOES[i]]) or baseline[TOES[i]] or 0
 		local run = {}
 		local function close()
 			if #run - 2 >= MIN_FRAMES then

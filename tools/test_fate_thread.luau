@@ -121,7 +121,8 @@ check("no thread in the lobby", #lobbyLine == 1 and lobbyLeft == 0 and Fate.stre
 -- The drawn thread reads as thread (orchestrator, 16 Dec): sags, a soft layer, nothing at the feet, away while locked on.
 local ctl = fs.readFile("src/client/Controllers/FateThreadController.client.luau")
 check("the thread sags between points", string.find(ctl, "SAG * 4 / 3, -SAG * 4 / 3", 1, true) ~= nil and string.find(ctl, "Vector3.new(0, 0, -90)", 1, true) ~= nil)
-check("the span at the player's feet fades from nothing", string.find(ctl, "local near = if i == 1 then 0 else alpha", 1, true) ~= nil)
+check("the span at the player's feet fades from nothing", string.find(ctl, "math.clamp(k / 1.5, 0, 1)", 1, true) ~= nil and string.find(ctl, "glowAt(i - 1, drawn - 1, strength)", 1, true) ~= nil)
+check("the thread hangs in the air and drifts, tied still at the player", Fate.Lift >= 2.8 and string.find(ctl, "math.clamp((i - 1) / 2, 0, 1) * DRIFT", 1, true) ~= nil)
 check("the thread goes away while the HUD shows a lock-on target", string.find(ctl, 'hud:FindFirstChild("LockOn")', 1, true) ~= nil and string.find(ctl, "calm = if locked() then CALM", 1, true) ~= nil)
 check("full strength far from the goal", Fate.strength(1000, false) == 1)
 check("thin in a fight", Fate.strength(1000, true) <= 0.25)

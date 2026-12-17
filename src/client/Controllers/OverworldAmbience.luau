@@ -179,43 +179,73 @@ local function aura(self: any, level: number, root: BasePart?)
 	end
 end
 
--- Light shafts (forest-look, 15 Dec): faint sunlit beams down through the open canopy over a sunken lane's road, at the
--- ShaftSpots WeatherController sets (and the sun direction, Sun); made while rates.Shafts is up and the sun stands above the trees, removed otherwise.
--- Layers = { width share, alpha }: nested faint beams give a soft edge where one quad would draw a hard slab.
--- Five faint layers (agy 16 Dec: three read as a hard-edged slab ending above the road); the light fades in out of the crowns and
--- is spent before the ground, so no edge or cut-off shows.
-Ambience.Shaft = table.freeze({ Height = 70, Top = 6, Foot = 18, Color = rgb(255, 236, 196),
-	Layers = { { 0.2, 0.93 }, { 0.4, 0.95 }, { 0.6, 0.965 }, { 0.8, 0.975 }, { 1, 0.985 } } })
+-- Light shafts (forest-look, 15-16 Dec): a few thin sunlit beams down through the canopy over a sunken lane's road. WeatherController
+-- sets ShaftSpots (dense candidates along each lane's road) and Sun. Round 1 (three bright layers cut off above the road) read as a
+-- hard slab; round 2 (five layers at 0.93-0.985) vanished; round 3 is thin, three soft layers, uneven strength, fading into the ground.
+-- The crowns are CanQuery false, so a ray cannot find canopy gaps: the spots are spaced Gap apart and thinned by a fixed hash instead.
+-- A beam within Near studs of the camera faces it as a wide pane (round-3 take), so those are switched off. Plain beams still read
+-- as hard-edged panes (agy, round 3): each beam carries the soft Smoke sprite stretched along its length, so edges and ends feather.
+-- Layers = { width share, alpha }; Keep beams at most over all lanes; Reaim when the sun has moved that far (dot).
+Ambience.Shaft = table.freeze({ Height = 70, Top = 5, Foot = 12, Color = rgb(255, 238, 204), Keep = 8, Gap = 40, Near = 24, Reaim = 0.995,
+	Layers = { { 0.55, 0.82 }, { 1, 0.9 } } })
+local function clearShafts(self: any)
+	for _, inst in self.Shafts do inst:Destroy() end
+	table.clear(self.Shafts)
+end
+local function pickSpots(self: any): { Vector3 }
+	local S, out = Ambience.Shaft, {}
+	for _, spot in self.ShaftSpots do
+		if #out >= S.Keep then break end
+		local far = (math.sin(spot.X * 12.9898 + spot.Z * 78.233) * 43758.5453) % 1 > 0.35 -- skip about a third, unevenly
+		for _, kept in out do
+			if not far then break end
+			if (kept - spot).Magnitude < S.Gap then far = false end
+		end
+		if far then table.insert(out, spot) end
+	end
+	return out
+end
 local function shafts(self: any, level: number)
 	local sun = if level > 0.05 and #self.ShaftSpots > 0 then self.Sun else Vector3.zero -- WeatherController sets Sun (it owns Lighting)
 	if sun.Y <= 0.25 then
-		for _, inst in self.Shafts do inst:Destroy() end
-		table.clear(self.Shafts)
+		clearShafts(self)
+		self.ShaftSun = nil
 		return
 	end
 	local S = Ambience.Shaft
-	if #self.Shafts == 0 then
-		for _, spot in self.ShaftSpots do
+	if not (self.ShaftSun and self.ShaftSun:Dot(sun) >= S.Reaim) then -- rebuild only when the sun has moved
+		clearShafts(self)
+		self.ShaftSun = sun
+		for n, spot in pickSpots(self) do
 			local top, foot = Instance.new("Attachment"), Instance.new("Attachment")
-			top.Name, foot.Name, foot.Position = "AsuraShaftTop", "AsuraShaftFoot", spot
+			top.Name, foot.Name, foot.Position, top.Position = "AsuraShaftTop", "AsuraShaftFoot", spot, spot + sun * S.Height
 			top.Parent, foot.Parent = workspace.Terrain, workspace.Terrain
 			table.insert(self.Shafts, top); table.insert(self.Shafts, foot)
+			local strength = 0.55 + 0.45 * ((n * 0.618) % 1) -- uneven: some beams barely there
 			for _, layer in S.Layers do
+				local a = 1 - (1 - layer[2]) * strength
 				local beam = Instance.new("Beam")
-				beam.Name, beam.Attachment0, beam.Attachment1, beam.FaceCamera, beam.Segments = "AsuraLaneShaft", top, foot, true, 6
+				beam.Name, beam.Attachment0, beam.Attachment1, beam.FaceCamera, beam.Segments = "AsuraLaneShaft", top, foot, true, 8
 				beam.Width0, beam.Width1 = S.Top * layer[1], S.Foot * layer[1]
 				beam.LightEmission, beam.LightInfluence, beam.Color = 1, 0, CS(S.Color)
-				beam.Transparency = NS({ NK(0, 1), NK(0.3, layer[2]), NK(0.45, layer[2]), NK(0.85, 1), NK(1, 1) }) -- out of the crowns, gone before the ground
+				beam.Texture, beam.TextureMode, beam.TextureLength = Ambience.Smoke, Enum.TextureMode.Stretch, 1
+				-- out of the crowns, held, then thinning into the ground: no edge, no cut-off
+				beam.Transparency = NS({ NK(0, 1), NK(0.25, a), NK(0.7, a), NK(1, 1) })
 				beam.Parent = top
 				table.insert(self.Shafts, beam)
 			end
 		end
 	end
-	local k = 0
+	local camera = workspace.CurrentCamera
+	if not camera then return end
+	local eye = camera.CFrame.Position
 	for _, inst in self.Shafts do
-		if inst.Name == "AsuraShaftTop" then
-			k += 1
-			(inst :: Attachment).Position = self.ShaftSpots[k] + sun * S.Height
+		if inst.Name == "AsuraLaneShaft" then
+			local beam = inst :: Beam
+			local a0, a1 = (beam.Attachment0 :: Attachment).Position, (beam.Attachment1 :: Attachment).Position
+			local ab = a1 - a0
+			local u = math.clamp((eye - a0):Dot(ab) / ab:Dot(ab), 0, 1)
+			beam.Enabled = (a0 + ab * u - eye).Magnitude > S.Near
 		end
 	end
 end

@@ -1062,3 +1062,125 @@ agy's report is `listen_lt5_1215/AGY_RETAKE.md`, in the Downloads folder. Footst
   - measured TimeLength: new 1.172 s, old 1.115 s (+0.06 s tail).
 - **Save:** DuplicateSiblingScan PASS (0 groups) and PreSaveAssetCheck PASS (56). Saved to Roblox as v720; not published.
 
+
+## 30. Held batches A1, D, E and F generated (17 Dec 2026)
+
+The creator's resume on 17 Dec unblocked the batches held since 14-16 Dec. The b76f1136 connector now passes array arguments: a read-only `get_generations` call with one id returned the take. The 59c33f38 connector is a free-tier account with 10,000 credits and was not used. Flow `7VAKuqokHXCaDSwnlj2C`, model `eleven_text_to_sound_v3`, influence 0.5, 12:25-12:50 UTC.
+
+- **What:** 46 keys and 145 takes: A1 (36 keys, 3 takes each), D (Midnight Scythe swings and aura), E (Skarn steps, 4 takes each), F (Swing_ChainScythe, Swing_Odachi, StanceBreakStumble). Raw takes are in `raw/dec17/`; the levelled takes, `index.html` and `metrics.json` are in `auditions/dec17/` (`process_auditions.py --set dec17`).
+- **Prompts:** as in PROMPT_SHEETS A1, D, E and F, with "Close and short, peaking at once. No voice, no music." added to every A1 row. Three block prompts lost their ring words so they cannot borrow the threat marks: Jian ("thin steel scrape, damped at once, no ring"), Odachi ("deep heavy steel clank, damped at once, no ring") and Catalyst ("faint jade hum, no ring").
+- **Regenerated:** Hit_Guandao_Heavy and Hit_PrayerOfTheDefiled_Heavy. agy heard a bell or gong in all three first takes of each, so takes d-f use "dull, dead ... no ring, no bell, no gong" prompts at influence 0.6.
+- **Cost:** 225 credits (213 for the batch, 12 for the regenerations). The account read 245 used of 35,894 after the main batch. No overage.
+- **Ranking:** agy-worker listened in four slices (its stated tool: `read_file`, native audio). The measured order (`work/sfx/gen17/picks.json`) scores level miss, near-silent raw, peak later than 150 ms and decay to -30 dB. agy's pick wins where the two differ: it heard voices (Block_Guandao b, Hit_Odachi_Heavy b), chimes and pings that the meter cannot.
+- **Scores:** 6 keys at 5/5, 33 at 4/5 and 7 at 3/5. The 3/5 keys are Block_Odachi, Block_TwinDaggers, Hit_HeavenPiercingGuandao, Block_HeavenPiercingGuandao, Swing_ChainScythe, Swing_Odachi and StanceBreakStumble.
+- **Not done:** nothing is uploaded or wired. Each batch needs the creator's yes, and the keys need upload, registry and Play checks after it. Both regenerated keys got the same order from agy (e > d > f > c > a > b), which may be a lazy answer; the measurement prefers f for the censer.
+
+| Key | agy order | agy pick | Measured first | Note |
+|---|---|---|---|---|
+| `Hit_Unarmed` | a > b > c | **a** (4/5) | b (differs) |  |
+| `Hit_Unarmed_Heavy` | b > a > c | **b** (4/5) | b |  |
+| `Block_Unarmed` | b > a > c | **b** (4/5) | b |  |
+| `Hit_Jian` | a > b > c | **a** (4/5) | a |  |
+| `Hit_Jian_Heavy` | b > a > c | **b** (4/5) | a (differs) | a has stray metal clink |
+| `Block_Jian` | c > b > a | **c** (4/5) | c |  |
+| `Hit_Dao` | b > a > c | **b** (4/5) | b |  |
+| `Hit_Dao_Heavy` | b > a > c | **b** (4/5) | b |  |
+| `Block_Dao` | c > a > b | **c** (4/5) | c | a and b ring slightly |
+| `Hit_Guandao` | c > b > a | **c** (4/5) | c |  |
+| `Hit_Guandao_Heavy` | e > d > f > c > a > b | **e** (4/5) | e | regenerated d-f; a-c gong-like |
+| `Block_Guandao` | a > c > b | **a** (4/5) | b (differs) | b has a human grunt |
+| `Hit_Odachi` | a > c > b | **a** (4/5) | a |  |
+| `Hit_Odachi_Heavy` | a > b | **a** (4/5) | a | b has a human grunt |
+| `Block_Odachi` | b > a > c | **b** (3/5) | a (differs) | a and c ring bell-like |
+| `Hit_TwinDaggers` | b > c > a | **b** (4/5) | b |  |
+| `Hit_TwinDaggers_Heavy` | b > a > c | **b** (4/5) | b |  |
+| `Block_TwinDaggers` | a > c > b | **a** (3/5) | b (differs) | b chimes, c pings |
+| `Hit_ChainScythe` | b > a > c | **b** (4/5) | b |  |
+| `Hit_ChainScythe_Heavy` | a > b > c | **a** (5/5) | a |  |
+| `Block_ChainScythe` | a > c > b | **a** (5/5) | a |  |
+| `Hit_WarFan` | b > a > c | **b** (4/5) | b |  |
+| `Hit_WarFan_Heavy` | b > c > a | **b** (4/5) | b | a rings like a chime |
+| `Block_WarFan` | b > c > a | **b** (4/5) | b | a slight ping |
+| `Hit_Catalyst` | b > a > c | **b** (4/5) | b |  |
+| `Hit_Catalyst_Heavy` | a > c > b | **a** (4/5) | a |  |
+| `Block_Catalyst` | a > b > c | **a** (5/5) | a |  |
+| `Hit_PrayerOfTheDefiled` | a > c > b | **a** (4/5) | a |  |
+| `Hit_PrayerOfTheDefiled_Heavy` | e > d > f > c > a > b | **e** (4/5) | a (differs) | regenerated d-f; a-c bell-like; agy gave both regen keys the same order, measured prefers f |
+| `Block_PrayerOfTheDefiled` | b > c > a | **b** (4/5) | b |  |
+| `Hit_CalamityBoneCleaver` | b > c > a | **b** (5/5) | b |  |
+| `Hit_CalamityBoneCleaver_Heavy` | c > a > b | **c** (5/5) | c |  |
+| `Block_CalamityBoneCleaver` | a > c > b | **a** (4/5) | a | b stray ping |
+| `Hit_HeavenPiercingGuandao` | a > b > c | **a** (3/5) | b (differs) | b, c mostly buzz |
+| `Hit_HeavenPiercingGuandao_Heavy` | a > c > b | **a** (5/5) | a |  |
+| `Block_HeavenPiercingGuandao` | a > c > b | **a** (3/5) | c (differs) | b, c mostly static hiss |
+| `Swing_MidnightScythe` | b > c > a | **b** (4/5) | b | unstruck hum, no strike; a thin metallic shing |
+| `Swing_MidnightScythe_Heavy` | b > a > c | **b** (4/5) | b |  |
+| `Aura_MidnightScythe` | a > b > ab | **a** (4/5) | a | b too loud/tonal, ab shifts mid-loop |
+| `Swing_MidnightScythe_WeaponArt` | a > c > b | **a** (4/5) | a |  |
+| `Skarn_Footfall` | d > a > b > c | **d** (4/5) | d | keep d a b c |
+| `Skarn_LopeLand` | a > b > c > d | **a** (4/5) | c (differs) | keep a b |
+| `Skarn_DiveBeat` | d > b > a > c | **d** (4/5) | d | keep d b a |
+| `Swing_ChainScythe` | c > a > b | **c** (3/5) | b (differs) | no ping; b clinky |
+| `Swing_Odachi` | c > b > a | **c** (3/5) | c | a rings |
+| `StanceBreakStumble` | a > c > b | **a** (3/5) | c (differs) |  |
+
+## 31. Final picks for the upload question (18 Dec 2026)
+
+The Orchestrator measured the section 30 picks and sent five fixes before the creator sees them. This section is the result; `auditions/dec17/final_picks.html` plays the picks on a phone, and `auditions/dec17/final_picks.sha256` lists the 52 files in `auditions/dec17/final/` that an upload would send.
+
+- **Late starts trimmed.** Every hit, block, Skarn footfall and landing now reaches 25% of its peak within 15 ms. `scripts/final_picks.py` cuts a later start to 3 ms before that point with a 3 ms fade-in and asserts the result. It trimmed 23 files: Hit_Unarmed_Heavy_b, Block_Unarmed_b, Block_Dao_c, Hit_Guandao_Heavy_f, Hit_Odachi_Heavy_a, Hit_TwinDaggers_b, Hit_TwinDaggers_Heavy_b, Block_TwinDaggers_a, Hit_ChainScythe_b, Hit_ChainScythe_Heavy_a, Block_ChainScythe_a, Hit_WarFan_b, Block_WarFan_b, Hit_Catalyst_b, Hit_Catalyst_Heavy_a, Block_Catalyst_a, Block_PrayerOfTheDefiled_b, Hit_CalamityBoneCleaver_b, Hit_CalamityBoneCleaver_Heavy_c, Block_CalamityBoneCleaver_a, Hit_HeavenPiercingGuandao_f, Block_HeavenPiercingGuandao_e, Skarn_Footfall_a. Untrimmed files are copied byte for byte, so the aura loop keeps its seam.
+- **Retake round for the 3/5 group.** Block_Odachi, Block_TwinDaggers, Hit_HeavenPiercingGuandao, Block_HeavenPiercingGuandao, Swing_ChainScythe, Swing_Odachi and StanceBreakStumble each got 3 new takes (d-f) at influence 0.6, with prompts that name the fault heard (ring, chime, ping, buzz, thin). 21 credits.
+- **Blind ranking.** agy re-ranked both regenerated heavy hits and then all seven retake keys from files with shuffled names (`work/sfx/gen17/shuffle_map*.json`). It picked take f for both heavy hits, not e as in the named run. In the seven-key run it flagged the same takes it had heard ring before (Block_Odachi c, Block_TwinDaggers b, Swing_Odachi a), which suggests it does hear the files. Every key reached 5/5, so none is left out.
+- **Peak check.** Hit_HeavenPiercingGuandao's blind first choice (d) still peaked 107 ms after its start, so take f (5/5, peak at 47 ms) ships instead. The old a takes of both glaive sounds peaked at 420-450 ms and are out.
+- **Still open.** 18 impacts reach 25% at once but have their loudest point more than 60 ms in: a quick transient, then the body. They are Hit_Unarmed_Heavy b, Hit_Jian a, Hit_Jian_Heavy b, Hit_Dao b, Block_Dao c, Hit_Guandao c, Hit_Odachi a, Hit_TwinDaggers b, Hit_TwinDaggers_Heavy b, Hit_ChainScythe b, Hit_ChainScythe_Heavy a, Block_ChainScythe a, Hit_Catalyst b, Hit_PrayerOfTheDefiled a, Block_PrayerOfTheDefiled b, Hit_CalamityBoneCleaver_Heavy c, Skarn_Footfall b and Skarn_LopeLand b (a double thud). agy rated them 4/5 by ear. If the creator hears them as soft, the next step is a transient-led retake, not more trimming.
+- **Wiring.** `src/shared/PresentationAssets.luau` holds every key with an empty id, so each keeps today's cue until an upload fills it. Skarn's takes become `Skarn_Footfall_1-4` (d, a, b, c), `Skarn_LopeLand_1-2` (a, b) and `Skarn_DiveBeat_1-3` (d, b, a). Whoever plays them (the Wyrm session for `SfxCues.BossStep`, the Expansion session for the Midnight Scythe and its aura) adds the call.
+- **Credits.** 21 this round. The account reads 278 used of 35,894, with no overage.
+
+| Key | Take(s) shipped |
+|---|---|
+| `Hit_Unarmed` | a |
+| `Hit_Unarmed_Heavy` | b |
+| `Block_Unarmed` | b |
+| `Hit_Jian` | a |
+| `Hit_Jian_Heavy` | b |
+| `Block_Jian` | c |
+| `Hit_Dao` | b |
+| `Hit_Dao_Heavy` | b |
+| `Block_Dao` | c |
+| `Hit_Guandao` | c |
+| `Hit_Guandao_Heavy` | f |
+| `Block_Guandao` | a |
+| `Hit_Odachi` | a |
+| `Hit_Odachi_Heavy` | a |
+| `Block_Odachi` | f |
+| `Hit_TwinDaggers` | b |
+| `Hit_TwinDaggers_Heavy` | b |
+| `Block_TwinDaggers` | a |
+| `Hit_ChainScythe` | b |
+| `Hit_ChainScythe_Heavy` | a |
+| `Block_ChainScythe` | a |
+| `Hit_WarFan` | b |
+| `Hit_WarFan_Heavy` | b |
+| `Block_WarFan` | b |
+| `Hit_Catalyst` | b |
+| `Hit_Catalyst_Heavy` | a |
+| `Block_Catalyst` | a |
+| `Hit_PrayerOfTheDefiled` | a |
+| `Hit_PrayerOfTheDefiled_Heavy` | f |
+| `Block_PrayerOfTheDefiled` | b |
+| `Hit_CalamityBoneCleaver` | b |
+| `Hit_CalamityBoneCleaver_Heavy` | c |
+| `Block_CalamityBoneCleaver` | a |
+| `Hit_HeavenPiercingGuandao` | f |
+| `Hit_HeavenPiercingGuandao_Heavy` | a |
+| `Block_HeavenPiercingGuandao` | e |
+| `Swing_MidnightScythe` | b |
+| `Swing_MidnightScythe_Heavy` | b |
+| `Aura_MidnightScythe` | a_loop |
+| `Swing_MidnightScythe_WeaponArt` | a |
+| `Skarn_Footfall` | d, a, b, c |
+| `Skarn_LopeLand` | a, b |
+| `Skarn_DiveBeat` | d, b, a |
+| `Swing_ChainScythe` | d |
+| `Swing_Odachi` | e |
+| `StanceBreakStumble` | f |

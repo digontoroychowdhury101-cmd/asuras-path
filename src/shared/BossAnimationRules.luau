@@ -161,7 +161,7 @@ Rules.TurnRates = table.freeze({ SlumberingTitan = 45, VenerableBaize = 50 } :: 
 Rules.GaitStart = table.freeze({
 	VenerableBaize_P1_WalkForward = 0.600,
 	VenerableBaize_P1_RunForward = 0.433,
-	VenerableBaize_P2_WalkForward = 0.933,
+	VenerableBaize_P2_WalkForward = 0.867,
 	VenerableBaize_P2_RunForward = 0.433,
 } :: { [string]: number })
 Rules.Turns = table.freeze({ GrandmasterShen = true, SlumberingTitan = true, GeneralZhao = true, IronBull = true, VenerableBaize = true, SovereignWu = true } :: { [string]: boolean })

@@ -169,7 +169,7 @@ for _, q in PAIRS do
 	end
 end
 do -- every walked hero box stands where the art's floor is (art tops: GLB raycast at each box centre, work/win-134/t/all_tops.py, 16 Dec);
-	-- the E1 and E11 open tanks are left as lids over their basins
+	-- the E1 and E11 open tanks: a floor in the basin and a rim of thin walls round it
 	local WALK = {
 		{ "A4_TollFort", 1, "TowerWTop", 61.6 },
 		{ "A4_TollFort", 2, "Arches", 23.2 },
@@ -218,6 +218,16 @@ do -- every walked hero box stands where the art's floor is (art tops: GLB rayca
 		{ "E12_RimTower", 3, "Stump2", 25.59 },
 		{ "E12_RimTower", 4, "Deck", 62.6 },
 		{ "E8_KnollTower", 4, "Arches", 17.05 },
+		{ "E1_RefugeSpring", 1, "Arches", 7.2 },
+		{ "E1_RefugeSpring", 4, "Arches", 10.0 },
+		{ "E1_RefugeSpring", 5, "Arches", 10.0 },
+		{ "E1_RefugeSpring", 6, "Arches", 10.0 },
+		{ "E1_RefugeSpring", 7, "Arches", 10.0 },
+		{ "E11_KilnTank", 3, "Arches", 9.2 },
+		{ "E11_KilnTank", 7, "Arches", 12.0 },
+		{ "E11_KilnTank", 8, "Arches", 12.0 },
+		{ "E11_KilnTank", 9, "Arches", 12.0 },
+		{ "E11_KilnTank", 10, "Arches", 12.0 },
 	}
 	for _, q in WALK do
 		local f = byId[q[1]]

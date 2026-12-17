@@ -15,9 +15,9 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = (ROOT / "src/shared/LandmarkKitRegistry.luau").read_text(encoding="utf-8")
 OUT = ROOT / "assets/models/AsuraStoneFinish.rbxmx"
-PIECES = ("Bellwood_Colossal", "Bellwood_GateTowers")
+PIECES = ("Bellwood_Colossal", "Bellwood_GateTowers", "Bellwood_GiantCrown__Bronze")  # crown bronze: no-green ColorMap (creator yes 17 Dec)
 COLOURS = json.loads((ROOT / "assets/STONE_FINISH_COLOURS.json").read_text(encoding="utf-8"))["colours"]
-METAL = re.compile(r"__(Gold|Lantern)")  # real metal: gilding and lantern frames keep their maps (lacquer is paint, so it is stone here)
+METAL = re.compile(r"__(Gold|Lantern|Bronze)")  # real metal: gilding, lantern frames and the crown bronze keep their maps (lacquer is paint, so it is stone here)
 ROW = re.compile(r'\["([^"]+)"\] = \{ MeshId = "[^"]+", Asset = "[^"]+", ColorMap = "(rbxassetid://(\d+))", '
                  r'NormalMap = "(rbxassetid://\d+)", RoughnessMap = "(rbxassetid://\d+)"(?:, MetalnessMap = "(rbxassetid://\d+)")?')
 

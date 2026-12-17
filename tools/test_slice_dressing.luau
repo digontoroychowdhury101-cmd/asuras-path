@@ -173,6 +173,22 @@ for name, m in MANIFEST do
 end
 check("cell size is the 128 stud terrain tile", S.Cell == 128)
 
+-- Hold road, slope and grove noise fixed. The slice covers only part of each ring.
+for _, inner in { 0.35, 0.06, 0.56, 0.3 } do
+	local previous = inner
+	for radius = 500, 850, 50 do
+		local sum = 0
+		for d = radius + 0.5, radius + 49.5 do
+			sum += S.startDensity(d, inner)
+		end
+		local density = sum / 50
+		check(string.format("start density %.2f at %d..%d", inner, radius, radius + 50),
+			density >= previous - 1e-9 and density - previous <= 0.396 * (1 - inner))
+		previous = density
+	end
+	check("start density spans the full range", S.startDensity(610, inner) == inner and near(previous, 1))
+end
+
 -- 2. Build, determinism.
 -- The build's time is judged against a fixed reference workload timed just before and after it, so a loaded machine
 -- slows both alike (perf-lag, 8 Dec: a flat 10 s limit read 12.3 s while a Studio Play ran). Idle, the build takes about
@@ -198,13 +214,27 @@ local function signature(r)
 	return table.concat(out, ";")
 end
 local sig = signature(R)
+local function spacingCV(trees)
+	local sum, squares = 0, 0
+	for _, p in trees do
+		local nearest = math.huge
+		for _, q in trees do
+			if p ~= q then nearest = math.min(nearest, dist(p.X, p.Z, q.X, q.Z)) end
+		end
+		sum += nearest
+		squares += nearest ^ 2
+	end
+	return math.sqrt(#trees * squares / sum ^ 2 - 1)
+end
 local function census(plan)
 	local g = O.Altars[O.Gateway].Placement
 	local inner, outer, shadows, hash, outside = {}, {}, 0, 0, 0
+	local trees = {}
 	for _, p in plan.Placements do
 		local d = dist(p.X, p.Z, g.X, g.Z)
 		if d <= S.StartRadius and O.regionAt(p.X, p.Y, p.Z) == "Forest" then
 			outer[p.Class] = (outer[p.Class] or 0) + 1
+			if p.Class == "Tree" then table.insert(trees, p) end
 			if d <= 300 then inner[p.Class] = (inner[p.Class] or 0) + 1 end
 			if d <= 256 and (if p.CastShadow ~= nil then p.CastShadow else S.Pieces[p.Piece].Size[2] > 5) then shadows += 1 end
 		else
@@ -213,11 +243,30 @@ local function census(plan)
 			for i = 1, #row do hash = (hash * 131 + row:byte(i)) % 2147483647 end
 		end
 	end
+	local cv = spacingCV(trees)
+	check("start trees form groves and clearings", cv > 0.70)
+	print("start tree spacing CV", cv)
 	print("outside", outside, hash, "shadows", shadows)
-	for _, k in {"Tree","Giant","Shrub","Fern","Mushroom","Grass","Deadwood"} do print(k,inner[k] or 0,outer[k] or 0) end
+	for _, k in {"Tree","Giant","Sapling","Shrub","Fern","Mushroom","Grass","Deadwood"} do print(k,inner[k] or 0,outer[k] or 0) end
 	return inner, outer, hash, shadows
 end
 local current, _, outsideHash, currentShadows = census(R)
+do
+	local ferns, moss, grass = 0, 0, 0
+	for _, p in R.Placements do
+		if O.laneDress(p.X, p.Z) <= 0 then continue end
+		if p.Class == "Fern" then
+			ferns += 1
+		elseif p.Class == "Deadwood" then
+			for _, sub in S.Pieces[p.Piece].Subs do
+				if sub.Name == "Moss" then moss += 1 break end
+			end
+		elseif p.Class == "Grass" then
+			grass += 1
+		end
+	end
+	check(string.format("lane banks: %d ferns and %d mossy pieces outnumber %d grass tufts", ferns, moss, grass), ferns + moss > grass)
+end
 -- 2026-12-12, HEAD 799a7802 had 124 trees within 300 studs and 644 placements outside the zone.
 check("start trees at least halved", current.Tree <= 124 / 2)
 -- 15 Dec: the sunken lane on the Hermit Hut road (Overworld.Lanes) adds its bank understory and moves belt trees off its banks: 644 -> 690.
@@ -225,7 +274,11 @@ check("start trees at least halved", current.Tree <= 124 / 2)
 -- outcrops join its bank dressing, which also gathers round its trunks and over its whole floor: 690 -> 771.
 -- 16 Dec 2026 (stage 3): Bell Terrace banks and woodland take outside placements from 771 to 786.
 -- River Ravine also shifts scatter IDs. Outside hash 550203236 -> 597881798 (+47678562).
-check("outside placements match HEAD", outsideHash == 597881798)
+-- 16 Dec 2026 (road edges): 14 of 20 border pieces fall outside the start zone, 786 -> 800. Hash 597881798 -> 1423610960 (+825729162).
+-- 16 Dec 2026 (bank ferns and roots): outside the start zone, 62 removed and 38 added in lane bands (800 -> 776).
+-- Scatter ordinals changed too. Hash 1423610960 -> 1736347375 (+312736415).
+-- 17 Dec 2026: the 610..790 fade removed Tree_0239 and Grass_0130 outside the circle. None moved (776 -> 774).
+check("outside placements match the start fade", outsideHash == 2023744763)
 do
 	local expected = { GoldenRavine = 961427719, AridBasin = 2094183104, Snowfields = 1933301738, MountainAscent = 900747979 }
 	local B = require("../src/shared/BiomeDressing")
@@ -317,7 +370,12 @@ home(O.Training.Placement.X, O.Training.Placement.Z, "SparringPhantom")
 local heroes = {}
 for _, p in R.Placements do if p.Kind == "Hero" then table.insert(heroes, p) end end
 
-local roads = {}
+local roads, laneAtSegment = {}, {}
+for _, ln in O.terrainData().lanes do
+	for k = ln.k0, ln.k1 do
+		if ln.cum[k + 1] >= ln.L.S0 and ln.cum[k] <= ln.L.S1 then laneAtSegment[ln.P[k]] = ln.L.Road end
+	end
+end
 for _, road in O.terrainData().Roads do
 	for k = 2, #road.Points do table.insert(roads, { road.Points[k - 1], road.Points[k] }) end
 end
@@ -353,17 +411,23 @@ do
 	check("absent uploads skipped", R.ByClass.Giant == 0 and R.GiantSkipped == outer.Giant)
 	local ring, alternating, lastSide = 0, 0, 0
 	local gate = O.Altars[O.Gateway].Placement
+	local reviewEyes = { { X = -3135, Z = -2234 }, { X = -3270, Z = -2316 } }
+	for _, key in { "Tris", "TrisLod", "MeshParts", "Placements" } do
+		local count = if key == "Placements" then #withGiants.Placements else withGiants[key]
+		check("giant plan within " .. key .. " budget", count <= S.Budget[key])
+	end
 	local off = { Shrub=true, Fern=true, Flower=true, Mushroom=true, Reed=true, Grass=true, Sapling=true, Deadwood=true, Scree=true }
 	for _, plan in {R, withGiants} do
 		for _, p in plan.Placements do
 			local d = dist(p.X,p.Z,gate.X,gate.Z)
 			if d > S.StartRadius or O.regionAt(p.X,p.Y,p.Z) ~= "Forest" then
-				check("outside shadow unchanged", p.CastShadow == nil)
+				check("outside shadow and tilt unchanged", p.CastShadow == nil and p.Tilt == nil)
 				continue
 			end
+			check("only start trees lean", if p.Class == "Tree" then math.abs(p.Tilt) <= 6 else p.Tilt == nil)
 			if off[p.Class] then check(p.Id .. " shadow off", p.CastShadow == false) end
 			if p.Class == "Rock" then check("rock height threshold", p.CastShadow == (S.Pieces[p.Piece].Size[2] * p.Scale >= 8)) end
-			if p.Class == "Tree" then check("tree scale and shadow", p.Scale >= 0.9 and p.Scale <= 1.4 and p.CastShadow) end
+			if p.Class == "Tree" then check("tree scale and shadow", p.Scale >= 0.75 and p.Scale <= 1.55 and p.CastShadow) end
 			if p.Class ~= "Giant" then continue end
 			check("glade clear and giant scale", d >= 130 and p.Scale >= 0.85 and p.Scale <= 1.15 and p.CastShadow)
 			if d >= 140 and d <= 230 then ring += 1 end
@@ -380,18 +444,31 @@ do
 				local gap = S.segDist(a[1],a[2],b[1],b[2],p.X,p.Z)
 				if gap < nearest then nearest, side = gap, (b[1]-a[1])*(p.Z-a[2]) - (b[2]-a[2])*(p.X-a[1]) end
 			end
+			-- Both eyes are beyond Bell Terrace, looking back towards the gate.
+			if nearest >= 25 and nearest <= 70 then
+				for _, eye in reviewEyes do
+					local dx, dz = gate.X - eye.X, gate.Z - eye.Z
+					local x, z = p.X - eye.X, p.Z - eye.Z
+					local forward = dx * x + dz * z
+					if forward > 0 and math.abs(dx * z - dz * x) < forward * math.tan(math.rad(15)) and x*x + z*z <= 850^2 then
+						eye.Framed = true
+					end
+				end
+			end
 			if nearest <= 80 then
 				check("road alternates", lastSide * side <= 0)
 				lastSide, alternating = side, alternating + 1
 			end
 		end
 	end
+	for _, eye in reviewEyes do check("road giant ahead of review eye " .. eye.X, eye.Framed) end
 	check("ring and alternating banks", ring >= 4 and ring <= 7 and alternating >= 3)
 	for _, sight in withGiants.Sights do check("giant sightline", #S.lineOfSight(sight, giantList).Blockers == 0) end
 end
 local keepChecks = table.clone(R.Placements)
 for _, p in giantList do table.insert(keepChecks, p) end
 local violations, scatter = {}, 0
+local borders = {}
 for _, p in keepChecks do
 	if p.Kind == "Scatter" then
 		scatter += 1
@@ -399,8 +476,15 @@ for _, p in keepChecks do
 		for _, c in circles do
 			if not (p.Floor and c.Altar) and dist(p.X, p.Z, c.X, c.Z) < classKeep(c.Keep, cls) - 1e-6 then table.insert(violations, p.Id .. " inside a circle at " .. c.X .. "," .. c.Z) end
 		end
+		local edge = p.Id:match("^LaneEdge_") and O.laneDress(p.X, p.Z) > 0
+		local nearest, road = math.huge, nil
 		for _, s in roads do
-			if S.segDist(s[1][1], s[1][2], s[2][1], s[2][2], p.X, p.Z) < (if cls == "Giant" then 45 else classKeep(K.Road, cls)) - 1e-6 then table.insert(violations, p.Id .. " on a road") break end
+			local d = S.segDist(s[1][1], s[1][2], s[2][1], s[2][2], p.X, p.Z)
+			if edge and laneAtSegment[s[1]] then
+				if d < nearest then nearest, road = d, laneAtSegment[s[1]] end
+				continue
+			end
+			if d < (if cls == "Giant" then 45 else classKeep(K.Road, cls)) - 1e-6 then table.insert(violations, p.Id .. " on a road") break end
 		end
 		for _, h in heroes do
 			if dist(p.X, p.Z, h.X, h.Z) < S.Pieces[h.Piece].Radius * h.Scale + classKeep(K.Hero, cls) - 1e-6 then table.insert(violations, p.Id .. " inside hero " .. h.Id) end
@@ -416,9 +500,19 @@ for _, p in keepChecks do
 		local slope = math.sqrt(sx * sx + sz * sz)
 		local mat = O.materialAt(p.X, p.Z, h, slope, roadW, channelW, chasmW)
 		if slope >= S.Scatter[cls].MaxSlope then table.insert(violations, p.Id .. " too steep") end
-		if channelW >= 0.05 or chasmW >= 0.01 or h <= 3 or roadW >= 0.5 then table.insert(violations, p.Id .. " in water, channel, chasm or road") end
+		if edge then
+			local piece = S.Pieces[p.Piece]
+			if nearest < 5 + piece.Radius * p.Scale or roadW < 0.5 or roadW >= 1 or mat ~= "Ground" or piece.Structure then
+				table.insert(violations, p.Id .. " misses the paint edge or obstructs the walk strip")
+			end
+			borders[road] = (borders[road] or 0) + 1
+		end
+		if channelW >= 0.05 or chasmW >= 0.01 or h <= 3 or (roadW >= 0.5 and not edge) then table.insert(violations, p.Id .. " in water, channel, chasm or road") end
 		if not p.Floor and (S.Scatter[if cls == "Giant" then "Tree" else cls].Material[mat] or 0) <= 0 then table.insert(violations, p.Id .. " on " .. mat) end
 	end
+end
+for _, lane in O.Lanes do
+	check(lane.Road .. " has dressing on the paint edge", (borders[lane.Road] or 0) > 0)
 end
 if #violations > 0 then print("  first violations: " .. table.concat(violations, "; ", 1, math.min(#violations, 6))) end
 check("no scatter placement lies in an exclusion (" .. scatter .. " checked, " .. #violations .. " violations)", #violations == 0)
@@ -456,7 +550,7 @@ end
 check("scatter stays inside the slice corridor", stray == 0)
 
 -- A. Canopy distribution (fault A): clustered, never a grid; coverage of the ground that may carry a tree; authored glades; understory in the gaps;
--- scale 0.7..1.4 with random yaw; crowns over a road leave 14 studs of clear height.
+-- Crowns over a road leave 14 studs of clear height.
 local glades = {}
 for _, g in S.Glades do
 	local px, pz, tx, tz = S.pointAt(g.Arc)
@@ -467,18 +561,7 @@ local function roadDistance(x, z)
 	for _, s in roads do d = math.min(d, S.segDist(s[1][1], s[1][2], s[2][1], s[2][2], x, z)) end
 	return d
 end
-local nn, nnMean = {}, 0
-for i, a in trees do
-	local m = math.huge
-	for j, b in trees do if i ~= j then m = math.min(m, dist(a.X, a.Z, b.X, b.Z)) end end
-	table.insert(nn, m)
-	nnMean += m
-end
-nnMean /= #nn
-local nnVar = 0
-for _, d in nn do nnVar += (d - nnMean) ^ 2 end
-local nnCv = math.sqrt(nnVar / #nn) / nnMean
--- Start-zone small trees now roll at 35% and missing giants cast no canopy.
+local nnCv = spacingCV(trees)
 local CV_MIN, COVER_MIN = 0.3, 0.46 -- a jittered grid scores ~0.2; a Poisson scatter ~0.5
 check(string.format("tree nearest-neighbour spacing is irregular (CV %.2f over %d trees, need > %.2f: not a grid)", nnCv, #trees, CV_MIN), #trees >= 100 and nnCv > CV_MIN)
 
@@ -701,7 +784,7 @@ for _, t in trees do
 end
 local nbins = 0
 for _ in bins do nbins += 1 end
-check(string.format("tree scale stays in 0.7..1.4 (%.2f..%.2f) and varies", sMin, sMax), sMin >= 0.7 - 1e-9 and sMax <= 1.4 + 1e-9 and tall >= 0.1 * #trees and small >= 0.1 * #trees)
+check(string.format("tree scale varies (%.2f..%.2f)", sMin, sMax), sMin >= 0.7 - 1e-9 and sMax <= 1.55 + 1e-9 and tall >= 0.1 * #trees and small >= 0.1 * #trees)
 check("tree yaw is random (" .. nbins .. " of 12 bins, mean resultant " .. string.format("%.2f", math.sqrt(cx * cx + cy * cy) / #trees) .. ")", nbins >= 11 and math.sqrt(cx * cx + cy * cy) / #trees < 0.2)
 
 local overhang, lowest = 0, math.huge
@@ -1091,7 +1174,7 @@ local function count(piece) return R.Counts[piece] or 0 end
 local function cls(c) return R.ByClass[c] or 0 end
 local ranges = {
 	{ "trees (near + far)", cls("Tree"), 196, 480 }, { "shrubs", cls("Shrub"), 40, 300 }, { "ferns", cls("Fern"), 70, 350 },
-	-- Grass outside the open glade rolls at 30% until the start-zone boundary.
+	-- Grass outside the open glade rolls at 30% until the fade begins.
 	{ "grass", cls("Grass"), 375, 1300 },
 	{ "boulders", cls("Rock"), 10, 60 }, { "flowers", cls("Flower"), 30, 300 }, { "deadwood", cls("Deadwood"), 25, 150 }, { "saplings", cls("Sapling"), 10, 100 },
 	{ "mushrooms", cls("Mushroom"), 10, 100 },

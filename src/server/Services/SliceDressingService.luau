@@ -444,10 +444,10 @@ end
 -- baseY is the ground at the placement's foot; the piece sinks by its Sink so slopes show no gap.
 local function finishPart(p: any, pl: any)
 	local sub = p:GetAttribute("SliceSub") or p.Name:match("__(.+)$") or p.Name
-	p.CastShadow = pl.CastShadow
+	if pl.CastShadow ~= nil then p.CastShadow = pl.CastShadow end
 	if pl.Class == "Giant" then
 		if Slice.StartShadows[sub] == false then p.CastShadow = false end
-	elseif pl.Class == "Tree" and p:IsA("MeshPart") then
+	elseif pl.Class == "Tree" and pl.CastShadow ~= nil and p:IsA("MeshPart") then -- the start set's small trees only
 		local tint = if sub:find("Bark") then rgb(150, 142, 132)
 			elseif sub:find("Leaves") or sub:find("Needles") or sub:find("Crown") then rgb(112, 126, 104) else nil
 		local surface = p:FindFirstChildOfClass("SurfaceAppearance")
@@ -461,7 +461,7 @@ end
 
 local function makePiece(pl: any, baseY: number): Instance?
 	local def = Slice.Pieces[pl.Piece]
-	local frame = frameAt(pl.X, baseY - pl.Sink * pl.Scale, pl.Z) * rotate(0, math.rad(pl.Yaw), 0)
+	local frame = frameAt(pl.X, baseY - pl.Sink * pl.Scale, pl.Z) * rotate(0, math.rad(pl.Yaw), 0) * rotate(math.rad(pl.Tilt or 0), 0, 0) -- start-grove trees lean up to 5 degrees about their foot
 	local template = kitTemplate(pl.Piece)
 	local inst: Instance
 	if template then
@@ -487,11 +487,10 @@ local function makePiece(pl: any, baseY: number): Instance?
 		inst = real or placeholder(pl, frame, def)
 		if real then inst:SetAttribute("SliceReal", true) end
 	end
-	if pl.CastShadow ~= nil then
-		if inst:IsA("BasePart") then finishPart(inst, pl) end
-		for _, part in inst:GetDescendants() do
-			if part:IsA("BasePart") then finishPart(part, pl) end
-		end
+	-- every placement: shadows where the plan sets them, leaf tints by class (the shrub tint missed shrubs with no shadow flag, 16 Dec)
+	if inst:IsA("BasePart") then finishPart(inst, pl) end
+	for _, part in inst:GetDescendants() do
+		if part:IsA("BasePart") then finishPart(part, pl) end
 	end
 	if def.Giant then
 		local trunk = create("Part")

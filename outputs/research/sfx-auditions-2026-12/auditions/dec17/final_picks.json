@@ -1,0 +1,146 @@
+{
+ "Hit_Unarmed": [
+  "a"
+ ],
+ "Hit_Unarmed_Heavy": [
+  "b"
+ ],
+ "Block_Unarmed": [
+  "b"
+ ],
+ "Hit_Jian": [
+  "a"
+ ],
+ "Hit_Jian_Heavy": [
+  "b"
+ ],
+ "Block_Jian": [
+  "c"
+ ],
+ "Hit_Dao": [
+  "b"
+ ],
+ "Hit_Dao_Heavy": [
+  "b"
+ ],
+ "Block_Dao": [
+  "c"
+ ],
+ "Hit_Guandao": [
+  "c"
+ ],
+ "Hit_Guandao_Heavy": [
+  "f"
+ ],
+ "Block_Guandao": [
+  "a"
+ ],
+ "Hit_Odachi": [
+  "a"
+ ],
+ "Hit_Odachi_Heavy": [
+  "a"
+ ],
+ "Block_Odachi": [
+  "f"
+ ],
+ "Hit_TwinDaggers": [
+  "b"
+ ],
+ "Hit_TwinDaggers_Heavy": [
+  "b"
+ ],
+ "Block_TwinDaggers": [
+  "a"
+ ],
+ "Hit_ChainScythe": [
+  "b"
+ ],
+ "Hit_ChainScythe_Heavy": [
+  "a"
+ ],
+ "Block_ChainScythe": [
+  "a"
+ ],
+ "Hit_WarFan": [
+  "b"
+ ],
+ "Hit_WarFan_Heavy": [
+  "b"
+ ],
+ "Block_WarFan": [
+  "b"
+ ],
+ "Hit_Catalyst": [
+  "b"
+ ],
+ "Hit_Catalyst_Heavy": [
+  "a"
+ ],
+ "Block_Catalyst": [
+  "a"
+ ],
+ "Hit_PrayerOfTheDefiled": [
+  "a"
+ ],
+ "Hit_PrayerOfTheDefiled_Heavy": [
+  "f"
+ ],
+ "Block_PrayerOfTheDefiled": [
+  "b"
+ ],
+ "Hit_CalamityBoneCleaver": [
+  "b"
+ ],
+ "Hit_CalamityBoneCleaver_Heavy": [
+  "c"
+ ],
+ "Block_CalamityBoneCleaver": [
+  "a"
+ ],
+ "Hit_HeavenPiercingGuandao": [
+  "f"
+ ],
+ "Hit_HeavenPiercingGuandao_Heavy": [
+  "a"
+ ],
+ "Block_HeavenPiercingGuandao": [
+  "e"
+ ],
+ "Swing_MidnightScythe": [
+  "b"
+ ],
+ "Swing_MidnightScythe_Heavy": [
+  "b"
+ ],
+ "Aura_MidnightScythe": [
+  "a_loop"
+ ],
+ "Swing_MidnightScythe_WeaponArt": [
+  "a"
+ ],
+ "Skarn_Footfall": [
+  "d",
+  "a",
+  "b",
+  "c"
+ ],
+ "Skarn_LopeLand": [
+  "a",
+  "b"
+ ],
+ "Skarn_DiveBeat": [
+  "d",
+  "b",
+  "a"
+ ],
+ "Swing_ChainScythe": [
+  "d"
+ ],
+ "Swing_Odachi": [
+  "e"
+ ],
+ "StanceBreakStumble": [
+  "f"
+ ]
+}

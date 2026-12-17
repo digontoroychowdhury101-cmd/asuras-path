@@ -6,7 +6,7 @@ local World = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Wor
 local Bodies = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossBodies)
 local Weapons = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.WeaponSchema)
 local Motion = {}
-type Orbit = { Center: Vector3, Radius: number, Angle: number, Radians: number, Launch: number, Hold: number }
+type Orbit = { Center: Vector3, Radius: number, Angle: number, Radians: number, Launch: number, Hold: number, Face: Vector3 }
 type Flight = { From: Vector3, To: Vector3, Start: number, Impact: number, Height: number, Kind: string,
 	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Orbit: Orbit?, Depart: number?,
 	RunTo: Vector3?, RunStart: number?, -- a running charge's take-off point, and when the run to it starts
@@ -240,7 +240,8 @@ function Motion.orbit(id: number, center: Vector3, radius: number, laps: number,
 	local impact = now + launch + radians * radius / speed
 	flights[id] = { From = from, To = entry, Start = now, Impact = impact, Height = 0, Kind = "Orbit",
 		Perch = entry, Clear = 0, Anchored = e.Root.Anchored,
-		Orbit = { Center = center, Radius = radius, Angle = angle, Radians = radians, Launch = launch, Hold = math.min(hold or 0, launch / 2) } }
+		Orbit = { Center = center, Radius = radius, Angle = angle, Radians = radians, Launch = launch, Hold = math.min(hold or 0, launch / 2),
+			Face = e.Root.CFrame.LookVector } }
 	e.Root.Anchored = true
 	Characters.StopMoving(id)
 	return impact
@@ -288,7 +289,12 @@ function Motion.step(id: number, now: number)
 		local tangent = Vector3.new(-radial.Z, 0, radial.X)
 		local launch = math.clamp((elapsed - orbit.Hold) / (orbit.Launch - orbit.Hold), 0, 1)
 		point = if launch < 1 then flight.From:Lerp(flight.To, launch) else orbit.Center + radial * orbit.Radius
-		look = look:Lerp(tangent, math.clamp((launch - 0.65) / 0.35, 0, 1))
+		-- w38: one eased yaw turn from his facing at the cue onto the lap, across the crouch and climb. The take showed a one-frame
+		-- 90-180 deg snap onto the launch line, and the climb's Y in that line froze the heading, then whipped it 44 deg a frame.
+		local from, to = math.atan2(orbit.Face.X, orbit.Face.Z), math.atan2(tangent.X, tangent.Z)
+		local s = math.clamp(elapsed / orbit.Launch, 0, 1)
+		local yaw = from + ((to - from + math.pi) % (2 * math.pi) - math.pi) * s * s * (3 - 2 * s)
+		look = Vector3.new(math.sin(yaw), 0, math.cos(yaw))
 	end
 	e.Model:PivotTo(if look.Magnitude > 0.1 then CFrame.lookAt(point, point + Vector3.new(look.X, 0, look.Z)) else CFrame.new(point))
 	if t >= 1 then Motion.cancel(id) end

@@ -1,0 +1,12 @@
+{
+  "VenerableBaize_P2_Idle": {
+    "id": "rbxassetid://70408253634835",
+    "keyframes": 25,
+    "length": 4
+  },
+  "VenerableBaize_P2_MeteorPounce": {
+    "id": "rbxassetid://138304449503098",
+    "keyframes": 69,
+    "length": 2.9000000953674316
+  }
+}

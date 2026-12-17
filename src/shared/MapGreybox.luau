@@ -287,9 +287,10 @@ MapGreybox.Fixes = {
 		Id = "E1_RefugeSpring", Item = "E1", Region = "MountainAscent", Leg = "M1_WhitePassFoot>Altar_MountainRefuge",
 		X = -7330, Z = -6630, Yaw = -152.98, Sink = 2, Tone = "Stone",
 		Boxes = {
-			{ 0, 5, 0, 30, 10, 22 }, -- intake tank
+			{ 0, 3.6, 0, 25.5, 7.2, 17.5 }, -- intake tank: its basin floor (rim walls below, so the open tank is walked as drawn)
 			{ -23, 13, 0, 16, 26, 20 }, -- spring house
 			{ 19, 3.5, 0, 8, 7, 8 }, -- outlet
+			{ 14, 5, 0, 2.5, 10, 22.5 }, { -13.9, 5, 0, 2.25, 10, 22.5 }, { 0, 5, 10, 25.5, 10, 2.5 }, { 0, 5, -10, 25.5, 10, 2.5 }, -- tank rim
 		},
 		Note = "the east source: intake tank and spring house on the Refuge shelf, where the water stair starts",
 	}),
@@ -661,9 +662,10 @@ MapGreybox.Fixes = {
 		Boxes = {
 			{ 66, 3, -10, 16, 6, 8 }, -- trough toward the kiln stacks
 			{ 0, 33.8, 0, 18, 67.6, 18 }, -- delivery tower
-			{ 30, 6, 0, 36, 12, 28 }, -- settling tank
+			{ 30, 4.6, 0, 31.5, 9.2, 23.5 }, -- settling tank: its basin floor (rim walls below)
 			{ 52, 12, -7, 3, 24, 3 }, { 52, 12, 7, 3, 24, 3 }, -- sluice gate posts
 			{ 52, 27.72, 0, 3, 3, 20 }, -- gate lintel
+			{ 13, 6, 0, 2.5, 12, 28.5 }, { 47, 6, 0, 2.5, 12, 28.5 }, { 30, 6, 13, 31.5, 12, 2.5 }, { 30, 6, -13, 31.5, 12, 2.5 }, -- tank rim
 		},
 		Note = "the Kiln tank: delivery tower where the leat ends, a settling tank with its sluice gate frame, and a trough toward the kiln stacks",
 	}),

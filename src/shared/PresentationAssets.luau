@@ -156,6 +156,24 @@ Assets.Audio = {
 	StanceBreak_StairDeserter = "rbxassetid://98839377640217", StanceBreak_SparringPhantom = "rbxassetid://98839377640217", StanceBreak_HollowBellWarden = "rbxassetid://98839377640217", StanceBreak_GraveRobberCaptain = "rbxassetid://98839377640217",
 	StanceBreak_TollCaptain = "rbxassetid://98839377640217", StanceBreak_DeserterQuartermaster = "rbxassetid://98839377640217", StanceBreak_GrandmasterShen = "rbxassetid://98839377640217", StanceBreak_VenerableBaize = "rbxassetid://98839377640217",
 	StanceBreak_SlumberingTitan = "rbxassetid://98839377640217", StanceBreak_SovereignWu = "rbxassetid://98839377640217", StanceBreak_TwinSentinels = "rbxassetid://98839377640217", StanceBreak_AzureWyrm = "rbxassetid://98839377640217",
+	-- Hits and blocks per weapon (SFX_AUDITIONS section 30, auditions/dec17/final_picks.sha256); empty until the creator's yes
+	-- and upload, so each keeps today's cue. Hit_<weapon> serves every move kind but Heavy (CombatCueNames chain).
+	Hit_Unarmed = "", Hit_Unarmed_Heavy = "", Block_Unarmed = "",
+	Hit_Jian = "", Hit_Jian_Heavy = "", Block_Jian = "",
+	Hit_Dao = "", Hit_Dao_Heavy = "", Block_Dao = "",
+	Hit_Guandao = "", Hit_Guandao_Heavy = "", Block_Guandao = "",
+	Hit_Odachi = "", Hit_Odachi_Heavy = "", Block_Odachi = "",
+	Hit_TwinDaggers = "", Hit_TwinDaggers_Heavy = "", Block_TwinDaggers = "",
+	Hit_ChainScythe = "", Hit_ChainScythe_Heavy = "", Block_ChainScythe = "",
+	Hit_WarFan = "", Hit_WarFan_Heavy = "", Block_WarFan = "",
+	Hit_Catalyst = "", Hit_Catalyst_Heavy = "", Block_Catalyst = "",
+	Hit_PrayerOfTheDefiled = "", Hit_PrayerOfTheDefiled_Heavy = "", Block_PrayerOfTheDefiled = "",
+	Hit_CalamityBoneCleaver = "", Hit_CalamityBoneCleaver_Heavy = "", Block_CalamityBoneCleaver = "",
+	Hit_HeavenPiercingGuandao = "", Hit_HeavenPiercingGuandao_Heavy = "", Block_HeavenPiercingGuandao = "",
+	-- Midnight Scythe (weapon styles / Expansion own the weapon and its aura) and Skarn's steps (Wyrm owns SfxCues.BossStep).
+	Swing_MidnightScythe = "", Swing_MidnightScythe_Heavy = "", Swing_MidnightScythe_WeaponArt = "", Aura_MidnightScythe = "",
+	Skarn_Footfall_1 = "", Skarn_Footfall_2 = "", Skarn_Footfall_3 = "", Skarn_Footfall_4 = "",
+	Skarn_LopeLand_1 = "", Skarn_LopeLand_2 = "", Skarn_DiveBeat_1 = "", Skarn_DiveBeat_2 = "", Skarn_DiveBeat_3 = "",
 }
 Assets.Textures = {
 	-- CC0 Effekseer samples; uploaded and typed-preloaded 6/6 on 2026-10-26 (assets/GITHUB_UPLOADED.json).
