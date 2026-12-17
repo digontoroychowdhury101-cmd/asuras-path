@@ -1,3 +1,5 @@
+18 Dec 02:46 expansion 98ba4c46: five story-find props built offline (tools/blender/finds, two builds). agy blind read: 4 of 5 named, looks 3-5 of 10, below the 7 bar; sheet and sha256 sent to the orchestrator for one upload question, nothing uploaded. A2 crossing is parked (agy 5/10), not shipping. Next: upload ruling, Clapper film take.
+
 2026-12-18 Bellwood: fan Gate 1 failed all three tries (plan-view try 3 too: our low plate camera cannot see the treads), so the fan is parked and the trunk default stands; crown bronze confirmed in Play, all 7 parts on the no-green map, old/new still on the board. Next: nothing queued.
 
 - 18 Dec 02:33 Biome dressing: 25 art-less pieces now stand on uploaded kit art through BiomeDressing.Slots (gates, huts, walls, cairns, posts, lift ends); statue head and salt crystals left out; 6 stair flights keep tread placeholders (path). No uploads. verify_all passed. f3take7 saved v749. Next: after-stills take.
