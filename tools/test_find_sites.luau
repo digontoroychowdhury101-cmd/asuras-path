@@ -69,6 +69,15 @@ if lookout and ledge then
 		and lookout.Y == ledge.Y)
 end
 
+-- Expansion's models (orchestrator, 18 Dec): ids keyed by real sites only; the server swaps one in, parts as the anchor.
+local modelsOk = type(Kit.Models) == "table"
+for id, asset in Kit.Models do
+	local known = false
+	for _, site in Kit.Sites do if site.Id == id then known = true end end
+	if not known or type(asset) ~= "string" or not string.match(asset, "^rbxassetid://%d+$") then modelsOk = false end
+end
+check("find model ids name real sites as rbxassetid://<n>", modelsOk)
+
 print(string.format("find sites: %d passed, %d failed", passed, failed))
 if failed > 0 then
 	error("find site checks failed")

@@ -128,6 +128,10 @@ if block then
 	check("the Finds literal has no em or en dash", not string.find(block, "\u{2014}", 1, true) and not string.find(block, "\u{2013}", 1, true))
 end
 
+local service = fs.readFile("src/server/Services/FindService.luau")
+check("a find model stands in for the parts, which stay as the prompt anchor", string.find(service, "local id = Kit.Models[site.Id]", 1, true) ~= nil
+	and string.find(service, "part.Transparency = 1", 1, true) ~= nil and string.find(service, "(shell :: Model):PivotTo(frame)", 1, true) ~= nil)
+
 print(string.format("finds: %d passed, %d failed", passed, failed))
 if failed > 0 then
 	error("finds regression failed")

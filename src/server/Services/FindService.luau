@@ -139,6 +139,21 @@ local function onRead(player: Player, id: string): string
 	return WorldService.ReadFind(player.UserId, id)
 end
 
+local loaded: { [string]: Instance | false } = {}
+-- An uploaded find model (InsertService:LoadAsset, server only), cached; nil and a warning if it will not load.
+local function loadModel(assetId: string): Instance?
+	local hit = loaded[assetId]
+	if hit == nil then
+		local ok, res = pcall(function()
+			return (game:GetService("InsertService") :: any):LoadAsset(tonumber(string.match(assetId, "%d+")) :: number)
+		end)
+		if not ok then warn(string.format("[FindService] model %s not loaded: %s", assetId, tostring(res))) end
+		hit = if ok and res then res else false
+		loaded[assetId] = hit
+	end
+	return if hit then hit :: Instance else nil
+end
+
 local function build(map: Instance, site: Kit.Site)
 	local find = Catalog.Finds[site.Id]
 	local m = Instance.new("Model")
@@ -183,6 +198,23 @@ local function build(map: Instance, site: Kit.Site)
 		prompt.Triggered:Connect(function(player: Player) -- dies with the model
 			onRead(player, id)
 		end)
+	end
+	local id = Kit.Models[site.Id]
+	local asset = id and loadModel(id)
+	local root = asset and asset:GetChildren()[1]
+	if root and (root:IsA("Model") or root:IsA("BasePart")) then
+		local shell = root:Clone()
+		for _, d in shell:GetDescendants() do
+			if d:IsA("BasePart") then d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery = true, false, false, false end
+		end
+		if shell:IsA("BasePart") then
+			shell.Anchored, shell.CanCollide, shell.CanTouch, shell.CanQuery = true, false, false, false
+			shell.CFrame = frame * CFrame.new(0, shell.Size.Y / 2, 0)
+		else
+			(shell :: Model):PivotTo(frame)
+		end
+		for _, part in m:GetChildren() do if part:IsA("BasePart") then part.Transparency = 1 end end -- all rows, repeats too
+		shell.Parent = m
 	end
 	m:SetAttribute(Kit.SiteAttribute, site.Id)
 	m:AddTag(Kit.Tag)
