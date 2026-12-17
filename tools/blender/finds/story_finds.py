@@ -322,33 +322,117 @@ def strokes(bm, M, rows, rr, w=0.03, proud=0.012, L=(0.06, 0.14)):
 
 
 # ------------------------------------------------------------------------------------------ the five props
+def seg_dist(X, Y, x0, y0, x1, y1):
+    """Distance from each (X, Y) to the segment (x0, y0)-(x1, y1), and the position t (0..1) along it."""
+    dx, dy = x1 - x0, y1 - y0
+    t = np.clip(((X - x0) * dx + (Y - y0) * dy) / (dx * dx + dy * dy), 0, 1)
+    return np.hypot(X - x0 - t * dx, Y - y0 - t * dy), t
+
+
+def ossuary_mats(rr, W, H, tallies, words, n=1024):
+    """Two materials. Find_OssuaryAtlas: 2x2 atlas of n px tiles (frost stone | stone dusted with snow / snow | rime). Find_OssuarySlate:
+    the slate face, UV 0..1 over W x H studs, with the six tallies and the cut words scratched INTO it: a V groove in the height
+    (normal) map, pale dust in the groove, scuffed lighter lips."""
+    f1, f2, pit = field(n, 1.4, 601), field(n, 0.8, 602), field(n, 0.4, 603)
+    stone = np.array([0.47, 0.50, 0.53]) * (0.84 + 0.10 * f1[..., None] + 0.05 * f2[..., None]) * np.where(pit[..., None] > 1.7, 0.6, 1.0)
+    hs = 0.5 + 0.12 * f1 + 0.05 * f2 - 0.12 * np.clip(pit - 1.5, 0, 2)
+    g, sg = field(n, 1.6, 611), field(n, 0.6, 612)
+    snow = np.array([0.90, 0.93, 0.97]) * (0.96 + 0.03 * g[..., None])
+    hn = 0.5 + 0.06 * g + 0.02 * sg
+    mask = np.clip((field(n, 1.5, 621) + 0.2) * 0.9, 0, 1)[..., None]  # snow lying in the stone's hollows
+    dust, hd = stone * (1 - mask * 0.8) + snow * mask * 0.8, hs * 0.6 + hn * 0.4
+    g = field(n, 0.9, 631)
+    rime = np.array([0.74, 0.83, 0.90]) * (0.94 + 0.05 * g[..., None])
+    hr = 0.5 + 0.05 * g
+    col = np.concatenate([np.concatenate([stone, dust], 1), np.concatenate([snow, rime], 1)], 0)  # rows: v; quadrant (qu, qv)
+    hgt = np.concatenate([np.concatenate([hs, hd], 1), np.concatenate([hn, hr], 1)], 0)
+    rough = np.concatenate([np.concatenate([0.86 + 0.05 * f2, 0.84 + 0.0 * f2], 1), np.concatenate([0.82 + 0.0 * f2, 0.4 + 0.1 * g], 1)], 0)
+    material("Find_OssuaryAtlas", save("Find_OssuaryAtlas_Color", np.clip(col, 0, 1)), save("Find_OssuaryAtlas_Roughness", np.clip(rough, 0, 1), True),
+             save("Find_OssuaryAtlas_Normal", nmap(hgt, 4.0), True))
+    v, u = np.mgrid[0:n, 0:n] / (n - 1)
+    X, Y = (u - 0.5) * W, (v - 0.5) * H  # slate-face studs
+    cleave = np.sin(Y * 90 + 1.2 * field(n, 1.1, 641))
+    g = field(n, 1.3, 642)
+    col = np.array([0.15, 0.16, 0.19]) * (0.88 + 0.06 * cleave[..., None] + 0.08 * g[..., None])
+    h = 0.5 + 0.02 * cleave + 0.04 * g
+    groove, lip = np.zeros((n, n)), np.zeros((n, n))
+    ragged = field(n, 0.7, 643)
+    for (x0, y0, x1, y1, w0) in tallies + words:
+        d, t = seg_dist(X, Y, x0, y0, x1, y1)
+        hw = w0 * (1.0 - 0.65 * t) * (1 + 0.15 * ragged)  # tapering: the knife bit in at the top and ran out below
+        groove = np.maximum(groove, np.clip(1 - d / hw, 0, 1))
+        lip = np.maximum(lip, np.clip(1 - np.abs(d - hw * 1.25) / (hw * 0.6), 0, 1))
+    dustc = np.array([0.74, 0.74, 0.72]) * (0.9 + 0.08 * g[..., None])
+    col = col * (1 - 0.92 * groove[..., None] ** 0.6) + dustc * 0.92 * groove[..., None] ** 0.6
+    col = col * (1 + 0.35 * lip[..., None])
+    h = h - 0.6 * groove ** 0.8 + 0.04 * lip
+    material("Find_OssuarySlate", save("Find_OssuarySlate_Color", np.clip(col, 0, 1)), save("Find_OssuarySlate_Roughness", np.clip(0.66 + 0.06 * g + 0.2 * groove, 0, 1), True),
+             save("Find_OssuarySlate_Normal", nmap(h, 9.0), True))
+
+
+def atlas_faces(bm, faces, quad, lo, S):
+    """UVs for faces into 2x2 atlas quadrant quad (qu, qv), box-projected over S studs from lo (never tiled across quadrants)."""
+    uvl, pad = bm.loops.layers.uv.verify(), 0.02
+    qu, qv = quad
+    for f in faces:
+        n = f.normal
+        ua, va = ((1, 2), (0, 2), (0, 1))[max(range(3), key=lambda i: abs(n[i]))]
+        for l in f.loops:
+            co = l.vert.co
+            fu, fv = (co[ua] - lo[ua]) / S, (co[va] - lo[va]) / S
+            l[uvl].uv = ((qu + pad + fu * (1 - 2 * pad)) * 0.5, (qv + pad + fv * (1 - 2 * pad)) * 0.5)
+
+
 def ossuary():
-    """The Chapter watcher's slate, frozen to a basalt rock on the lookout ledge: six tally cuts, one per night, each beside a cut
-    word; rime at its foot, snow on the rock."""
+    """The Chapter watcher's slate, frozen to a frost-grey rock on the lookout ledge: six tallies scratched into it, one per night,
+    each beside the word cut small; rime at its foot, snow lying on the rock. Two sub-meshes (Snowfields stands at its MeshParts
+    budget): the rock with its snow and rime on one atlas, and the slate."""
     rr, name = random.Random(4440), "Find_OssuaryLookout"
-    Rk, Sn, Ri, Sl, Sc = (bmesh.new() for _ in range(5))
+    W, H = 2.0, 1.5
+    tallies, words = [], []
+    for x in (-0.7, -0.46, -0.2, 0.05, 0.33, 0.6):  # six nights, cut by hand: uneven length, lean and width
+        x += rr.uniform(-0.04, 0.04)
+        ln, lean, y0 = rr.uniform(0.34, 0.5), math.radians(rr.uniform(-13, 11)), rr.uniform(0.42, 0.52)
+        tallies.append((x, y0, x + math.sin(lean) * ln, y0 - math.cos(lean) * ln, rr.uniform(0.026, 0.034)))
+        wx = x - 0.09
+        for _ in range(5):  # 'silent', cut small below it
+            ln2, a = rr.uniform(0.03, 0.06), rr.uniform(-1.2, 1.2)
+            words.append((wx, -0.13, wx + math.cos(a) * ln2, -0.13 + math.sin(a) * ln2, 0.009))
+            wx += rr.uniform(0.035, 0.05)
+    ossuary_mats(rr, W, H, tallies, words)
+    Rk, Sl = bmesh.new(), bmesh.new()
     rv = lump(Rk, (0.0, -0.25, 0.92), (1.6, 1.25, 1.2), rr, sub=5, planes=5, lumpy=0.18, bottom=-0.25, rz=math.radians(-12))
-    cap(Sn, rv, up=0.5, off=0.16, skirt=0.2)
-    sv = lump(Rk, (1.45, 0.45, 0.3), (0.6, 0.5, 0.42), rr, sub=3, planes=4, bottom=-0.2, rz=math.radians(20))  # the spall
-    cap(Sn, sv, up=0.6, off=0.1, skirt=0.12)
+    sv = lump(Rk, (1.45, 0.45, 0.3), (0.6, 0.5, 0.42), rr, sub=4, planes=4, bottom=-0.2, rz=math.radians(20))  # the spall
+    Rk.normal_update()
+    wt = {}
+    for v in rv + sv:  # snow lies where the rock faces up, in a soft noisy band; it thickens the rock there, no separate cap
+        w = min(1.0, max(0.0, (v.normal.z + 0.3 * fbm(v.co * 1.2, 2) - 0.32) / 0.3))
+        wt[v] = w * w * (3 - 2 * w)
+    for v, w in wt.items():
+        v.co += v.normal * 0.13 * w
+    Rk.normal_update()
+    lo, S = Vector((-2.2, -2.2, -0.3)), 4.4
+    q = {"stone": (0, 0), "dust": (1, 0), "snow": (0, 1), "rime": (1, 1)}
+    groups = {k: [] for k in q}
+    for f in {f for v in rv + sv for f in v.link_faces}:
+        m = sum(wt[v] for v in f.verts) / len(f.verts)
+        groups["snow" if m > 0.62 else "dust" if m > 0.22 else "stone"].append(f)
     Ms, _ = site_m((-0.05, 0.95, -1.4), (18, 0, 0))  # top back against the rock
     F = Ms @ FACE
-    place(Sl, grab(Sl, lambda: slab(Sl, 2.0, 1.5, 0.18, rr, chip=0.09)), F)
-    face = F @ Matrix.Translation((0, 0, 0.09))
-    for i, x in enumerate((-0.7, -0.47, -0.19, 0.06, 0.35, 0.6)):  # six nights, cut by hand: uneven length, lean and depth
-        ln, ww = rr.uniform(0.34, 0.5), rr.uniform(0.045, 0.065)
-        vs = grab(Sc, lambda: (bx(Sc, 0, 0, -0.02, ww, ln, 0.035, bev=0.0), bx(Sc, 0, ln * 0.3, -0.02, ww * 0.6, ln * 0.4, 0.035, bev=0.0)))
-        place(Sc, vs, face @ Matrix.Translation((x + rr.uniform(-0.04, 0.04), 0.22 + rr.uniform(-0.04, 0.05), 0))
-              @ Matrix.Rotation(math.radians(rr.uniform(-13, 11)), 4, "Z"))
-        strokes(Sc, face, [(-0.14, x - 0.1, x + 0.1)], rr, w=0.025, L=(0.04, 0.08))  # the word beside it
-    mound(Ri, -0.05, 1.6, 1.25, 0.45, 0.42, rr, z0=0.0)  # rime frozen round the slate's foot
+    rime = grab(Rk, lambda: mound(Rk, -0.05, 1.6, 1.25, 0.45, 0.42, rr, z0=0.0))  # rime frozen round the slate's foot
     for k in (-1, 1):  # and up its edges
-        place(Ri, grab(Ri, lambda: lump(Ri, (0, 0, 0), (0.12, 0.45, 0.13), rr, sub=2, lumpy=0.3)), F @ Matrix.Translation((k * 0.98, -0.25, 0)))
-    obj(name, "Rock", Rk, MATS["Find_FrostStone"], smooth=True)
-    obj(name, "Snow", Sn, MATS["Find_Snow"], smooth=True)
-    obj(name, "Rime", Ri, MATS["Find_Rime"], smooth=True)
-    obj(name, "Slate", Sl, MATS["Find_Slate"])
-    obj(name, "Cuts", Sc, MATS["Find_Scratch"])
+        rime += grab(Rk, lambda: place(Rk, lump(Rk, (0, 0, 0), (0.12, 0.45, 0.13), rr, sub=2, lumpy=0.3), F @ Matrix.Translation((k * 0.98, -0.25, 0))))
+    groups["rime"] = list({f for v in rime for f in v.link_faces})
+    for k, fs in groups.items():
+        atlas_faces(Rk, fs, q[k], lo, S)
+    sv_ = grab(Sl, lambda: slab(Sl, W, H, 0.18, rr, chip=0.09))
+    uvl = Sl.loops.layers.uv.verify()
+    for f in Sl.faces:  # the face's own map, 0..1 over the slate
+        for l in f.loops:
+            l[uvl].uv = (l.vert.co.x / W + 0.5, l.vert.co.y / H + 0.5)
+    place(Sl, sv_, F)
+    obj(name, "Rock", Rk, MATS["Find_OssuaryAtlas"], smooth=True)
+    obj(name, "Slate", Sl, MATS["Find_OssuarySlate"])
 
 
 def ward():
