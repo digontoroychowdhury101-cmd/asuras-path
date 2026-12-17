@@ -24,6 +24,7 @@ local InputBuffer = require(Shared.Simulation.InputBuffer)
 local Tempo = require(Shared.Simulation.Tempo) :: any
 local Protocol = require(Shared.Shared.IntentProtocol)
 local Bloodline = require(Shared.Shared.BloodlineRules) :: any
+local AnimationCatalog = require(Shared.Shared.AnimationCatalog)
 local Lag = require(script.Parent:WaitForChild("LagCompensation") :: ModuleScript)
 local Recovery = require(script.Parent:WaitForChild("RecoveryRules") :: ModuleScript)
 
@@ -545,6 +546,12 @@ local function bindModel(e: Entity)
 	e.Model:SetAttribute("AsuraStyle", e.Style)
 	if e.Definition then
 		e.Model:SetAttribute("AsuraDefinition", e.Definition)
+		-- A foe with its own Death clip stays nominally alive through it (as bosses do, BossAppearance): at health 0 the
+		-- Animator stopped, the rig stood upright and EnemyDissolve tipped it over (17 Dec Play, the finisher's stand-pop).
+		local death = AnimationCatalog.character(e.Definition, "Death")
+		if death and death.Custom then
+			e.Model:SetAttribute("AsuraAuthoredDeath", true)
+		end
 	end
 	byModel[e.Model] = e
 	if e.Kind == "Player" then
