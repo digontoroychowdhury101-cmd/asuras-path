@@ -59,6 +59,8 @@ class Client:
         self.proc.stdin.flush()
 
     def request(self, method: str, params: dict, timeout: float = 120) -> dict:
+        if params.get('name') == 'screen_capture':  # required since the 17 Dec 2026 Studio; pass 'Edit' yourself outside Play
+            params = {**params, 'arguments': {'datamodel_type': 'Client', **params['arguments']}}
         ident, self.next_id = self.next_id, self.next_id + 1
         self.send({'jsonrpc': '2.0', 'id': ident, 'method': method, 'params': params})
         deadline = time.time() + timeout
