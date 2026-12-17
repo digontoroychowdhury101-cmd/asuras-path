@@ -1,3 +1,5 @@
+18 Dec 03:10, orchestrator: every chat stopped on the creator's word; saved v749. Uploaded: Hester's 11 clips (bound), 52 sounds (side branch, unverified), Skarn's nine textures (side branch). Three approved finds not uploaded yet. Read outputs/claude-open-world-2026-11-14/handoff/CLAUDE_HANDOFF_2026-12-18.md first; the film queue is paused.
+
 Hester round 5 landed: 11 re-keyed strafes and light hits uploaded on the creator's yes (all Approved) and bound; wu_split_staff --check guards staff stretching on the live cut skin. Next: Studio sync to HEAD and save, then one front-view take at fight distance, both phases.
 18 Dec 02:46 expansion 98ba4c46: five story-find props built offline (tools/blender/finds, two builds). agy blind read: 4 of 5 named, looks 3-5 of 10, below the 7 bar; sheet and sha256 sent to the orchestrator for one upload question, nothing uploaded. A2 crossing is parked (agy 5/10), not shipping. Next: upload ruling, Clapper film take.
 
