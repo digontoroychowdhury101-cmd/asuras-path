@@ -5,9 +5,16 @@
 -- Beats: Intro (BossIntro), Phase (BossPhase), Fall (BossFinish, by the fallen twin), Oath (BossPhase with a survivor),
 -- Kneel (BossKneel), Taunt (BossTaunt), Hit (a hit on the boss), Defeat (BossDefeated), Victory (BossReset with wipe).
 -- "Beat:Qualifier" rows (a twin's name, or a phase number) win over the plain beat.
--- Skarn's roar, breath, posture and death play from clip markers in WyrmSoundPlayer, so only his other beats are here.
+-- Skarn's roar, breath, posture, hits and death play from clip markers in WyrmSoundPlayer, so only his other beats are here.
 type Cue = { [number]: string, Together: boolean? }
 local Cues: { [string]: { [string]: Cue } } = {
+	GrandmasterShen = { -- Anselm. His "No." (Voice_Anselm_Hit) is for a posture break only, a beat this table does not have yet.
+		Intro = { "Voice_Anselm_Intro" },
+		Phase = { "Voice_Anselm_Phase" },
+		["Taunt:1"] = { "Voice_Anselm_Taunt1", "Voice_Anselm_Taunt2", "Voice_Anselm_Taunt3" }, -- the Host (phase 2) is not voiced yet
+		Defeat = { "Voice_Anselm_Defeat" },
+		Victory = { "Voice_Anselm_Victory" },
+	},
 	SlumberingTitan = { -- Cairn
 		Intro = { "Voice_Cairn_Intro" },
 		Kneel = { "Voice_Cairn_Kneel" },
@@ -46,8 +53,7 @@ local Cues: { [string]: { [string]: Cue } } = {
 		Victory = { "Drust_Breath" },
 	},
 	AzureWyrm = { -- Skarn: wordless
-		Taunt = { "Skarn_Rumble", "Skarn_RainSteam" },
-		Hit = { "Skarn_HitGrunt" },
+		Taunt = { "Skarn_Rumble", "Skarn_RainSteam" }, -- his hit grunts play from his hit clips (WyrmSounds.HitGrunt)
 		Victory = { "Skarn_StormFall" },
 	},
 }

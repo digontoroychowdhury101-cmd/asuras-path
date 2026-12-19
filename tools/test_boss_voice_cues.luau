@@ -18,7 +18,7 @@ end
 local roster = fs.readFile("src/shared/BossRoster.luau")
 local prefixes = { "Voice_", "Cairn_", "Bulwark_", "Hester_", "Drust_", "Skarn_" }
 for boss, rows in VoiceCues.Cues do
-	check(boss .. " is a roster boss", roster:find('boss("' .. boss .. '"', 1, true) ~= nil)
+	check(boss .. " is a roster boss", roster:find('boss("' .. boss .. '"', 1, true) ~= nil or roster:find("Bosses." .. boss, 1, true) ~= nil)
 	for beat, cue in rows do
 		check(boss .. "." .. beat .. " has keys", #cue > 0)
 		for _, key in ipairs(cue) do
@@ -40,6 +40,9 @@ check("Voss falling first speaks", same(VoiceCues.pick("TwinSentinels", "Fall", 
 check("the Bulwark falling first breathes out", same(VoiceCues.pick("TwinSentinels", "Fall", "Bulwark"), { "Bulwark_FurnaceOut" }))
 check("the twins' survivor dies silent", #VoiceCues.pick("TwinSentinels", "Defeat", "Voss") == 0)
 check("a twin beat with no qualifier gives nothing", #VoiceCues.pick("TwinSentinels", "Fall") == 0)
+check("Anselm opens on the sixth bead", same(VoiceCues.pick("GrandmasterShen", "Intro"), { "Voice_Anselm_Intro" }))
+check("Anselm taunts in phase 1, the Host does not yet", #VoiceCues.pick("GrandmasterShen", "Taunt", 1) == 1 and #VoiceCues.pick("GrandmasterShen", "Taunt", 2) == 0)
+check("Anselm has no plain hit sound", #VoiceCues.pick("GrandmasterShen", "Hit") == 0)
 check("an unknown boss gives nothing", #VoiceCues.pick("Nobody", "Intro") == 0)
 check("Skarn's marker-driven roar is not doubled here", #VoiceCues.pick("AzureWyrm", "Intro") == 0)
 

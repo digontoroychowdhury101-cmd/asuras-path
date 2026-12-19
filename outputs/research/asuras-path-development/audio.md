@@ -224,6 +224,15 @@ Gains to hit -20 LUFS for dialogue: Lin about +7.5 dB, Hermit greeting +7.4, Her
 
 - **Generated audio.** The account is on the ElevenLabs Starter tier (`account_get_usage`: tier `starter`, status `active`). Third-party summaries say paid plans, Starter included, carry a commercial licence for audio generated while subscribed, and the free tier does not ([bigvu pricing guide](https://bigvu.tv/blog/elevenlabs-pricing-2026-plan-worth/), [licenseorg](https://www.licenseorg.com/blog/ai-voice-licensing-elevenlabs)). I found no source saying Starter output needs attribution, but the sources are third-party, and the web search did not settle it. Check ElevenLabs' own help-center terms before release.
 - **Voice library voices.** All voices here are shared library voices (category professional). Their individual terms were not read. Re-check each voice's page for commercial and game use.
+- **Shipped library voices, terms read 19 Dec 2026** (creator accepted AU-16 and AU-17 "for now", 19 Dec). The shipped voices are Eldrin `LvmvHEBEmMJBJw9UuhwO` (Gao), Simone `UrHwYe995WqRWGlA4spv` (Lin, opening), Arkadius `O4uxPTtvgxrA0QCLHI1J` (Hermit) and George `oylComjHJMHCmqidJk2u` (Monk barks). The others in section 2 were auditions only.
+  - **Per-voice pages were not read.** They need a signed-in ElevenLabs session, which an agent does not have. The API lists each voice as `is_library_voice: true`, category professional, with no terms fields. An owner can set a notice period and live moderation (Voice Library Addendum s.4); that page is where any custom restriction would show.
+  - **Platform terms that apply to all four:**
+    - A paid user may use the Services commercially ([terms-of-use](https://elevenlabs.io/terms-of-use) s.1(c)(ii)).
+    - Output rights stay with the user "except as expressly set forth" (s.4(c)(i)).
+    - No credit to the voice owner is required or requested (ToS and [Voice Library Addendum](https://elevenlabs.io/vla)).
+    - Generated audio stays usable if an owner removes a voice (VLA s.4).
+    - The [use policy](https://elevenlabs.io/use-policy) bans glorified serious violence and gratuitous gore. Our lines are neither.
+  - **Remaining check:** the creator, signed in, opens each of the four voices in the Voice Library and notes any notice period or custom restriction here. Our boss voices (section 33 of SFX_AUDITIONS) are designed voices owned by the account, so this does not apply to them.
 - **Music has extra limits** on Starter (no streaming distribution, per the same summaries). I generated no music.
 - **Project rule.** `CLAUDE.md` allows ElevenLabs SFX. Record each use in `assets/CREDITS.md` as "ElevenLabs, generated, Starter plan, Dec 2026", with the voice names above. This follows the existing CC-BY credit habit; ElevenLabs output is not CC-BY.
 - **Roblox policy** on AI-generated voice and audio was not checked. Do that before upload.

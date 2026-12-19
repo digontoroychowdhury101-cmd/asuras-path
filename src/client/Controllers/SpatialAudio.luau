@@ -117,7 +117,7 @@ function Audio.play(key: string, parent: Instance, volume: number?, looped: bool
 		release(victim)
 	end
 	local s = Instance.new("Sound")
-	s.Name, s.SoundId, s.Volume = "Asura_" .. key, id, math.clamp(volume or 0.6, 0, 1.4)
+	s.Name, s.SoundId, s.Volume = "Asura_" .. key, id, math.clamp(volume or 0.6, 0, 1.4) * ((Assets :: any).AudioGain and (Assets :: any).AudioGain[key] or 1)
 	s.SoundGroup = if dialogue then dialogueGroup else effectsGroup
 	s.RollOffMode, s.RollOffMinDistance, s.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 7, 120
 	s.PlaybackSpeed = pitch or (if looped then 1 else rng:NextNumber(0.95, 1.05))

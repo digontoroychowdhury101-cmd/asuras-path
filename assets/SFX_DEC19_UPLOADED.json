@@ -1,0 +1,711 @@
+{
+ "dec19/Bulwark_ChainDrag_a.ogg": {
+  "assetId": "84715228195784",
+  "moderationChecked": "2026-12-19 17:13",
+  "moderationState": "Approved",
+  "operationId": "c414d973-7746-495d-a588-52ea49979bc1",
+  "sha256": "a24737dc8725e6fd5eb6ad96a0c53249c607adb010e821904f89bbf87ce50210",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19/Bulwark_ChainDrag_a.ogg",
+  "uploaded": "2026-12-19 17:09"
+ },
+ "dec19/Bulwark_FurnaceOut_c.ogg": {
+  "assetId": "92471473963879",
+  "moderationChecked": "2026-12-19 17:13",
+  "moderationState": "Approved",
+  "operationId": "2cdf77e6-2973-4ada-a4a5-21813a924415",
+  "sha256": "4bf2d307837d4bf92e8a9137f9f090e5da4ef389ebbb1305c85e08ec901069c8",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19/Bulwark_FurnaceOut_c.ogg",
+  "uploaded": "2026-12-19 17:08"
+ },
+ "dec19/Bulwark_HelmSnort_a.ogg": {
+  "assetId": "99666184891544",
+  "moderationChecked": "2026-12-19 17:13",
+  "moderationState": "Approved",
+  "operationId": "f62a8b28-d02f-4d3e-916e-986a83a85701",
+  "sha256": "8fe79810af633f23ce8d8aa8e12cbb49ae355449f153bd0015ec5414433e2564",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19/Bulwark_HelmSnort_a.ogg",
+  "uploaded": "2026-12-19 17:08"
+ },
+ "dec19/Bulwark_ShieldBite_b.ogg": {
+  "assetId": "124821902847270",
+  "moderationChecked": "2026-12-19 17:13",
+  "moderationState": "Approved",
+  "operationId": "caa90b6a-68af-4ae8-bee7-cd4c26f2f5d9",
+  "sha256": "3ae96703592832d2674277cbaea35aa14fc77345615e56775e7537350dd4ac7e",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19/Bulwark_ShieldBite_b.ogg",
+  "uploaded": "2026-12-19 17:09"
+ },
+ "dec19/Cairn_HitGroan_a.ogg": {
+  "assetId": "124050568572179",
+  "moderationChecked": "2026-12-19 17:09",
+  "moderationState": "Approved",
+  "operationId": "137e6d30-90a0-4868-aa61-1747eb745f48",
+  "sha256": "7316a619ff1fd751051bd029a027b6283b38774322ecfae7d5352e529723f9c1",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19/Cairn_HitGroan_a.ogg",
+  "uploaded": "2026-12-19 17:07"
+ },
+ "dec19/Cairn_WakingBreath_a.ogg": {
+  "assetId": "82498005142920",
+  "moderationChecked": "2026-12-19 17:13",
+  "moderationState": "Approved",
+  "operationId": "3caa9862-fccc-46a9-be59-56dcfd57ca64",
+  "sha256": "2c11b60989d503b5b4610433603023bfdc8f0772e48fc60007e262446838dfe2",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19/Cairn_WakingBreath_a.ogg",
+  "uploaded": "2026-12-19 17:08"
+ },
+ "dec19/Hester_HitBreath_a.ogg": {
+  "assetId": "107268623454769",
+  "moderationChecked": "2026-12-19 17:13",
+  "moderationState": "Approved",
+  "operationId": "fb9156da-5ba0-4d93-b8cd-8f4db5a897fd",
+  "sha256": "f6fc811b75a49a8620e003b51f2cd1fabdfa083af26abdcd40f0354af6c1aaf2",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19/Hester_HitBreath_a.ogg",
+  "uploaded": "2026-12-19 17:09"
+ },
+ "dec19/Hester_HitHiss_a.ogg": {
+  "assetId": "87913432828029",
+  "moderationChecked": "2026-12-19 17:13",
+  "moderationState": "Approved",
+  "operationId": "03c63aad-e70b-4b96-9e9b-d60e335df071",
+  "sha256": "089ca5f1d73263311501e1e80edd1044e85a7f679bdd7fc393413b008e95071c",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19/Hester_HitHiss_a.ogg",
+  "uploaded": "2026-12-19 17:10"
+ },
+ "dec19/Opening_Cutscene_a.ogg": {
+  "assetId": "96506326438359",
+  "moderationChecked": "2026-12-19 16:55",
+  "moderationState": "Approved",
+  "operationId": "33abc071-f91b-491a-a384-0e4229266853",
+  "sha256": "fc9e7389442bf5ab38b352f3c2d2636efc6a7b494d34436f678e0d05ba3e66b5",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19/Opening_Cutscene_a.ogg",
+  "uploaded": "2026-12-19 16:52"
+ },
+ "dec19/Opening_Fall_c.ogg": {
+  "assetId": "71915460459948",
+  "moderationChecked": "2026-12-19 16:59",
+  "moderationState": "Approved",
+  "operationId": "b3c4cb97-d18f-499b-af9b-bf02e5fda307",
+  "sha256": "89f9e4d9fecfb2a08c18f4bc855ce0d4c04e701855933b913c8cae293a45179b",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19/Opening_Fall_c.ogg",
+  "uploaded": "2026-12-19 16:55"
+ },
+ "dec19/Opening_Thread_a.ogg": {
+  "assetId": "80212112557581",
+  "moderationChecked": "2026-12-19 16:59",
+  "moderationState": "Approved",
+  "operationId": "71ca6095-6901-4ac6-8262-cc5c0cbadccd",
+  "sha256": "775afbc37e214795ae8cb4dbcb88ffbc21100efc332ebdafdba8517ae6931eed",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19/Opening_Thread_a.ogg",
+  "uploaded": "2026-12-19 16:56"
+ },
+ "dec19/Opening_Wake_c.ogg": {
+  "assetId": "75588907880110",
+  "moderationChecked": "2026-12-19 16:59",
+  "moderationState": "Approved",
+  "operationId": "f5b792dd-f3b4-47d3-a7dc-bf2b7e0ed2e8",
+  "sha256": "e1ccfb8afa45c2936e3aca066334552fb1673ab8d3a5c28f70ac783c9fb8b4bc",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19/Opening_Wake_c.ogg",
+  "uploaded": "2026-12-19 16:56"
+ },
+ "dec19/Skarn_RainSteam_b.ogg": {
+  "assetId": "112696894621078",
+  "moderationChecked": "2026-12-19 17:13",
+  "moderationState": "Approved",
+  "operationId": "e11c21a1-95f3-409f-8e4e-4627d3678c67",
+  "sha256": "c2a412b04926f9e2f93fc1755a4c6c2473a594ede1ece75afff0e15af61f694b",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19/Skarn_RainSteam_b.ogg",
+  "uploaded": "2026-12-19 17:11"
+ },
+ "dec19/Skarn_Rumble_c.ogg": {
+  "assetId": "120087721595324",
+  "moderationChecked": "2026-12-19 17:13",
+  "moderationState": "Approved",
+  "operationId": "cc5afc4b-0ccf-4b53-9cfa-141602010614",
+  "sha256": "9afbc7f7e1716c87c753e4f20fb70baccb1db6a5740a33b789cc1a24558db13c",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19/Skarn_Rumble_c.ogg",
+  "uploaded": "2026-12-19 17:10"
+ },
+ "dec19/Skarn_StormFall_b.ogg": {
+  "assetId": "98479246074753",
+  "moderationChecked": "2026-12-19 17:17",
+  "moderationState": "Approved",
+  "operationId": "aceb75c3-79df-4725-81b9-030797546e5b",
+  "sha256": "64ea6ecf0b9e4a5fb4802404e97d13a300df07e350e9c763973055a504300802",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19/Skarn_StormFall_b.ogg",
+  "uploaded": "2026-12-19 17:11"
+ },
+ "dec19hit/Hit_CalamityBoneCleaver_Heavy_c.ogg": {
+  "assetId": "94605457156457",
+  "key": "Hit_CalamityBoneCleaver_Heavy",
+  "moderationChecked": "2026-12-19 17:20",
+  "moderationState": "Approved",
+  "operationId": "aa163681-e557-4a6b-8f60-cdb61dab567d",
+  "replaces": 83574995910783,
+  "sha256": "0f2e77dac6d875b2131791f4d4b9ac8a597d3ecaeea1f85fb36885ecb1d93e8b",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19hit/Hit_CalamityBoneCleaver_Heavy_c.ogg",
+  "uploaded": "2026-12-19 17:16"
+ },
+ "dec19hit/Hit_Catalyst_a.ogg": {
+  "assetId": "127608282166907",
+  "key": "Hit_Catalyst",
+  "moderationChecked": "2026-12-19 17:20",
+  "moderationState": "Approved",
+  "operationId": "5176b3b0-7fbc-4d41-805c-8c1fc4f09dcb",
+  "replaces": 72042722943934,
+  "sha256": "4fb60f63131812eb3e60aeb19ad6e4c999865c0371a3cdcb547035d648217346",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19hit/Hit_Catalyst_a.ogg",
+  "uploaded": "2026-12-19 17:17"
+ },
+ "dec19hit/Hit_Jian_Heavy_b.ogg": {
+  "assetId": "88159522763815",
+  "key": "Hit_Jian_Heavy",
+  "moderationChecked": "2026-12-19 17:23",
+  "moderationState": "Approved",
+  "operationId": "b27babc8-d10a-4baa-a7a8-a7a2fdee401c",
+  "replaces": 121923808957774,
+  "sha256": "ed6948a3b83c0abd6cd629aa54267508fe76ea0ce9638bb60e484ea8b2b260db",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19hit/Hit_Jian_Heavy_b.ogg",
+  "uploaded": "2026-12-19 17:19"
+ },
+ "dec19hit/Hit_TwinDaggers_c.ogg": {
+  "assetId": "77634546057229",
+  "key": "Hit_TwinDaggers",
+  "moderationChecked": "2026-12-19 17:23",
+  "moderationState": "Approved",
+  "operationId": "fe1c885c-32a6-4b1d-864f-e353db4ff8a1",
+  "replaces": 95511522037726,
+  "sha256": "eebe47b3bb98600978724a4d68688c4cd932c0a23900cc18b16301b948906a06",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19hit/Hit_TwinDaggers_c.ogg",
+  "uploaded": "2026-12-19 17:20"
+ },
+ "dec19hit/Hit_Unarmed_Heavy_c.ogg": {
+  "assetId": "121267215231649",
+  "key": "Hit_Unarmed_Heavy",
+  "moderationChecked": "2026-12-19 17:24",
+  "moderationState": "Approved",
+  "operationId": "68d05a12-39f6-4b12-a540-ac68d595a00e",
+  "replaces": 72906557041045,
+  "sha256": "50b32e8582e7882f4632092f5c01b0b91bc7c3a890b4e1e0df50f01210b96c9d",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19hit/Hit_Unarmed_Heavy_c.ogg",
+  "uploaded": "2026-12-19 17:21"
+ },
+ "dec19late/Block_ChainScythe_a.ogg": {
+  "assetId": "104137824823164",
+  "key": "Block_ChainScythe",
+  "moderationChecked": "2026-12-19 17:20",
+  "moderationState": "Approved",
+  "operationId": "281b8ed8-9c37-441e-b978-410e72fdbde7",
+  "replaces": 130846407314432,
+  "sha256": "3ac240dc552c67ec70c9736da6facf619bc2e764144f727c6faffab546430f4f",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19late/Block_ChainScythe_a.ogg",
+  "uploaded": "2026-12-19 17:15"
+ },
+ "dec19late/Block_Dao_c.ogg": {
+  "assetId": "136230725962260",
+  "key": "Block_Dao",
+  "moderationChecked": "2026-12-19 17:20",
+  "moderationState": "Approved",
+  "operationId": "524152bb-f022-4410-be10-3e04217e4d91",
+  "replaces": 105593748979646,
+  "sha256": "f5c84768314640c3ffc6b549c483b20571b9bf11673ab37d9dd9cff2537c4ca1",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19late/Block_Dao_c.ogg",
+  "uploaded": "2026-12-19 17:16"
+ },
+ "dec19late/Block_PrayerOfTheDefiled_b.ogg": {
+  "assetId": "118736900880463",
+  "key": "Block_PrayerOfTheDefiled",
+  "moderationChecked": "2026-12-19 17:20",
+  "moderationState": "Approved",
+  "operationId": "c030e46d-1467-4ceb-bfe6-fd86012d074c",
+  "replaces": 103170337413742,
+  "sha256": "90b1a7e91dd80d8e8f80a52d301b9f1007ac0e955b08d5288210c2d239743811",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19late/Block_PrayerOfTheDefiled_b.ogg",
+  "uploaded": "2026-12-19 17:16"
+ },
+ "dec19late/Hit_ChainScythe_Heavy_a.ogg": {
+  "assetId": "120177589397754",
+  "key": "Hit_ChainScythe_Heavy",
+  "moderationChecked": "2026-12-19 17:20",
+  "moderationState": "Approved",
+  "operationId": "ced6eb91-fce8-407d-a1e3-7aff13e8d69f",
+  "replaces": 117431399757629,
+  "sha256": "e1e24c0bc9b54b1a34d8027ab5c235d3b316afd260a572fd0f7877796da994e4",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19late/Hit_ChainScythe_Heavy_a.ogg",
+  "uploaded": "2026-12-19 17:17"
+ },
+ "dec19late/Hit_ChainScythe_b.ogg": {
+  "assetId": "131826344744777",
+  "key": "Hit_ChainScythe",
+  "moderationChecked": "2026-12-19 17:24",
+  "moderationState": "Approved",
+  "operationId": "ea6f7ea8-3431-4a31-8d3c-c6baf6f15e40",
+  "replaces": 131155326545331,
+  "sha256": "94175612a30198fb63bed8ffd7003889dcce502bc1acd29406893c074d6aef3a",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19late/Hit_ChainScythe_b.ogg",
+  "uploaded": "2026-12-19 17:17"
+ },
+ "dec19late/Hit_Dao_b.ogg": {
+  "assetId": "101417118576496",
+  "key": "Hit_Dao",
+  "moderationChecked": "2026-12-19 17:20",
+  "moderationState": "Approved",
+  "operationId": "96527e4c-45ef-4d67-8805-5dbb19756d56",
+  "replaces": 125154508358404,
+  "sha256": "2bff6bb5e3036fe42267189403c2bce499aa42007b6bc234d5d10aea17a8c9ed",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19late/Hit_Dao_b.ogg",
+  "uploaded": "2026-12-19 17:18"
+ },
+ "dec19late/Hit_Guandao_c.ogg": {
+  "assetId": "100420658087533",
+  "key": "Hit_Guandao",
+  "moderationChecked": "2026-12-19 17:20",
+  "moderationState": "Approved",
+  "operationId": "e1ff4369-74dc-4770-8667-eb10af550c10",
+  "replaces": 102959640020067,
+  "sha256": "e849062ce7ad3dadf34b8337ef931086f3312d50858fcc299b9f7af7727974a0",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19late/Hit_Guandao_c.ogg",
+  "uploaded": "2026-12-19 17:18"
+ },
+ "dec19late/Hit_Jian_a.ogg": {
+  "assetId": "119610002957909",
+  "key": "Hit_Jian",
+  "moderationChecked": "2026-12-19 17:23",
+  "moderationState": "Approved",
+  "operationId": "cc730bb3-291b-4ab7-930c-22b72a321e67",
+  "replaces": 104150068634694,
+  "sha256": "4642f3676bb53769d9f9cb207341e02078c15ffde7d371d234b03c6b634f37b8",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19late/Hit_Jian_a.ogg",
+  "uploaded": "2026-12-19 17:19"
+ },
+ "dec19late/Hit_Odachi_Heavy_a.ogg": {
+  "assetId": "112641780059398",
+  "key": "Hit_Odachi_Heavy",
+  "moderationChecked": "2026-12-19 17:23",
+  "moderationState": "Approved",
+  "operationId": "c3370ba8-e8fa-4cc6-898f-fd59cfeef4e9",
+  "replaces": 90517523034003,
+  "sha256": "c9d8fe3ff02296abaedcffcdd082b2821fec298a9b760026c3c170d4508d9cd0",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19late/Hit_Odachi_Heavy_a.ogg",
+  "uploaded": "2026-12-19 17:20"
+ },
+ "dec19late/Hit_Odachi_a.ogg": {
+  "assetId": "70410962932289",
+  "key": "Hit_Odachi",
+  "moderationChecked": "2026-12-19 17:23",
+  "moderationState": "Approved",
+  "operationId": "7008bba8-2564-4f39-a6e7-a5d0922f8803",
+  "replaces": 99043813833575,
+  "sha256": "ff22c345181d9536672614aaeaa7cee6e52e15f9be6c804376a1d0fdd3d76e65",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19late/Hit_Odachi_a.ogg",
+  "uploaded": "2026-12-19 17:19"
+ },
+ "dec19late/Hit_PrayerOfTheDefiled_a.ogg": {
+  "assetId": "90093114623156",
+  "key": "Hit_PrayerOfTheDefiled",
+  "moderationChecked": "2026-12-19 17:23",
+  "moderationState": "Approved",
+  "operationId": "1c01bfae-a035-4e04-a969-c543cd278f6a",
+  "replaces": 135331893052024,
+  "sha256": "0fefc70742d1824315827a2f588d42915c96d853d939478a99d4d474c7914261",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19late/Hit_PrayerOfTheDefiled_a.ogg",
+  "uploaded": "2026-12-19 17:20"
+ },
+ "dec19late/Hit_TwinDaggers_Heavy_b.ogg": {
+  "assetId": "72919982490621",
+  "key": "Hit_TwinDaggers_Heavy",
+  "moderationChecked": "2026-12-19 17:23",
+  "moderationState": "Approved",
+  "operationId": "30fb2591-9380-4c6c-8f20-4bb0a3961732",
+  "replaces": 84099848278800,
+  "sha256": "7db97751337313bd52f2a888986c3a0ba625839019bc4300d1f5a4b99dd57eb9",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19late/Hit_TwinDaggers_Heavy_b.ogg",
+  "uploaded": "2026-12-19 17:21"
+ },
+ "dec19v/Voice_Anselm_Defeat_a.ogg": {
+  "assetId": "128683512069123",
+  "moderationChecked": "2026-12-19 17:02",
+  "moderationState": "Approved",
+  "operationId": "8df46354-845b-4491-a88c-4e40151cbd27",
+  "sha256": "512281f600505d50d9bdfefe8795c022f5eb2dbe644ef4b12ecebd2f3cc3ed80",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Anselm_Defeat_a.ogg",
+  "uploaded": "2026-12-19 16:59"
+ },
+ "dec19v/Voice_Anselm_Hit_b.ogg": {
+  "assetId": "80495405944507",
+  "moderationChecked": "2026-12-19 17:02",
+  "moderationState": "Approved",
+  "operationId": "04fe7823-62ec-4c14-8719-5d1b977bed66",
+  "sha256": "9d65371fe1241f41b6fe1b5da18b7476e54f42abfc3dcc67a6860fa5e18f806b",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Anselm_Hit_b.ogg",
+  "uploaded": "2026-12-19 16:58"
+ },
+ "dec19v/Voice_Anselm_Intro_c.ogg": {
+  "assetId": "120151181585723",
+  "moderationChecked": "2026-12-19 17:02",
+  "moderationState": "Approved",
+  "operationId": "0094ca97-34d6-4a98-856a-8b607a6c3333",
+  "sha256": "b7d535f985812727775e25e1337192e2ae9e6e7f6031a927ef7eacc770ffad21",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Anselm_Intro_c.ogg",
+  "uploaded": "2026-12-19 16:56"
+ },
+ "dec19v/Voice_Anselm_Phase_a.ogg": {
+  "assetId": "78136267069149",
+  "moderationChecked": "2026-12-19 17:02",
+  "moderationState": "Approved",
+  "operationId": "04ac2c8c-cf02-4c8d-87a9-d0c91cfa11b5",
+  "sha256": "c2328824775f9d78c76427632e0ee3aaf530525cc24bc6c9ef710dbdd4320c10",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Anselm_Phase_a.ogg",
+  "uploaded": "2026-12-19 16:57"
+ },
+ "dec19v/Voice_Anselm_Taunt1_a.ogg": {
+  "assetId": "71998514108038",
+  "moderationChecked": "2026-12-19 17:02",
+  "moderationState": "Approved",
+  "operationId": "dc75741e-e0e1-499b-ad34-e102b3b87810",
+  "sha256": "f03ce9dc428a7c19499aeb7e33be287ad0e7e1360b9350ee2b138b677cd6021f",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Anselm_Taunt1_a.ogg",
+  "uploaded": "2026-12-19 16:57"
+ },
+ "dec19v/Voice_Anselm_Taunt2_b.ogg": {
+  "assetId": "75005351471747",
+  "moderationChecked": "2026-12-19 17:02",
+  "moderationState": "Approved",
+  "operationId": "1d2e4eb4-d416-4bd4-ad52-37fb9d412eb2",
+  "sha256": "b4e8ec7749bc81d259fab527da8f19df8b52fc2928c3844ccfb1d6cf6494b9dd",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Anselm_Taunt2_b.ogg",
+  "uploaded": "2026-12-19 16:58"
+ },
+ "dec19v/Voice_Anselm_Taunt3_a.ogg": {
+  "assetId": "119699330400948",
+  "moderationChecked": "2026-12-19 17:02",
+  "moderationState": "Approved",
+  "operationId": "6b9217bd-fd02-48c2-9b0d-648d9e6efdd0",
+  "sha256": "ddc2c3af4e1a38cc14c6d9fdc0a8e332b299d9ed5fc467f885d7ce9e16756b89",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Anselm_Taunt3_a.ogg",
+  "uploaded": "2026-12-19 16:58"
+ },
+ "dec19v/Voice_Anselm_Victory_b.ogg": {
+  "assetId": "126771542520754",
+  "moderationChecked": "2026-12-19 17:02",
+  "moderationState": "Approved",
+  "operationId": "4eb9233d-4b27-40ff-98c8-368f70088653",
+  "sha256": "83c74603e2025370b3a399de5d233d8b9ecaf6ff6a7eef339ade22e4ea2daed1",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Anselm_Victory_b.ogg",
+  "uploaded": "2026-12-19 16:59"
+ },
+ "dec19v/Voice_Bulwark_Intro_a.ogg": {
+  "assetId": "99171816099245",
+  "moderationChecked": "2026-12-19 17:06",
+  "moderationState": "Approved",
+  "operationId": "b02c0f22-8662-487d-b7b8-c9078a00cf67",
+  "sha256": "21ea45416862ba572c795377e9592670424675b9b6ad2265cd9f973e4e43bcbc",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Bulwark_Intro_a.ogg",
+  "uploaded": "2026-12-19 17:02"
+ },
+ "dec19v/Voice_Bulwark_Oath_a.ogg": {
+  "assetId": "114755388254649",
+  "moderationChecked": "2026-12-19 17:06",
+  "moderationState": "Approved",
+  "operationId": "4a3caca1-431d-4eed-9a0d-0c3d1fdbbfd2",
+  "sha256": "f5842674f7f5711a20b2fe12541e2d06adba3dc49027e01bd17930ba7a738217",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Bulwark_Oath_a.ogg",
+  "uploaded": "2026-12-19 17:02"
+ },
+ "dec19v/Voice_Cairn_Intro_a.ogg": {
+  "assetId": "127046535872876",
+  "moderationChecked": "2026-12-19 17:09",
+  "moderationState": "Approved",
+  "operationId": "3feb657d-be5d-458c-a8dd-abaece4eca35",
+  "sha256": "f8039b6d299cbc20a2ab1ea8492144b66dafe73f8a9f8cc2fe3abbb80628dc7c",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Cairn_Intro_a.ogg",
+  "uploaded": "2026-12-19 17:05"
+ },
+ "dec19v/Voice_Cairn_Kneel_a.ogg": {
+  "assetId": "71404865603129",
+  "moderationChecked": "2026-12-19 17:09",
+  "moderationState": "Approved",
+  "operationId": "645e34e2-88c6-4233-91f0-d001d6dad3fc",
+  "sha256": "a329ddc4d33caf9f5f6b987502d2e8b779bef92d84e677c66d5b5b7c910543e7",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Cairn_Kneel_a.ogg",
+  "uploaded": "2026-12-19 17:05"
+ },
+ "dec19v/Voice_Cairn_Taunt1_a.ogg": {
+  "assetId": "89314061475552",
+  "moderationChecked": "2026-12-19 17:09",
+  "moderationState": "Approved",
+  "operationId": "76b547ee-d1cc-47fd-8802-0e180249d5d6",
+  "sha256": "58e00504e99447151e511a2d8e4c2152affd86a87120be549671fe6531bce0c5",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Cairn_Taunt1_a.ogg",
+  "uploaded": "2026-12-19 17:05"
+ },
+ "dec19v/Voice_Cairn_Taunt2_a.ogg": {
+  "assetId": "123984504307217",
+  "moderationChecked": "2026-12-19 17:09",
+  "moderationState": "Approved",
+  "operationId": "7fb0c86a-af76-4c6f-819d-09bf90179088",
+  "sha256": "957ef4b8c72ffb0369b58776596eb7d89898242d53c3fb7f9f25cfa09b52d969",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Cairn_Taunt2_a.ogg",
+  "uploaded": "2026-12-19 17:06"
+ },
+ "dec19v/Voice_Cairn_Taunt3_b.ogg": {
+  "assetId": "104136484055768",
+  "moderationChecked": "2026-12-19 17:09",
+  "moderationState": "Approved",
+  "operationId": "793b763f-7807-48a4-b3b7-bf6f5bd066e9",
+  "sha256": "518073f70044836e092f21447d11a28271683794237369439f3df8c66905fe62",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Cairn_Taunt3_b.ogg",
+  "uploaded": "2026-12-19 17:06"
+ },
+ "dec19v/Voice_Cairn_Victory_a.ogg": {
+  "assetId": "79874192705111",
+  "moderationChecked": "2026-12-19 17:09",
+  "moderationState": "Approved",
+  "operationId": "0f45cca9-af77-4c98-8543-aa326bee206c",
+  "sha256": "9ea6eb10ba060b46b435b633f7fd2cdfa2eba52f410f11b746ce50ba4f590676",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Cairn_Victory_a.ogg",
+  "uploaded": "2026-12-19 17:07"
+ },
+ "dec19v/Voice_Hester_Defeat_a.ogg": {
+  "assetId": "108602043452366",
+  "moderationChecked": "2026-12-19 17:09",
+  "moderationState": "Approved",
+  "operationId": "38a3d194-cc20-4f1b-a2d2-276046f80021",
+  "sha256": "2d022e48931781a181f6ef95986faad34eb1714111a4bb537b3b132e70d855f7",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Hester_Defeat_a.ogg",
+  "uploaded": "2026-12-19 17:04"
+ },
+ "dec19v/Voice_Hester_Intro_a.ogg": {
+  "assetId": "79754320103493",
+  "moderationChecked": "2026-12-19 17:06",
+  "moderationState": "Approved",
+  "operationId": "748758fe-9c94-40fd-9d58-ff8baf158acc",
+  "sha256": "a3d16e101f943023d33df088ded154d2f154ee8596bff42d4e45b6bc044087c3",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Hester_Intro_a.ogg",
+  "uploaded": "2026-12-19 17:03"
+ },
+ "dec19v/Voice_Hester_Phase_d.ogg": {
+  "assetId": "116324303610927",
+  "moderationChecked": "2026-12-19 17:17",
+  "moderationState": "Approved",
+  "operationId": "2813718e-45c2-43b0-830a-4063e3b9a7a8",
+  "sha256": "3e281e3fa8e5fb84c4ef9255a1c06f3928b76c042759c5aa3113e3cd80ddf8c2",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Hester_Phase_d.ogg",
+  "uploaded": "2026-12-19 17:07"
+ },
+ "dec19v/Voice_Hester_Taunt1_a.ogg": {
+  "assetId": "132023762941447",
+  "moderationChecked": "2026-12-19 17:06",
+  "moderationState": "Approved",
+  "operationId": "3adf62ae-1316-4a9c-99c0-cdd294f45394",
+  "sha256": "a0b4775bb6c8630827b609cfa53b712b5c2832138ea38edd00a3d03ee4cb33e6",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Hester_Taunt1_a.ogg",
+  "uploaded": "2026-12-19 17:03"
+ },
+ "dec19v/Voice_Hester_Taunt2_a.ogg": {
+  "assetId": "111584955333477",
+  "moderationChecked": "2026-12-19 17:06",
+  "moderationState": "Approved",
+  "operationId": "903588c2-1867-467d-b4e3-8c061aa629f5",
+  "sha256": "674a844053009e22e439ccfa6e2d01ba39af59d4ba7f7c252b0ee653e44e0f27",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Hester_Taunt2_a.ogg",
+  "uploaded": "2026-12-19 17:03"
+ },
+ "dec19v/Voice_Hester_Taunt3_a.ogg": {
+  "assetId": "131879753194812",
+  "moderationChecked": "2026-12-19 17:09",
+  "moderationState": "Approved",
+  "operationId": "ffee847d-93fa-462d-970d-3ae3928c23ec",
+  "sha256": "9909838737f5dccc67cb41adb373c7aef90af615b8730c3e72a38b1729ba6aa3",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Hester_Taunt3_a.ogg",
+  "uploaded": "2026-12-19 17:04"
+ },
+ "dec19v/Voice_Hester_Victory_a.ogg": {
+  "assetId": "99573482308198",
+  "moderationChecked": "2026-12-19 17:09",
+  "moderationState": "Approved",
+  "operationId": "9a535b80-fe74-4959-b147-383d009d1a19",
+  "sha256": "c9f2d146772f3021efa4ee16977b7d04387e6b6d309594f847df94a676d55aff",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Hester_Victory_a.ogg",
+  "uploaded": "2026-12-19 17:04"
+ },
+ "dec19v/Voice_Voss_Fall_a.ogg": {
+  "assetId": "79121969818019",
+  "moderationChecked": "2026-12-19 17:06",
+  "moderationState": "Approved",
+  "operationId": "68a84868-db24-44a5-98ed-6232aeb967da",
+  "sha256": "dfdc8dc8587c9f3d729da553df68bd7e7e6bac018ec8c6f43db687a22f5c445e",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Voss_Fall_a.ogg",
+  "uploaded": "2026-12-19 17:00"
+ },
+ "dec19v/Voice_Voss_Intro_a.ogg": {
+  "assetId": "99581913420992",
+  "moderationChecked": "2026-12-19 17:02",
+  "moderationState": "Approved",
+  "operationId": "2b3887c4-7b46-4692-81a6-f292bc9e3d4b",
+  "sha256": "8bfc0b853aa6b37110a39fd33fce51ea3b0916bd3d327589ed0bd5c73ea9a26c",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Voss_Intro_a.ogg",
+  "uploaded": "2026-12-19 16:59"
+ },
+ "dec19v/Voice_Voss_Oath_a.ogg": {
+  "assetId": "122734234773244",
+  "moderationChecked": "2026-12-19 17:02",
+  "moderationState": "Approved",
+  "operationId": "be7aa48c-ebd5-419e-b061-9b063c11b9b8",
+  "sha256": "d3b25befe371d59cec805f47e2d2f6c6422cd9e7a7f093a2c5a3f2054d936567",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Voss_Oath_a.ogg",
+  "uploaded": "2026-12-19 17:00"
+ },
+ "dec19v/Voice_Voss_Taunt1_a.ogg": {
+  "assetId": "113585262819582",
+  "moderationChecked": "2026-12-19 17:06",
+  "moderationState": "Approved",
+  "operationId": "3e5eaa31-ed2a-40b4-bfe3-4da30c088ddd",
+  "sha256": "26e45aa718bef7eeefc34261999a9480c329fc648626d0d2893eb31d3160d4c6",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Voss_Taunt1_a.ogg",
+  "uploaded": "2026-12-19 17:00"
+ },
+ "dec19v/Voice_Voss_Taunt2_a.ogg": {
+  "assetId": "103214624806898",
+  "moderationChecked": "2026-12-19 17:06",
+  "moderationState": "Approved",
+  "operationId": "2b6e36b4-2a07-4e1e-a4d5-c66ca7af4eb0",
+  "sha256": "143ef9459e30340cb590a1f1b90b15a556f969e72b7d79aa4107d06a795c1082",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Voss_Taunt2_a.ogg",
+  "uploaded": "2026-12-19 17:01"
+ },
+ "dec19v/Voice_Voss_Taunt3_a.ogg": {
+  "assetId": "118157207294575",
+  "moderationChecked": "2026-12-19 17:06",
+  "moderationState": "Approved",
+  "operationId": "198cad59-f3d8-4f8d-8684-978ba75a10d3",
+  "sha256": "6bb83e6a743115ce94a86279f2df22145b5f54412e9da7be9dda00cec582dd71",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Voss_Taunt3_a.ogg",
+  "uploaded": "2026-12-19 17:01"
+ },
+ "dec19v/Voice_Voss_Victory_a.ogg": {
+  "assetId": "101042471984502",
+  "moderationChecked": "2026-12-19 17:06",
+  "moderationState": "Approved",
+  "operationId": "36624ee9-44b6-4b0d-a3fa-87e5127d2b5c",
+  "sha256": "5e4d39613f186b51512dad26aa60330276eb846bf05cd960dc0944d010b7220a",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19v/Voice_Voss_Victory_a.ogg",
+  "uploaded": "2026-12-19 17:01"
+ },
+ "drust/Drust_Breath_ab_loop.ogg": {
+  "assetId": "132144417574091",
+  "moderationChecked": "2026-12-19 17:17",
+  "moderationState": "Approved",
+  "operationId": "a84d65ac-0ab1-48d4-8a0f-2dbf93baa7a4",
+  "sha256": "fccce8b8aff29a9fbdfade19632dd9afc0813d236caafac8cbd77d87c19293b6",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/drust/Drust_Breath_ab_loop.ogg",
+  "uploaded": "2026-12-19 17:14"
+ },
+ "drust/Drust_Call_a.ogg": {
+  "assetId": "122114104841199",
+  "moderationChecked": "2026-12-19 17:17",
+  "moderationState": "Approved",
+  "operationId": "c772c311-9dbd-4e60-bace-7fe6144bcf2c",
+  "sha256": "b63e01aecc3d992686a8a3d0d10bc4be39e4d8a3198a6018e501b48866c58ea4",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/drust/Drust_Call_a.ogg",
+  "uploaded": "2026-12-19 17:14"
+ },
+ "drust/Drust_Click_b.ogg": {
+  "assetId": "111255332037070",
+  "moderationChecked": "2026-12-19 17:17",
+  "moderationState": "Approved",
+  "operationId": "3114c330-ceca-4bde-8362-7dca9f2fd637",
+  "sha256": "906d3df215e67746757ac07e529833487f01f21b00b01a7cea2d787da628f30e",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/drust/Drust_Click_b.ogg",
+  "uploaded": "2026-12-19 17:13"
+ },
+ "drust/Drust_Hiss_b.ogg": {
+  "assetId": "107675620185862",
+  "moderationChecked": "2026-12-19 17:17",
+  "moderationState": "Approved",
+  "operationId": "695faf2b-b972-4fc2-a970-3bf8a84c5501",
+  "sha256": "1364295f655bd7c468e5baa3734ca4d905cad4f62e716a36cbbf095c9eacfc01",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/drust/Drust_Hiss_b.ogg",
+  "uploaded": "2026-12-19 17:13"
+ },
+ "drust/Drust_Huff_b.ogg": {
+  "assetId": "86258885478461",
+  "moderationChecked": "2026-12-19 17:17",
+  "moderationState": "Approved",
+  "operationId": "99cb133f-c0df-4385-8d78-f1b4ffd484f2",
+  "sha256": "781362544e9254cfd7cf218a5822c7ff07a784b8d0e7c57081d2d0f8db872ebb",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/drust/Drust_Huff_b.ogg",
+  "uploaded": "2026-12-19 17:12"
+ },
+ "drust/Drust_RoarCrimson_b.ogg": {
+  "assetId": "121273682210071",
+  "moderationChecked": "2026-12-19 17:17",
+  "moderationState": "Approved",
+  "operationId": "d6921628-63c7-4c7e-a675-8af341ea9c1c",
+  "sha256": "773d3fd831d379f051ae86f4d3db38ad86a26870413a56826cf2adf3bd32bc02",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/drust/Drust_RoarCrimson_b.ogg",
+  "uploaded": "2026-12-19 17:12"
+ },
+ "drust/Drust_RoarWake_a.ogg": {
+  "assetId": "91113753509488",
+  "moderationChecked": "2026-12-19 17:17",
+  "moderationState": "Approved",
+  "operationId": "1a16f32b-a200-4bf6-b88c-d34b7f71c7b8",
+  "sha256": "bde80b74a324c922a3b4dd2be194efe0bbf061ba7829a621a18c035f19930dc7",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/drust/Drust_RoarWake_a.ogg",
+  "uploaded": "2026-12-19 17:11"
+ },
+ "drust/Drust_Rumble_a.ogg": {
+  "assetId": "105342693432499",
+  "moderationChecked": "2026-12-19 17:17",
+  "moderationState": "Approved",
+  "operationId": "3e699b83-8ebf-4c63-ab2f-3fabad0a97ba",
+  "sha256": "47031b741e6977fbeb5386a1dea198d05e4490c9038cc3fe42c964caa8b0ca61",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/drust/Drust_Rumble_a.ogg",
+  "uploaded": "2026-12-19 17:12"
+ },
+ "skarn2/Skarn_HitGrunt_a.ogg": {
+  "assetId": "122347887535229",
+  "moderationChecked": "2026-12-19 17:17",
+  "moderationState": "Approved",
+  "operationId": "cfeab442-1a28-49bf-a9cb-fbdafa3363d6",
+  "sha256": "dcdb5de94b6c89161cf4d04ffb2e046feada6b8c570f5fa755d8aac7f0d2010c",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_HitGrunt_a.ogg",
+  "uploaded": "2026-12-19 17:14"
+ },
+ "skarn2/Skarn_HitGrunt_b.ogg": {
+  "assetId": "82611334849026",
+  "moderationChecked": "2026-12-19 17:17",
+  "moderationState": "Approved",
+  "operationId": "df16d4f8-f3da-4274-8987-4b03001ca8d7",
+  "sha256": "a785eb6e5879a408b95d01068539b60169aab17e11965115c2ba4389786410cb",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_HitGrunt_b.ogg",
+  "uploaded": "2026-12-19 17:15"
+ },
+ "skarn2/Skarn_HitGrunt_c.ogg": {
+  "assetId": "134502938639647",
+  "moderationChecked": "2026-12-19 17:20",
+  "moderationState": "Approved",
+  "operationId": "0d317fc0-3e6f-44e6-9f76-f553ca8979cf",
+  "sha256": "247ed28aca4903437fd7baf6e7fd2e817de4344828041364ddb3b6367c9dcda0",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_HitGrunt_c.ogg",
+  "uploaded": "2026-12-19 17:15"
+ },
+ "skarnfx/Skarn_BoltStrike_b.ogg": {
+  "assetId": "118518405704228",
+  "moderationChecked": "2026-12-19 17:24",
+  "moderationState": "Approved",
+  "operationId": "16874025-c43d-4e26-8d0e-656714439bda",
+  "sha256": "2d7166b979c41fbc8d9d31a78f43c407d452171e533ce307d142e158dbf52672",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/skarnfx/Skarn_BoltStrike_b.ogg",
+  "uploaded": "2026-12-19 17:21"
+ },
+ "skarnfx/Skarn_GroundImpact_a.ogg": {
+  "assetId": "96399514653831",
+  "moderationChecked": "2026-12-19 17:25",
+  "moderationState": "Approved",
+  "operationId": "8531cb18-8ea8-4a7a-84c3-3c0cc0ad1229",
+  "sha256": "603b466ab3f257205a52e0c30a2142a77a07b6946987663f666c2db21d428803",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/skarnfx/Skarn_GroundImpact_a.ogg",
+  "uploaded": "2026-12-19 17:22"
+ }
+}

@@ -113,6 +113,26 @@ Assets.Audio = {
 	Skarn_Roar = "rbxassetid://108733711007851",
 	Skarn_BreathRoar = "rbxassetid://79072708034441",
 	Skarn_WingSweepWhoosh = "rbxassetid://129394466913284",
+	-- Boss lines and vocal sounds (BossVoiceCues, WyrmSounds, WyrmEffects): uploaded 19 Dec 2026 on the creator's yes;
+	-- ledger assets/SFX_DEC19_UPLOADED.json, SFX_AUDITIONS section 34.
+	Bulwark_ChainDrag = "rbxassetid://84715228195784", Bulwark_FurnaceOut = "rbxassetid://92471473963879", Bulwark_HelmSnort = "rbxassetid://99666184891544",
+	Bulwark_ShieldBite = "rbxassetid://124821902847270", Cairn_HitGroan = "rbxassetid://124050568572179", Cairn_WakingBreath = "rbxassetid://82498005142920",
+	Hester_HitBreath = "rbxassetid://107268623454769", Hester_HitHiss = "rbxassetid://87913432828029", Skarn_RainSteam = "rbxassetid://112696894621078",
+	Skarn_Rumble = "rbxassetid://120087721595324", Skarn_StormFall = "rbxassetid://98479246074753", Voice_Anselm_Defeat = "rbxassetid://128683512069123",
+	Voice_Anselm_Hit = "rbxassetid://80495405944507", Voice_Anselm_Intro = "rbxassetid://120151181585723", Voice_Anselm_Phase = "rbxassetid://78136267069149",
+	Voice_Anselm_Taunt1 = "rbxassetid://71998514108038", Voice_Anselm_Taunt2 = "rbxassetid://75005351471747", Voice_Anselm_Taunt3 = "rbxassetid://119699330400948",
+	Voice_Anselm_Victory = "rbxassetid://126771542520754", Voice_Bulwark_Intro = "rbxassetid://99171816099245", Voice_Bulwark_Oath = "rbxassetid://114755388254649",
+	Voice_Cairn_Intro = "rbxassetid://127046535872876", Voice_Cairn_Kneel = "rbxassetid://71404865603129", Voice_Cairn_Taunt1 = "rbxassetid://89314061475552",
+	Voice_Cairn_Taunt2 = "rbxassetid://123984504307217", Voice_Cairn_Taunt3 = "rbxassetid://104136484055768", Voice_Cairn_Victory = "rbxassetid://79874192705111",
+	Voice_Hester_Defeat = "rbxassetid://108602043452366", Voice_Hester_Intro = "rbxassetid://79754320103493", Voice_Hester_Phase = "rbxassetid://116324303610927",
+	Voice_Hester_Taunt1 = "rbxassetid://132023762941447", Voice_Hester_Taunt2 = "rbxassetid://111584955333477", Voice_Hester_Taunt3 = "rbxassetid://131879753194812",
+	Voice_Hester_Victory = "rbxassetid://99573482308198", Voice_Voss_Fall = "rbxassetid://79121969818019", Voice_Voss_Intro = "rbxassetid://99581913420992",
+	Voice_Voss_Oath = "rbxassetid://122734234773244", Voice_Voss_Taunt1 = "rbxassetid://113585262819582", Voice_Voss_Taunt2 = "rbxassetid://103214624806898",
+	Voice_Voss_Taunt3 = "rbxassetid://118157207294575", Voice_Voss_Victory = "rbxassetid://101042471984502", Drust_Breath = "rbxassetid://132144417574091",
+	Drust_Call = "rbxassetid://122114104841199", Drust_Click = "rbxassetid://111255332037070", Drust_Hiss = "rbxassetid://107675620185862",
+	Drust_Huff = "rbxassetid://86258885478461", Drust_RoarCrimson = "rbxassetid://121273682210071", Drust_RoarWake = "rbxassetid://91113753509488",
+	Drust_Rumble = "rbxassetid://105342693432499", Skarn_HitGruntA = "rbxassetid://122347887535229", Skarn_HitGruntB = "rbxassetid://82611334849026",
+	Skarn_HitGruntC = "rbxassetid://134502938639647", Skarn_BoltStrike = "rbxassetid://118518405704228", Skarn_GroundImpact = "rbxassetid://96399514653831",
 	-- Boss footfalls (SfxCues.BossStep keys): one step each, plays from 0; ledger assets/BOSS_STEP_SFX_UPLOADED.json.
 	DrustPaw = "rbxassetid://98580104323164",
 	CairnFootfall = "rbxassetid://118350916034375",
@@ -158,17 +178,17 @@ Assets.Audio = {
 	StanceBreak_SlumberingTitan = "rbxassetid://88300542485652", StanceBreak_SovereignWu = "rbxassetid://88300542485652", StanceBreak_TwinSentinels = "rbxassetid://88300542485652", StanceBreak_AzureWyrm = "rbxassetid://88300542485652",
 	-- Hits and blocks per weapon (SFX_AUDITIONS section 30, auditions/dec17/final_picks.sha256); uploaded 18 Dec 2026 on the creator's yes,
 	-- ledger assets/SFX_DEC17_UPLOADED.json. Hit_<weapon> serves every move kind but Heavy (CombatCueNames chain).
-	Hit_Unarmed = "rbxassetid://77966556000519", Hit_Unarmed_Heavy = "rbxassetid://72906557041045", Block_Unarmed = "rbxassetid://96101672651593",
-	Hit_Jian = "rbxassetid://104150068634694", Hit_Jian_Heavy = "rbxassetid://121923808957774", Block_Jian = "rbxassetid://131196534426734",
-	Hit_Dao = "rbxassetid://125154508358404", Hit_Dao_Heavy = "rbxassetid://120468197086514", Block_Dao = "rbxassetid://105593748979646",
-	Hit_Guandao = "rbxassetid://102959640020067", Hit_Guandao_Heavy = "rbxassetid://83776528754720", Block_Guandao = "rbxassetid://105483076341287",
-	Hit_Odachi = "rbxassetid://99043813833575", Hit_Odachi_Heavy = "rbxassetid://90517523034003", Block_Odachi = "rbxassetid://85148626983501",
-	Hit_TwinDaggers = "rbxassetid://95511522037726", Hit_TwinDaggers_Heavy = "rbxassetid://84099848278800", Block_TwinDaggers = "rbxassetid://133774374428041",
-	Hit_ChainScythe = "rbxassetid://131155326545331", Hit_ChainScythe_Heavy = "rbxassetid://117431399757629", Block_ChainScythe = "rbxassetid://130846407314432",
+	Hit_Unarmed = "rbxassetid://77966556000519", Hit_Unarmed_Heavy = "rbxassetid://121267215231649", Block_Unarmed = "rbxassetid://96101672651593",
+	Hit_Jian = "rbxassetid://119610002957909", Hit_Jian_Heavy = "rbxassetid://88159522763815", Block_Jian = "rbxassetid://131196534426734",
+	Hit_Dao = "rbxassetid://101417118576496", Hit_Dao_Heavy = "rbxassetid://120468197086514", Block_Dao = "rbxassetid://136230725962260",
+	Hit_Guandao = "rbxassetid://100420658087533", Hit_Guandao_Heavy = "rbxassetid://83776528754720", Block_Guandao = "rbxassetid://105483076341287",
+	Hit_Odachi = "rbxassetid://70410962932289", Hit_Odachi_Heavy = "rbxassetid://112641780059398", Block_Odachi = "rbxassetid://85148626983501",
+	Hit_TwinDaggers = "rbxassetid://77634546057229", Hit_TwinDaggers_Heavy = "rbxassetid://72919982490621", Block_TwinDaggers = "rbxassetid://133774374428041",
+	Hit_ChainScythe = "rbxassetid://131826344744777", Hit_ChainScythe_Heavy = "rbxassetid://120177589397754", Block_ChainScythe = "rbxassetid://104137824823164",
 	Hit_WarFan = "rbxassetid://87489754332304", Hit_WarFan_Heavy = "rbxassetid://119938460148849", Block_WarFan = "rbxassetid://102241361811075",
-	Hit_Catalyst = "rbxassetid://72042722943934", Hit_Catalyst_Heavy = "rbxassetid://100481814353511", Block_Catalyst = "rbxassetid://81245032355619",
-	Hit_PrayerOfTheDefiled = "rbxassetid://135331893052024", Hit_PrayerOfTheDefiled_Heavy = "rbxassetid://109064052387869", Block_PrayerOfTheDefiled = "rbxassetid://103170337413742",
-	Hit_CalamityBoneCleaver = "rbxassetid://74979156476000", Hit_CalamityBoneCleaver_Heavy = "rbxassetid://83574995910783", Block_CalamityBoneCleaver = "rbxassetid://84014687011149",
+	Hit_Catalyst = "rbxassetid://127608282166907", Hit_Catalyst_Heavy = "rbxassetid://100481814353511", Block_Catalyst = "rbxassetid://81245032355619",
+	Hit_PrayerOfTheDefiled = "rbxassetid://90093114623156", Hit_PrayerOfTheDefiled_Heavy = "rbxassetid://109064052387869", Block_PrayerOfTheDefiled = "rbxassetid://118736900880463",
+	Hit_CalamityBoneCleaver = "rbxassetid://74979156476000", Hit_CalamityBoneCleaver_Heavy = "rbxassetid://94605457156457", Block_CalamityBoneCleaver = "rbxassetid://84014687011149",
 	Hit_HeavenPiercingGuandao = "rbxassetid://133250176761845", Hit_HeavenPiercingGuandao_Heavy = "rbxassetid://112043719432121", Block_HeavenPiercingGuandao = "rbxassetid://96557013608168",
 	-- Midnight Scythe (weapon styles / Expansion own the weapon and its aura) and Skarn's steps (Wyrm owns SfxCues.BossStep).
 	Swing_MidnightScythe = "rbxassetid://118301392508005", Swing_MidnightScythe_Heavy = "rbxassetid://96616615416729", Swing_MidnightScythe_WeaponArt = "rbxassetid://135204073175532", Aura_MidnightScythe = "rbxassetid://77464908550917",
@@ -186,5 +206,13 @@ Assets.Textures = {
 Assets.Sky = { Back = "rbxassetid://87628549041414", Down = "rbxassetid://103952866093370", Front = "rbxassetid://77637140898450", Left = "rbxassetid://83782412023406", Right = "rbxassetid://126646523881532", Up = "rbxassetid://94728124992475" }
 -- Golden-hour Shrine sky (tools/assets/make_sunset_sky.py; assignment verified in Studio, assets/LOBBY_SKY_UPLOADED.json).
 Assets.SunsetSky = { Front = "rbxassetid://108067720936233", Back = "rbxassetid://91892434596631", Left = "rbxassetid://132527418910759", Right = "rbxassetid://135495662234371", Up = "rbxassetid://111642714464286", Down = "rbxassetid://118353493252474" }
+-- Volume multipliers for owned ids (SpatialAudio.play). The 19 Dec late-hit retakes bring the peak forward under the same
+-- -3 dBTP ceiling and land quieter than the takes they replace; the creator chose a louder Sound over limiting the file.
+-- Each factor is 10^(live LUFS - retake LUFS)/20, for the retakes more than 1 dB apart (SFX_AUDITIONS section 34).
+Assets.AudioGain = {
+	Hit_CalamityBoneCleaver_Heavy = 1.36, Hit_Catalyst = 2.51, Hit_ChainScythe = 1.51, Hit_ChainScythe_Heavy = 1.36,
+	Hit_Dao = 1.88, Hit_Jian = 1.95, Hit_Odachi = 1.24, Hit_PrayerOfTheDefiled = 2.40, Hit_TwinDaggers = 2.43,
+	Hit_TwinDaggers_Heavy = 1.64, Hit_Unarmed_Heavy = 1.84,
+}
 Assets.Limits = { Voices = 32, Bursts = 16, Shards = 96, Stains = 20, TrailActors = 24, Scenery = 100 }
 return table.freeze(Assets)
