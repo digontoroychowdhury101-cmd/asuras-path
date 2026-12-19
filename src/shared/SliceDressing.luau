@@ -588,7 +588,7 @@ SliceDressing.Scatter = {
 }
 SliceDressing.CrownSpacing = 0.25 -- two crowns keep this fraction of their summed radii apart (they may overlap: that is a canopy)
 SliceDressing.CrownFrac = 0.8 -- the drawn leaf mass is this fraction of a tree's footprint (Leaves_Mass); coverage is measured with it
-SliceDressing.RoadClearance = 24 -- the final road pass keeps a road-overhanging crown's underside this high over the highest road point under it (tall clean trunks, sky down the road)
+SliceDressing.RoadClearance = 24 -- the final road pass keeps the crown underside of a tree within 30 studs of a road (over it or beside it) this high over the highest road point in its reach (tall clean trunks, no leaf ceiling at eye level)
 local scatterClearance = 14 -- the scatter pass keeps the old 14 so the seeded order, and so every placement id, does not move
 SliceDressing.VoxelLift = 2
 
@@ -1555,7 +1555,7 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 	end
 	local counts: { [string]: number } = {}
 	local byClass: { [string]: number } = {}
-	local refilling = false
+	local refilling, fillingVerge = false, false
 	local function replaceScatter(class: string, x: number, z: number): boolean
 		return inStart(x, z) and (class ~= "Grass" or worldDist(x, z, gate.X, gate.Z) > 130)
 	end
@@ -1574,7 +1574,8 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 			piece = P[pick]
 		end
 		table.insert(placements, { Id = id, Piece = pick, Class = class, Kind = "Scatter", Floor = floor, X = x, Z = z, GX = x, GZ = z, Y = h,
-			Tilt = if refilling and class == "Tree" then 10 * (rand(math.floor(x), math.floor(z), 926) - 0.5) else nil,
+			Tilt = if fillingVerge then (if inStart(x, z) then 0 else nil)
+				elseif refilling and class == "Tree" then 10 * (rand(math.floor(x), math.floor(z), 926) - 0.5) else nil,
 			Yaw = yawR * 360 + (SliceDressing.ImportYaw[pick] or 0), Scale = scale, Sink = piece.Sink, Landmark = false, Cell = SliceDressing.cellOf(x, z) })
 	end
 	-- Missing uploads leave the understory in place but reserve no trunk space.
@@ -1853,6 +1854,19 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 		end
 	end
 
+	local function bank(id: string, class: string, pick: string, x: number, z: number, scale: number, yaw: number)
+		local piece, rule = P[pick], (SliceDressing.Scatter :: any)[class]
+		local radius, trunk = piece.Radius * scale, piece.Trunk * scale
+		local h, paint, channel, chasm = Overworld.sampleAt(x, z)
+		local slope = math.sqrt((Overworld.heightAt(x + 4, z) - h)^2 + (Overworld.heightAt(x, z + 4) - h)^2) / 4
+		if paint < 0.5 and h > 3 and channel < 0.05 and chasm < 0.01 and slope < rule.MaxSlope
+			and rule.Material[Overworld.materialAt(x, z, h, slope, paint, channel, chasm)]
+			and gladeWeight(x, z) == 0 and not hostile(x, z, class, list, roadSegs, lanes, rule.Tall == true)
+			and not blocksSight(x, z, h, piece, scale) and not crowded(x, z, class, radius, trunk) then
+			accept(class, id, pick, x, z, h, scale, yaw / 360, radius, trunk, false)
+		end
+	end
+
 	-- The cut below the tower and the two Hermit Hut banks. Keep the seed sequence intact.
 	for _, item: any in {
 		{ "Bank_C01", "Tree", "Canopy_Tree_A", -2748.1, -1683.1, 1.15, 55 },
@@ -1900,23 +1914,13 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 		{ "Bank_A10", "Fern", "Fern_Clump", -3228.1, -2286.4, 0.67, 61 },
 		{ "Bank_A11", "Scree", "Scree_Patch_A", -3220.6, -2291.5, 0.46, 22 },
 	} do
-		local id, class, pick, x, z, scale, yaw = table.unpack(item)
-		local piece, rule = P[pick], (SliceDressing.Scatter :: any)[class]
-		local radius, trunk = piece.Radius * scale, piece.Trunk * scale
-		local h, paint, channel, chasm = Overworld.sampleAt(x, z)
-		local slope = math.sqrt((Overworld.heightAt(x + 4, z) - h)^2 + (Overworld.heightAt(x, z + 4) - h)^2) / 4
-		if paint < 0.5 and h > 3 and channel < 0.05 and chasm < 0.01 and slope < rule.MaxSlope
-			and rule.Material[Overworld.materialAt(x, z, h, slope, paint, channel, chasm)]
-			and gladeWeight(x, z) == 0 and not hostile(x, z, class, list, roadSegs, lanes, rule.Tall == true)
-			and not blocksSight(x, z, h, piece, scale) and not crowded(x, z, class, radius, trunk) then
-			accept(class, id, pick, x, z, h, scale, yaw / 360, radius, trunk, false)
-		end
+		bank(table.unpack(item))
 	end
 
 	-- Check the uphill end of the crown too. A trunk can stand well below a bend in the road.
-	local half = Overworld.TerrainDef.Road.Half
+	local vergeReach = 30
 	local function clearsRoad(t: any, piece: any, scale: number): boolean
-		local reach = piece.Crown * scale + half
+		local reach = piece.Crown * scale + vergeReach
 		local limit = t.Y + (piece.Under * piece.Size[2] - piece.Sink) * scale - SliceDressing.RoadClearance
 		for _, s in roadSegs do
 			if segDist(s[1], s[2], s[3], s[4], t.X, t.Z) >= reach then continue end
@@ -1939,12 +1943,17 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 	end
 	for i = #placements, 1, -1 do
 		local t = placements[i]
+		if t.Class == "Sapling" then
+			local d = nearRoad(t.X, t.Z)
+			if d >= 18 and d <= 50 then table.remove(placements, i) end
+		end
 		if t.Class ~= "Tree" then continue end
 		local d = nearRoad(t.X, t.Z)
 		local old = P[t.Piece]
-		if d >= old.Crown * t.Scale + half then continue end
+		if d > old.Crown * t.Scale + vergeReach then continue end
+		if d >= old.Crown * t.Scale + Overworld.TerrainDef.Road.Half and clearsRoad(t, old, t.Scale) then continue end
 		local piece = P.Canopy_Tree_B
-		local scale = math.min(1.85, old.Radius * t.Scale / piece.Radius)
+		local scale = math.min(if d >= vergeReach + piece.Crown * 1.85 then 1.55 else 1.85, old.Radius * t.Scale / piece.Radius)
 		local crosses = d < 20 -- leave the crowns that just graze the centreline
 		if (crosses and not archFits(t))
 			or blocksSight(t.X, t.Z, t.Y, piece, scale) or not clearsRoad(t, piece, scale) then
@@ -1954,6 +1963,77 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 			t.Piece, t.Scale, t.Sink = "Canopy_Tree_B", scale, piece.Sink
 			if t.Tilt then t.Tilt = 0 end
 		end
+	end
+
+	fillingVerge = true
+	local function plantVerge(id: string, x: number, z: number, scale: number, yaw: number, variant: string?)
+		local pick = variant or "Canopy_Tree_B"
+		local t = { X = x, Z = z, Y = Overworld.heightAt(x, z) }
+		if not clearsRoad(t, P[pick], scale) then
+			if scale <= 1.3 or not clearsRoad(t, P[pick], 1.3) then return end
+			scale = 1.3
+		end
+		bank(id, "Tree", pick, x, z, scale, yaw)
+	end
+
+	-- Stagger the inner and outer rows on each bank. Only fill roads within the slice's woodland.
+	local function verge(points: any, arc: any, first: number, last: number, key: string)
+		local i = 2
+		for s = first, last, 8 do
+			while arc[i] < s do i += 1 end
+			local a, b = points[i - 1], points[i]
+			local len = arc[i] - arc[i - 1]
+			local dx, dz = (b[1] - a[1]) / len, (b[2] - a[2]) / len
+			for side = -1, 1, 2 do
+				step()
+				local along = s - arc[i - 1] + 4 * (rand(s, side, 927) - 0.5)
+				local off = side * ((if math.floor(s / 8) % 2 == 0 then 33 else 46) + 5 * (rand(s, side, 928) - 0.5))
+				local x, z = a[1] + dx * along - dz * off, a[2] + dz * along + dx * off
+				if worldDist(x, z, gate.X, gate.Z) < 400 or nearRoad(x, z) < 31 then continue end
+				plantVerge(string.format("Verge_%s_%d_%d", key, s, side), x, z, 1.85, 360 * rand(s, side, 930))
+			end
+		end
+	end
+	-- Release retired tree footprints before filling the banks.
+	for _, bucket in occ do
+		for i = #bucket, 1, -1 do
+			if bucket[i].Class == "Tree" then table.remove(bucket, i) end
+		end
+	end
+	for _, t in placements do
+		if t.Class == "Tree" then
+			local p = P[t.Piece]
+			local key = occKey(math.floor(t.X / GRID), math.floor(t.Z / GRID))
+			table.insert(occ[key], { X = t.X, Z = t.Z, R = p.Radius * t.Scale, T = p.Trunk * t.Scale, Class = "Tree" })
+		end
+	end
+
+	-- Narrow shelves between the tower sight line and the steep cut.
+	plantVerge("Bank_C21", -2708, -1642.6, 0.75, 48)
+	plantVerge("Bank_C22", -2715, -1643, 0.75, 252)
+	plantVerge("Bank_C23", -2737.5, -1681.5, 0.8, 180)
+	plantVerge("Bank_C24", -2739.5, -1690, 1, 306)
+	plantVerge("Bank_C25", -2748.25, -1729, 0.75, 125, "Conifer_Tall")
+	plantVerge("Bank_C26", -2756.5, -1740, 0.96, 232)
+	plantVerge("Bank_C27", -2765, -1752, 1.25, 24)
+	plantVerge("Bank_C28", -2771.5, -1762, 1.46, 80)
+	plantVerge("Bank_C29", -2704.5, -1779.1, 1.85, 194)
+	plantVerge("Bank_C30", -2710.7, -1801.9, 1.85, 75)
+	plantVerge("Bank_A12", -3157.1, -2192.6, 1.24, 51)
+	plantVerge("Bank_A13", -3179.4, -2290, 1.85, 290)
+	plantVerge("Bank_B14", -3319, -2308.7, 1.85, 31)
+	plantVerge("Bank_B15", -3257.9, -2421.8, 1.85, 61)
+	-- Frame the arrival and Fern Hollow beyond the kept sight lines.
+	plantVerge("Bank_G01", -2181, -1453.1, 1.85, 315)
+	plantVerge("Bank_G02", -2220.6, -1480.7, 1.85, 43)
+	plantVerge("Bank_G03", -2404.35, -1566.82, 1.85, 235)
+	plantVerge("Bank_A14", -3180.45, -2200.51, 1.24, 180)
+	plantVerge("Bank_B16", -3323.78, -2414.39, 1.85, 282)
+	plantVerge("Bank_B17", -3228.52, -2330.39, 1.85, 242)
+	verge(R.Points, R.Arc, 0, R.Length, "Route")
+	for _, ln in Overworld.terrainData().lanes do
+		-- Leave room at the lane exit for the Terrace crow post.
+		if ln.P ~= R.Points then verge(ln.P, ln.cum, ln.L.S0, ln.L.S1 - 24, ln.L.Road) end
 	end
 
 	-- Totals and per-cell lists. A cell needs its own tile and every tile a hero footprint reaches (ground for the raycast).

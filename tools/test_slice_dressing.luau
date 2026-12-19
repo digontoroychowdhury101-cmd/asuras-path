@@ -310,7 +310,7 @@ do
 			eye, band[3] * per100, band.count * per100, band.grass, band.count, 100 * band.grass / band.count))
 		check(eye .. " verge cover", band.count >= band[3] + 10 and 3 * band.grass < band.count)
 	end
-	print("Tris / TrisLod / MeshParts / Placements", "9015898 / 5292002 / 3091 / 1603 ->", R.Tris, R.TrisLod, R.MeshParts, #R.Placements)
+	print("Tris / TrisLod / MeshParts / Placements / PlaceholderParts", "8902628 / 5253100 / 3055 / 1591 / 3825 ->", R.Tris, R.TrisLod, R.MeshParts, #R.Placements, R.PlaceholderParts)
 end
 do
 	local ferns, moss, grass = 0, 0, 0
@@ -341,7 +341,8 @@ check("start trees at least halved", current.Tree <= 124 / 2)
 -- 17 Dec 2026: the 610..790 fade removed Tree_0239 and Grass_0130 outside the circle. None moved (776 -> 774).
 -- 19 Dec 2026: 0 moved. Add 24 Hut bank pieces and retire 3 grass tufts and 2 distant conifers (774 -> 793).
 -- 19 Dec 2026: 0 outside placements moved. Raise 24 roadside crowns and remove 11 trees for clearance and sky (793 -> 782).
-check("outside placements match the start fade", outsideHash == 864149303)
+-- 19 Dec 2026: 0 outside placements moved. Retire 39 low trees and saplings, resize 1 tree and add 16 verge trunks (782 -> 759).
+check("outside placements match the start fade", outsideHash == 436026067)
 do
 	-- 18 Dec: the art-less Basin and Snowfields dressing pieces stand on uploaded kit art (BiomeDressing.Slots), so their sizes and cells move.
 	local expected = { GoldenRavine = 961427719, AridBasin = 28456190, Snowfields = 600578196, MountainAscent = 900747979 }
@@ -633,12 +634,13 @@ do
 	-- 19 Dec 2026, ground + eye C. Both tree feet and road use heightAt, so VoxelLift cancels.
 	local eyes = 0
 	local half = O.TerrainDef.Road.Half
-	local forest, overhang = {}, {}
+	local forest, overhang, nearest = {}, {}, {}
 	for _, edge in O.Edges do
 		if edge.Region == "Forest" then forest[edge.A .. ">" .. edge.B] = true end
 	end
-	local function eye(name, points, first, last, before, gaps)
+	local function eye(name, points, first, last, before, gaps, vergeBefore)
 		eyes += 1
+		local vergeLow, stations, left, right = math.huge, 0, 0, 0
 		local i, arc, open, samples, low = 2, 0, 0, 0, math.huge
 		for s = first, last, 4 do
 			local a, b = points[i - 1], points[i]
@@ -651,39 +653,79 @@ do
 			local dx, dz = (b[1] - a[1]) / len, (b[2] - a[2]) / len
 			local x, z = a[1] + dx * (s - arc), a[2] + dz * (s - arc)
 			local sky, roadY = true, O.heightAt(x, z)
+			-- Start each 8-stud interval with a 20..45 stud transect. Measure to the bark.
+			local station = s < last and (s - first) % 8 == 0
+			local leftHit, rightHit = false, false
 			for _, t in trees do
 				local p = S.Pieces[t.Piece]
 				local r = S.CrownFrac * p.Radius * t.Scale
+				if dist(x, z, t.X, t.Z) <= 30 + r then
+					vergeLow = math.min(vergeLow, t.Y + (p.Under * p.Size[2] - t.Sink) * t.Scale - roadY)
+				end
+				if station then
+					local reach = 10 + p.Trunk * t.Scale / 2
+					leftHit = leftHit or S.segDist(x + dz * 20, z - dx * 20, x + dz * 45, z - dx * 45, t.X, t.Z) <= reach
+					rightHit = rightHit or S.segDist(x - dz * 20, z + dx * 20, x - dz * 45, z + dx * 45, t.X, t.Z) <= reach
+				end
 				if dist(x, z, t.X, t.Z) < r then sky = false end
 				if S.segDist(x - dz * half, z + dx * half, x + dz * half, z - dx * half, t.X, t.Z) < r then
 					low = math.min(low, t.Y + (p.Under * p.Size[2] - t.Sink) * t.Scale - roadY)
 				end
 			end
 			samples += 1
+			if station then
+				stations += 1
+				if leftHit then left += 1 end
+				if rightHit then right += 1 end
+			end
 			if sky then open += 1 end
 		end
 		print(string.format("Eye %s underside %.2f -> %.2f, open %d/%d (%.1f%%) -> %d/%d (%.1f%%)",
 			name, before, low, gaps, samples, 100 * gaps / samples, open, samples, 100 * open / samples))
 		check(name .. " high canopy and open road", low >= 24 and open * 3 >= samples)
+		print(string.format("Eye %s verge underside / left / right %s -> %.2f / %d of %d / %d of %d", name, vergeBefore, vergeLow, left, stations, right, stations))
+		check(name .. " verge crown height", vergeLow >= 22 and vergeLow < math.huge)
+		check(name .. " left trunk cover", left / stations >= 0.6)
+		check(name .. " right trunk cover", right / stations >= 0.6)
 	end
 	for _, road in O.terrainData().Roads do
 		local key, points = road.A .. ">" .. road.B, road.Points
 		if not forest[key] then continue end
 		if key == "Altar_BellTerrace>F2_HermitHut" then
-			eye("A", points, 318, 440, 12.89, 0)
-			eye("B", points, 480, 620, 14.67, 11)
+			eye("A", points, 318, 440, 12.89, 0, "-4.44 / 11 of 16 / 11 of 16")
+			eye("B", points, 480, 620, 14.67, 11, "6.76 / 8 of 18 / 12 of 18")
 		elseif key == "Altar_MonasteryGate>Altar_BellTerrace" then
-			eye("C", points, 560, 760, 16.70, 51)
+			eye("C", points, 560, 760, 16.70, 51, "0.54 / 6 of 25 / 12 of 25")
 		end
 		for i = 2, #points do
 			local a, b = points[i - 1], points[i]
 			for _, t in trees do
-				if S.segDist(a[1], a[2], b[1], b[2], t.X, t.Z) < half + S.CrownFrac * S.Pieces[t.Piece].Radius * t.Scale then
+				local d = S.segDist(a[1], a[2], b[1], b[2], t.X, t.Z)
+				if not nearest[t] or d < nearest[t].d then
+					local dx, dz = b[1] - a[1], b[2] - a[2]
+					local u = math.clamp(((t.X - a[1]) * dx + (t.Z - a[2]) * dz) / math.max(dx * dx + dz * dz, 1e-9), 0, 1)
+					nearest[t] = { d = d, x = a[1] + dx * u, z = a[2] + dz * u }
+				end
+				if d < half + S.CrownFrac * S.Pieces[t.Piece].Radius * t.Scale then
 					overhang[t] = true
 				end
 			end
 		end
 	end
+	local band, below = 0, 0
+	for t, point in nearest do
+		local p = S.Pieces[t.Piece]
+		local height = t.Y + (p.Under * p.Size[2] - t.Sink) * t.Scale - O.heightAt(point.x, point.z)
+		if point.d <= 30 + p.Crown * t.Scale then
+			check(t.Id .. " clears the nearest forest road", height >= 22)
+		end
+		if point.d >= 18 and point.d <= 50 then
+			band += 1
+			if height < 22 then below += 1 end
+		end
+	end
+	print("Forest verge trees / below 22: 86 / 51 ->", band, below)
+	check("forest verge trunks and clearance", band >= 86 and below < 51)
 	local n = 0
 	for _ in overhang do n += 1 end
 	check("all three road views sampled", eyes == 3)
@@ -920,7 +962,7 @@ for _, t in trees do
 	local piece = S.Pieces[t.Piece]
 	if t.Scale > 1.55 then
 		check(t.Id .. " uses the tall roadside scale only by a road",
-			t.Piece == "Canopy_Tree_B" and roadDistance(t.X, t.Z) < piece.Crown * t.Scale + O.TerrainDef.Road.Half)
+			t.Piece == "Canopy_Tree_B" and roadDistance(t.X, t.Z) < piece.Crown * t.Scale + 30)
 	end
 	if roadDistance(t.X, t.Z) < piece.Radius * t.Scale then
 		overhang += 1
