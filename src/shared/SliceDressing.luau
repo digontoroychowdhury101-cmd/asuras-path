@@ -1900,22 +1900,27 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 				table.remove(placements, i)
 			end
 		end
-		local r = (P[pick].Trunk * scale + P[root].Trunk * size) / 2 + 1.1
-		for _, turn in { 0, 180, 90, -90, 45, -45, 135, -135 } do -- the fan goes where the bank lets it
-			local a = angle + turn
-			if bank("Roots_" .. id, "Deadwood", root, x + r * math.cos(math.rad(a)), z + r * math.sin(math.rad(a)), size, a) then break end
+		for _, s in { size, 1.05, 0.75 } do -- the fan goes where the bank lets it, smaller if it must
+			local r = (P[pick].Trunk * scale + P[root].Trunk * s) / 2 + 1.1
+			for _, turn in { 0, 180, 90, -90, 45, -45, 135, -135 } do
+				local a = angle + turn
+				if bank("Roots_" .. id, "Deadwood", root, x + r * math.cos(math.rad(a)), z + r * math.sin(math.rad(a)), s, a) then return true end
+			end
 		end
 		return true
 	end
-	-- The near hero of each eye: a trunk about 27% of the frame wide (vertical FOV 70 at 1920x812), 17-24 studs ahead and 18+ off the
-	-- road, so it fills the side of the frame and runs out of the top. First spot the builder's checks pass, else the fallback.
+	-- The near hero of each eye: a straight trunk about 26% of the frame wide (vertical FOV 70 at 1920x812), 14-20 studs ahead and 18+
+	-- off the road (outer bank), so it fills the side of the frame and runs out of the top. That needs a trunk 12+ studs wide: Canopy_Tree_A at 4.6-5.4x. Canopy_Tree_A, not Old_Gnarled_Tree: the gnarled
+	-- bark mesh carries limbs 86 studs across at 3.6x, which swept through the lens at A and over the road at B (st8, 20 Dec).
+	-- First spot the builder's checks pass, else the fallback.
+	local DEPTHS, LATS, CAP = { 15, 16, 14, 17, 18, 19, 20 }, { 18, -18, 19, -19, 20, -20, 21, -21, 22, -22 }, 5.4
 	local TAN_H = math.tan(math.rad(35)) * 1920 / 812
 	local function heroNear(id: string, pick: string, ex: number, ez: number, lx: number, lz: number, root: string, size: number, fallback: { any })
 		local len = math.sqrt(lx * lx + lz * lz)
 		local fx, fz = lx / len, lz / len
-		for _, depth in { 20, 18, 22, 24, 17, 26 } do
-			local scale = math.min(3.6, 0.27 * 2 * depth * TAN_H / P[pick].Trunk)
-			for _, lat in { 19, -19, 21, -21, 23, -23, 25, -25 } do
+		for _, depth in DEPTHS do
+			local scale = math.min(CAP, 0.27 * 2 * depth * TAN_H / P[pick].Trunk)
+			for _, lat in LATS do
 				local x, z = ex + fx * depth - fz * lat, ez + fz * depth + fx * lat
 				if nearRoad(x, z) >= 18.5 and math.abs(lat) + P[pick].Trunk * scale / 2 <= depth * TAN_H
 					and hero(id, pick, x, z, scale, (depth * 37 + lat * 11) % 360, root, size, (if lat > 0 then 200 else 20)) then return end
@@ -1923,10 +1928,10 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 		end
 		-- Second pass: the hero takes the place of the trees whose trunks stand where its trunk goes (never rocks or structures).
 		-- They leave the occupancy grid for the try and come back if the hero still fails a check.
-		for _, depth in { 20, 18, 22, 24 } do
-			local scale = math.min(3.6, 0.27 * 2 * depth * TAN_H / P[pick].Trunk)
+		for _, depth in DEPTHS do
+			local scale = math.min(CAP, 0.27 * 2 * depth * TAN_H / P[pick].Trunk)
 			local trunk = P[pick].Trunk * scale
-			for _, lat in { 19, -19, 21, -21, 23, -23 } do
+			for _, lat in LATS do
 				local x, z = ex + fx * depth - fz * lat, ez + fz * depth + fx * lat
 				if nearRoad(x, z) < 18.5 or math.abs(lat) + trunk / 2 > depth * TAN_H then continue end
 				local moved, ok = {}, true
@@ -1957,11 +1962,11 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 		end
 		hero(id, fallback[1], fallback[2], fallback[3], fallback[4], fallback[5], root, size, fallback[6])
 	end
-	heroNear("Hero_A01", "Old_Gnarled_Tree", -3136, -2234, -110, -51, "Exposed_Roots_B", 0.75, { "Canopy_Tree_B", -3186.96, -2209.68, 3.6, 43, 53 })
+	heroNear("Hero_A01", "Canopy_Tree_A", -3136, -2234, -110, -51, "Exposed_Roots_B", 1.5, { "Canopy_Tree_B", -3186.96, -2209.68, 3.6, 43, 53 })
 	hero("Hero_A02", "Canopy_Tree_B", -3252, -2320, 2.9, 214, "Exposed_Roots_B", 0.75, 54)
-	heroNear("Hero_B01", "Old_Gnarled_Tree", -3271, -2316, 1, -137, "Exposed_Roots_B", 0.75, { "Old_Gnarled_Tree", -3236.32, -2340.25, 2.4, 147, 287 })
+	heroNear("Hero_B01", "Canopy_Tree_A", -3271, -2316, 1, -137, "Exposed_Roots_B", 1.5, { "Old_Gnarled_Tree", -3236.32, -2340.25, 2.4, 147, 287 })
 	hero("Hero_B02", "Canopy_Tree_B", -3255, -2406, 3, 310, "Exposed_Roots_B", 1.05, 90)
-	heroNear("Hero_C01", "Old_Gnarled_Tree", -2651, -1650, -92, -175, "Exposed_Roots_B", 1.35, { "Old_Gnarled_Tree", -2636.39, -1679.15, 1.86, 250, 55 })
+	heroNear("Hero_C01", "Canopy_Tree_A", -2651, -1650, -92, -175, "Exposed_Roots_B", 1.5, { "Old_Gnarled_Tree", -2636.39, -1679.15, 1.86, 250, 55 })
 	hero("Hero_C02", "Canopy_Tree_B", -2684, -1756, 3, 66, "Exposed_Roots_A", 0.75, 43.5)
 
 	-- Bell Terrace verge, s 520..800. The left row stands behind the pavilion sight line.

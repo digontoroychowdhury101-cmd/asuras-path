@@ -279,9 +279,10 @@ check("start trees at least halved", current.Tree <= 124 / 2)
 -- Scatter ordinals changed too. Hash 1423610960 -> 1736347375 (+312736415).
 -- 17 Dec 2026: the 610..790 fade removed Tree_0239 and Grass_0130 outside the circle. None moved (776 -> 774).
 -- 20 Dec 2026: 0 outside placements moved. Retired 62 for the bank budget and trunk feet, added 80 on the bends (774 -> 792).
--- 20 Dec 2026 (hero pass): 794 outside (was 792): the near heroes at A and B now stand 18-24 studs ahead of the eye, two trees there
--- gave way to their trunks and the root fans try other turns; no retained outside placement moved.
-check("outside placements match the start fade", outsideHash == 1591264359)
+-- 20 Dec 2026 (hero pass, after st8): 793 outside (was 792): the near heroes at A and B are straight Canopy_Tree_A trunks 14-20 studs
+-- ahead on the outer bank (the gnarled tree's limbs crossed the lens), trees under their trunks gave way and the root fans try other
+-- turns and sizes; no retained outside placement moved.
+check("outside placements match the start fade", outsideHash == 1739958381)
 do
 	-- 18 Dec: the art-less Basin and Snowfields dressing pieces stand on uploaded kit art (BiomeDressing.Slots), so their sizes and cells move.
 	local expected = { GoldenRavine = 961427719, AridBasin = 28456190, Snowfields = 600578196, MountainAscent = 900747979 }
@@ -654,7 +655,7 @@ do
 			local width = pc.Trunk*p.Scale/(2*depth*tanH)
 			local above = p.Y + pc.Occ[2][2]*p.Scale - y - depth*tanV
 			local offset = roadDistance(p.X, p.Z)
-			print(p.Id, "width", width, "above", above, "offset", offset)
+			print(p.Id, p.Piece, "scale", p.Scale, "width", width, "above", above, "offset", offset)
 			count += 1
 			check(p.Id .. " outer bank", offset >= 18 and offset <= 45)
 			check(p.Id .. " in frame", math.abs((p.Z-z)*dx - (p.X-x)*dz) + pc.Trunk*p.Scale/2 <= depth*tanH)
@@ -680,7 +681,7 @@ do
 	end
 	check("six mossy root fans", roots == 6)
 	local hut = "Altar_BellTerrace>F2_HermitHut"
-	view("A", hut, 319, -3136, -2234, -110, -51, 60, 61, 0.26)
+	view("A", hut, 319, -3136, -2234, -110, -51, 60, 61, 0.245)
 	view("B", hut, 481, -3271, -2316, 1, -137, 25, 22, 0.26)
 	view("C", "Altar_MonasteryGate>Altar_BellTerrace", 561, -2651, -1650, -92, -175, 0, 18, 0.145)
 end
