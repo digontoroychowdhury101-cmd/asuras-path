@@ -123,7 +123,8 @@ while true do
 	-- Away while locked on and for CALM seconds after, fading over about a second each way.
 	calm = if locked() then CALM else math.max(0, calm - 0.25)
 	shown = math.clamp(shown + (if calm > 0 then -0.3 else 0.3), 0, 1)
-	local from = root.Position - Vector3.new(0, 2.5, 0)
+	-- starts off the off-hand side and ahead, so it never lines up with the sword in the right hand or on the back (agy, rf4)
+	local from = (root.CFrame * CFrame.new(-1.8, -2.5, -1.4)).Position
 	if not (lastFrom and lastGoal == goal and (from - lastFrom).Magnitude < 4) then
 		lastFrom, lastGoal = from, goal
 		line, left = Fate.sample(Fate.route(from, goal))

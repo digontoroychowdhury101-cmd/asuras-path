@@ -35,6 +35,31 @@ Kit.Ghost = 0.2 -- transparency of a shown ghost (lit SmoothPlastic under a soft
 -- The shot (stage-local studs): low and about 10 studs back up the stair from the action's middle, looking at chest
 -- height on the bell's line, pushing a tenth of the way in over the scene.
 Kit.Camera = table.freeze({ X = -2.5, Z = 10, Height = 3.5, FocusY = 2.8, Push = 0.1 })
+-- Who the figures are (orchestrator, 19 Dec ruling): real bodies already in the place, worn over each ghost rig so a
+-- viewer tells monk from abbot from woman by silhouette. The Abbot is Anselm's own body, the kneelers the Oath-Bound
+-- monk the opening dresses its stand-in in, the woman the closest robed body there is (no veiled-woman model exists).
+-- The bell is a real uploaded bronze bell in place of the sphere. Copied to ReplicatedStorage.CastFolder in Play only.
+Kit.Bodies = table.freeze({ Abbot = "AsuraBoss_GrandmasterShen_P1", Villager = "AsuraBoss_CorruptWanderingMonk",
+	Woman = "AsuraArmor_AshenPilgrim" })
+Kit.BellBody = "Foundry_Bell"
+Kit.CastFolder = "AsuraFlashbackCast"
+local SOURCES = table.freeze({ AsuraBoss_GrandmasterShen_P1 = "AsuraAssets", AsuraBoss_CorruptWanderingMonk = "AsuraAssets",
+	AsuraArmor_AshenPilgrim = "AsuraAssets", Foundry_Bell = "AsuraFoundryKit" })
+function Kit.bodyOf(figure: string): string?
+	return Kit.Bodies[(string.gsub(figure, "%d+$", ""))]
+end
+-- Server only: copy the cast's bodies and the bell where the client can clone them (once; nothing is written in Edit).
+function Kit.stageCast()
+	local replicated = game:GetService("ReplicatedStorage")
+	local folder = replicated:FindFirstChild(Kit.CastFolder) or Instance.new("Folder")
+	folder.Name = Kit.CastFolder
+	for name, from in SOURCES do
+		local library = game:GetService("ServerStorage"):FindFirstChild(from)
+		local source = library and library:FindFirstChild(name)
+		if source and not folder:FindFirstChild(name) then source:Clone().Parent = folder end
+	end
+	folder.Parent = replicated
+end
 -- How far the world dims while the memory plays (a ColorCorrectionEffect, eased in and out over a second).
 Kit.Dim = table.freeze({ Brightness = -0.12, Saturation = -0.35, Contrast = 0.08 })
 Kit.Flame = 0.05

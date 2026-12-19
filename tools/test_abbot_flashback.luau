@@ -137,5 +137,13 @@ check("lamps keep the authored tint to give back", string.find(lamps, "skin:SetA
 	and string.find(lamps, "skin.Color = authored", 1, true) ~= nil)
 check("project maps the lamp script", string.find(project, '"$path": "src/client/Controllers/TempleLamps.client.luau"', 1, true) ~= nil)
 
+-- 19 Dec ruling: the cast wears real bodies and the bell is a real bell
+for _, fig in Kit.Figures do check(fig.Name .. " wears a body", Kit.bodyOf(fig.Name) ~= nil) end
+check("abbot is Anselm's body", Kit.bodyOf("Abbot") == "AsuraBoss_GrandmasterShen_P1")
+check("kneelers share the opening's monk", Kit.bodyOf("Villager2") == "AsuraBoss_CorruptWanderingMonk")
+check("server stages the cast before the scene", string.find(service, "Flashback.stageCast()", 1, true) ~= nil)
+check("client wears bodies from the cast folder", string.find(client, "Kit.CastFolder", 1, true) ~= nil and string.find(client, "AsuraBind", 1, true) ~= nil)
+check("real bell replaces the ball", string.find(client, "Kit.BellBody", 1, true) ~= nil)
+
 print(string.format("test_abbot_flashback: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_abbot_flashback failed") end

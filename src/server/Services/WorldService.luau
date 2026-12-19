@@ -412,6 +412,7 @@ local function flashback(s: Session, position: Vector3, now: number)
 		s.FlashbackSince = nil
 		return
 	end
+	if not s.FlashbackSince then Flashback.stageCast() end -- the cast replicates while the player settles
 	s.FlashbackSince = s.FlashbackSince or now
 	if now - (s.FlashbackSince :: number) >= Flashback.Settle and WorldService.ReadFind(s.UserId, Flashback.Id) == "Read" then
 		s.Player:SetAttribute(Flashback.Attribute, Flashback.Id)

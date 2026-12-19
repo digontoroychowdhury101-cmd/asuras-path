@@ -16,9 +16,10 @@ local player = Players.LocalPlayer
 local CAMERA_STEP = "AsuraFlashbackCamera"
 
 type Joint = { Name: string, P0: BasePart, P1: BasePart, C0: CFrame, C1: CFrame }
-type Ghost = { Model: Model, Root: BasePart, Parts: { BasePart }, Joints: { Joint }, Hand: BasePart? }
+type Worn = { Part: BasePart, Limb: BasePart, Offset: CFrame }
+type Ghost = { Model: Model, Root: BasePart, Parts: { BasePart }, Joints: { Joint }, Hand: BasePart?, Worn: { Worn } }
 type Play = { Folder: Folder, Parts: { Part }, Ghosts: { Ghost }, Frame: CFrame, Started: number, Hidden: { ScreenGui },
-	Dim: ColorCorrectionEffect, Eye: Vector3, Focus: Vector3 }
+	Dim: ColorCorrectionEffect, Eye: Vector3, Focus: Vector3, Bell: { Worn } }
 
 local active: Play? = nil
 local played = false
@@ -81,13 +82,44 @@ local function ghost(character: Model, f: any, parent: Instance): Ghost?
 		end
 	end
 	model.Name = f.Name
+	-- Wear the figure's real body (Kit.Bodies): each piece follows its R15 limb (AsuraBone, AsuraBind, as BossSkin binds
+	-- it), drawn in the memory look: its own shape, pale and a little see-through. Without the body the bare rig shows.
+	local worn: { Worn } = {}
+	local body = Kit.bodyOf(f.Name)
+	local cast = ReplicatedStorage:FindFirstChild(Kit.CastFolder)
+	local template = body and cast and cast:FindFirstChild(body)
+	if template and template:IsA("Model") then
+		local copy = template:Clone()
+		copy:ScaleTo(f.Scale)
+		for _, d in copy:GetDescendants() do
+			if d:IsA("JointInstance") or d:IsA("WeldConstraint") or d:IsA("Constraint") or d:IsA("SurfaceAppearance")
+				or d:IsA("Decal") or d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Sound") or d:IsA("LuaSourceContainer") then
+				d:Destroy()
+			end
+		end
+		for _, d in copy:GetDescendants() do
+			if not d:IsA("BasePart") then continue end
+			local bone = d:GetAttribute("AsuraBone")
+			local limb = if type(bone) == "string" then model:FindFirstChild(bone) else nil
+			local bind = d:FindFirstChild("AsuraBind")
+			if limb and limb:IsA("BasePart") and bind and bind:IsA("Attachment") then
+				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow = true, false, false, false, false
+				d.Material, d.Color, d.Transparency = Enum.Material.SmoothPlastic, rgb(Kit.Tones[f.Tone]), 1
+				if d:IsA("MeshPart") then d.TextureID = "" end
+				table.insert(worn, { Part = d, Limb = limb, Offset = bind.CFrame:Inverse() })
+			else
+				d:Destroy()
+			end
+		end
+		copy.Parent = model
+	end
 	local glow = Instance.new("Highlight") -- the soft pale glow round a body that still shows its shape
 	glow.FillColor, glow.OutlineColor = rgb(Kit.Tones[f.Tone]), rgb(Kit.Tones[f.Tone])
 	glow.FillTransparency, glow.OutlineTransparency, glow.DepthMode = 1, 1, Enum.HighlightDepthMode.Occluded
 	glow.Parent = model
 	model.Parent = parent
 	local hand = model:FindFirstChild("RightHand")
-	return { Model = model, Root = root, Parts = parts, Joints = order, Hand = if hand and hand:IsA("BasePart") then hand else nil }
+	return { Model = model, Root = root, Parts = parts, Joints = order, Hand = if hand and hand:IsA("BasePart") then hand else nil, Worn = worn }
 end
 
 local CORNERS = { Vector3.new(1, 1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, 1), Vector3.new(1, 1, -1),
@@ -115,6 +147,10 @@ local function pose(g: Ghost, frame: CFrame, x: number, z: number, yaw: number, 
 	local lift = Vector3.new(0, ground - low, 0)
 	local list: { BasePart }, where: { CFrame } = {}, {}
 	for part, cf in cfs do table.insert(list, part); table.insert(where, cf + lift) end
+	for _, w in g.Worn do
+		local cf = cfs[w.Limb]
+		if cf then table.insert(list, w.Part); table.insert(where, (cf + lift) * w.Offset) end
+	end
 	Workspace:BulkMoveTo(list, where, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
@@ -171,6 +207,23 @@ local function start()
 		part.Parent = folder
 		table.insert(parts, part)
 	end
+	-- The real bell (Kit.BellBody) hangs where the Bell row is, scaled to its height; the row itself stays unseen.
+	local bell: { Worn } = {}
+	local cast = ReplicatedStorage:FindFirstChild(Kit.CastFolder)
+	local bellModel = cast and cast:FindFirstChild(Kit.BellBody)
+	local bellRow = folder:FindFirstChild("Bell")
+	if bellModel and bellModel:IsA("Model") and bellRow and bellRow:IsA("BasePart") then
+		local copy = bellModel:Clone()
+		copy:ScaleTo(bellRow.Size.Y / copy:GetExtentsSize().Y)
+		local pivot = copy:GetBoundingBox()
+		for _, d in copy:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow = true, false, false, false, false
+				table.insert(bell, { Part = d, Limb = bellRow, Offset = pivot:ToObjectSpace(d.CFrame) })
+			end
+		end
+		copy.Parent = folder
+	end
 	local ghosts: { Ghost } = {}
 	for _, fig in Kit.Figures do
 		local g = ghost(character, fig, folder)
@@ -199,7 +252,7 @@ local function start()
 		if gui:IsA("ScreenGui") and gui.Enabled then gui.Enabled = false; table.insert(hidden, gui) end
 	end
 	active = { Folder = folder, Parts = parts, Ghosts = ghosts, Frame = frame, Started = os.clock(), Hidden = hidden,
-		Dim = dim, Eye = eye, Focus = focus }
+		Dim = dim, Eye = eye, Focus = focus, Bell = bell }
 end
 
 local function step()
@@ -222,7 +275,9 @@ local function step()
 		local x, z, hidden, yaw, angles = Kit.figureAt(fig, t)
 		pose(g, play.Frame, x, z, yaw, angles)
 		local see = Kit.Ghost + (1 - Kit.Ghost) * hidden
-		for _, part in g.Parts do part.Transparency = if part == g.Root then 1 else see end
+		local dressed = #g.Worn > 0 -- a worn body hides the bare rig under it
+		for _, part in g.Parts do part.Transparency = if part == g.Root or dressed then 1 else see end
+		for _, w in g.Worn do w.Part.Transparency = see end
 		local glow = g.Model:FindFirstChildOfClass("Highlight")
 		if glow then glow.FillTransparency, glow.OutlineTransparency = 0.7 + 0.3 * hidden, 0.45 + 0.55 * hidden end
 		if g.Hand then hands[fig.Name] = g.Hand end
@@ -242,6 +297,10 @@ local function step()
 		part.Transparency = shown + (1 - shown) * hidden
 		local light = part:FindFirstChildOfClass("PointLight")
 		if light then light.Brightness = 2.2 * (1 - hidden) end
+		if r.Name == "Bell" and #play.Bell > 0 then -- the real bell is worn on the row: the ball only carries its place
+			for _, w in play.Bell do w.Part.CFrame, w.Part.Transparency = part.CFrame * w.Offset, part.Transparency end
+			part.Transparency = 1
+		end
 	end
 end
 
