@@ -1399,3 +1399,21 @@ The pick is **rc1**, sha256 `27ab14971d0f91b89ff07db1dbb3a123910aa436acf92889448
 - `Stinger_Ult_Supernova` 75780734670370 (28_Stinger_Ult_Supernova_joined.ogg)
 
 **Not done.** The monk's Falls retake (about 29 credits) is not approved. Not synced into Studio or saved: the Development place gets the new ids at the next script sync, like the 19 Dec batches.
+
+## 40. The stinger player (20 Dec 2026)
+
+`src/shared/StingerCues.luau` maps all 22 `Stinger_*` keys to signals that already exist. Boss stingers are keyed by boss id, never by fight order. `src/client/Controllers/StingerPlayer.luau` plays them, started from `Bootstrap` beside `FlaskFx`. `tools/test_stinger_cues.luau` checks that every registered key has exactly one trigger or a `Waiting` entry. Today `Waiting` is empty.
+
+| Stingers | Signal | Timing |
+|---|---|---|
+| 6 intros | `BossIntro` in the player's own fight | at once; the file's own lead builds into the hit |
+| Phase Shen, Baize, Wu | `BossPhase` | at once |
+| Enrage Twins | `BossEnrage` | at once |
+| 6 signatures | `Telegraph` with the move id (Shen BloodWave/GuandaoSkyfall, Baize MeteorPounce, Titan WorldTremor/MagmaWake, Wu StarlessSingularity/BloodflameRitual, Bull ColossalHammer, Skarn Orbit/HeavenlyBreathRun) | the peak lands on `land` or `impact`, plus 4 s for the Singularity's collapse |
+| 2 ultimates | the player's own `SpellStartup` (CelestialSupernova, BlazingSunAwakening) | the peak lands on `release` (leads 4.705 s and 5.105 s) |
+| Deathblow, SignatureFinisher, MinibossReward | the player's own event or cue | at once |
+| BossVictory | `BossDefeated` in the player's own fight | at once |
+
+**Against the boss voice: ducked.** A stinger plays 2D on the Music bus at 0.7, with its AudioGain on top. Every boss line and bark ducks that bus, as it ducks the score, so a line over a stinger always reads. A stinger cuts the boss score 12 dB for the 45 ms before its peak (`BossMusic.duck`). One stinger plays at a time: a new one cuts the last, and a key heard again within 3 s is skipped (Titan's WorldTremor telegraphs twice). A shape more than 0.25 s past is skipped, not played late.
+
+**Play check (20 Dec, take sting2, Development v774 with the three files synced).** Shen was spawned at the Bellwood lake and pushed to phase 2. The client heard `Stinger_Intro_Shen` on BossIntro and `Stinger_Phase_Shen` in the same frame as `Voice_Anselm_Phase`, both at 0.7, with the boss score playing under them at 0.28. On the intro video the stinger runs from about 3 s to 7 s; the file peaks at -0.05 dBFS, with short-term loudness rising from -34 to -24 LUFS while the bed later sits near -21. agy heard it audio-only and found the level right, with no key or rhythm clash and no clipping or cut: KEEP 0.7. The phase moment fell after the 30 s capture limit, so the phase is checked by the client log only, not by ear.

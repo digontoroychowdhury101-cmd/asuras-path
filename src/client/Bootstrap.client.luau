@@ -59,6 +59,7 @@ local LedgerPanel = require(controllers:WaitForChild("LedgerPanel", timeout) :: 
 local PartyStrip = require(controllers:WaitForChild("PartyStrip", timeout) :: ModuleScript)
 local GroundFx = require(controllers:WaitForChild("GroundFx", timeout) :: ModuleScript)
 local FlaskFx = require(controllers:WaitForChild("FlaskFx", timeout) :: ModuleScript)
+local StingerPlayer = require(controllers:WaitForChild("StingerPlayer", timeout) :: ModuleScript)
 local ContactFx = require(controllers:WaitForChild("ContactFx", timeout) :: ModuleScript)
 local Effects = require(Shared:WaitForChild("Shared"):WaitForChild("EffectsPreference") :: ModuleScript) :: any
 
@@ -161,6 +162,7 @@ local stopLedgerPanel = LedgerPanel.start()
 local stopPartyStrip = PartyStrip.start(state, ui.Gui) -- the other party members beside the vitals
 local stopGroundFx = GroundFx.start(state) -- dust from every planted foot, the player's jumps and landings
 local stopFlaskFx = FlaskFx.start(state) -- the healing flask: jade mist while drinking, motes when the heal lands
+local stopStingers = StingerPlayer.start(state, ui) -- the 22 musical stingers on boss beats and the player's big moments
 local stopContactFx = ContactFx.start() -- each hit and guarded blow by its named combat cue (CUE_NAMES.md)
 ui.OnIntent = function(action: string, variant: string?)
 	send(action, variant)
@@ -237,6 +239,7 @@ local function destroy()
 	stopPartyStrip()
 	stopGroundFx()
 	stopFlaskFx()
+	stopStingers()
 	stopContactFx()
 	pause:Destroy()
 	controls:Destroy()

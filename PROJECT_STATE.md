@@ -1,3 +1,4 @@
+20 Dec: stinger player landed: 22 Stinger_* keys fire on existing boss and player signals (Music bus, ducked by voice); Shen intro + phase heard in Play, agy KEEP 0.7. Next: Cairn's four markers after Titan's bake.
 20 Dec: hostile camera fade now eases in/out over 0.15 s (film 10 pop); next: Shen readability retake (Combat).
 20 Dec (game-ui): desktop boss bar moved to top centre under the compass (film 10 ruling), checked at 1x on Drust near/far/phase 2; painted hotbar icons pass in combat (cooldown, no-Qi, winded). Next: Codex [J] button owner.
 20 Dec (elevenlabs-sfx): Group B uploaded (30 Approved) and wired: Cairn rock magic, 22 stingers (no player yet), monk Sighted retake, Skarn voice cues. Next: stinger player and Cairn clips use the keys.

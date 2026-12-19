@@ -266,6 +266,9 @@
           "BossVoiceCues": {
             "$path": "src/shared/BossVoiceCues.luau"
           },
+          "StingerCues": {
+            "$path": "src/shared/StingerCues.luau"
+          },
           "ClothSim": {
             "$path": "src/shared/ClothSim.luau"
           },
@@ -1525,6 +1528,9 @@
             },
             "FlaskFx": {
               "$path": "src/client/Controllers/FlaskFx.luau"
+            },
+            "StingerPlayer": {
+              "$path": "src/client/Controllers/StingerPlayer.luau"
             },
             "ContactFx": {
               "$path": "src/client/Controllers/ContactFx.luau"

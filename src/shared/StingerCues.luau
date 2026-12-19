@@ -1,0 +1,59 @@
+--!strict
+-- Which stinger plays on which signal (outputs/research/vfx-standards/specs/AUDIO.md section 4.2). Boss stingers are keyed
+-- by boss id, never by fight order. StingerPlayer plays what these return, 2D on the Music bus.
+-- Lead: seconds from the file's start to its peak (stingers/leads.json, for the uploaded take). A Telegraph or a spell
+-- startup knows when its shape lands, so the stinger starts at shape - lead; every other signal is the moment itself and
+-- the stinger starts at once, its own build (the lead) running into the hit.
+local Cues = {}
+
+Cues.Intro = { -- BossIntro
+	GrandmasterShen = "Stinger_Intro_Shen", VenerableBaize = "Stinger_Intro_Baize", SlumberingTitan = "Stinger_Intro_Titan",
+	SovereignWu = "Stinger_Intro_Wu", TwinSentinels = "Stinger_Intro_Twins", AzureWyrm = "Stinger_Intro_Wyrm",
+}
+Cues.Phase = { -- BossPhase; the Twins' second phase is their BossEnrage
+	GrandmasterShen = "Stinger_Phase_Shen", VenerableBaize = "Stinger_Phase_Baize", SovereignWu = "Stinger_Phase_Wu",
+}
+Cues.Enrage = { TwinSentinels = "Stinger_Enrage_Twins" } -- BossEnrage
+-- Telegraph: the boss's signature moves, by move id, with the seconds from the Telegraph's landing to the shape the
+-- stinger's peak lands on (the Singularity collapses 4 s after it opens).
+Cues.Signature = {
+	GrandmasterShen = { Key = "Stinger_Sig_Shen", Moves = { BloodWave = 0, GuandaoSkyfall = 0 } },
+	VenerableBaize = { Key = "Stinger_Sig_Baize", Moves = { MeteorPounce = 0 } },
+	SlumberingTitan = { Key = "Stinger_Sig_Titan", Moves = { WorldTremor = 0, MagmaWake = 0 } },
+	SovereignWu = { Key = "Stinger_Sig_Wu", Moves = { StarlessSingularity = 4, BloodflameRitual = 0 } },
+	TwinSentinels = { Key = "Stinger_Sig_Bull", Moves = { ColossalHammer = 0 } },
+	AzureWyrm = { Key = "Stinger_Sig_Wyrm", Moves = { Orbit = 0, HeavenlyBreathRun = 0 } },
+}
+Cues.Ultimate = { CelestialSupernova = "Stinger_Ult_Supernova", BlazingSunAwakening = "Stinger_Ult_BlazingSun" } -- own SpellStartup, peak on release
+Cues.Own = { -- the local player's own moments
+	Deathblow = "Stinger_Deathblow", -- CombatEvent Deathblow by the player
+	SignatureFinisher = "Stinger_SignatureFinisher", -- cue SignatureFinisher by the player
+	BossDefeated = "Stinger_BossVictory", -- the player's boss fight won
+	MinibossReward = "Stinger_MinibossReward", -- the player's miniboss reward
+}
+-- Keys registered with no signal yet; each names the event it waits on. Empty today: every key above has a trigger.
+Cues.Waiting = {} :: { [string]: string }
+Cues.Lead = {
+	Stinger_Intro_Shen = 0.689, Stinger_Intro_Wu = 0.44, Stinger_Intro_Twins = 1.14, Stinger_Intro_Wyrm = 0.42,
+	Stinger_Phase_Wu = 0.58, Stinger_Enrage_Twins = 0.34, Stinger_Sig_Wyrm = 0.06, Stinger_MinibossReward = 0.04,
+	Stinger_Ult_Supernova = 4.705, Stinger_Ult_BlazingSun = 5.105,
+} :: { [string]: number } -- unlisted keys peak within 20 ms of their start
+Cues.Volume = 0.7 -- spec 6.1: stingers sit under the theme's level, AudioGain on top
+Cues.Gap = 3 -- one play per event: a key heard again inside this many seconds (a repeat Telegraph pulse) is skipped
+
+-- The key and the shape's server time (nil: at once) for a boss cue in the player's own fight.
+function Cues.boss(kind: string, boss: string, data: { [string]: any }): (string?, number?)
+	if kind == "BossIntro" then return Cues.Intro[boss], nil end
+	if kind == "BossPhase" then return Cues.Phase[boss], nil end
+	if kind == "BossEnrage" then return Cues.Enrage[boss], nil end
+	if kind == "BossDefeated" then return Cues.Own.BossDefeated, nil end
+	if kind == "Telegraph" then
+		local sig = Cues.Signature[boss]
+		local offset = sig and sig.Moves[tostring(data.move)]
+		local landing = tonumber(data.land) or tonumber(data.impact)
+		if offset and landing then return sig.Key, landing + offset end
+	end
+	return nil, nil
+end
+
+return Cues
