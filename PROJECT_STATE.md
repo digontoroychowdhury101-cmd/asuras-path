@@ -1,3 +1,4 @@
+Hester r5: beads rebuilt as clean stones (own 6k sub-mesh), P2 TeleportArrive fixed (0 of 26 over); next: orchestrator ruling on the r5 sheet, stage 1 Play take.
 20 Dec: Ashpalm bloodline sounds auditioned (Crackle a, built Smoulder a, agy 4.5/5 each); uploads held for the creator. Next: Hester P2 sounds after Wu's stage 1 proof.
 Hester round 4 proof tools landed (mask A red, crown top craquelure, robe side edges, Vow Unmade cut at 0.55 s, broken idle); next: bead rebuild sheet, TeleportArrive fix, stage 1 Play take.
 Wu 20 Dec: Hester P1 proof tools landed (mask A wear, crown 1 finished board top, robe-back backing 14/14, even strands, P2 remnant +5 mm); proofs, storyboard and P2 one-pager sent to the orchestrator. Next: wublink Play take, then the orchestrator's ruling. Render only; nothing uploaded.

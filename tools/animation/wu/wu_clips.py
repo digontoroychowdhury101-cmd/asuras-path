@@ -624,7 +624,7 @@ def teleport_arrive(sharp, idle0):
     # swung forward; the momentum runs out by 0.25, she overshoots a little forward, and settles into her idle by 1.0
     arrive = {"Hips": (-12, 0, 0), "Spine1": (-7, 0, 0), "Spine2": (-8, 0, 0), "Neck": (6, 0, 0), "Head": (10, 0, 0),
               "L_UpperArm": (0, 1, 17), "L_Forearm": (8, 38, -4), "L_Hand": (10 * k, 0, -8 * k),  # the gather's open hand
-              "R_UpperArm": (-12, 16, 0), "R_Forearm": (-8, 0, 0), "R_Hand": (20, -16, 6 * k)}  # the wrist keeps the staff upright
+              "R_UpperArm": (-12, 16, 0), "R_Forearm": (-8, 0, 0), "R_Hand": (20, -12 if sharp else -16, 6)}  # the wrist keeps the staff upright; P2 at 6 * 1.4 and -16 swung the staff foot through its robe (split_staff, 20 Dec)
     over = {"Hips": (5, 0, 0), "Spine1": (3, 0, 0), "Spine2": (4, 0, 0), "Neck": (-3, 0, 0), "Head": (-5, 0, 0),
             "L_UpperArm": (-8, -6, 0), "L_Forearm": (-10, 0, 0), "L_Hand": (-4 * k, 0, 4 * k),
             "R_UpperArm": (-5, 5, 0), "R_Forearm": (-6, 0, 0), "R_Hand": (-3 * k, 0, -2 * k)}
