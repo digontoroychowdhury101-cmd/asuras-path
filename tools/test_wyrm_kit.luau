@@ -305,19 +305,16 @@ for _, c in wyrmCues do
 end
 check("marks, strikes, the breath sweep and the vanish all draw", stagesDrawn.mark and stagesDrawn.strike and stagesDrawn.sweep
 	and stagesDrawn.depart and stagesDrawn.arrive)
--- film J (16 Dec): the arrival lands as a pillar with side bolts to the stone, and leaves a scar and ash behind
+-- Gate 1 (20 Dec): the arrival lands as one bolt and leaves a scar and ash, and holds one authored shape: a white-hot
+-- ring of 12 core arcs over a glow and a soot falloff, eight iron arcs crawling round it, and the world graded down under it
 local arrival = camera:FindFirstChild("WyrmArrival", true)
-local arrivalCores = 0
-for _, s in (if arrival then arrival:GetDescendants() else {}) do
-	if s.Name == "BoltCore" then arrivalCores += 1 end
-end
-check("the arrival strikes with side bolts and leaves a scar and ash (" .. arrivalCores .. " core legs)", arrival ~= nil
-	and arrivalCores >= 3 + 3 * 3 and arrival:FindFirstChild("ArrivalScar", true) ~= nil and arrival:FindFirstChild("ArrivalAsh", true) ~= nil)
--- film K (agy 5/10): it falls from the sky through the cloud inside a column of light, and a shockwave and dust wall roll out
-local waves = 0
-for _, s in (if arrival then arrival:GetDescendants() else {}) do if s.Name == "ArrivalWave" then waves += 1 end end
-check("the arrival falls from the sky in a column and throws a ring and a dust wall", arrival ~= nil and arrivalCores >= 3 + 3 * 3 + 4
-	and arrival:FindFirstChild("ArrivalColumn", true) ~= nil and waves == 4 and arrival:FindFirstChild("ArrivalWall", true) ~= nil)
+local arrivalCount = {}
+for _, s in (if arrival then arrival:GetDescendants() else {}) do arrivalCount[s.Name] = (arrivalCount[s.Name] or 0) + 1 end
+check("the arrival strikes and leaves a scar and ash", arrival ~= nil and (arrivalCount.BoltCore or 0) >= 3
+	and arrivalCount.ArrivalScar == 5 and arrivalCount.ArrivalAsh == 1 and arrivalCount.ArrivalWall == 1)
+check("the arrival holds one ring: 12 core, glow and shade arcs, 8 crawling iron arcs, no column or ground ring",
+	arrivalCount.RingCore == 12 and arrivalCount.RingGlow == 12 and arrivalCount.RingShade == 12 and arrivalCount.RingArc == 8
+	and arrivalCount.ArrivalColumn == nil and arrivalCount.ArrivalWave == nil and arrivalCount.ArrivalHaze == nil)
 -- The thunder's layers (orchestrator, 11 Dec): dark body and sleeve, a white-hot core (no flat rays: they read as hard
 -- white wedges in Studio), the bolt's 16 legs, and the sky light the mark's lamp hands on to. Over the volley one storm eye
 -- (creator 11 Dec, the moon bar; pass 2): two banded walls and no core (no orb), eight rim arcs, grit, the payoff wave,

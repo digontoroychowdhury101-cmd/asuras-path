@@ -1197,37 +1197,53 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		for owned, owner in hazardAreas do
 			if owner == cue.Source and owned.Name == "WyrmDeparture" then owned:Destroy() end
 		end
-		-- he drops out of the storm as lightning: one bolt, a ring and grit off the stone, the cloud tearing open
-		local root = group(cue, "WyrmArrival", at, cue.Time + 3.4, trackArea)
+		-- Gate 1 (orchestrator, 20 Dec, against the rising-moon frames): the arrival was many small parts that each lived half a
+		-- second. It is now one authored shape that holds: a white-hot ring standing behind him as the target sees him, iron-grey
+		-- arcs crawling round it, the world graded down under it, then let go. The bolt, the scorch, the ash and the lamps stay.
+		local LIFE, OPEN, HOLD, RELEASE = 3.8, 0.5, 2.6, 0.9
+		local root = group(cue, "WyrmArrival", at, cue.Time + LIFE, trackArea)
 		if not root then return end
-		-- film L (agy): a lone puff in a clear sky; a heavier mass
-		stormCloud(holder(root, "ArrivalCloud", at + Vector3.new(0, 52, 0)), 64)
-		-- film D (agy, 13 Dec): a single thin line with no climax. A thicker core over a longer hold, a soft white-hot bloom
-		-- that spreads on the stone where it lands, and a heavier iron-grey dust ring rolling out from it.
-		-- wider than the thunder bolts, the climax of his vanish (agy, film E); the slabs in films F to I were the kit textures
-		-- missing after a Studio update, not the width
 		local landing = bolt(root, at + Vector3.new(3, 52, -4), at, math.floor(at.Z), 7, 0.34)
-		-- film J (agy 3/10): one bolt read as a minor spawn. Three side bolts split off the trunk and strike the stone round
-		-- him in the same instant (never after: no re-strike), so the arrival lands as a pillar with its own roots
-		local sides: { Bolt } = {}
-		for i = 1, 3 do
-			local a = (at.X + i * 2.1) % (2 * math.pi)
-			local from = (at + Vector3.new(3, 52, -4)):Lerp(at, 0.2 + 0.15 * i)
-			local hit = at + Vector3.new(math.cos(a), 0, math.sin(a)) * (14 + 4 * i)
-			table.insert(sides, bolt(root, from, hit, math.floor(at.Z) + i, 3.2, 0.26))
+		local camera = workspace.CurrentCamera
+		local away = if camera then Vector3.new(at.X - camera.CFrame.Position.X, 0, at.Z - camera.CFrame.Position.Z) else Vector3.zero
+		if away.Magnitude < 1 and camera then away = Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z) end
+		local back = if away.Magnitude > 1e-3 then away.Unit else Vector3.zAxis
+		local side = back:Cross(UP).Unit
+		local RING_R = 52
+		local centre = at + back * 30 + UP * (RING_R + 6)
+		-- three layers on one circle, each 12 arcs: a wide soft glow for body, a white-hot core band, and a soot falloff
+		-- outside it so the ring holds on a bright sky (round 3 of the crown taught the same)
+		local glowArcs, coreArcs, shadeArcs = {}, {}, {}
+		for i = 1, 12 do
+			shadeArcs[i] = strip(root, "RingShade", TEX.Glow, SCORCH, { FaceCamera = false, Segments = 10, LightEmission = 0 })
+			glowArcs[i] = strip(root, "RingGlow", TEX.Glow, HOT, { FaceCamera = false, Segments = 10, LightEmission = 0.8 })
+			coreArcs[i] = strip(root, "RingCore", TEX.Band, HOT, { FaceCamera = false, Segments = 10, Brightness = 2 })
 		end
-		-- film K (agy 5/10, "a mid-tier spell"): the bolt starts at the storm, not the sky. It now falls from high above the
-		-- cloud through it, inside a soft column of light that dwarfs the pillars, and a shockwave and a wall of dust roll out
-		local cloudBase = at + Vector3.new(3, 52, -4)
-		local upper = bolt(root, at + Vector3.new(-6, 170, 5), cloudBase, math.floor(at.Z) + 7, 7, 0.34)
-		local column = strip(root, "ArrivalColumn", TEX.Band, HOT, { Brightness = 2 })
-		span(column, at + UP * 170, at, 30, 16)
-		-- film L (agy): one even-width ring read as a flat vector circle; each quarter runs its own width and lag
-		local wave = {}
-		local waveRandom = Random.new(math.floor(at.X + at.Z))
-		for i = 1, 4 do
-			wave[i] = { S = strip(root, "ArrivalWave", TEX.Band, IRON, { FaceCamera = false, Segments = 10, Brightness = 2.5 }),
-				W = waveRandom:NextNumber(0.5, 1.4), Lag = waveRandom:NextNumber(0, 0.06), A = waveRandom:NextNumber(-0.25, 0.25) }
+		local crawl: { { S: Strip, A: number, Speed: number, R: number } } = {}
+		local arcRandom = Random.new(math.floor(at.X * 3 + at.Z))
+		for i = 1, 8 do
+			crawl[i] = { S = strip(root, "RingArc", TEX.Bolt[1 + i % 3], IRON, { FaceCamera = false, Segments = 12, Brightness = 2.5, TextureSpeed = 1.2 }),
+				A = (i - 1) * math.pi / 4 + arcRandom:NextNumber(-0.2, 0.2), Speed = arcRandom:NextNumber(0.25, 0.45) * (if i % 2 == 0 then 1 else -1),
+				R = RING_R + arcRandom:NextNumber(-5, 5) }
+		end
+		-- volume: storm smoke lit by the ring, locked to its circle
+		local smoke = {}
+		for i = 1, 12 do
+			local a = (i - 0.5) * math.pi / 6
+			smoke[i] = emitter(holder(root, "RingSmoke", centre + (side * math.cos(a) + UP * math.sin(a)) * RING_R), {
+				Texture = TEX.Smoke, Color = ColorSequence.new(IRON, CLOUD), LightInfluence = SMOKE_LIT, LightEmission = 0.25,
+				Size = seq({ { 0, 14 }, { 1, 26 } }), Transparency = seq({ { 0, 1 }, { 0.3, 0.55 }, { 1, 1 } }),
+				Lifetime = NumberRange.new(1.4, 2.0), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(180, 180),
+				Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-15, 15), Drag = 1,
+			})
+		end
+		local trove, grade
+		if Screen and Kit then
+			-- the world falls under the ring (darkening is free under the flash rule) and comes back as it lets go
+			trove = Kit.trove()
+			grade = Screen.grade(trove)
+			Screen.settle(trove, grade, { Brightness = -0.06, Contrast = 0.12, Saturation = -0.35 }, 0.4)
+			root.Destroying:Connect(function() Kit.clean(trove) end)
 		end
 		local wallHolder = holder(root, "ArrivalWall", at + UP * 1, Vector3.new(6, 1, 6))
 		burst(dust(wallHolder, 4, { Shape = Enum.ParticleEmitterShape.Cylinder, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
@@ -1238,8 +1254,6 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			Size = seq({ { 0, 8 }, { 1, 26 } }), Transparency = seq({ { 0, 0.3 }, { 1, 1 } }),
 			Lifetime = NumberRange.new(0.35, 0.5), Speed = NumberRange.new(0), Rotation = NumberRange.new(0, 360),
 		}), 3)
-		local ring = shockArcs(root, at, 18, math.floor(at.Z))
-		local ground = spray(root, at, 22, math.floor(at.X))
 		local glow = light(root, strikeRange(14)) -- the warning mark's lamp (r14) rose to this
 		-- film E (agy 15 Dec): the strike barely lit the arena; a wide neutral flash spills onto the pillars and stone
 		local flash = light(holder(root, "ArrivalFlash", at + UP * 8), 70)
@@ -1247,13 +1261,9 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			{ Speed = NumberRange.new(16, 32), SpreadAngle = Vector2.new(85, 85), Drag = 3,
 				Transparency = seq({ { 0, 1 }, { 0.15, 0.78 }, { 1, 1 } }) }), 45)
 		burst(sparks(root), 24)
-		-- the strike's own sound, as the thunder's (silent until elevenlabs-sfx uploads and registers it)
 		sound("Skarn_BoltStrike", at)
 		sound("Skarn_GroundImpact", at)
-		-- film J (16 Dec): textured, the bolt reads, but the moment was gone in half a second. The thunder's aftermath:
-		-- a glowing crack that cools to a scar and ash lifting off it for two seconds, the stone keeping a low glow
-		-- film L (agy): his 55-stud body hid the one 22-stud crack. Five seared cracks run out from under him to 36 studs
-		-- film M (agy, 19 Dec): the glowing burn strips read as straight ground seams, so only the dark scars stay
+		-- film M (agy, 19 Dec): only the dark scars stay; five run out from under his 55-stud body to 36 studs
 		local a0 = (at.X * 7 + at.Z) % (2 * math.pi)
 		local scars = {}
 		for i = 1, 5 do
@@ -1261,37 +1271,46 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			scars[i] = strip(root, "ArrivalScar", TEX.Crack, SCORCH, { FaceCamera = false, LightEmission = 0, LightInfluence = 1 })
 			flat(scars[i], at + UP * 0.04 + d * 3, at + UP * 0.04 + d * 37, 14, 6)
 		end
-		-- low smoke over the scorch. Gate 0 (20 Dec) whited out the whole frame 2.5 s after the strike, and an effect never hides
-		-- an attack: each sprite is at most 18% opaque (the wall 40%, the dust 22%) and the smoke is thin 1.5 s after the strike
-		local haze = dust(holder(root, "ArrivalHaze", at + UP * 0.6, Vector3.new(44, 0.5, 44)), 3,
-			{ Speed = NumberRange.new(0.5, 2), SpreadAngle = Vector2.new(60, 60), Lifetime = NumberRange.new(0.8, 1.2),
-				Transparency = seq({ { 0, 1 }, { 0.2, 0.82 }, { 1, 1 } }),
-				Acceleration = Vector3.new(0, 0.6, 0), Drag = 1 })
 		local ash = emitter(holder(root, "ArrivalAsh", at + UP * 0.5, Vector3.new(16, 0.5, 16)), {
 			Texture = TEX.Glow, Color = ColorSequence.new(HOT, IRON), LightInfluence = 0, LightEmission = 1, Brightness = 1.5,
 			Size = seq({ { 0, 0.8 }, { 1, 0.25 } }), Transparency = seq({ { 0, 1 }, { 0.2, 0.45 }, { 1, 1 } }),
 			Lifetime = NumberRange.new(1.4, 2.2), Speed = NumberRange.new(1.5, 4), SpreadAngle = Vector2.new(25, 25),
 			Acceleration = Vector3.new(0, 1.5, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-60, 60),
 		})
-		animate(root, cue.Time, cue.Time + 3.4, function()
+		local lifting = false
+		animate(root, cue.Time, cue.Time + LIFE, function()
 			local age = now() - cue.Time
 			drawBolt(landing, age)
-			drawBolt(upper, age)
-			for _, s in sides do drawBolt(s, age) end
-			opacity(column, Comfort.flash(0.4 * (if age < 0.07 then 1 else math.max(0, 1 - (age - 0.07) / 0.45))))
-			-- one full ring racing out to 48 studs over half a second, thinning as it goes
-			for i, w in wave do
-				local q = math.clamp((age - w.Lag) / 0.55, 0, 1)
-				flatArc(w.S, at + UP * 0.15, 6 + 42 * (1 - (1 - q) ^ 3), (i - 1) * math.pi / 2 + w.A, math.pi / 2, math.max(0.3, 4 * w.W * (1 - q)))
-				opacity(w.S, if age >= w.Lag and q < 1 then Comfort.flash(0.6 * (1 - q * q)) else 0)
+			-- the ring draws up both sides from its foot to meet at the top over OPEN, holds, then thins and lets go
+			local open = smooth(age / OPEN)
+			local held = if age < HOLD then 1 else 1 - smooth((age - HOLD) / RELEASE)
+			local part = 2 * math.pi / 12 * open
+			for i = 1, 12 do
+				local k = (i - 1) % 6
+				local s = if i <= 6 then 1 else -1
+				local start = -math.pi / 2 + s * k * part
+				local sweep = s * part
+				local w = 1 + 0.15 * math.cos(k) -- a slight swell along the ring, so it reads drawn, not compass-perfect
+				discArc(shadeArcs[i], centre + back * 0.5, side, UP, RING_R, start, sweep, 22 * w)
+				discArc(glowArcs[i], centre, side, UP, RING_R, start, sweep, 12 * w)
+				discArc(coreArcs[i], centre - back * 0.5, side, UP, RING_R, start, sweep, 2.6 * w * (0.6 + 0.4 * held))
+				opacity(shadeArcs[i], 0.35 * open * held)
+				opacity(glowArcs[i], Comfort.flash(0.4 * open * held))
+				opacity(coreArcs[i], Comfort.flash(0.85 * open * held))
 			end
-			ring(age)
-			ground(age)
-			-- film K: the scar was gone in a second; it glows and cools over three
+			for _, c in crawl do
+				local a = -math.pi / 2 + c.A + c.Speed * age
+				discArc(c.S, centre - back, side, UP, c.R + 3 * (1 - held), a, 0.5, 5)
+				opacity(c.S, Comfort.flash(0.8 * smooth((age - OPEN * 0.6) / 0.35) * held))
+			end
+			for _, e in smoke do e.Rate = if age < HOLD then count(3 * open) else 0 end
+			if trove and grade and not lifting and age >= HOLD then
+				lifting = true
+				Screen.settle(trove, grade, { Brightness = 0, Contrast = 0, Saturation = 0 }, 1.2)
+			end
 			for i = 1, 5 do
 				opacity(scars[i], 0.85 * math.min(1, age / 0.15) * math.max(0, 1 - math.max(age - 2.8, 0) / 0.6))
 			end
-			haze.Rate = if age > 0.2 and age < 0.6 then count(8 * (1 - smooth((age - 0.2) / 0.4))) else 0
 			ash.Rate = if age > 0.25 and age < 2.6 then count(18 * (1 - smooth((age - 0.25) / 2.4))) else 0
 			glow.Brightness = Comfort.flash(STRIKE_LIGHT * math.max(smooth(1 - age / 0.6), 0.35 * smooth(1 - age / 3.2)))
 			flash.Brightness = Comfort.flash(STRIKE_LIGHT * 1.5 * smooth(1 - age / 0.4))
