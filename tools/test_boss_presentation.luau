@@ -717,7 +717,8 @@ for id, b in World.Bosses do
 		end
 	end
 end
-check("BossTactics passes the gap closer's Depart to Pursuit", string.find(src("src/server/Services/BossTactics.luau"), "Depart = closer.Depart", 1, true) ~= nil)
+check("BossTactics passes the gap closer's Depart to Pursuit, stretched with its 1.2 s windup", string.find(src("src/server/Services/BossTactics.luau"), "Depart = if closer.Depart then closer.Depart * PURSUIT else nil", 1, true) ~= nil
+	and string.find(src("src/server/Services/BossTactics.luau"), "local PURSUIT = 1.2", 1, true) ~= nil)
 check("BossAttackService scales a move's Depart with its windup", string.find(src("src/server/Services/BossAttackService.luau"),
 	"now + attack.Depart * (impact - now) / math.max(attack.Windup, 0.01)", 1, true) ~= nil)
 check("the Lightning Spear clip's thrusts sit on the server's pulse spacing", spearMove.Id == "LightningSpear"

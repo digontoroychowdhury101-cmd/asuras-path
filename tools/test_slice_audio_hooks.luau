@@ -595,9 +595,21 @@ do
 	swing(now - 5)
 	check(live("Swing_GraveRobber_Heavy") == nil, "a stale strike makes no swing sound")
 	swing(now)
-	check(live("Swing_GraveRobber_Heavy") ~= nil, "Swing_GraveRobber_Heavy plays as the strike's window opens");
+	check(live("Swing_GraveRobber_Heavy") ~= nil, "Swing_GraveRobber_Heavy plays as the strike's window opens")
+	-- A boss move has no weapon kind: Swing_<Actor>_<Move> when that id exists, else Swing_<Actor> as before.
+	local function bossSwing(move: string)
+		enemy.Model.AsuraStrike = Strike.encode({ Arc = 90, Reach = 10, Lunge = 0, Yaw = 0, Start = now, Active = 0.2,
+			Weapon = "", Move = move, Baked = false, Bonus = 0, Scale = 1 })
+		cues:Update(0)
+		task.wait(0.05)
+	end
+	ids.Swing_GraveRobber, ids.Swing_GraveRobber_MeteorPounce = upload, upload
+	bossSwing("MeteorPounce")
+	check(live("Swing_GraveRobber_MeteorPounce") ~= nil, "a move with its own Swing_<Actor>_<Move> id plays that id")
+	bossSwing("FeralClaws")
+	check(live("Swing_GraveRobber") ~= nil, "a move without one falls back to Swing_<Actor>");
 	(state :: any).Entities = nil
-	for _, key in { "Hit_GraveRobber", "Hit_GraveRobber_Heavy", "Death_GraveRobber", "Hurt_GraveRobber", "Swing_GraveRobber_Heavy" } do ids[key] = nil end
+	for _, key in { "Hit_GraveRobber", "Hit_GraveRobber_Heavy", "Death_GraveRobber", "Hurt_GraveRobber", "Swing_GraveRobber_Heavy", "Swing_GraveRobber", "Swing_GraveRobber_MeteorPounce" } do ids[key] = nil end
 	enemy.Model.AsuraDefinition, enemy.Model.AsuraStrike, enemy.Root.CFrame, workspace.GetServerTimeNow = nil, nil, nil, nil
 	cues:Destroy()
 	Audio.destroy()

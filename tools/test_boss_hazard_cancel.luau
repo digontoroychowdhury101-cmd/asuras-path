@@ -289,5 +289,100 @@ do
 	Tactics.reset(TITAN)
 end
 
+-- Zones chain no kill (Combat 19 Dec): a player who stays inside takes the full hit once, then ZoneTick of it each 0.8 s.
+do
+	local dealt = {}
+	Characters.ApplyBossAttack = function(_, target, damage) dealt[target] = (dealt[target] or 0) + damage end
+	local function move(id: string)
+		for _, list in Catalog do
+			if type(list) == "table" then for _, m in list do if type(m) == "table" and m.Id == id then return m end end end
+		end
+		return nil
+	end
+	local worst = {}
+	for _, id in { "MeteorPounce", "StarlessSingularity", "BloodflameRitual", "MagmaWake", "HeavenlyBreathRun" } do
+		local m = move(id)
+		check(id .. " is in the catalog", m ~= nil)
+		if m then
+			dealt[PLAYER] = 0
+			local p = entities[PLAYER].Root.Position
+			local origin = if m.Kind == "Breath" then p - V3.new(0, 0, 20) else p
+			local h = Hazards.new(m, origin, p, now, allowed)
+			local t, total = now, (m.Duration or 1) + 1
+			while t <= now + total and Hazards.step(-10, h, t) do t += 0.1 end
+			local ticks = math.floor((m.Duration or 1) / 0.8) + 1
+			worst[id] = dealt[PLAYER]
+			check(id .. " never chains to a kill (" .. tostring(dealt[PLAYER]) .. " of 100)", dealt[PLAYER] < 70)
+			check(id .. " still hurts more the longer you stay", dealt[PLAYER] > m.Damage - 1e-6 and dealt[PLAYER] <= m.Damage * (1 + (ticks - 1) * Hazards.ZoneTick) + 1e-6)
+		end
+	end
+	check("MeteorPounce lands 32 then 8 a tick, not 4 x 32", worst.MeteorPounce ~= nil and math.abs(worst.MeteorPounce - (32 + 3 * 8)) < 1e-6, worst.MeteorPounce)
+	Characters.ApplyBossAttack = function() end
+end
+check("every gap closer (Pursuit, a Leap) winds up 1.2 s, the floor for unblockables", Tactics.PursuitWindup == 1.2)
+-- Once (Combat 19 Dec, unwired): at or below AtHP the boss opens with its move a single time, then goes back to his rotation.
+do
+	local probe = { Id = "Probe", Kind = "Shockwave", Windup = 1.2, Radius = 30, Damage = 1, Posture = 1, Speed = 40, Height = 5 }
+	local last = { Id = "LastStand", Kind = "Shockwave", Windup = 1.5, Radius = 30, Damage = 1, Posture = 1, Speed = 40, Height = 5 }
+	local def = { Id = "SlumberingTitan", Archetype = "Colossus", Phases = { { Attacks = { probe }, AttackInterval = 3, Once = { AtHP = 0.2, Move = last } } } }
+	local fighter = entities[TITAN].Fighter
+	fighter.MaxHP, fighter.ActiveHP = 1000, 500
+	local function opens(t: number): string?
+		Tactics.reset(TITAN)
+		local mark = #cues + 1
+		now = t
+		Tactics.step(TITAN, def, 1, PLAYER, allowed, t) -- a fresh schedule waits 2 s before his first move
+		now = t + 2.1
+		Tactics.step(TITAN, def, 1, PLAYER, allowed, now)
+		local cue = find("Telegraph", mark)
+		return cue and cue.Data.move
+	end
+	check("above AtHP he keeps his rotation", opens(now + 30) == "Probe")
+	fighter.ActiveHP = 150
+	check("at or below AtHP he opens with the Once move", opens(now + 30) == "LastStand")
+	local mark = #cues + 1
+	for t = now + 4, now + 40, 0.25 do now = t; Attacks.step(TITAN, t); Tactics.step(TITAN, def, 1, PLAYER, allowed, t) end
+	local again = 0
+	for i = mark, #cues do if cues[i].Kind == "Telegraph" and cues[i].Data.move == "LastStand" then again += 1 end end
+	check("the Once move never comes back in the same phase", again == 0, again)
+	local enraged = { Id = "SlumberingTitan", Archetype = "Colossus", Phases = { { Attacks = { probe }, AttackInterval = 3, Once = { AtHP = 0.5, Move = last, Enraged = true } } } }
+	def = enraged
+	check("an Enraged Once waits for the enrage", opens(now + 30) == "Probe")
+	entities[TITAN].Model:SetAttribute("AsuraBossEnraged", true)
+	check("and fires once he is enraged", opens(now + 30) == "LastStand")
+	entities[TITAN].Model:SetAttribute("AsuraBossEnraged", nil)
+	fighter.MaxHP, fighter.ActiveHP = nil, nil
+	Tactics.reset(TITAN)
+end
+-- Pattern (Combat 19 Dec, unwired): spots and travelling lanes, one hit per player per cast.
+do
+	local dealt = 0
+	Characters.ApplyBossAttack = function(_, _, damage) dealt += damage end
+	local p0 = entities[PLAYER].Root.Position
+	local function run(parts, at: any): number
+		dealt = 0
+		local origin = p0 - V3.new(0, 0, 20) -- he stands 20 studs south, facing the player (+Z)
+		local h = Hazards.new({ Id = "P", Kind = "Pattern", Windup = 1.2, Radius = 0, Damage = 22, Posture = 22, Parts = parts }, origin, at or p0, now, allowed)
+		local t = now
+		while Hazards.step(-10, h, t) do t += 0.05 end
+		return dealt
+	end
+	local ring = {}
+	for i = 0, 7 do
+		local a = math.rad(i * 45)
+		table.insert(ring, { At = "Aim", Forward = math.cos(a) * 3, Right = math.sin(a) * 3, Radius = 6, Delay = 0.25 * i })
+	end
+	check("eight overlapping spots on the player land one hit (22), not 176", run(ring) == 22, dealt)
+	check("a spot away from the player misses", run({ { At = "Aim", Forward = 20, Radius = 4, Delay = 0.3 } }) == 0, dealt)
+	check("a spot bursts once, at its delay", run({ { At = "Aim", Radius = 4, Delay = 0.5 } }) == 22, dealt)
+	local lanes = {}
+	for _, angle in { -30, 0, 30 } do table.insert(lanes, { Lane = true, Forward = 6, Angle = angle, Length = 40, HalfWidth = 2.5, Speed = 45, Delay = 0 }) end
+	check("three lanes over the player land one hit", run(lanes) == 22, dealt)
+	check("a lane aimed away misses", run({ { Lane = true, Angle = 90, Length = 40, HalfWidth = 2.5, Speed = 45 } }) == 0, dealt)
+	check("a lane too short to reach misses", run({ { Lane = true, Length = 10, HalfWidth = 2.5, Speed = 45 } }) == 0, dealt)
+	check("the pattern lasts until its last lane is out", math.abs(Hazards.patternEnd({ Parts = { { Lane = true, Length = 45, Speed = 45, Delay = 1 }, { Delay = 0.5 } } } :: any) - 2.1) < 1e-6)
+	Characters.ApplyBossAttack = function() end
+end
+
 print(string.format("boss hazard cancel: %d passed, %d failed", passed, failed))
 if failed > 0 then error("boss hazard cancel regression failed") end
