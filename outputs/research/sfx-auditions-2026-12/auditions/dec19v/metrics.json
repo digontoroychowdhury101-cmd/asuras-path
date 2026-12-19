@@ -1,0 +1,7408 @@
+{
+ "flow": "RTnDntd0q830iTCUX94B",
+ "rules": {
+  "swell": [
+   -24.0,
+   -6.0,
+   "I"
+  ],
+  "hit": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "tele": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "steps": [
+   -24.0,
+   -3.0,
+   "M"
+  ],
+  "bed": [
+   -28.0,
+   -6.0,
+   "I"
+  ]
+ },
+ "max_limiter_db": 3.0,
+ "loop_crossfade_s": 1.0,
+ "sheet_gap_s": 0.25,
+ "footstep_level": -24.0,
+ "highpass": {
+  "oneshot": [
+   30.0,
+   2
+  ],
+  "steps": [
+   80.0,
+   4
+  ]
+ },
+ "sounds": {
+  "Voice_Anselm_Intro": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Anselm_Intro: Six.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Six.",
+   "takes": {
+    "a": "3vrjBlK2xNKlBysF108M",
+    "b": "9dIlC0ejr90mFYvxZXPB",
+    "c": "RuExoH9IZEN76sZnhCTz"
+   }
+  },
+  "Voice_Anselm_Phase": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Anselm_Phase: Seventh. You crawled back.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Seventh. You crawled back.",
+   "takes": {
+    "a": "DA3sb6N9MDvqzG3EoJoS",
+    "b": "gwT3CJLbdo86WVgAhFw4",
+    "c": "qmyixZa2iBCkWL5cwyZD"
+   }
+  },
+  "Voice_Anselm_Taunt1": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Anselm_Taunt1: Kneel. The water will hold you.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Kneel. The water will hold you.",
+   "takes": {
+    "a": "3ZztZolG0HbO8pfpVnRf",
+    "b": "JZD5hBr5q8j5kgjnsGVz",
+    "c": "jYYl6zyMbLVHqTW0ezVr"
+   }
+  },
+  "Voice_Anselm_Taunt2": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Anselm_Taunt2: Every vow is kept by someone.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Every vow is kept by someone.",
+   "takes": {
+    "a": "Q9OskCxsw3cBe1QMf8wF",
+    "b": "dpoJTSlICz3UCyP4aQC0",
+    "c": "ncdqfJxfN7yfaifvgWay"
+   }
+  },
+  "Voice_Anselm_Taunt3": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Anselm_Taunt3: I set the table myself.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "I set the table myself.",
+   "takes": {
+    "a": "WMksHaCM3ppbNa5aMb2A",
+    "b": "ZaeT1K7jebAhiqsMxUsi",
+    "c": "xhJjW0Wvy7I1DtiV89IK"
+   }
+  },
+  "Voice_Anselm_Hit": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Anselm_Hit: No.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "No.",
+   "takes": {
+    "a": "LxU6BXa4Qui9rnIVLUjk",
+    "b": "OLZCa75glQt9uIw2Uyfp",
+    "c": "Q7m2sNF4C9tR7S0NhAdO"
+   }
+  },
+  "Voice_Anselm_Defeat": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Anselm_Defeat: Who will keep them now?",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Who will keep them now?",
+   "takes": {
+    "a": "ZwVEjTayHooA2mZUxGD0",
+    "b": "hEEexUjfdt29O67jH0ik",
+    "c": "qrQZ04yqxtPGbV5ePGHa"
+   }
+  },
+  "Voice_Anselm_Victory": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Anselm_Victory: Rest. I will keep it.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Rest. I will keep it.",
+   "takes": {
+    "a": "EAYjrkYt9F15lCjqJ7i6",
+    "b": "LFLgR17JhAM7YQJEnYeV",
+    "c": "sNW1TI7Q4ismkPoxtmHy"
+   }
+  },
+  "Voice_Voss_Intro": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Voss_Intro: The gate is kept.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "The gate is kept.",
+   "takes": {
+    "a": "EAc1xmTs4Fu71SBID04n",
+    "b": "iZKUzE97TmNF2Vs1uNkm",
+    "c": "nWnqAXuyb74vHj2D6eRS"
+   }
+  },
+  "Voice_Voss_Oath": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Voss_Oath: The second takes it up.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "The second takes it up.",
+   "takes": {
+    "a": "2LRPO2rVMyhRaBVTX9OB",
+    "b": "axoMhrng4BsGGa7C6rmc",
+    "c": "eminZPnxHRqb24N0aFhE"
+   }
+  },
+  "Voice_Voss_Fall": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Voss_Fall: Bulwark. Take it up.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Bulwark. Take it up.",
+   "takes": {
+    "a": "atuGvqQLZZUs7BoTLNPT",
+    "b": "lUB7lUQpu1Wd8OKBKCIz",
+    "c": "wg7irokEvPQDkF3iD0Sw"
+   }
+  },
+  "Voice_Voss_Taunt1": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Voss_Taunt1: Stand where I can see you.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Stand where I can see you.",
+   "takes": {
+    "a": "UhkTTGwS7hEjmTlbu3n2",
+    "b": "iVZh6BoPtJUjuCtYIOgS",
+    "c": "pnJXeslTkcBfqY372GpX"
+   }
+  },
+  "Voice_Voss_Taunt2": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Voss_Taunt2: Two posts. One watch.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Two posts. One watch.",
+   "takes": {
+    "a": "81ldV46qK1hn73CGHnnu",
+    "b": "9Kou4dswmSZdaTSLGuLy",
+    "c": "GK307WGUB8OrJEDG6Bbm"
+   }
+  },
+  "Voice_Voss_Taunt3": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Voss_Taunt3: Bulwark. Close.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Bulwark. Close.",
+   "takes": {
+    "a": "W1gAiZpTieRJPIAJPy5G",
+    "b": "ut3OBi6dIVT4jyjCQOqO",
+    "c": "vXhNo37PlKk1IzEjJN8E"
+   }
+  },
+  "Voice_Voss_Hit": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Voss_Hit: Hah. (d-f: Ngh.)",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Hah.",
+   "takes": {
+    "a": "7joet7o7AHT5HUO6wqJl",
+    "b": "SouULwIe3a60u9LmUhi3",
+    "c": "dCOM6wxGNWu0Dmy8GxJr",
+    "d": "lEfTubXDOlh3mgdTi7xW",
+    "e": "E3hbrdCu5kTNWOLlp6Mk",
+    "f": "6UueNvpG18KHNFEs2LoH"
+   }
+  },
+  "Voice_Voss_Victory": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Voss_Victory: Gate stands.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Gate stands.",
+   "takes": {
+    "a": "jWZMRHZKmljz4HDXwnRx",
+    "b": "kawbtizFMesv3wSLYPkr",
+    "c": "ppvirupAxr51JW2bXfHq"
+   }
+  },
+  "Voice_Bulwark_Intro": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Bulwark_Intro: The gate is kept.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "The gate is kept.",
+   "takes": {
+    "a": "9t7iQYrKDyn5sSvZtgBO",
+    "b": "Q1d6adrBoDNYTvKpy5IT",
+    "c": "ukrQuW13ABeQL4fbbvBn"
+   }
+  },
+  "Voice_Bulwark_Oath": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Bulwark_Oath: Takes it up.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Takes it up.",
+   "takes": {
+    "a": "JKOiefnaU6HoMs5vTqfh",
+    "b": "LkUlbnUsYc8pCIcDVRwL",
+    "c": "e46jB2OwDyXZDvHuUTxF"
+   }
+  },
+  "Voice_Hester_Intro": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Hester_Intro: You came by no star.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "You came by no star.",
+   "takes": {
+    "a": "FC61E5h9YTtgsy5oGpIY",
+    "b": "hWdHQFRy6EUenOHitjlZ",
+    "c": "mMC5UnTLMZSloBYrUNQv"
+   }
+  },
+  "Voice_Hester_Phase": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Hester_Phase: Still dark.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Still dark.",
+   "takes": {
+    "a": "F3lkb4Vhzok70tEgb8zr",
+    "b": "mHrd3nrNVtpX8xhgcBC9",
+    "c": "qXn7UWIKrD9dFCwdOfaO",
+    "d": "iaARKqeakoxKSSt5zquP",
+    "e": "t5VLlUp1vqtS5vI1JKgW",
+    "f": "HBusuPNkw17BAugeUm6U"
+   }
+  },
+  "Voice_Hester_Taunt1": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Hester_Taunt1: I hear where you will be.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "I hear where you will be.",
+   "takes": {
+    "a": "ENs9jbwJ3zAAeJcTscoW",
+    "b": "TxxwkmPpUnuwYqUmyfTR",
+    "c": "xur0FO75oAaRhRYWajmV"
+   }
+  },
+  "Voice_Hester_Taunt2": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Hester_Taunt2: The dark is not empty.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "The dark is not empty.",
+   "takes": {
+    "a": "13Yoonq4LCJlA4qFdyDD",
+    "b": "VlKfl9OtdAsaPh8nzBqW",
+    "c": "ivk2WZR0C1d0oW9llh9A"
+   }
+  },
+  "Voice_Hester_Taunt3": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Hester_Taunt3: Count your steps. I count them.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Count your steps. I count them.",
+   "takes": {
+    "a": "89RA5kpYGSi0EP2XqA6v",
+    "b": "DDhmEdmryObosQryyoF5",
+    "c": "TCWbyhywcaIoTJwNy7TQ"
+   }
+  },
+  "Voice_Hester_Defeat": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Hester_Defeat: There. Do you see them?",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "There. Do you see them?",
+   "takes": {
+    "a": "Ax0Y6iTAGsi9kmkvuWmM",
+    "b": "dsZjZty3FAjEx4e8fFuv",
+    "c": "qNI7u0Mbgk9p7dzqY9yk"
+   }
+  },
+  "Voice_Hester_Victory": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Hester_Victory: Another the sky forgot.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Another the sky forgot.",
+   "takes": {
+    "a": "BZNvufMAwlNg7j8mHV2n",
+    "b": "QvTwz8agRd8YIUqcJ8nr",
+    "c": "Z9pGJg8Tv8EhxEyDoPCo"
+   }
+  },
+  "Voice_Cairn_Intro": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Cairn_Intro: The bowls are set.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "The bowls are set.",
+   "takes": {
+    "a": "93TYzKcCiUNRJPprljNv",
+    "b": "HHK5xu08JOkdOvgs7vvi",
+    "c": "j42W9Vknjke3L4vGZSul"
+   }
+  },
+  "Voice_Cairn_Kneel": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Cairn_Kneel: Sit. Yes.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Sit. Yes.",
+   "takes": {
+    "a": "NdAs6lA28TPycWPnbktz",
+    "b": "P8gY1t9Ba7yYuvdWMdMG",
+    "c": "znD7LLprNLNaFCgQTqnM"
+   }
+  },
+  "Voice_Cairn_Taunt1": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Cairn_Taunt1: Someone is late to table.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Someone is late to table.",
+   "takes": {
+    "a": "FbymXLLTxkuV9IuXbWOw",
+    "b": "KRKh7fVQaj9om6MCbtdQ",
+    "c": "vRySwhrzC3cLu8UGndq9"
+   }
+  },
+  "Voice_Cairn_Taunt2": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Cairn_Taunt2: Quiet. The others sleep.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Quiet. The others sleep.",
+   "takes": {
+    "a": "3WgjrJVpUG62TcJNWJ6c",
+    "b": "KucHyyzNCvimTVLMCdTd",
+    "c": "RQRsfNHkNLP4f9TWKSZg"
+   }
+  },
+  "Voice_Cairn_Taunt3": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Cairn_Taunt3: Eat.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Eat.",
+   "takes": {
+    "a": "1ZZvW788mBYU45IykDBK",
+    "b": "SQDT1E1tAFhDNX50UaV1",
+    "c": "kvJnJTJ6XMYzuu3FmcCE"
+   }
+  },
+  "Voice_Cairn_Victory": {
+   "set": "dec19v",
+   "cls": "swell",
+   "label": "Voice_Cairn_Victory: Sleep, then.",
+   "secs": 0,
+   "infl": 0,
+   "loop": false,
+   "prompt": "Sleep, then.",
+   "takes": {
+    "a": "Tx8Wy7itGAKAcPPB21sV",
+    "b": "YsQUFHk3Uay2XqPsRnIY",
+    "c": "brJhz0QLqDFjqITvGXqv"
+   }
+  }
+ },
+ "footstep_takes": {},
+ "files": [
+  {
+   "file": "Voice_Anselm_Intro_a.ogg",
+   "sound": "Voice_Anselm_Intro",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Intro: Six.",
+   "generation_id": "3vrjBlK2xNKlBysF108M",
+   "source": "Voice_Anselm_Intro_a.mp3",
+   "source_sha256": "90984f26b19fc74013939437072ccecfd5c8460d378564a85328665cc3cb2ffc",
+   "raw": {
+    "seconds": 1.52,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.765399968285784,
+    "mmax": -17.378182632128993,
+    "tp": -5.240196037704306,
+    "dc": 0.0001924950821961007,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.2327891156462585,
+    "channels": 1,
+    "lufs_i": -24.204175820481378,
+    "lufs_padded": false,
+    "mmax": -20.97530831394523,
+    "tp": -9.882753851327257,
+    "lufs_small": -25.258553597318357,
+    "lufs_phone": -25.66243901375148
+   },
+   "level": {
+    "gain_db": -3.368061558206371,
+    "limiter_db": 0.0,
+    "shortfall_lu": 2.842170943040401e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 206.0,
+    "cut_ms": [
+     201.0,
+     1433.8
+    ],
+    "tail_floor_db": -70.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    397,
+    627
+   ],
+   "centroid": 2940.3907376085285,
+   "bands": {
+    "sub": 0.0027786390661294286,
+    "low": 0.38648621879540923,
+    "lowmid": 0.024635096982118746,
+    "mid": 0.16327791939590475,
+    "high": 0.4152028617085793,
+    "air": 0.007619264051858787
+   },
+   "gapless": true,
+   "sha256": "27ff2097a3eb632ba91a9f7772ef80266b243f5bec461759409fd38e670ec8ed"
+  },
+  {
+   "file": "Voice_Anselm_Intro_b.ogg",
+   "sound": "Voice_Anselm_Intro",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Intro: Six.",
+   "generation_id": "9dIlC0ejr90mFYvxZXPB",
+   "source": "Voice_Anselm_Intro_b.mp3",
+   "source_sha256": "43bcf95c6ff1c640288a3d216bf180ad641ef4d823d7146473a7aeb13732be32",
+   "raw": {
+    "seconds": 1.44,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -21.726090942919296,
+    "mmax": -18.363779592010168,
+    "tp": -6.9545756927829006,
+    "dc": 9.563455925104912e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.2477551020408164,
+    "channels": 1,
+    "lufs_i": -24.198663043521872,
+    "lufs_padded": false,
+    "mmax": -20.674709924299332,
+    "tp": -8.383535048087007,
+    "lufs_small": -25.850363939105936,
+    "lufs_phone": -26.344909692945834
+   },
+   "level": {
+    "gain_db": -2.068351660130819,
+    "limiter_db": 0.0,
+    "shortfall_lu": 2.4868995751603507e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 117.0,
+    "cut_ms": [
+     112.0,
+     1359.7
+    ],
+    "tail_floor_db": -81.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    367
+   ],
+   "centroid": 2466.259636205343,
+   "bands": {
+    "sub": 0.002225406468303612,
+    "low": 0.5085688552818362,
+    "lowmid": 0.025404154864881377,
+    "mid": 0.10677480587673596,
+    "high": 0.3497832269942513,
+    "air": 0.007243550513991393
+   },
+   "gapless": true,
+   "sha256": "481078bf5de5324ed8089b0d59411c375a24368a36e9a1298bd8ac295d0614ef"
+  },
+  {
+   "file": "Voice_Anselm_Intro_c.ogg",
+   "sound": "Voice_Anselm_Intro",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Intro: Six.",
+   "generation_id": "RuExoH9IZEN76sZnhCTz",
+   "source": "Voice_Anselm_Intro_c.mp3",
+   "source_sha256": "3e0e08acfe79d35a067e17cbb0b38af6c2b63e6b5af4aef1c23bf7ea17a7720b",
+   "raw": {
+    "seconds": 1.52,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.73659124294612,
+    "mmax": -17.59088874337136,
+    "tp": -5.090220185220376,
+    "dc": 0.00018072160456659536,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.270204081632653,
+    "channels": 1,
+    "lufs_i": -24.140871455179177,
+    "lufs_padded": false,
+    "mmax": -20.905041324899276,
+    "tp": -7.9456170329997535,
+    "lufs_small": -25.7740000071597,
+    "lufs_phone": -26.23697155684307
+   },
+   "level": {
+    "gain_db": -3.145816289833892,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 123.0,
+    "cut_ms": [
+     118.0,
+     1388.2
+    ],
+    "tail_floor_db": -83.6,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    354
+   ],
+   "centroid": 2362.626047716843,
+   "bands": {
+    "sub": 0.0012600381387017194,
+    "low": 0.5216454533340218,
+    "lowmid": 0.02640004099251306,
+    "mid": 0.13140239793399136,
+    "high": 0.31448830081740387,
+    "air": 0.004803768783368679
+   },
+   "gapless": true,
+   "sha256": "b7d535f985812727775e25e1337192e2ae9e6e7f6031a927ef7eacc770ffad21"
+  },
+  {
+   "file": "Voice_Anselm_Phase_a.ogg",
+   "sound": "Voice_Anselm_Phase",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Phase: Seventh. You crawled back.",
+   "generation_id": "DA3sb6N9MDvqzG3EoJoS",
+   "source": "Voice_Anselm_Phase_a.mp3",
+   "source_sha256": "8e543997bbd7717245059c2110b83afbf9ecbb06685b7c988d361f9480c75fc1",
+   "raw": {
+    "seconds": 3.68,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.82948053633464,
+    "mmax": -19.095605065854055,
+    "tp": -6.174719733898913,
+    "dc": 4.607129551887036e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.432358276643991,
+    "channels": 1,
+    "lufs_i": -24.06485979589458,
+    "lufs_padded": false,
+    "mmax": -19.196863992459193,
+    "tp": -7.808318274922228,
+    "lufs_small": -28.449745204591597,
+    "lufs_phone": -28.654173042328207
+   },
+   "level": {
+    "gain_db": 0.06010108584320406,
+    "limiter_db": 0.0,
+    "shortfall_lu": 3.552713678800501e-15
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 190.0,
+    "cut_ms": [
+     185.1,
+     3617.4
+    ],
+    "tail_floor_db": -52.9,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    265,
+    431,
+    567,
+    1713,
+    2017,
+    2109,
+    2196,
+    2413,
+    2560,
+    2726,
+    3154
+   ],
+   "centroid": 745.321119584018,
+   "bands": {
+    "sub": 0.006494498218592826,
+    "low": 0.7250167964017447,
+    "lowmid": 0.09775988510472124,
+    "mid": 0.09549322101581148,
+    "high": 0.07345242528353417,
+    "air": 0.0017831739755954615
+   },
+   "gapless": true,
+   "sha256": "c2328824775f9d78c76427632e0ee3aaf530525cc24bc6c9ef710dbdd4320c10"
+  },
+  {
+   "file": "Voice_Anselm_Phase_b.ogg",
+   "sound": "Voice_Anselm_Phase",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Phase: Seventh. You crawled back.",
+   "generation_id": "gwT3CJLbdo86WVgAhFw4",
+   "source": "Voice_Anselm_Phase_b.mp3",
+   "source_sha256": "94e5726da6ca47163a30a7ac57fec9661dc011d2df8ef986b6cdc117b8198406",
+   "raw": {
+    "seconds": 3.6,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.814509464957332,
+    "mmax": -18.701566703939644,
+    "tp": -4.429817471991452,
+    "dc": 5.1495868788528234e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.4200680272108843,
+    "channels": 1,
+    "lufs_i": -24.20548538703859,
+    "lufs_padded": false,
+    "mmax": -19.29606632089156,
+    "tp": -6.1641951187436375,
+    "lufs_small": -28.254924800166098,
+    "lufs_phone": -28.475555671287548
+   },
+   "level": {
+    "gain_db": -0.13733832789588618,
+    "limiter_db": 1.009387610520851,
+    "shortfall_lu": 0.1475984457288142
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 161.7,
+    "cut_ms": [
+     156.8,
+     3576.8
+    ],
+    "tail_floor_db": -52.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    278,
+    461,
+    1640,
+    1744,
+    2233,
+    2573,
+    2750
+   ],
+   "centroid": 774.2967858463271,
+   "bands": {
+    "sub": 0.0122295702391882,
+    "low": 0.6988405484499057,
+    "lowmid": 0.10908620415939162,
+    "mid": 0.1087728548218459,
+    "high": 0.06907707325588242,
+    "air": 0.0019937490737861555
+   },
+   "gapless": true,
+   "sha256": "94b40b32b240fb1591e4defda6f7aac2f981cfbd29adf34a0f096dca04991dcd"
+  },
+  {
+   "file": "Voice_Anselm_Phase_c.ogg",
+   "sound": "Voice_Anselm_Phase",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Phase: Seventh. You crawled back.",
+   "generation_id": "qmyixZa2iBCkWL5cwyZD",
+   "source": "Voice_Anselm_Phase_c.mp3",
+   "source_sha256": "835b1b4194687557322ec984b45f3e3239b3b05f475ead776660874966bf0ed4",
+   "raw": {
+    "seconds": 3.68,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.92932436990097,
+    "mmax": -18.842844268930936,
+    "tp": -6.8501372216446486,
+    "dc": 2.180001465289986e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.36734693877551,
+    "channels": 1,
+    "lufs_i": -24.06183490459537,
+    "lufs_padded": false,
+    "mmax": -18.862357988530245,
+    "tp": -5.990654317250247,
+    "lufs_small": -28.171903422389917,
+    "lufs_phone": -28.425019231848946
+   },
+   "level": {
+    "gain_db": 0.12456504359562004,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 158.3,
+    "cut_ms": [
+     153.3,
+     3520.6
+    ],
+    "tail_floor_db": -76.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    280,
+    475,
+    1832,
+    1930,
+    2119,
+    2317,
+    2626,
+    2773,
+    2915
+   ],
+   "centroid": 804.0585262741619,
+   "bands": {
+    "sub": 0.009341394496886646,
+    "low": 0.707950539682788,
+    "lowmid": 0.10436085570347037,
+    "mid": 0.09706062926899431,
+    "high": 0.07914542172554105,
+    "air": 0.0021411591223195513
+   },
+   "gapless": true,
+   "sha256": "d1a229933bc0c6c642a7c815179490ce2f3f15414f922a05319a1c4dc88b1596"
+  },
+  {
+   "file": "Voice_Anselm_Taunt1_a.ogg",
+   "sound": "Voice_Anselm_Taunt1",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Taunt1: Kneel. The water will hold you.",
+   "generation_id": "3ZztZolG0HbO8pfpVnRf",
+   "source": "Voice_Anselm_Taunt1_a.mp3",
+   "source_sha256": "66787693e52985bdcc4a27b92d64ea3bed0c2cb8e527226513e2dbe8c89c7585",
+   "raw": {
+    "seconds": 3.36,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.186306044828118,
+    "mmax": -18.690342390502515,
+    "tp": -7.5611768647147,
+    "dc": 8.687220100380341e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.2064399092970524,
+    "channels": 1,
+    "lufs_i": -24.011904466767522,
+    "lufs_padded": false,
+    "mmax": -18.990191268425985,
+    "tp": -8.907140099467707,
+    "lufs_small": -31.072610021072688,
+    "lufs_phone": -31.18132825074839
+   },
+   "level": {
+    "gain_db": -0.2738246428411273,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 134.5,
+    "cut_ms": [
+     129.5,
+     3335.9
+    ],
+    "tail_floor_db": -46.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    391,
+    1374,
+    1804,
+    2186,
+    2483,
+    2733
+   ],
+   "centroid": 280.65018986950645,
+   "bands": {
+    "sub": 0.008037044962943453,
+    "low": 0.8623838843508764,
+    "lowmid": 0.07907295852248834,
+    "mid": 0.04334009022628236,
+    "high": 0.0070196499524411765,
+    "air": 0.0001463719849680078
+   },
+   "gapless": true,
+   "sha256": "f03ce9dc428a7c19499aeb7e33be287ad0e7e1360b9350ee2b138b677cd6021f"
+  },
+  {
+   "file": "Voice_Anselm_Taunt1_b.ogg",
+   "sound": "Voice_Anselm_Taunt1",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Taunt1: Kneel. The water will hold you.",
+   "generation_id": "JZD5hBr5q8j5kgjnsGVz",
+   "source": "Voice_Anselm_Taunt1_b.mp3",
+   "source_sha256": "e6563d2d3e77ac111dd209ab834a6b91571ff4baac79293de7a99a45b881051d",
+   "raw": {
+    "seconds": 3.36,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -22.332890665040342,
+    "mmax": -17.984096167653444,
+    "tp": -5.182987827806151,
+    "dc": 1.733961851506584e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.17140589569161,
+    "channels": 1,
+    "lufs_i": -24.001040251164063,
+    "lufs_padded": false,
+    "mmax": -19.453292614462878,
+    "tp": -7.356615923479498,
+    "lufs_small": -32.16621338155986,
+    "lufs_phone": -32.299585280389415
+   },
+   "level": {
+    "gain_db": -1.4537377996571514,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 136.2,
+    "cut_ms": [
+     131.2,
+     3302.7
+    ],
+    "tail_floor_db": -47.9,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    68,
+    333,
+    527,
+    1367,
+    1758,
+    1848,
+    2106,
+    2440,
+    2578,
+    2689
+   ],
+   "centroid": 241.38502886676847,
+   "bands": {
+    "sub": 0.007705273064288059,
+    "low": 0.8867999071429775,
+    "lowmid": 0.06869802317557572,
+    "mid": 0.029480398175639133,
+    "high": 0.0071075271928708085,
+    "air": 0.0002088712486488708
+   },
+   "gapless": true,
+   "sha256": "0e04f7ebd6be739864578f10a2cd34cf57ff0f0328c15a4d1b9b9c907e85501a"
+  },
+  {
+   "file": "Voice_Anselm_Taunt1_c.ogg",
+   "sound": "Voice_Anselm_Taunt1",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Taunt1: Kneel. The water will hold you.",
+   "generation_id": "jYYl6zyMbLVHqTW0ezVr",
+   "source": "Voice_Anselm_Taunt1_c.mp3",
+   "source_sha256": "4e3e63c4a725ec73bb60477933d2d677062a02dd938241884c80f0d0381cf004",
+   "raw": {
+    "seconds": 3.36,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -22.62069702774806,
+    "mmax": -17.785819724118713,
+    "tp": -6.227771289198842,
+    "dc": 8.383473126620658e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.157233560090703,
+    "channels": 1,
+    "lufs_i": -24.004776187499456,
+    "lufs_padded": false,
+    "mmax": -18.860412172480203,
+    "tp": -8.016238369710786,
+    "lufs_small": -31.42040794912203,
+    "lufs_phone": -31.532740066215023
+   },
+   "level": {
+    "gain_db": -1.0494753043391363,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 134.2,
+    "cut_ms": [
+     129.2,
+     3286.5
+    ],
+    "tail_floor_db": -51.9,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    59,
+    140,
+    1908,
+    2154,
+    2402,
+    2689
+   ],
+   "centroid": 252.46383104870912,
+   "bands": {
+    "sub": 0.008773690625336457,
+    "low": 0.8689048115531831,
+    "lowmid": 0.0786321633688755,
+    "mid": 0.037059798209940154,
+    "high": 0.00638800304672845,
+    "air": 0.00024153319593627016
+   },
+   "gapless": true,
+   "sha256": "b03e105101e4a68c7f7f74bc9c8028168ae6957502256faa6502713952498fb9"
+  },
+  {
+   "file": "Voice_Anselm_Taunt2_a.ogg",
+   "sound": "Voice_Anselm_Taunt2",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Taunt2: Every vow is kept by someone.",
+   "generation_id": "Q9OskCxsw3cBe1QMf8wF",
+   "source": "Voice_Anselm_Taunt2_a.mp3",
+   "source_sha256": "6544a0fac8e0f0e9a49ba8399b68ee5b008c0ca49f573152dfbb1446b3e0acf6",
+   "raw": {
+    "seconds": 3.2,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.367539559246488,
+    "mmax": -19.360555179413325,
+    "tp": -4.661398101311947,
+    "dc": 2.2192317965590937e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.0161904761904763,
+    "channels": 1,
+    "lufs_i": -24.120486050567635,
+    "lufs_padded": false,
+    "mmax": -19.924235910417014,
+    "tp": -6.171122728484352,
+    "lufs_small": -28.211855592465163,
+    "lufs_phone": -28.717411474560507
+   },
+   "level": {
+    "gain_db": -0.37010578311546993,
+    "limiter_db": 0.6916269156563057,
+    "shortfall_lu": 0.041001166009053236
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 188.8,
+    "cut_ms": [
+     183.8,
+     3200.0
+    ],
+    "tail_floor_db": -37.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 400
+   },
+   "attacks": [
+    10,
+    324,
+    642,
+    974,
+    1300,
+    1565,
+    1661,
+    1870,
+    2003,
+    2385,
+    2485,
+    2569
+   ],
+   "centroid": 686.4022924596779,
+   "bands": {
+    "sub": 0.006553362252158271,
+    "low": 0.7718946805924347,
+    "lowmid": 0.08103591304188025,
+    "mid": 0.08037942830704728,
+    "high": 0.05861497578617134,
+    "air": 0.0015216400203080984
+   },
+   "gapless": true,
+   "sha256": "12071f2da703869bcabbe47847ac9f12e3f631b8c574914043f613c133e8a71c"
+  },
+  {
+   "file": "Voice_Anselm_Taunt2_b.ogg",
+   "sound": "Voice_Anselm_Taunt2",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Taunt2: Every vow is kept by someone.",
+   "generation_id": "dpoJTSlICz3UCyP4aQC0",
+   "source": "Voice_Anselm_Taunt2_b.mp3",
+   "source_sha256": "36386a82b5d7f05e38cfc6723b5c5b13a846dd63fbe3be1a0fe82ac1d99c6b38",
+   "raw": {
+    "seconds": 3.36,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -22.775257892666346,
+    "mmax": -18.24187284454134,
+    "tp": -2.6142944753389785,
+    "dc": 3.0305844410269486e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.154308390022676,
+    "channels": 1,
+    "lufs_i": -24.242065516331227,
+    "lufs_padded": false,
+    "mmax": -19.894201314776797,
+    "tp": -6.249536781915785,
+    "lufs_small": -28.37684740351061,
+    "lufs_phone": -28.945674312195262
+   },
+   "level": {
+    "gain_db": -0.8525062602684166,
+    "limiter_db": 2.294298289100055,
+    "shortfall_lu": 0.18611682222297432
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 197.7,
+    "cut_ms": [
+     192.7,
+     3347.1
+    ],
+    "tail_floor_db": -40.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 400
+   },
+   "attacks": [
+    586,
+    1621,
+    1726,
+    1942,
+    2074,
+    2168,
+    2501,
+    2646
+   ],
+   "centroid": 635.7061912261628,
+   "bands": {
+    "sub": 0.010457329141163334,
+    "low": 0.7766855675819628,
+    "lowmid": 0.08270900277734143,
+    "mid": 0.08013168581183042,
+    "high": 0.04837107676169666,
+    "air": 0.0016453379260054446
+   },
+   "gapless": true,
+   "sha256": "b4e8ec7749bc81d259fab527da8f19df8b52fc2928c3844ccfb1d6cf6494b9dd"
+  },
+  {
+   "file": "Voice_Anselm_Taunt2_c.ogg",
+   "sound": "Voice_Anselm_Taunt2",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Taunt2: Every vow is kept by someone.",
+   "generation_id": "ncdqfJxfN7yfaifvgWay",
+   "source": "Voice_Anselm_Taunt2_c.mp3",
+   "source_sha256": "75c30a52f9e7868b984ea6c58c5298dd7e7712fb2fe323649af03c02dd4a8139",
+   "raw": {
+    "seconds": 3.44,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -22.989266798845087,
+    "mmax": -18.84868114026199,
+    "tp": -4.87065091151347,
+    "dc": 2.8132055553225527e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.177052154195011,
+    "channels": 1,
+    "lufs_i": -24.096230878069804,
+    "lufs_padded": false,
+    "mmax": -19.81222895298635,
+    "tp": -6.3679549161788715,
+    "lufs_small": -27.978190728184078,
+    "lufs_phone": -28.30354822334503
+   },
+   "level": {
+    "gain_db": -0.809860227795685,
+    "limiter_db": 0.4557211027172448,
+    "shortfall_lu": 0.024803528921768958
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 105.3,
+    "cut_ms": [
+     100.3,
+     3277.3
+    ],
+    "tail_floor_db": -82.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    21,
+    1044,
+    1372,
+    1640,
+    1737,
+    1889,
+    1969,
+    2085,
+    2469,
+    2607
+   ],
+   "centroid": 686.7660523801792,
+   "bands": {
+    "sub": 0.021405482099213193,
+    "low": 0.7187517496397444,
+    "lowmid": 0.11230411799428212,
+    "mid": 0.09325140691782632,
+    "high": 0.052771539127308115,
+    "air": 0.0015157042216258378
+   },
+   "gapless": true,
+   "sha256": "4913b80ee756ca84bbe53c002990e5ae99ec185e7000a82c7db418fa0cf822d4"
+  },
+  {
+   "file": "Voice_Anselm_Taunt3_a.ogg",
+   "sound": "Voice_Anselm_Taunt3",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Taunt3: I set the table myself.",
+   "generation_id": "WMksHaCM3ppbNa5aMb2A",
+   "source": "Voice_Anselm_Taunt3_a.mp3",
+   "source_sha256": "344d295a96aeb66af404c0781f42809f4846fddf84bf27517165fc5fc0015397",
+   "raw": {
+    "seconds": 2.8,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -22.688805068849657,
+    "mmax": -18.762260261366382,
+    "tp": -3.582411933833518,
+    "dc": 4.4896840558799185e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.707233560090703,
+    "channels": 1,
+    "lufs_i": -24.206310620700247,
+    "lufs_padded": false,
+    "mmax": -20.235052966462877,
+    "tp": -6.291057980531109,
+    "lufs_small": -26.217401099089138,
+    "lufs_phone": -26.584804896804116
+   },
+   "level": {
+    "gain_db": -1.3164931201823826,
+    "limiter_db": 0.9675062843585996,
+    "shortfall_lu": 0.09873835561926114
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 97.8,
+    "cut_ms": [
+     92.8,
+     2800.0
+    ],
+    "tail_floor_db": -38.6,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 400
+   },
+   "attacks": [
+    171,
+    565,
+    797,
+    971,
+    1081,
+    1282,
+    1713,
+    1926,
+    2121
+   ],
+   "centroid": 1170.3222697656554,
+   "bands": {
+    "sub": 0.007827324738062915,
+    "low": 0.6974421241639774,
+    "lowmid": 0.051959148423091114,
+    "mid": 0.11434507258194927,
+    "high": 0.12527950979219413,
+    "air": 0.0031468203007248906
+   },
+   "gapless": true,
+   "sha256": "ddc2c3af4e1a38cc14c6d9fdc0a8e332b299d9ed5fc467f885d7ce9e16756b89"
+  },
+  {
+   "file": "Voice_Anselm_Taunt3_b.ogg",
+   "sound": "Voice_Anselm_Taunt3",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Taunt3: I set the table myself.",
+   "generation_id": "ZaeT1K7jebAhiqsMxUsi",
+   "source": "Voice_Anselm_Taunt3_b.mp3",
+   "source_sha256": "24c6efebb483fae7c022e3a88e867536cafb0cb13f1a36da9c19e7c1951755ec",
+   "raw": {
+    "seconds": 2.88,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.30765013526941,
+    "mmax": -19.4218752342931,
+    "tp": -7.509800842756942,
+    "dc": 0.00013581083097306045,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.5794557823129254,
+    "channels": 1,
+    "lufs_i": -24.12900729599572,
+    "lufs_padded": false,
+    "mmax": -20.121402358758427,
+    "tp": -8.041030845334605,
+    "lufs_small": -26.24598952000724,
+    "lufs_phone": -26.902219638455964
+   },
+   "level": {
+    "gain_db": -0.5244444218594531,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 160.5,
+    "cut_ms": [
+     155.6,
+     2735.0
+    ],
+    "tail_floor_db": -76.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    24,
+    224,
+    431,
+    815,
+    918,
+    1106,
+    1567,
+    1755,
+    1936
+   ],
+   "centroid": 1272.1819556391692,
+   "bands": {
+    "sub": 0.0069953025975385144,
+    "low": 0.6704538630951943,
+    "lowmid": 0.05910130985520367,
+    "mid": 0.11634322367283269,
+    "high": 0.14420276955296976,
+    "air": 0.002903531226261083
+   },
+   "gapless": true,
+   "sha256": "6bef5288c1f4af4256f44a8a86009cac53b79d7aa0e79917b2133509557f8635"
+  },
+  {
+   "file": "Voice_Anselm_Taunt3_c.ogg",
+   "sound": "Voice_Anselm_Taunt3",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Taunt3: I set the table myself.",
+   "generation_id": "xhJjW0Wvy7I1DtiV89IK",
+   "source": "Voice_Anselm_Taunt3_c.mp3",
+   "source_sha256": "08b5e8bb14cc5e9d858a5cec220de69998c97aec48283499b5aa1756cc0c7e39",
+   "raw": {
+    "seconds": 2.88,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.227810115790383,
+    "mmax": -19.305397965803895,
+    "tp": -8.01622499831177,
+    "dc": 0.00014250198071945937,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.5961451247165535,
+    "channels": 1,
+    "lufs_i": -24.100404875551657,
+    "lufs_padded": false,
+    "mmax": -20.06387842490412,
+    "tp": -8.916081831509242,
+    "lufs_small": -26.7607165571349,
+    "lufs_phone": -27.15675576484369
+   },
+   "level": {
+    "gain_db": -0.6212948070543369,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 135.8,
+    "cut_ms": [
+     130.8,
+     2726.9
+    ],
+    "tail_floor_db": -79.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    428,
+    842,
+    957,
+    1142,
+    1672,
+    1860,
+    2032
+   ],
+   "centroid": 1000.3984686443214,
+   "bands": {
+    "sub": 0.008111604742917701,
+    "low": 0.73267602359947,
+    "lowmid": 0.04992577214154303,
+    "mid": 0.1076989064808162,
+    "high": 0.09953531091633776,
+    "air": 0.0020523821189152784
+   },
+   "gapless": true,
+   "sha256": "2b63e2417eb3f58a90db6ea37ff4b3fdc29b168e709de9eedbf221940bc5f9fd"
+  },
+  {
+   "file": "Voice_Anselm_Hit_a.ogg",
+   "sound": "Voice_Anselm_Hit",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Hit: No.",
+   "generation_id": "LxU6BXa4Qui9rnIVLUjk",
+   "source": "Voice_Anselm_Hit_a.mp3",
+   "source_sha256": "2f28270ff935bc7bba63dd82d2041146f47030a15980d8b2b69b90b7c6d9c618",
+   "raw": {
+    "seconds": 1.04,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.62965305360263,
+    "mmax": -19.691712228923986,
+    "tp": -5.982815652802288,
+    "dc": 0.0002481990396720969,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 0.7802721088435374,
+    "channels": 1,
+    "lufs_i": -24.008855110244763,
+    "lufs_padded": false,
+    "mmax": -22.090862895634228,
+    "tp": -8.810515385700743,
+    "lufs_small": -32.55185027004705,
+    "lufs_phone": -32.57587282600679
+   },
+   "level": {
+    "gain_db": -2.346307165796059,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 140.2,
+    "cut_ms": [
+     135.3,
+     915.5
+    ],
+    "tail_floor_db": -83.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    47
+   ],
+   "centroid": 185.84450550506293,
+   "bands": {
+    "sub": 0.012460218442528764,
+    "low": 0.8833040525835087,
+    "lowmid": 0.06605134790538872,
+    "mid": 0.03701327792153566,
+    "high": 0.0011225912697202408,
+    "air": 4.851187731775648e-05
+   },
+   "gapless": true,
+   "sha256": "529569b75a94e0829812f196540f3f8ea8f78d4d6d679dabe6b0025a062f88d5"
+  },
+  {
+   "file": "Voice_Anselm_Hit_b.ogg",
+   "sound": "Voice_Anselm_Hit",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Hit: No.",
+   "generation_id": "OLZCa75glQt9uIw2Uyfp",
+   "source": "Voice_Anselm_Hit_b.mp3",
+   "source_sha256": "8562c455261557e77bca13b85d726c2c2963878ead5b1d4f12cb9f25ffb16570",
+   "raw": {
+    "seconds": 0.96,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.271339178223595,
+    "mmax": -19.284607667591946,
+    "tp": -7.188933375347542,
+    "dc": 0.00024534782056747007,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 0.7613151927437641,
+    "channels": 1,
+    "lufs_i": -23.974793255004098,
+    "lufs_padded": false,
+    "mmax": -21.85228711590057,
+    "tp": -8.569194169856173,
+    "lufs_small": -31.754287371860553,
+    "lufs_phone": -31.78730666612444
+   },
+   "level": {
+    "gain_db": -2.546673789984059,
+    "limiter_db": 0.0,
+    "shortfall_lu": 2.0961010704922955e-13
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 144.5,
+    "cut_ms": [
+     139.5,
+     900.8
+    ],
+    "tail_floor_db": -75.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    50
+   ],
+   "centroid": 193.10480282561372,
+   "bands": {
+    "sub": 0.013313974690124271,
+    "low": 0.8755540887949611,
+    "lowmid": 0.06942507057129355,
+    "mid": 0.04040748754869836,
+    "high": 0.0012047775614687927,
+    "air": 9.460083345393484e-05
+   },
+   "gapless": true,
+   "sha256": "9d65371fe1241f41b6fe1b5da18b7476e54f42abfc3dcc67a6860fa5e18f806b"
+  },
+  {
+   "file": "Voice_Anselm_Hit_c.ogg",
+   "sound": "Voice_Anselm_Hit",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Hit: No.",
+   "generation_id": "Q7m2sNF4C9tR7S0NhAdO",
+   "source": "Voice_Anselm_Hit_c.mp3",
+   "source_sha256": "4be5857c0694e56a8dfd4042140326b03374b5ac131c78293cc7817a359e0e9f",
+   "raw": {
+    "seconds": 0.96,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.56152511653632,
+    "mmax": -19.64175814584701,
+    "tp": -6.96283908744586,
+    "dc": 0.0005667841033013465,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 0.749092970521542,
+    "channels": 1,
+    "lufs_i": -23.985594377969132,
+    "lufs_padded": false,
+    "mmax": -22.16994326497223,
+    "tp": -8.809932742614341,
+    "lufs_small": -32.42630802529406,
+    "lufs_phone": -32.45353602606042
+   },
+   "level": {
+    "gain_db": -2.496097204708761,
+    "limiter_db": 0.0,
+    "shortfall_lu": 6.394884621840902e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 135.3,
+    "cut_ms": [
+     130.3,
+     879.4
+    ],
+    "tail_floor_db": -82.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    59,
+    274
+   ],
+   "centroid": 189.42966290871433,
+   "bands": {
+    "sub": 0.0077267272050832655,
+    "low": 0.8742705688373843,
+    "lowmid": 0.08074419110412327,
+    "mid": 0.035748292808234876,
+    "high": 0.0014664769691773915,
+    "air": 4.374307599690252e-05
+   },
+   "gapless": true,
+   "sha256": "6de0e1bccb5bd3dd800323738f4845e360fd5d885f369506c31ecb00fa663429"
+  },
+  {
+   "file": "Voice_Anselm_Defeat_a.ogg",
+   "sound": "Voice_Anselm_Defeat",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Defeat: Who will keep them now?",
+   "generation_id": "ZwVEjTayHooA2mZUxGD0",
+   "source": "Voice_Anselm_Defeat_a.mp3",
+   "source_sha256": "07b860ac0f1e2e1139d163c604ac272cba3470612d0d8475e422639d91eb84ac",
+   "raw": {
+    "seconds": 2.4,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.403742507651184,
+    "mmax": -19.553448085824513,
+    "tp": -9.811667307330207,
+    "dc": 1.7767493370586848e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.236009070294785,
+    "channels": 1,
+    "lufs_i": -23.98834618747404,
+    "lufs_padded": false,
+    "mmax": -20.033007097337723,
+    "tp": -10.293955988715533,
+    "lufs_small": -31.78321110810651,
+    "lufs_phone": -31.943065131346266
+   },
+   "level": {
+    "gain_db": -0.4892756237293199,
+    "limiter_db": 0.0,
+    "shortfall_lu": 2.842170943040401e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 135.9,
+    "cut_ms": [
+     130.9,
+     2366.9
+    ],
+    "tail_floor_db": -51.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    289,
+    531,
+    804,
+    939,
+    1100,
+    1226,
+    1769
+   ],
+   "centroid": 276.1902257494819,
+   "bands": {
+    "sub": 0.0035708688744528396,
+    "low": 0.8431948148428872,
+    "lowmid": 0.11334522617586062,
+    "mid": 0.028953395799062455,
+    "high": 0.0104558643854885,
+    "air": 0.00047982992224832163
+   },
+   "gapless": true,
+   "sha256": "512281f600505d50d9bdfefe8795c022f5eb2dbe644ef4b12ecebd2f3cc3ed80"
+  },
+  {
+   "file": "Voice_Anselm_Defeat_b.ogg",
+   "sound": "Voice_Anselm_Defeat",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Defeat: Who will keep them now?",
+   "generation_id": "hEEexUjfdt29O67jH0ik",
+   "source": "Voice_Anselm_Defeat_b.mp3",
+   "source_sha256": "8ea1d23dd9bd22d7127a54dae18489d8bee7f7ebccd901727a6ec558821aa734",
+   "raw": {
+    "seconds": 2.32,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.7488239748997,
+    "mmax": -18.929366134386743,
+    "tp": -8.004408548104319,
+    "dc": 6.751193468067442e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.1667120181405894,
+    "channels": 1,
+    "lufs_i": -23.999895213951152,
+    "lufs_padded": false,
+    "mmax": -19.51649610139809,
+    "tp": -8.240825365802765,
+    "lufs_small": -31.628349645349736,
+    "lufs_phone": -31.7277809025972
+   },
+   "level": {
+    "gain_db": -0.5843129597108323,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.0658141036401503e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 130.1,
+    "cut_ms": [
+     125.1,
+     2291.8
+    ],
+    "tail_floor_db": -49.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    275,
+    800,
+    930,
+    1090,
+    1220,
+    1362
+   ],
+   "centroid": 250.9690268505378,
+   "bands": {
+    "sub": 0.005585390361530616,
+    "low": 0.8203683330845373,
+    "lowmid": 0.13384251049180218,
+    "mid": 0.03454387328676765,
+    "high": 0.005444040588236099,
+    "air": 0.00021585218712644478
+   },
+   "gapless": true,
+   "sha256": "4ac86168e65875a2630439afaed17b7d2b1cb77d958093f38317202c729eb3c9"
+  },
+  {
+   "file": "Voice_Anselm_Defeat_c.ogg",
+   "sound": "Voice_Anselm_Defeat",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Defeat: Who will keep them now?",
+   "generation_id": "qrQZ04yqxtPGbV5ePGHa",
+   "source": "Voice_Anselm_Defeat_c.mp3",
+   "source_sha256": "32ef769c9ed86783b78e89f0801cc4af998a93b95814a88f3feaa2ea69426669",
+   "raw": {
+    "seconds": 2.4,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.683720501527862,
+    "mmax": -19.678559460775183,
+    "tp": -7.738918052028439,
+    "dc": 0.00017709878401333406,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.0932426303854874,
+    "channels": 1,
+    "lufs_i": -24.001423420446745,
+    "lufs_padded": false,
+    "mmax": -19.907647945002214,
+    "tp": -8.216071385962291,
+    "lufs_small": -30.26020924132595,
+    "lufs_phone": -30.401050006441242
+   },
+   "level": {
+    "gain_db": -0.2565093786084809,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 194.6,
+    "cut_ms": [
+     189.6,
+     2282.8
+    ],
+    "tail_floor_db": -79.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    220,
+    426,
+    745,
+    871,
+    1130
+   ],
+   "centroid": 332.3954391344773,
+   "bands": {
+    "sub": 0.003287877803188119,
+    "low": 0.8247569444632377,
+    "lowmid": 0.10864344921635453,
+    "mid": 0.050690146258079355,
+    "high": 0.012034712665487063,
+    "air": 0.0005868695936533687
+   },
+   "gapless": true,
+   "sha256": "99afcd7edb5a6536b7b4cf9ae94fa9c122f5faa81e7bdba5112e45f853a4783c"
+  },
+  {
+   "file": "Voice_Anselm_Victory_a.ogg",
+   "sound": "Voice_Anselm_Victory",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Victory: Rest. I will keep it.",
+   "generation_id": "EAYjrkYt9F15lCjqJ7i6",
+   "source": "Voice_Anselm_Victory_a.mp3",
+   "source_sha256": "b5930a9279fa61406e1176c427e4c38681b1d91f851e04b327b336009684ea6b",
+   "raw": {
+    "seconds": 3.04,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -24.553466604015007,
+    "mmax": -20.83208818836222,
+    "tp": -7.2373009761718805,
+    "dc": 0.00010032403706974006,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.7266213151927436,
+    "channels": 1,
+    "lufs_i": -24.052900080025655,
+    "lufs_padded": false,
+    "mmax": -20.6709114860184,
+    "tp": -6.542891237886268,
+    "lufs_small": -27.336588496497434,
+    "lufs_phone": -27.5267078339929
+   },
+   "level": {
+    "gain_db": 0.19827807690668564,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 140.6,
+    "cut_ms": [
+     135.6,
+     2862.2
+    ],
+    "tail_floor_db": -75.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    55,
+    573,
+    1609,
+    1760,
+    1844,
+    2023,
+    2151,
+    2298,
+    2495
+   ],
+   "centroid": 638.2435648246002,
+   "bands": {
+    "sub": 0.015454800659558756,
+    "low": 0.7229727538868781,
+    "lowmid": 0.0894665844266105,
+    "mid": 0.1418168671041868,
+    "high": 0.029382156725156813,
+    "air": 0.0009068371976086924
+   },
+   "gapless": true,
+   "sha256": "c6d1fe1edb97db1fcf79642387d8cc997ac3eabc320202a825c3937c61c08763"
+  },
+  {
+   "file": "Voice_Anselm_Victory_b.ogg",
+   "sound": "Voice_Anselm_Victory",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Victory: Rest. I will keep it.",
+   "generation_id": "LFLgR17JhAM7YQJEnYeV",
+   "source": "Voice_Anselm_Victory_b.mp3",
+   "source_sha256": "fae3c8ce9ef8064d8e7715bf6dd53540b5e8be26176dc79f515dab19df87c2c2",
+   "raw": {
+    "seconds": 3.28,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -24.758236160654487,
+    "mmax": -21.272993083516884,
+    "tp": -8.181424416869188,
+    "dc": 5.6027872893352906e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.917120181405896,
+    "channels": 1,
+    "lufs_i": -24.071882591466473,
+    "lufs_padded": false,
+    "mmax": -20.410463117570295,
+    "tp": -6.076391195310048,
+    "lufs_small": -27.19709228022151,
+    "lufs_phone": -27.400246461336046
+   },
+   "level": {
+    "gain_db": 0.9362816406428713,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 199.4,
+    "cut_ms": [
+     194.4,
+     3111.5
+    ],
+    "tail_floor_db": -73.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    30,
+    572,
+    1751,
+    1982,
+    2160,
+    2282,
+    2443,
+    2662
+   ],
+   "centroid": 671.3198345566457,
+   "bands": {
+    "sub": 0.006078178040521875,
+    "low": 0.7455062265668199,
+    "lowmid": 0.06525663545341752,
+    "mid": 0.15064222393142346,
+    "high": 0.031342340384082165,
+    "air": 0.0011743956237349547
+   },
+   "gapless": true,
+   "sha256": "83c74603e2025370b3a399de5d233d8b9ecaf6ff6a7eef339ade22e4ea2daed1"
+  },
+  {
+   "file": "Voice_Anselm_Victory_c.ogg",
+   "sound": "Voice_Anselm_Victory",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Anselm_Victory: Rest. I will keep it.",
+   "generation_id": "sNW1TI7Q4ismkPoxtmHy",
+   "source": "Voice_Anselm_Victory_c.mp3",
+   "source_sha256": "bbffc7861a4c74ff5d076e8664293e477c239781a62639d1ff768760fd80f099",
+   "raw": {
+    "seconds": 3.04,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.809921733924764,
+    "mmax": -20.613787125345244,
+    "tp": -6.348093980558143,
+    "dc": 0.0001374803528849125,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.856780045351474,
+    "channels": 1,
+    "lufs_i": -24.111555093533152,
+    "lufs_padded": false,
+    "mmax": -20.461268777120676,
+    "tp": -6.128846773704739,
+    "lufs_small": -26.906984393598353,
+    "lufs_phone": -27.09365439551917
+   },
+   "level": {
+    "gain_db": 0.30560440980674386,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 159.3,
+    "cut_ms": [
+     154.3,
+     3011.1
+    ],
+    "tail_floor_db": -48.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    614,
+    1872,
+    2098,
+    2203,
+    2371,
+    2586
+   ],
+   "centroid": 768.2788883716663,
+   "bands": {
+    "sub": 0.010527685918231059,
+    "low": 0.6978734356302376,
+    "lowmid": 0.08502840675630817,
+    "mid": 0.16750022305429102,
+    "high": 0.03797317196874353,
+    "air": 0.0010970766721883243
+   },
+   "gapless": true,
+   "sha256": "babfa5854c70a763cc29b495befdb582d8fb7917c3e039679618d7f360d2b163"
+  },
+  {
+   "file": "Voice_Voss_Intro_a.ogg",
+   "sound": "Voice_Voss_Intro",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Intro: The gate is kept.",
+   "generation_id": "EAc1xmTs4Fu71SBID04n",
+   "source": "Voice_Voss_Intro_a.mp3",
+   "source_sha256": "d159ea0edac202a6afe59924d69ceb82adcc52a6fa0b7e5b70c1e79df79a3684",
+   "raw": {
+    "seconds": 1.52,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -17.154333685017203,
+    "mmax": -13.858773629910717,
+    "tp": -0.39672531175895814,
+    "dc": 0.00010071404710521838,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.3065759637188208,
+    "channels": 1,
+    "lufs_i": -24.138913840565912,
+    "lufs_padded": false,
+    "mmax": -20.492342034007738,
+    "tp": -6.9009563674492505,
+    "lufs_small": -24.648417523915942,
+    "lufs_phone": -24.71605100830687
+   },
+   "level": {
+    "gain_db": -6.512555076945834,
+    "limiter_db": 0.0,
+    "shortfall_lu": 3.552713678800501e-15
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 39.1,
+    "cut_ms": [
+     34.1,
+     1340.7
+    ],
+    "tail_floor_db": -99.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    253,
+    432,
+    554,
+    682,
+    892
+   ],
+   "centroid": 1544.1400812888048,
+   "bands": {
+    "sub": 0.002311329539233862,
+    "low": 0.1565823543333358,
+    "lowmid": 0.3448410299353903,
+    "mid": 0.4483052183169037,
+    "high": 0.045975918931577944,
+    "air": 0.0019841489435585046
+   },
+   "gapless": true,
+   "sha256": "8bfc0b853aa6b37110a39fd33fce51ea3b0916bd3d327589ed0bd5c73ea9a26c"
+  },
+  {
+   "file": "Voice_Voss_Intro_b.ogg",
+   "sound": "Voice_Voss_Intro",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Intro: The gate is kept.",
+   "generation_id": "iZKUzE97TmNF2Vs1uNkm",
+   "source": "Voice_Voss_Intro_b.mp3",
+   "source_sha256": "6b72ac56c71a9b66a0b5362ce28952658295d7a0c54ae7b272853466bc6d7488",
+   "raw": {
+    "seconds": 1.44,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -17.741638722151347,
+    "mmax": -14.466645434309765,
+    "tp": -0.4768183204890942,
+    "dc": 0.0005813325043811712,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.2535600907029478,
+    "channels": 1,
+    "lufs_i": -24.184409601179222,
+    "lufs_padded": false,
+    "mmax": -21.026917691600076,
+    "tp": -6.955872568316664,
+    "lufs_small": -25.161577518836967,
+    "lufs_phone": -24.82027924119556
+   },
+   "level": {
+    "gain_db": -6.377492217061487,
+    "limiter_db": 0.0,
+    "shortfall_lu": 3.552713678800501e-15
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 36.6,
+    "cut_ms": [
+     31.6,
+     1285.2
+    ],
+    "tail_floor_db": -89.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    251,
+    441,
+    556,
+    780,
+    875
+   ],
+   "centroid": 1451.3672104831135,
+   "bands": {
+    "sub": 0.003044257925115839,
+    "low": 0.1774727274022657,
+    "lowmid": 0.3742893552452512,
+    "mid": 0.40873977750984586,
+    "high": 0.03425094671633344,
+    "air": 0.0022029352011881925
+   },
+   "gapless": true,
+   "sha256": "d693df3a0162e56c35707288a8e7b88e03a31db1bc3ab3ec449a409e91dbb62c"
+  },
+  {
+   "file": "Voice_Voss_Intro_c.ogg",
+   "sound": "Voice_Voss_Intro",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Intro: The gate is kept.",
+   "generation_id": "nWnqAXuyb74vHj2D6eRS",
+   "source": "Voice_Voss_Intro_c.mp3",
+   "source_sha256": "92c4de5021b04e4abc71757f76469e7e053b9ce1294b9b684db1ffe4e56b97a4",
+   "raw": {
+    "seconds": 1.44,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -17.430076661855683,
+    "mmax": -14.066727518792362,
+    "tp": -0.8491055014259753,
+    "dc": 0.00012861269493493415,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.2261451247165533,
+    "channels": 1,
+    "lufs_i": -24.083168319605342,
+    "lufs_padded": false,
+    "mmax": -20.852755149877627,
+    "tp": -7.686901421642654,
+    "lufs_small": -24.55566902713334,
+    "lufs_phone": -24.602745309252203
+   },
+   "level": {
+    "gain_db": -6.710891953807625,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 40.3,
+    "cut_ms": [
+     35.4,
+     1261.5
+    ],
+    "tail_floor_db": -101.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    253,
+    437,
+    558,
+    854
+   ],
+   "centroid": 1543.85775833857,
+   "bands": {
+    "sub": 0.0032958167234914443,
+    "low": 0.15583632408646889,
+    "lowmid": 0.3289550659653929,
+    "mid": 0.48403105964938686,
+    "high": 0.0262053973106137,
+    "air": 0.00167633626464624
+   },
+   "gapless": true,
+   "sha256": "1683fa7db87c73e5d5198fa53235e597891f7730ebc7240cb6581d6f1772b3f6"
+  },
+  {
+   "file": "Voice_Voss_Oath_a.ogg",
+   "sound": "Voice_Voss_Oath",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Oath: The second takes it up.",
+   "generation_id": "2LRPO2rVMyhRaBVTX9OB",
+   "source": "Voice_Voss_Oath_a.mp3",
+   "source_sha256": "1afd2bf30466ac97745e16ecdf576aecbeaae402c1f320afe78ef3c93f534066",
+   "raw": {
+    "seconds": 1.68,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -21.496583153089777,
+    "mmax": -17.873718251223746,
+    "tp": -3.8321375668948345,
+    "dc": 0.0001702918441232859,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.447687074829932,
+    "channels": 1,
+    "lufs_i": -24.13259788443614,
+    "lufs_padded": false,
+    "mmax": -20.208269236512002,
+    "tp": -6.164284202840154,
+    "lufs_small": -25.56746241010988,
+    "lufs_phone": -26.002388628221052
+   },
+   "level": {
+    "gain_db": -2.1881897074261794,
+    "limiter_db": 0.09502581779718755,
+    "shortfall_lu": 0.01841107726540514
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 159.5,
+    "cut_ms": [
+     154.6,
+     1602.2
+    ],
+    "tail_floor_db": -70.6,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    25,
+    250,
+    376,
+    511,
+    612,
+    703,
+    795,
+    956,
+    1166
+   ],
+   "centroid": 1649.608501413959,
+   "bands": {
+    "sub": 0.018988817931033904,
+    "low": 0.3943131941165006,
+    "lowmid": 0.3169707320014468,
+    "mid": 0.07568829996390875,
+    "high": 0.18579012723288169,
+    "air": 0.00824882875422827
+   },
+   "gapless": true,
+   "sha256": "d3b25befe371d59cec805f47e2d2f6c6422cd9e7a7f093a2c5a3f2054d936567"
+  },
+  {
+   "file": "Voice_Voss_Oath_b.ogg",
+   "sound": "Voice_Voss_Oath",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Oath: The second takes it up.",
+   "generation_id": "axoMhrng4BsGGa7C6rmc",
+   "source": "Voice_Voss_Oath_b.mp3",
+   "source_sha256": "1fb2267dfe2ba7682a5be45c04df36aba5bd183074eb77c870ef8ae6e5c0d743",
+   "raw": {
+    "seconds": 1.68,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -22.204737546342866,
+    "mmax": -18.430262495427346,
+    "tp": -3.3604463225061316,
+    "dc": 0.00019291822691552948,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.4863945578231292,
+    "channels": 1,
+    "lufs_i": -24.247449988320323,
+    "lufs_padded": false,
+    "mmax": -20.192375213337407,
+    "tp": -6.279658589901347,
+    "lufs_small": -25.88174125539621,
+    "lufs_phone": -26.394377969905737
+   },
+   "level": {
+    "gain_db": -1.4608571638670647,
+    "limiter_db": 0.5006952020646025,
+    "shortfall_lu": 0.09964762453838105
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 156.4,
+    "cut_ms": [
+     151.4,
+     1637.8
+    ],
+    "tail_floor_db": -61.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    31,
+    259,
+    388,
+    526,
+    615,
+    799,
+    963,
+    1168
+   ],
+   "centroid": 1772.8105453742712,
+   "bands": {
+    "sub": 0.029107314438794853,
+    "low": 0.42600790263707533,
+    "lowmid": 0.26412613098605336,
+    "mid": 0.061271775893533095,
+    "high": 0.2097502141625223,
+    "air": 0.009736661882021077
+   },
+   "gapless": true,
+   "sha256": "19299ed1a8ecc0059792fe2033e444bd84951f6468fb73c44ff96b97b2ea4f86"
+  },
+  {
+   "file": "Voice_Voss_Oath_c.ogg",
+   "sound": "Voice_Voss_Oath",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Oath: The second takes it up.",
+   "generation_id": "eminZPnxHRqb24N0aFhE",
+   "source": "Voice_Voss_Oath_c.mp3",
+   "source_sha256": "3a878dd645854289b7f606ee04aa1bab2030d5a49f66a29d7624932540893bdc",
+   "raw": {
+    "seconds": 1.68,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -21.62313163291694,
+    "mmax": -18.25775236880489,
+    "tp": -2.614993755530268,
+    "dc": 9.859222589039518e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.4903174603174603,
+    "channels": 1,
+    "lufs_i": -24.22493053671973,
+    "lufs_padded": false,
+    "mmax": -20.708799474761676,
+    "tp": -6.3904711122160665,
+    "lufs_small": -25.953278475514992,
+    "lufs_phone": -26.450615379226015
+   },
+   "level": {
+    "gain_db": -2.1663098406172985,
+    "limiter_db": 1.0156351183616303,
+    "shortfall_lu": 0.1165502651344994
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 152.5,
+    "cut_ms": [
+     147.5,
+     1637.8
+    ],
+    "tail_floor_db": -61.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    30,
+    246,
+    393,
+    612,
+    794,
+    959
+   ],
+   "centroid": 1659.738934477282,
+   "bands": {
+    "sub": 0.01644398444755588,
+    "low": 0.4498384628691497,
+    "lowmid": 0.25697648025123804,
+    "mid": 0.08007806825628122,
+    "high": 0.18839254009034004,
+    "air": 0.00827046408543509
+   },
+   "gapless": true,
+   "sha256": "f1d5b74104aae0c04e29d7b39a5309f28ff968ee1ef4e2987c36976f9bead996"
+  },
+  {
+   "file": "Voice_Voss_Fall_a.ogg",
+   "sound": "Voice_Voss_Fall",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Fall: Bulwark. Take it up.",
+   "generation_id": "atuGvqQLZZUs7BoTLNPT",
+   "source": "Voice_Voss_Fall_a.mp3",
+   "source_sha256": "a59fe7c1b5af69f6fb69642448de5bbad4d143718ff59c1cc02491236297b2c9",
+   "raw": {
+    "seconds": 2.4,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -18.928240263886227,
+    "mmax": -14.410285516015326,
+    "tp": -0.7438695740147498,
+    "dc": 6.593497079820373e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.0829024943310657,
+    "channels": 1,
+    "lufs_i": -24.2245653127899,
+    "lufs_padded": false,
+    "mmax": -19.90091402022653,
+    "tp": -6.178186167704895,
+    "lufs_small": -24.82764872769233,
+    "lufs_phone": -24.965763105196746
+   },
+   "level": {
+    "gain_db": -5.223580489307778,
+    "limiter_db": 0.5297523969781316,
+    "shortfall_lu": 0.14524407897708258
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 91.7,
+    "cut_ms": [
+     86.7,
+     2169.6
+    ],
+    "tail_floor_db": -95.6,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    156,
+    287,
+    381,
+    600,
+    1309,
+    1443,
+    1536,
+    1649
+   ],
+   "centroid": 1258.1896134682827,
+   "bands": {
+    "sub": 0.03804368907504673,
+    "low": 0.17330231471281352,
+    "lowmid": 0.409004149815238,
+    "mid": 0.3330756272896825,
+    "high": 0.041769925246084125,
+    "air": 0.004804293861134931
+   },
+   "gapless": true,
+   "sha256": "dfdc8dc8587c9f3d729da553df68bd7e7e6bac018ec8c6f43db687a22f5c445e"
+  },
+  {
+   "file": "Voice_Voss_Fall_b.ogg",
+   "sound": "Voice_Voss_Fall",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Fall: Bulwark. Take it up.",
+   "generation_id": "lUB7lUQpu1Wd8OKBKCIz",
+   "source": "Voice_Voss_Fall_b.mp3",
+   "source_sha256": "37120c7015cf9d3f6b8f6329470cb94ce191399ab79f2dc7098bd3508f5bfcd4",
+   "raw": {
+    "seconds": 2.4,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -18.279567455576647,
+    "mmax": -14.240626131352757,
+    "tp": -0.5636286331423599,
+    "dc": 0.00041280463649405724,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.1349433106575963,
+    "channels": 1,
+    "lufs_i": -24.06343838545664,
+    "lufs_padded": false,
+    "mmax": -19.83835894529641,
+    "tp": -6.513328606633355,
+    "lufs_small": -25.1349667449046,
+    "lufs_phone": -25.2142183528765
+   },
+   "level": {
+    "gain_db": -5.551101247863794,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 62.0,
+    "cut_ms": [
+     57.0,
+     2192.0
+    ],
+    "tail_floor_db": -94.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    141,
+    430,
+    607,
+    1551,
+    1641
+   ],
+   "centroid": 918.2628815066737,
+   "bands": {
+    "sub": 0.0539236896666516,
+    "low": 0.2637224530221323,
+    "lowmid": 0.4066172279467058,
+    "mid": 0.25128726807358737,
+    "high": 0.021977490287628788,
+    "air": 0.002471871003294287
+   },
+   "gapless": true,
+   "sha256": "ef623ca0ecb80d3f164785ba2c6f2fa9c19f06930705565036058e82b0c7af12"
+  },
+  {
+   "file": "Voice_Voss_Fall_c.ogg",
+   "sound": "Voice_Voss_Fall",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Fall: Bulwark. Take it up.",
+   "generation_id": "wg7irokEvPQDkF3iD0Sw",
+   "source": "Voice_Voss_Fall_c.mp3",
+   "source_sha256": "80347347c50fd930464fa0d060eea92878a18e56fa773c99a3986486e4593d92",
+   "raw": {
+    "seconds": 2.32,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -17.934485092456264,
+    "mmax": -13.893414571408725,
+    "tp": -0.9470320958560973,
+    "dc": 0.00016029676917642065,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.084172335600907,
+    "channels": 1,
+    "lufs_i": -24.057562245068215,
+    "lufs_padded": false,
+    "mmax": -19.83319876663861,
+    "tp": -7.318870097763963,
+    "lufs_small": -25.04225469438576,
+    "lufs_phone": -25.123244698226262
+   },
+   "level": {
+    "gain_db": -5.902277415627452,
+    "limiter_db": 0.0,
+    "shortfall_lu": 3.552713678800501e-15
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 61.5,
+    "cut_ms": [
+     56.5,
+     2140.7
+    ],
+    "tail_floor_db": -84.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    148,
+    382,
+    597,
+    1330,
+    1551,
+    1650,
+    1865
+   ],
+   "centroid": 964.8632316134444,
+   "bands": {
+    "sub": 0.03424927055633674,
+    "low": 0.24799069155011444,
+    "lowmid": 0.4419586196244792,
+    "mid": 0.24717036238457427,
+    "high": 0.026770100892125382,
+    "air": 0.001860954992370086
+   },
+   "gapless": true,
+   "sha256": "de1ec7e3619b912988373029e12bdf6cad327cb8a9be763c2c5d3bc38cd6b47a"
+  },
+  {
+   "file": "Voice_Voss_Taunt1_a.ogg",
+   "sound": "Voice_Voss_Taunt1",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Taunt1: Stand where I can see you.",
+   "generation_id": "UhkTTGwS7hEjmTlbu3n2",
+   "source": "Voice_Voss_Taunt1_a.mp3",
+   "source_sha256": "17e62584ef208d11c7fafa967e8a54612d19bc0c82ca793b7fd2dc7cc06533fb",
+   "raw": {
+    "seconds": 1.68,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -14.893233551420174,
+    "mmax": -10.998857723877101,
+    "tp": -0.6077767419242225,
+    "dc": 0.00037762543799074163,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.2836961451247166,
+    "channels": 1,
+    "lufs_i": -24.04363291973257,
+    "lufs_padded": false,
+    "mmax": -20.430251793162675,
+    "tp": -9.9281932309231,
+    "lufs_small": -24.55313373782636,
+    "lufs_phone": -24.593613036131355
+   },
+   "level": {
+    "gain_db": -9.401275911365301,
+    "limiter_db": 0.0,
+    "shortfall_lu": 3.552713678800501e-15
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 199.4,
+    "cut_ms": [
+     194.4,
+     1478.1
+    ],
+    "tail_floor_db": -94.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    156,
+    403,
+    518,
+    634
+   ],
+   "centroid": 1222.9804013819507,
+   "bands": {
+    "sub": 0.0011558995534683945,
+    "low": 0.13882281898072785,
+    "lowmid": 0.4195914587388057,
+    "mid": 0.4219677449419087,
+    "high": 0.01684661827876538,
+    "air": 0.0016154595063239915
+   },
+   "gapless": true,
+   "sha256": "26e45aa718bef7eeefc34261999a9480c329fc648626d0d2893eb31d3160d4c6"
+  },
+  {
+   "file": "Voice_Voss_Taunt1_b.ogg",
+   "sound": "Voice_Voss_Taunt1",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Taunt1: Stand where I can see you.",
+   "generation_id": "iVZh6BoPtJUjuCtYIOgS",
+   "source": "Voice_Voss_Taunt1_b.mp3",
+   "source_sha256": "3d5bb4668878491c27762650b5b5beb2f5ba9ddd1a7390ef83b1eb955057f67c",
+   "raw": {
+    "seconds": 1.6,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -15.221038863897041,
+    "mmax": -11.424300781761351,
+    "tp": -0.764733991709807,
+    "dc": 0.00057665242840651,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.3371201814058957,
+    "channels": 1,
+    "lufs_i": -24.07203177419251,
+    "lufs_padded": false,
+    "mmax": -20.263242600895673,
+    "tp": -9.824972604661813,
+    "lufs_small": -24.655667621759488,
+    "lufs_phone": -24.70214477512573
+   },
+   "level": {
+    "gain_db": -8.779409241516344,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 166.0,
+    "cut_ms": [
+     161.0,
+     1498.1
+    ],
+    "tail_floor_db": -82.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    186,
+    435,
+    662,
+    905
+   ],
+   "centroid": 1191.1306291684423,
+   "bands": {
+    "sub": 0.0021725354794731332,
+    "low": 0.15880007883122466,
+    "lowmid": 0.4513205217164134,
+    "mid": 0.36709006525189064,
+    "high": 0.018897069145903455,
+    "air": 0.001719729575094782
+   },
+   "gapless": true,
+   "sha256": "593f019bb9b452e517b9c0c55b4a7edc2d3970ee5c2ce32e67701df4678ec732"
+  },
+  {
+   "file": "Voice_Voss_Taunt1_c.ogg",
+   "sound": "Voice_Voss_Taunt1",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Taunt1: Stand where I can see you.",
+   "generation_id": "pnJXeslTkcBfqY372GpX",
+   "source": "Voice_Voss_Taunt1_c.mp3",
+   "source_sha256": "f82925d68ee1b09385ca4be72bb196e9b05a62658df35da7a20f45ace1d86269",
+   "raw": {
+    "seconds": 1.6,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -14.891294778808506,
+    "mmax": -11.010402043284081,
+    "tp": -0.867850994067443,
+    "dc": 0.0005033842785419158,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.283015873015873,
+    "channels": 1,
+    "lufs_i": -24.085288405867537,
+    "lufs_padded": false,
+    "mmax": -20.494357318219127,
+    "tp": -9.915556515690039,
+    "lufs_small": -24.665683341554153,
+    "lufs_phone": -24.71142050482091
+   },
+   "level": {
+    "gain_db": -9.38427271240678,
+    "limiter_db": 0.0,
+    "shortfall_lu": 3.552713678800501e-15
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 209.1,
+    "cut_ms": [
+     204.1,
+     1487.1
+    ],
+    "tail_floor_db": -81.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    148,
+    389,
+    615
+   ],
+   "centroid": 1198.713072110816,
+   "bands": {
+    "sub": 0.0005752739373927052,
+    "low": 0.1558800905209735,
+    "lowmid": 0.4347308802276617,
+    "mid": 0.38949217337047537,
+    "high": 0.017781317472716218,
+    "air": 0.0015402644707804528
+   },
+   "gapless": true,
+   "sha256": "5ad515f8623f94b3285438526b7229158d58aa89e2be75d3228ebfd01e9b571c"
+  },
+  {
+   "file": "Voice_Voss_Taunt2_a.ogg",
+   "sound": "Voice_Voss_Taunt2",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Taunt2: Two posts. One watch.",
+   "generation_id": "81ldV46qK1hn73CGHnnu",
+   "source": "Voice_Voss_Taunt2_a.mp3",
+   "source_sha256": "af378cfadc29b1952fa7bdff486e4beb5327e59512c1295f3ccd2a3c796edca8",
+   "raw": {
+    "seconds": 2.08,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -21.264545570794905,
+    "mmax": -16.14185955483658,
+    "tp": -2.012226965407286,
+    "dc": 0.000612197517402984,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.726984126984127,
+    "channels": 1,
+    "lufs_i": -24.433428383561285,
+    "lufs_padded": false,
+    "mmax": -19.733273245800437,
+    "tp": -6.0940611214431115,
+    "lufs_small": -26.403549451613536,
+    "lufs_phone": -26.556141320412586
+   },
+   "level": {
+    "gain_db": -2.2483423062096968,
+    "limiter_db": 3.125033139990081,
+    "shortfall_lu": 0.42870625008112384
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 101.7,
+    "cut_ms": [
+     96.7,
+     1823.7
+    ],
+    "tail_floor_db": -91.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    27,
+    208,
+    1103,
+    1302
+   ],
+   "centroid": 624.0749760623353,
+   "bands": {
+    "sub": 0.039588963479059436,
+    "low": 0.5114222852598923,
+    "lowmid": 0.33984893053038395,
+    "mid": 0.07840554669153582,
+    "high": 0.02884749063096714,
+    "air": 0.0018867834081613664
+   },
+   "gapless": true,
+   "sha256": "143ef9459e30340cb590a1f1b90b15a556f969e72b7d79aa4107d06a795c1082"
+  },
+  {
+   "file": "Voice_Voss_Taunt2_b.ogg",
+   "sound": "Voice_Voss_Taunt2",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Taunt2: Two posts. One watch.",
+   "generation_id": "9Kou4dswmSZdaTSLGuLy",
+   "source": "Voice_Voss_Taunt2_b.mp3",
+   "source_sha256": "85df5f22d5e58b0c87a7b4571830a13b2c451c9e690a32294ba84226e10f6a42",
+   "raw": {
+    "seconds": 2.08,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -21.050003991239453,
+    "mmax": -16.44392309170519,
+    "tp": -1.987368870274925,
+    "dc": 0.00019400816023738948,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.745079365079365,
+    "channels": 1,
+    "lufs_i": -24.432092735430608,
+    "lufs_padded": false,
+    "mmax": -20.568095904986638,
+    "tp": -6.016707738856036,
+    "lufs_small": -26.637893294133892,
+    "lufs_phone": -26.47006051708404
+   },
+   "level": {
+    "gain_db": -2.873515051254781,
+    "limiter_db": 2.4906215323278156,
+    "shortfall_lu": 0.38540305075494885
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 103.5,
+    "cut_ms": [
+     98.5,
+     1843.6
+    ],
+    "tail_floor_db": -90.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    23,
+    224,
+    1305
+   ],
+   "centroid": 665.2662900124191,
+   "bands": {
+    "sub": 0.06574758263773435,
+    "low": 0.4780781663780305,
+    "lowmid": 0.34255999034503665,
+    "mid": 0.07689961561781121,
+    "high": 0.03411537689728522,
+    "air": 0.0025992681241019527
+   },
+   "gapless": true,
+   "sha256": "1e08ebf25f8b74306f29fc1d3e608fb319f47fa61e710c4ca6c0d616f59179fb"
+  },
+  {
+   "file": "Voice_Voss_Taunt2_c.ogg",
+   "sound": "Voice_Voss_Taunt2",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Taunt2: Two posts. One watch.",
+   "generation_id": "GK307WGUB8OrJEDG6Bbm",
+   "source": "Voice_Voss_Taunt2_c.mp3",
+   "source_sha256": "424dad555e19e1f4f9d10449017f7d9277dba1e988e9c26b89099952aebff50a",
+   "raw": {
+    "seconds": 2.08,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.702046752612628,
+    "mmax": -15.070742775588782,
+    "tp": -1.153234587678584,
+    "dc": 0.00039782667543656545,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.7184353741496599,
+    "channels": 1,
+    "lufs_i": -24.33808057661986,
+    "lufs_padded": false,
+    "mmax": -18.914634969780803,
+    "tp": -6.306657561662131,
+    "lufs_small": -26.615130608276136,
+    "lufs_phone": -26.806231629207627
+   },
+   "level": {
+    "gain_db": -2.984797839078958,
+    "limiter_db": 1.86645160290421,
+    "shortfall_lu": 0.3163392690550211
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 102.7,
+    "cut_ms": [
+     97.7,
+     1816.1
+    ],
+    "tail_floor_db": -89.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    30,
+    205,
+    1301,
+    1387
+   ],
+   "centroid": 610.0579537463399,
+   "bands": {
+    "sub": 0.030706156206223478,
+    "low": 0.5444036594420455,
+    "lowmid": 0.328982826780863,
+    "mid": 0.06299138944564263,
+    "high": 0.03020585121690573,
+    "air": 0.002710116908319631
+   },
+   "gapless": true,
+   "sha256": "ee79979e9c172cbcf2e77c33dc226b2ffa90101964ce12ab4c355883361b0aed"
+  },
+  {
+   "file": "Voice_Voss_Taunt3_a.ogg",
+   "sound": "Voice_Voss_Taunt3",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Taunt3: Bulwark. Close.",
+   "generation_id": "W1gAiZpTieRJPIAJPy5G",
+   "source": "Voice_Voss_Taunt3_a.mp3",
+   "source_sha256": "97fa78d324d0e7e515fdddbd45cea3ce45641c6b89069aab78b131ea69137624",
+   "raw": {
+    "seconds": 1.6,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -15.061388395262721,
+    "mmax": -12.581801726396838,
+    "tp": -0.5868197300307358,
+    "dc": 4.0422750485629974e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.3431292517006803,
+    "channels": 1,
+    "lufs_i": -24.02162091887654,
+    "lufs_padded": false,
+    "mmax": -22.152428524923643,
+    "tp": -9.114755825981268,
+    "lufs_small": -24.530939601207574,
+    "lufs_phone": -24.548099706078357
+   },
+   "level": {
+    "gain_db": -9.567183695840042,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 40.5,
+    "cut_ms": [
+     35.5,
+     1378.6
+    ],
+    "tail_floor_db": -90.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    278
+   ],
+   "centroid": 757.090033744227,
+   "bands": {
+    "sub": 0.005389598006606427,
+    "low": 0.0960197908757749,
+    "lowmid": 0.7831940327484728,
+    "mid": 0.10696918566145369,
+    "high": 0.008111846381614017,
+    "air": 0.0003155463260782376
+   },
+   "gapless": true,
+   "sha256": "6bb83e6a743115ce94a86279f2df22145b5f54412e9da7be9dda00cec582dd71"
+  },
+  {
+   "file": "Voice_Voss_Taunt3_b.ogg",
+   "sound": "Voice_Voss_Taunt3",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Taunt3: Bulwark. Close.",
+   "generation_id": "ut3OBi6dIVT4jyjCQOqO",
+   "source": "Voice_Voss_Taunt3_b.mp3",
+   "source_sha256": "ddcac9d29c43cc3ea02808922b6383a7a5d762efe12019ec81512e6992a06a81",
+   "raw": {
+    "seconds": 1.68,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -15.786246729494701,
+    "mmax": -14.222344079186195,
+    "tp": -0.7045810954561336,
+    "dc": 0.0004653064046257834,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.4147392290249432,
+    "channels": 1,
+    "lufs_i": -24.020207008370743,
+    "lufs_padded": false,
+    "mmax": -22.532324682047367,
+    "tp": -8.616236215168108,
+    "lufs_small": -24.073632742155276,
+    "lufs_phone": -24.097233028689253
+   },
+   "level": {
+    "gain_db": -8.282913467836403,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 47.2,
+    "cut_ms": [
+     42.2,
+     1457.0
+    ],
+    "tail_floor_db": -96.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    1011
+   ],
+   "centroid": 757.0970230069188,
+   "bands": {
+    "sub": 0.003977539718391045,
+    "low": 0.10032294817723628,
+    "lowmid": 0.7673165677931605,
+    "mid": 0.11876375331301821,
+    "high": 0.009087459517115032,
+    "air": 0.0005317314810792227
+   },
+   "gapless": true,
+   "sha256": "d2fcf03028dffeaebd1b4793a768e6288ad3c0c3422e118cccb2e1df0acaf2d2"
+  },
+  {
+   "file": "Voice_Voss_Taunt3_c.ogg",
+   "sound": "Voice_Voss_Taunt3",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Taunt3: Bulwark. Close.",
+   "generation_id": "vXhNo37PlKk1IzEjJN8E",
+   "source": "Voice_Voss_Taunt3_c.mp3",
+   "source_sha256": "99af303a711812cf76f8bb45bbfc06c9048f9e74ea39f6268753d90423eba1ce",
+   "raw": {
+    "seconds": 1.76,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -15.822459135605099,
+    "mmax": -14.188357972599533,
+    "tp": -0.5642386298688802,
+    "dc": 0.0002315775815330014,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.4235374149659863,
+    "channels": 1,
+    "lufs_i": -24.01099149687775,
+    "lufs_padded": false,
+    "mmax": -22.431567200341956,
+    "tp": -7.964082466840713,
+    "lufs_small": -24.545268222743264,
+    "lufs_phone": -24.572787970167067
+   },
+   "level": {
+    "gain_db": -8.233433191182286,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.0658141036401503e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 65.0,
+    "cut_ms": [
+     60.0,
+     1483.5
+    ],
+    "tail_floor_db": -95.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    983
+   ],
+   "centroid": 832.4100024946666,
+   "bands": {
+    "sub": 0.0022074811094801184,
+    "low": 0.08775940448579812,
+    "lowmid": 0.7595019978743397,
+    "mid": 0.13868608018339548,
+    "high": 0.011231205239478842,
+    "air": 0.0006138311075076636
+   },
+   "gapless": true,
+   "sha256": "b6c51033b82f90df7f54233c750218e7207c2b6428159c2f1867a599b9a4cc2c"
+  },
+  {
+   "file": "Voice_Voss_Hit_a.ogg",
+   "sound": "Voice_Voss_Hit",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Hit: Hah. (d-f: Ngh.)",
+   "generation_id": "7joet7o7AHT5HUO6wqJl",
+   "source": "Voice_Voss_Hit_a.mp3",
+   "source_sha256": "ab56dad672eacb0f1c7f03fd0c44887a536b3772d147cf20a89c9ffe03ee7fe9",
+   "raw": {
+    "seconds": 2.16,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -19.54774960509545,
+    "mmax": -17.569630181625865,
+    "tp": -0.6807211570867789,
+    "dc": 0.0002964100717331884,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.843061224489796,
+    "channels": 1,
+    "lufs_i": -24.158179940722626,
+    "lufs_padded": false,
+    "mmax": -23.039114021673022,
+    "tp": -6.183007434901145,
+    "lufs_small": -24.728245273177006,
+    "lufs_phone": -24.744886136855246
+   },
+   "level": {
+    "gain_db": -5.199081235645675,
+    "limiter_db": 0.6019673304136648,
+    "shortfall_lu": 0.16558159731983224
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 81.1,
+    "cut_ms": [
+     76.1,
+     1919.1
+    ],
+    "tail_floor_db": -88.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    135,
+    818,
+    1580
+   ],
+   "centroid": 896.1867570519902,
+   "bands": {
+    "sub": 0.0025210304207184185,
+    "low": 0.14347156721860194,
+    "lowmid": 0.5402028938275446,
+    "mid": 0.30981675449016005,
+    "high": 0.003078925885830256,
+    "air": 0.0009088281571447786
+   },
+   "gapless": true,
+   "sha256": "cc2d8e55e78d4473f74535f5404ca2190e90b3ec40b5ac53d7977c4e7e394a10"
+  },
+  {
+   "file": "Voice_Voss_Hit_b.ogg",
+   "sound": "Voice_Voss_Hit",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Hit: Hah. (d-f: Ngh.)",
+   "generation_id": "SouULwIe3a60u9LmUhi3",
+   "source": "Voice_Voss_Hit_b.mp3",
+   "source_sha256": "969e214a87924d97ed32b98ffcf562edee6fbeda56c4b8869c20a8ec8ffa8c13",
+   "raw": {
+    "seconds": 2.32,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -18.76440522073279,
+    "mmax": -17.71356097409158,
+    "tp": -0.6971383547347308,
+    "dc": 0.0005216304657853258,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.9858730158730158,
+    "channels": 1,
+    "lufs_i": -24.0568031526908,
+    "lufs_padded": false,
+    "mmax": -23.304952352040626,
+    "tp": -6.146705208804085,
+    "lufs_small": -24.42176190720723,
+    "lufs_phone": -24.433907694632833
+   },
+   "level": {
+    "gain_db": -5.537612914077048,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 87.6,
+    "cut_ms": [
+     82.7,
+     2068.5
+    ],
+    "tail_floor_db": -92.9,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    125,
+    977,
+    1706
+   ],
+   "centroid": 968.7396690711645,
+   "bands": {
+    "sub": 0.0030597515373341918,
+    "low": 0.05990738140798935,
+    "lowmid": 0.601464993373483,
+    "mid": 0.3319293901697636,
+    "high": 0.0029781765814220523,
+    "air": 0.0006603069300077053
+   },
+   "gapless": true,
+   "sha256": "6b2cf3180c66000c3a95b23074a978a03def4876a42f15809e28b2e05bf31fea"
+  },
+  {
+   "file": "Voice_Voss_Hit_c.ogg",
+   "sound": "Voice_Voss_Hit",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Hit: Hah. (d-f: Ngh.)",
+   "generation_id": "dCOM6wxGNWu0Dmy8GxJr",
+   "source": "Voice_Voss_Hit_c.mp3",
+   "source_sha256": "94a3acef5e83ef20e57ab025d75d7d7b7a24730e36b0f86f22ddb0684cc16db2",
+   "raw": {
+    "seconds": 2.0,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -19.70261405048303,
+    "mmax": -19.02417285902318,
+    "tp": -0.9973196702691202,
+    "dc": 0.0002251006624152364,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.717687074829932,
+    "channels": 1,
+    "lufs_i": -24.090464705126994,
+    "lufs_padded": false,
+    "mmax": -23.815994838014348,
+    "tp": -6.15100954747124,
+    "lufs_small": -24.599248162542345,
+    "lufs_phone": -24.61294637505596
+   },
+   "level": {
+    "gain_db": -4.702315308472656,
+    "limiter_db": 0.1954930470963399,
+    "shortfall_lu": 0.04418041235909698
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 77.5,
+    "cut_ms": [
+     72.5,
+     1790.2
+    ],
+    "tail_floor_db": -87.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    139,
+    818,
+    1444,
+    1556
+   ],
+   "centroid": 944.0245199455138,
+   "bands": {
+    "sub": 0.003769513814035742,
+    "low": 0.11262818330985121,
+    "lowmid": 0.5441380552332843,
+    "mid": 0.3355818381186037,
+    "high": 0.0030277955521796325,
+    "air": 0.0008546139720455291
+   },
+   "gapless": true,
+   "sha256": "bd7d4d4e4d1b138eb5a8099ad0fdaa3a67ad4f792652d3d77e5b51a943deb32c"
+  },
+  {
+   "file": "Voice_Voss_Hit_d.ogg",
+   "sound": "Voice_Voss_Hit",
+   "take": "d",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Hit: Hah. (d-f: Ngh.)",
+   "generation_id": "lEfTubXDOlh3mgdTi7xW",
+   "source": "Voice_Voss_Hit_d.mp3",
+   "source_sha256": "f46f3873711daf0f8b4cb69be2b5fb76b6d9686042d14bcc976e17ed697b8573",
+   "raw": {
+    "seconds": 2.16,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.00113244690186,
+    "mmax": -18.305063556169095,
+    "tp": -1.228419209284861,
+    "dc": 0.00022912376351153494,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.8827210884353742,
+    "channels": 1,
+    "lufs_i": -24.194994634819782,
+    "lufs_padded": false,
+    "mmax": -21.93855347728176,
+    "tp": -6.533059705603939,
+    "lufs_small": -26.677142554700094,
+    "lufs_phone": -26.69296068236313
+   },
+   "level": {
+    "gain_db": -3.662826242642762,
+    "limiter_db": 1.575000131866588,
+    "shortfall_lu": 0.2042376753877626
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 82.8,
+    "cut_ms": [
+     77.8,
+     1960.5
+    ],
+    "tail_floor_db": -91.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    139,
+    729,
+    828,
+    911,
+    1658
+   ],
+   "centroid": 649.6315439188663,
+   "bands": {
+    "sub": 0.0037666898401837534,
+    "low": 0.18359608600502558,
+    "lowmid": 0.6207768368026881,
+    "mid": 0.18752825688930355,
+    "high": 0.003800211925099348,
+    "air": 0.0005319185376994964
+   },
+   "gapless": true,
+   "sha256": "25cfa224707c90a00251333dc549aa2bf79798ad60e6d0b079c23ebc20dc60b5"
+  },
+  {
+   "file": "Voice_Voss_Hit_e.ogg",
+   "sound": "Voice_Voss_Hit",
+   "take": "e",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Hit: Hah. (d-f: Ngh.)",
+   "generation_id": "E3hbrdCu5kTNWOLlp6Mk",
+   "source": "Voice_Voss_Hit_e.mp3",
+   "source_sha256": "1b9f64ae081692298539f50f5eab53bf74395f560bca65d6d92162a20dd5397a",
+   "raw": {
+    "seconds": 2.4,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -19.480574320348673,
+    "mmax": -17.375905101650364,
+    "tp": -1.0264476364938098,
+    "dc": 8.74563881649609e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.048798185941043,
+    "channels": 1,
+    "lufs_i": -24.21939825789165,
+    "lufs_padded": false,
+    "mmax": -22.40695350742327,
+    "tp": -6.083642396730059,
+    "lufs_small": -25.034193296542025,
+    "lufs_phone": -25.056235165233733
+   },
+   "level": {
+    "gain_db": -4.588734205438808,
+    "limiter_db": 0.5366483331904972,
+    "shortfall_lu": 0.1467626662460617
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 100.2,
+    "cut_ms": [
+     95.3,
+     2144.1
+    ],
+    "tail_floor_db": -86.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    154,
+    689,
+    838
+   ],
+   "centroid": 886.4438691458846,
+   "bands": {
+    "sub": 0.004433087262631047,
+    "low": 0.1620810220360884,
+    "lowmid": 0.5342594007073521,
+    "mid": 0.2915765091229302,
+    "high": 0.006433995230450487,
+    "air": 0.0012159856405477552
+   },
+   "gapless": true,
+   "sha256": "c93fd914a1d5a60df363f3715f4256887b7984141cc278d5d71bc4c44c6d9c8b"
+  },
+  {
+   "file": "Voice_Voss_Hit_f.ogg",
+   "sound": "Voice_Voss_Hit",
+   "take": "f",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Hit: Hah. (d-f: Ngh.)",
+   "generation_id": "6UueNvpG18KHNFEs2LoH",
+   "source": "Voice_Voss_Hit_f.mp3",
+   "source_sha256": "b58cbb7fb1466ccfe685285e4d215b086065b343a743f50d68e411e57c67d52b",
+   "raw": {
+    "seconds": 1.92,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.168180154852088,
+    "mmax": -17.9563784083526,
+    "tp": -1.0479412248330846,
+    "dc": 9.59393563687752e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.6896825396825397,
+    "channels": 1,
+    "lufs_i": -24.259674275122954,
+    "lufs_padded": false,
+    "mmax": -21.812212221999026,
+    "tp": -6.079543434129251,
+    "lufs_small": -25.04934784327094,
+    "lufs_phone": -25.061605209573305
+   },
+   "level": {
+    "gain_db": -3.808987634505268,
+    "limiter_db": 1.2240212400754737,
+    "shortfall_lu": 0.2188845885569819
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 31.5,
+    "cut_ms": [
+     26.5,
+     1716.1
+    ],
+    "tail_floor_db": -93.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    143,
+    707,
+    837,
+    1375,
+    1492
+   ],
+   "centroid": 788.7706555308273,
+   "bands": {
+    "sub": 0.0017389309672025397,
+    "low": 0.12942717135177245,
+    "lowmid": 0.6130952325808664,
+    "mid": 0.25154849664377027,
+    "high": 0.0037413937942149377,
+    "air": 0.00044877466217345315
+   },
+   "gapless": true,
+   "sha256": "232870b333e473b071520c3948c4ccccf5a47637e0f11a0fb786752738bca9d8"
+  },
+  {
+   "file": "Voice_Voss_Victory_a.ogg",
+   "sound": "Voice_Voss_Victory",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Victory: Gate stands.",
+   "generation_id": "jWZMRHZKmljz4HDXwnRx",
+   "source": "Voice_Voss_Victory_a.mp3",
+   "source_sha256": "de2ada6711a05caa74d9d615028b04e89614d872b98b517d8d12254fe91dc949",
+   "raw": {
+    "seconds": 1.12,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -22.14769551457288,
+    "mmax": -19.098511885834455,
+    "tp": -6.540434595619792,
+    "dc": 0.00013344561331211864,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.0343537414965986,
+    "channels": 1,
+    "lufs_i": -24.104718205055896,
+    "lufs_padded": false,
+    "mmax": -21.429906082779365,
+    "tp": -8.35956671520082,
+    "lufs_small": -26.310814517711894,
+    "lufs_phone": -26.921414595707166
+   },
+   "level": {
+    "gain_db": -2.217650223285215,
+    "limiter_db": 0.0,
+    "shortfall_lu": 3.197442310920451e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 33.9,
+    "cut_ms": [
+     28.9,
+     1063.3
+    ],
+    "tail_floor_db": -79.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    28,
+    120,
+    317,
+    448,
+    721
+   ],
+   "centroid": 1321.164686269521,
+   "bands": {
+    "sub": 0.013046077572465281,
+    "low": 0.5660854119315928,
+    "lowmid": 0.22211077881567354,
+    "mid": 0.02959749946562644,
+    "high": 0.16182528619452802,
+    "air": 0.007334946020113805
+   },
+   "gapless": true,
+   "sha256": "5e4d39613f186b51512dad26aa60330276eb846bf05cd960dc0944d010b7220a"
+  },
+  {
+   "file": "Voice_Voss_Victory_b.ogg",
+   "sound": "Voice_Voss_Victory",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Victory: Gate stands.",
+   "generation_id": "kawbtizFMesv3wSLYPkr",
+   "source": "Voice_Voss_Victory_b.mp3",
+   "source_sha256": "8d0fe46c3a44ca94c9084aa6219edd06831b6299620cae567f206edad3ed0003",
+   "raw": {
+    "seconds": 1.2,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -21.919811082281818,
+    "mmax": -19.094137774294186,
+    "tp": -5.552865564784181,
+    "dc": 2.169615253801711e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 0.9569841269841269,
+    "channels": 1,
+    "lufs_i": -24.078401779410232,
+    "lufs_padded": false,
+    "mmax": -20.870439542281435,
+    "tp": -7.5249624130547055,
+    "lufs_small": -26.617786894791678,
+    "lufs_phone": -27.29292523420873
+   },
+   "level": {
+    "gain_db": -1.7142584108663819,
+    "limiter_db": 0.0,
+    "shortfall_lu": 2.842170943040401e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 213.3,
+    "cut_ms": [
+     208.3,
+     1165.3
+    ],
+    "tail_floor_db": -66.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    30,
+    221,
+    365,
+    541,
+    652
+   ],
+   "centroid": 1178.5329499853524,
+   "bands": {
+    "sub": 0.016054641077865365,
+    "low": 0.6081815488557637,
+    "lowmid": 0.20369156476863534,
+    "mid": 0.024239855802085705,
+    "high": 0.14040509536381438,
+    "air": 0.007427294131835361
+   },
+   "gapless": true,
+   "sha256": "b41f942481fdb41a10e633c8a297b3947ce1b503cc97ddad5424af3ee7fc0d0c"
+  },
+  {
+   "file": "Voice_Voss_Victory_c.ogg",
+   "sound": "Voice_Voss_Victory",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Voss_Victory: Gate stands.",
+   "generation_id": "ppvirupAxr51JW2bXfHq",
+   "source": "Voice_Voss_Victory_c.mp3",
+   "source_sha256": "2838b631085a57e30015578e4bc82cfc87a3a4ea25dc16c88e0fdda0f3ab0f6f",
+   "raw": {
+    "seconds": 1.28,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -21.975870243861397,
+    "mmax": -19.004338503826908,
+    "tp": -6.703312472274714,
+    "dc": 1.176620803483411e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.0921995464852607,
+    "channels": 1,
+    "lufs_i": -24.06716196116827,
+    "lufs_padded": false,
+    "mmax": -21.058181561608063,
+    "tp": -8.821374178162493,
+    "lufs_small": -26.801250947424347,
+    "lufs_phone": -27.484517181762904
+   },
+   "level": {
+    "gain_db": -1.959736127579042,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.7763568394002505e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 110.3,
+    "cut_ms": [
+     105.3,
+     1197.5
+    ],
+    "tail_floor_db": -87.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    119,
+    306,
+    451,
+    640,
+    753
+   ],
+   "centroid": 1078.63918889906,
+   "bands": {
+    "sub": 0.013642241134046067,
+    "low": 0.6379671646819357,
+    "lowmid": 0.1946145680262757,
+    "mid": 0.024904631103641696,
+    "high": 0.12059949823463544,
+    "air": 0.00827189681946524
+   },
+   "gapless": true,
+   "sha256": "033973d6dc5a28d4353ff1639d7d121cf3b86d1beefd34034ab07369504347d1"
+  },
+  {
+   "file": "Voice_Bulwark_Intro_a.ogg",
+   "sound": "Voice_Bulwark_Intro",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Bulwark_Intro: The gate is kept.",
+   "generation_id": "9t7iQYrKDyn5sSvZtgBO",
+   "source": "Voice_Bulwark_Intro_a.mp3",
+   "source_sha256": "5da6ad28fdf98f5b983bdade6109000920078f3a3fb8ca1063902c9662ec6932",
+   "raw": {
+    "seconds": 3.92,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.646345996851974,
+    "mmax": -19.010908218677276,
+    "tp": -4.802098283047856,
+    "dc": 2.7406363633472395e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.724331065759637,
+    "channels": 1,
+    "lufs_i": -24.190083667856733,
+    "lufs_padded": false,
+    "mmax": -19.78740142856482,
+    "tp": -6.18714009944804,
+    "lufs_small": -25.751718604752067,
+    "lufs_phone": -26.007440384774174
+   },
+   "level": {
+    "gain_db": -0.5503691175984464,
+    "limiter_db": 0.9508569811480154,
+    "shortfall_lu": 0.06032173080180314
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 175.1,
+    "cut_ms": [
+     170.1,
+     3894.4
+    ],
+    "tail_floor_db": -76.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    1307,
+    1388,
+    1476,
+    1620,
+    2006,
+    2734,
+    3056,
+    3187,
+    3498
+   ],
+   "centroid": 1203.1278725916131,
+   "bands": {
+    "sub": 0.025337680043053257,
+    "low": 0.4106943131491678,
+    "lowmid": 0.230240852104287,
+    "mid": 0.24685470409928534,
+    "high": 0.08038569676489618,
+    "air": 0.006486753839310419
+   },
+   "gapless": true,
+   "sha256": "21ea45416862ba572c795377e9592670424675b9b6ad2265cd9f973e4e43bcbc"
+  },
+  {
+   "file": "Voice_Bulwark_Intro_b.ogg",
+   "sound": "Voice_Bulwark_Intro",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Bulwark_Intro: The gate is kept.",
+   "generation_id": "Q1d6adrBoDNYTvKpy5IT",
+   "source": "Voice_Bulwark_Intro_b.mp3",
+   "source_sha256": "907cb01cade148bccc3da9885992e0ca410ba51a49eaf3957f86c6ca4e7a24f0",
+   "raw": {
+    "seconds": 3.92,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -22.46052074948399,
+    "mmax": -17.859217021518113,
+    "tp": -3.9436570119928867,
+    "dc": 8.912798636033651e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.6806349206349207,
+    "channels": 1,
+    "lufs_i": -24.212539678771186,
+    "lufs_padded": false,
+    "mmax": -19.820264207559365,
+    "tp": -6.149802315708418,
+    "lufs_small": -26.546903972178264,
+    "lufs_phone": -26.8701969502248
+   },
+   "level": {
+    "gain_db": -1.6685161239957473,
+    "limiter_db": 1.2695248538650796,
+    "shortfall_lu": 0.09439937806060072
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 169.8,
+    "cut_ms": [
+     164.8,
+     3845.4
+    ],
+    "tail_floor_db": -56.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    284,
+    1366,
+    1452,
+    1544,
+    1689,
+    1936,
+    2742,
+    2973,
+    3109,
+    3335,
+    3428
+   ],
+   "centroid": 1188.406561078776,
+   "bands": {
+    "sub": 0.03156677432694417,
+    "low": 0.5237268367334679,
+    "lowmid": 0.13992618940708101,
+    "mid": 0.20818322935590786,
+    "high": 0.08883411117053269,
+    "air": 0.007762859006066301
+   },
+   "gapless": true,
+   "sha256": "2c0b43a98f84b525b9d05fe65346ab3335a60bcab00d1eeb91c813e024d84c34"
+  },
+  {
+   "file": "Voice_Bulwark_Intro_c.ogg",
+   "sound": "Voice_Bulwark_Intro",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Bulwark_Intro: The gate is kept.",
+   "generation_id": "ukrQuW13ABeQL4fbbvBn",
+   "source": "Voice_Bulwark_Intro_c.mp3",
+   "source_sha256": "fa3416563e46c74e5d6e3c605a3133ba189e6ef5c169abd811fc996b6873566c",
+   "raw": {
+    "seconds": 4.16,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -22.941396861266497,
+    "mmax": -17.50580644000257,
+    "tp": -2.8157416193469267,
+    "dc": 5.4205342470945124e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.8756462585034015,
+    "channels": 1,
+    "lufs_i": -24.562358579529693,
+    "lufs_padded": false,
+    "mmax": -19.982999798051196,
+    "tp": -6.195140975035244,
+    "lufs_small": -26.423577222247133,
+    "lufs_phone": -26.840484155862537
+   },
+   "level": {
+    "gain_db": -1.402392338787248,
+    "limiter_db": 2.215731326760209,
+    "shortfall_lu": 0.4383061262532415
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 199.2,
+    "cut_ms": [
+     194.2,
+     4069.8
+    ],
+    "tail_floor_db": -51.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    1302,
+    1384,
+    1464,
+    1688,
+    1773,
+    1861,
+    2080,
+    2671,
+    2785,
+    3081,
+    3214,
+    3585
+   ],
+   "centroid": 1234.5837616465262,
+   "bands": {
+    "sub": 0.02281346883630715,
+    "low": 0.48611444488654787,
+    "lowmid": 0.20249728097261221,
+    "mid": 0.18274061248356732,
+    "high": 0.09726278046476872,
+    "air": 0.008571412356196866
+   },
+   "gapless": true,
+   "sha256": "49f2e028be53b80aff4d24c20e10acdf51f0ab93975631a82ba37167419f6d27"
+  },
+  {
+   "file": "Voice_Bulwark_Oath_a.ogg",
+   "sound": "Voice_Bulwark_Oath",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Bulwark_Oath: Takes it up.",
+   "generation_id": "JKOiefnaU6HoMs5vTqfh",
+   "source": "Voice_Bulwark_Oath_a.mp3",
+   "source_sha256": "62fc57b13d3a85cf321ac104ae993b00d83c79f9d57016bd4d07815fb6101431",
+   "raw": {
+    "seconds": 3.52,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.448984176335667,
+    "mmax": -18.702060835227442,
+    "tp": -2.8948049464690366,
+    "dc": 5.6258324093800654e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.3168707482993196,
+    "channels": 1,
+    "lufs_i": -24.838149054642738,
+    "lufs_padded": false,
+    "mmax": -20.361776288000407,
+    "tp": -6.02276804074751,
+    "lufs_small": -26.328564575557333,
+    "lufs_phone": -26.63311046677143
+   },
+   "level": {
+    "gain_db": -0.7023844187570205,
+    "limiter_db": 2.220251253029117,
+    "shortfall_lu": 0.508849855210407
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 190.9,
+    "cut_ms": [
+     185.9,
+     3502.8
+    ],
+    "tail_floor_db": -74.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 400
+   },
+   "attacks": [
+    1153,
+    1305,
+    1389,
+    1535,
+    2361,
+    2717,
+    2929
+   ],
+   "centroid": 1435.8619826614806,
+   "bands": {
+    "sub": 0.016622921435478326,
+    "low": 0.4682742346979735,
+    "lowmid": 0.1597266829721875,
+    "mid": 0.2262538975375209,
+    "high": 0.12372180680888599,
+    "air": 0.005400456547954196
+   },
+   "gapless": true,
+   "sha256": "f5842674f7f5711a20b2fe12541e2d06adba3dc49027e01bd17930ba7a738217"
+  },
+  {
+   "file": "Voice_Bulwark_Oath_b.ogg",
+   "sound": "Voice_Bulwark_Oath",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Bulwark_Oath: Takes it up.",
+   "generation_id": "LkUlbnUsYc8pCIcDVRwL",
+   "source": "Voice_Bulwark_Oath_b.mp3",
+   "source_sha256": "b5441b785e65ad0c606d982b0fe9d12f96423f5e733dd137d6ff0c779c5976c0",
+   "raw": {
+    "seconds": 3.6,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -22.822546793920658,
+    "mmax": -17.63610865805002,
+    "tp": -2.562413898030509,
+    "dc": 1.7405864943410013e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.236938775510204,
+    "channels": 1,
+    "lufs_i": -24.372370074250167,
+    "lufs_padded": false,
+    "mmax": -19.90373375056515,
+    "tp": -6.199039788526433,
+    "lufs_small": -25.807075460846672,
+    "lufs_phone": -26.068347264910564
+   },
+   "level": {
+    "gain_db": -1.6566362088579432,
+    "limiter_db": 1.5690223304105897,
+    "shortfall_lu": 0.2592116622015723
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 179.2,
+    "cut_ms": [
+     174.2,
+     3411.1
+    ],
+    "tail_floor_db": -84.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    187,
+    278,
+    415,
+    1171,
+    1279,
+    1375,
+    1578,
+    2368,
+    2548,
+    2716,
+    3046
+   ],
+   "centroid": 1395.7160730371588,
+   "bands": {
+    "sub": 0.0077632237604020864,
+    "low": 0.41083169135684316,
+    "lowmid": 0.22740769351228654,
+    "mid": 0.22923365922609554,
+    "high": 0.11835000380915443,
+    "air": 0.006413728335218248
+   },
+   "gapless": true,
+   "sha256": "07e0ca2a34fd7cc3cf40b139ecc1b2a9c45a76f1dda985552253c1dd945714e9"
+  },
+  {
+   "file": "Voice_Bulwark_Oath_c.ogg",
+   "sound": "Voice_Bulwark_Oath",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Bulwark_Oath: Takes it up.",
+   "generation_id": "e46jB2OwDyXZDvHuUTxF",
+   "source": "Voice_Bulwark_Oath_c.mp3",
+   "source_sha256": "0f647825edd9bf14712fec095ac8b1897d07cd15e21585c06734694dd9fd0735",
+   "raw": {
+    "seconds": 3.84,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.30803508870297,
+    "mmax": -18.29955410101705,
+    "tp": -4.022429695315179,
+    "dc": 5.536248242245217e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.437936507936508,
+    "channels": 1,
+    "lufs_i": -24.24331434206896,
+    "lufs_padded": false,
+    "mmax": -19.40271785645188,
+    "tp": -6.015878495606688,
+    "lufs_small": -26.254897811898243,
+    "lufs_phone": -26.6117238685633
+   },
+   "level": {
+    "gain_db": -0.8510399367779264,
+    "limiter_db": 0.7607851859087358,
+    "shortfall_lu": 0.1291272636744445
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 226.3,
+    "cut_ms": [
+     221.3,
+     3659.3
+    ],
+    "tail_floor_db": -79.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    1349,
+    1461,
+    1541,
+    1784,
+    2540,
+    2635,
+    2862,
+    3219
+   ],
+   "centroid": 1310.4147901059719,
+   "bands": {
+    "sub": 0.029142026861621928,
+    "low": 0.4768253289403708,
+    "lowmid": 0.16529505631880387,
+    "mid": 0.22790657909442708,
+    "high": 0.09306016409698406,
+    "air": 0.007770844687792307
+   },
+   "gapless": true,
+   "sha256": "0c202514d18fe53b0fd4cdcd4944d2eb956f0aa6edbeae96901f38d39d6d715c"
+  },
+  {
+   "file": "Voice_Hester_Intro_a.ogg",
+   "sound": "Voice_Hester_Intro",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Intro: You came by no star.",
+   "generation_id": "FC61E5h9YTtgsy5oGpIY",
+   "source": "Voice_Hester_Intro_a.mp3",
+   "source_sha256": "2a49f8448ac311bd6feeeb31675850b122a7f25fe634b26f2f7c56a3d9a9137f",
+   "raw": {
+    "seconds": 2.4,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -26.74263627666745,
+    "mmax": -21.9692335258038,
+    "tp": -8.28212425990225,
+    "dc": 1.9937217999335017e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.1110657596371882,
+    "channels": 1,
+    "lufs_i": -24.326502431337662,
+    "lufs_padded": false,
+    "mmax": -19.970902852910083,
+    "tp": -6.60415976333764,
+    "lufs_small": -24.413253483375474,
+    "lufs_phone": -25.09610452606063
+   },
+   "level": {
+    "gain_db": 2.412031263666652,
+    "limiter_db": 0.28854902365710955,
+    "shortfall_lu": 0.07072246511796365
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 217.8,
+    "cut_ms": [
+     212.8,
+     2323.8
+    ],
+    "tail_floor_db": -75.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    336,
+    773,
+    1094,
+    1300,
+    1499
+   ],
+   "centroid": 4511.666132428567,
+   "bands": {
+    "sub": 0.02235297348008524,
+    "low": 0.025522523452941454,
+    "lowmid": 0.09962394546745931,
+    "mid": 0.29280078721741304,
+    "high": 0.4952213507888276,
+    "air": 0.06447841959327327
+   },
+   "gapless": true,
+   "sha256": "a3d16e101f943023d33df088ded154d2f154ee8596bff42d4e45b6bc044087c3"
+  },
+  {
+   "file": "Voice_Hester_Intro_b.ogg",
+   "sound": "Voice_Hester_Intro",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Intro: You came by no star.",
+   "generation_id": "hWdHQFRy6EUenOHitjlZ",
+   "source": "Voice_Hester_Intro_b.mp3",
+   "source_sha256": "9a374a5c3f9b311e64751fa12093b6b5f1783ca5551a20a9aa31c2e946e3dd89",
+   "raw": {
+    "seconds": 2.32,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -26.951676683028598,
+    "mmax": -22.410742579228167,
+    "tp": -5.001255230195744,
+    "dc": 0.0001321531279334099,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.0380725623582765,
+    "channels": 1,
+    "lufs_i": -25.048909936829574,
+    "lufs_padded": false,
+    "mmax": -20.699051062378647,
+    "tp": -6.0390165855014715,
+    "lufs_small": -25.19723217995901,
+    "lufs_phone": -25.7697691523203
+   },
+   "level": {
+    "gain_db": 2.141182903608202,
+    "limiter_db": 3.437356670752357,
+    "shortfall_lu": 0.8346339603076167
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 226.3,
+    "cut_ms": [
+     221.3,
+     2259.4
+    ],
+    "tail_floor_db": -60.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    332,
+    748,
+    1024,
+    1244,
+    1455
+   ],
+   "centroid": 3844.5822059448774,
+   "bands": {
+    "sub": 0.03688100787147674,
+    "low": 0.05756787300286458,
+    "lowmid": 0.14346724194317226,
+    "mid": 0.3007184700279698,
+    "high": 0.4202366758906717,
+    "air": 0.041128731263844906
+   },
+   "gapless": true,
+   "sha256": "97e12f716f69956493d17fa9d81be8e66d5c39457a656df5cadd4e41c82c774c"
+  },
+  {
+   "file": "Voice_Hester_Intro_c.ogg",
+   "sound": "Voice_Hester_Intro",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Intro: You came by no star.",
+   "generation_id": "mMC5UnTLMZSloBYrUNQv",
+   "source": "Voice_Hester_Intro_c.mp3",
+   "source_sha256": "d2fbefd64f29af58983502deb0b66d4bcd0d9f56e54696c93e125a02e551fa11",
+   "raw": {
+    "seconds": 2.48,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -25.420844807821204,
+    "mmax": -20.0600435746134,
+    "tp": -7.252592369761847,
+    "dc": 0.00012164078052535589,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.145328798185941,
+    "channels": 1,
+    "lufs_i": -24.234387894928563,
+    "lufs_padded": false,
+    "mmax": -19.27081924321967,
+    "tp": -6.345660511386457,
+    "lufs_small": -24.324681814232754,
+    "lufs_phone": -24.87075997145554
+   },
+   "level": {
+    "gain_db": 1.0366649671820944,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 224.6,
+    "cut_ms": [
+     219.6,
+     2364.9
+    ],
+    "tail_floor_db": -83.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    219,
+    343,
+    767,
+    1077,
+    1322,
+    1541
+   ],
+   "centroid": 4530.679332745967,
+   "bands": {
+    "sub": 0.02157667334257554,
+    "low": 0.028388174870695414,
+    "lowmid": 0.08719360011315616,
+    "mid": 0.26340281530769655,
+    "high": 0.5625571521252669,
+    "air": 0.03688158424060935
+   },
+   "gapless": true,
+   "sha256": "3f9c804f1a955e4a2ff93b81600d4728664dafc63fc1597b6f472690de6ba20a"
+  },
+  {
+   "file": "Voice_Hester_Phase_a.ogg",
+   "sound": "Voice_Hester_Phase",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Phase: Still dark.",
+   "generation_id": "F3lkb4Vhzok70tEgb8zr",
+   "source": "Voice_Hester_Phase_a.mp3",
+   "source_sha256": "c3acc0bb2a7611924ef9f4fff90d261c28a4b82fd969a090ef5c48213745c38d",
+   "raw": {
+    "seconds": 4.24,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -28.426855946329358,
+    "mmax": -24.88008751921695,
+    "tp": -4.693235553665081,
+    "dc": 7.504948191608883e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.8708616780045353,
+    "channels": 1,
+    "lufs_i": -27.120545548525758,
+    "lufs_padded": false,
+    "mmax": -23.0384683023646,
+    "tp": -6.033576350004337,
+    "lufs_small": -28.28105738601096,
+    "lufs_phone": -29.052553382034088
+   },
+   "level": {
+    "gain_db": 2.0109183706418126,
+    "limiter_db": 3.1264346383050863,
+    "shortfall_lu": 2.9970367471506094
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 176.2,
+    "cut_ms": [
+     171.2,
+     4042.0
+    ],
+    "tail_floor_db": -77.6,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    281,
+    1883,
+    3087,
+    3542
+   ],
+   "centroid": 2850.8023909837775,
+   "bands": {
+    "sub": 0.0029646746164290606,
+    "low": 0.3840624739003934,
+    "lowmid": 0.09915922395903902,
+    "mid": 0.169770314343911,
+    "high": 0.32107516473472997,
+    "air": 0.022968148445497476
+   },
+   "gapless": true,
+   "sha256": "796531a3fe49147fc20ca78ae973911c00bfa68204824ba33c208e4f1121e2cc"
+  },
+  {
+   "file": "Voice_Hester_Phase_b.ogg",
+   "sound": "Voice_Hester_Phase",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Phase: Still dark.",
+   "generation_id": "mHrd3nrNVtpX8xhgcBC9",
+   "source": "Voice_Hester_Phase_b.mp3",
+   "source_sha256": "dca15c44dd30033293033fe7a4d7def535786f526249bf0fe80324b4bc5cf825",
+   "raw": {
+    "seconds": 4.24,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -28.22355872038852,
+    "mmax": -24.11279443094483,
+    "tp": -8.807044480062382,
+    "dc": 7.123617244097131e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.9956009070294787,
+    "channels": 1,
+    "lufs_i": -24.270909599684614,
+    "lufs_padded": false,
+    "mmax": -20.175015985163565,
+    "tp": -6.130110940325297,
+    "lufs_small": -25.11933423746274,
+    "lufs_phone": -26.041055217738123
+   },
+   "level": {
+    "gain_db": 4.390182443854897,
+    "limiter_db": 1.4734734328502959,
+    "shortfall_lu": 0.1391639281143533
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 213.0,
+    "cut_ms": [
+     208.0,
+     4203.6
+    ],
+    "tail_floor_db": -76.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    307,
+    1966,
+    3162,
+    3709
+   ],
+   "centroid": 3048.4980038385097,
+   "bands": {
+    "sub": 0.0018830054297454212,
+    "low": 0.3497946754024166,
+    "lowmid": 0.10767709325513042,
+    "mid": 0.16798149684014863,
+    "high": 0.34812034480282544,
+    "air": 0.024543384269733553
+   },
+   "gapless": true,
+   "sha256": "a2e8142f116c0b88648fb06ba13d6eb59abf32908f1e2f48e6a999b44f2aaf1a"
+  },
+  {
+   "file": "Voice_Hester_Phase_c.ogg",
+   "sound": "Voice_Hester_Phase",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Phase: Still dark.",
+   "generation_id": "qXn7UWIKrD9dFCwdOfaO",
+   "source": "Voice_Hester_Phase_c.mp3",
+   "source_sha256": "5a359f0241030a18702657eb42a82203e4d99d225e8b98085ece64a47057321e",
+   "raw": {
+    "seconds": 4.0,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -27.009494389097664,
+    "mmax": -23.982110012437,
+    "tp": -4.955919453981702,
+    "dc": 7.694892478250003e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.6675736961451246,
+    "channels": 1,
+    "lufs_i": -25.42786543659648,
+    "lufs_padded": false,
+    "mmax": -22.53147777986151,
+    "tp": -6.151971895962253,
+    "lufs_small": -26.588439661294633,
+    "lufs_phone": -27.884209250094464
+   },
+   "level": {
+    "gain_db": 2.0863293439500623,
+    "limiter_db": 3.1944726249691078,
+    "shortfall_lu": 1.262931431137968
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 192.2,
+    "cut_ms": [
+     187.3,
+     3854.8
+    ],
+    "tail_floor_db": -78.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    303,
+    680,
+    1824,
+    2104,
+    3153,
+    3386
+   ],
+   "centroid": 3271.701175858717,
+   "bands": {
+    "sub": 0.002135986471258097,
+    "low": 0.3745540789707371,
+    "lowmid": 0.09878342791222851,
+    "mid": 0.12320470637945469,
+    "high": 0.36225834200061835,
+    "air": 0.03906345826570307
+   },
+   "gapless": true,
+   "sha256": "6f6060adb8d755e8b2171e94fc991f95171c2565154833697cc7938710f0bc3f"
+  },
+  {
+   "file": "Voice_Hester_Phase_d.ogg",
+   "sound": "Voice_Hester_Phase",
+   "take": "d",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Phase: Still dark.",
+   "generation_id": "iaARKqeakoxKSSt5zquP",
+   "source": "Voice_Hester_Phase_d.mp3",
+   "source_sha256": "5445d0741bbc1613f615a8986cddc2cada0891e62c7f63b9239353a6ce06ee89",
+   "raw": {
+    "seconds": 1.6,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -28.480342283067948,
+    "mmax": -24.328123019261085,
+    "tp": -5.712352965809895,
+    "dc": 3.532378551683377e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.3870068027210884,
+    "channels": 1,
+    "lufs_i": -28.017396103132857,
+    "lufs_padded": false,
+    "mmax": -23.16566078988916,
+    "tp": -6.032019596198617,
+    "lufs_small": -28.23981988745197,
+    "lufs_phone": -28.927035627995977
+   },
+   "level": {
+    "gain_db": 2.128068382933363,
+    "limiter_db": 3.0408678596200636,
+    "shortfall_lu": 3.7980665023131586
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 200.1,
+    "cut_ms": [
+     195.1,
+     1582.1
+    ],
+    "tail_floor_db": -56.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 400
+   },
+   "attacks": [
+    265,
+    620,
+    703,
+    1072
+   ],
+   "centroid": 3917.134666100135,
+   "bands": {
+    "sub": 0.04125205360630834,
+    "low": 0.055046125300891785,
+    "lowmid": 0.17315736640574392,
+    "mid": 0.2689996525333077,
+    "high": 0.4256361525941547,
+    "air": 0.035908649559593435
+   },
+   "gapless": true,
+   "sha256": "3e281e3fa8e5fb84c4ef9255a1c06f3928b76c042759c5aa3113e3cd80ddf8c2"
+  },
+  {
+   "file": "Voice_Hester_Phase_e.ogg",
+   "sound": "Voice_Hester_Phase",
+   "take": "e",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Phase: Still dark.",
+   "generation_id": "t5VLlUp1vqtS5vI1JKgW",
+   "source": "Voice_Hester_Phase_e.mp3",
+   "source_sha256": "c5f086d5e78f86129c68ac9615dbae2101b5c841637c2431c6f64b4137a13a1a",
+   "raw": {
+    "seconds": 1.68,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -27.72161732947793,
+    "mmax": -23.48295334921173,
+    "tp": -8.364122973845541,
+    "dc": 7.258990167291304e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.3664172335600906,
+    "channels": 1,
+    "lufs_i": -24.724244971132972,
+    "lufs_padded": false,
+    "mmax": -19.726403774744174,
+    "tp": -6.036653247383903,
+    "lufs_small": -24.86046547405199,
+    "lufs_phone": -25.61442244715093
+   },
+   "level": {
+    "gain_db": 4.501110319140835,
+    "limiter_db": 2.0165233939016245,
+    "shortfall_lu": 0.5357264250645706
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 183.5,
+    "cut_ms": [
+     178.5,
+     1545.0
+    ],
+    "tail_floor_db": -78.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    274,
+    605,
+    1039
+   ],
+   "centroid": 4391.214372222935,
+   "bands": {
+    "sub": 0.04320525604879655,
+    "low": 0.052773971312383504,
+    "lowmid": 0.11064566136796937,
+    "mid": 0.2384772639602234,
+    "high": 0.5243810254588919,
+    "air": 0.030516821851735335
+   },
+   "gapless": true,
+   "sha256": "51d50c4235b31fa5181a0077282a7818ce8509af801e07f6ac855ce27fa859e4"
+  },
+  {
+   "file": "Voice_Hester_Phase_f.ogg",
+   "sound": "Voice_Hester_Phase",
+   "take": "f",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Phase: Still dark.",
+   "generation_id": "HBusuPNkw17BAugeUm6U",
+   "source": "Voice_Hester_Phase_f.mp3",
+   "source_sha256": "4e34c7482cbb48b06fb1666dd4ce4aaf51bd738ab539436044ce203d79b308e7",
+   "raw": {
+    "seconds": 1.76,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -27.718004257152547,
+    "mmax": -23.854781132324337,
+    "tp": -6.562381136150624,
+    "dc": 9.861494089039449e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.3642630385487529,
+    "channels": 1,
+    "lufs_i": -26.092125173905185,
+    "lufs_padded": false,
+    "mmax": -21.355329993615165,
+    "tp": -6.036215053166676,
+    "lufs_small": -26.260585155769554,
+    "lufs_phone": -26.951645837954146
+   },
+   "level": {
+    "gain_db": 3.607880715639202,
+    "limiter_db": 3.1728647911307806,
+    "shortfall_lu": 1.9028024562907184
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 187.1,
+    "cut_ms": [
+     182.1,
+     1546.4
+    ],
+    "tail_floor_db": -83.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    268,
+    637,
+    1081
+   ],
+   "centroid": 4198.098017453241,
+   "bands": {
+    "sub": 0.04638499088994426,
+    "low": 0.050344003468141954,
+    "lowmid": 0.11689596687895891,
+    "mid": 0.2681276264954717,
+    "high": 0.486825986191953,
+    "air": 0.03142142607553012
+   },
+   "gapless": true,
+   "sha256": "f35f2b93e2096821627d00ed5430c93098c162065bc510ca40036f8b18f4052e"
+  },
+  {
+   "file": "Voice_Hester_Taunt1_a.ogg",
+   "sound": "Voice_Hester_Taunt1",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Taunt1: I hear where you will be.",
+   "generation_id": "ENs9jbwJ3zAAeJcTscoW",
+   "source": "Voice_Hester_Taunt1_a.mp3",
+   "source_sha256": "a5fdd1b74131107daff655bdde21e2862fd51edd6f4f87f277b01830a3cd03be",
+   "raw": {
+    "seconds": 2.08,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -27.451467027630546,
+    "mmax": -22.73422591220624,
+    "tp": -9.566109185446901,
+    "dc": 0.00014251475837965863,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.7193197278911565,
+    "channels": 1,
+    "lufs_i": -24.24863720305134,
+    "lufs_padded": false,
+    "mmax": -19.28758582575471,
+    "tp": -6.181825620340502,
+    "lufs_small": -24.34657925193322,
+    "lufs_phone": -24.514350922022704
+   },
+   "level": {
+    "gain_db": 3.6918271365309607,
+    "limiter_db": 0.34838221487770304,
+    "shortfall_lu": 0.0374742741280123
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 165.1,
+    "cut_ms": [
+     160.1,
+     1879.4
+    ],
+    "tail_floor_db": -83.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    706,
+    858,
+    1267
+   ],
+   "centroid": 2364.965190453058,
+   "bands": {
+    "sub": 0.018302605957986544,
+    "low": 0.02542476640181157,
+    "lowmid": 0.14667255334683485,
+    "mid": 0.6620654551002014,
+    "high": 0.1392421895756166,
+    "air": 0.008292429617548943
+   },
+   "gapless": true,
+   "sha256": "a0b4775bb6c8630827b609cfa53b712b5c2832138ea38edd00a3d03ee4cb33e6"
+  },
+  {
+   "file": "Voice_Hester_Taunt1_b.ogg",
+   "sound": "Voice_Hester_Taunt1",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Taunt1: I hear where you will be.",
+   "generation_id": "TxxwkmPpUnuwYqUmyfTR",
+   "source": "Voice_Hester_Taunt1_b.mp3",
+   "source_sha256": "237760ffb6c8c0c3bd10cf87271889074d74e2459d70d04e7d3ef324744bea1a",
+   "raw": {
+    "seconds": 2.08,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -27.274614149079827,
+    "mmax": -22.933939543466213,
+    "tp": -10.303393564253078,
+    "dc": 0.00020601559608461427,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.7435827664399093,
+    "channels": 1,
+    "lufs_i": -24.24619612148335,
+    "lufs_padded": false,
+    "mmax": -19.709933377581176,
+    "tp": -6.342584432908365,
+    "lufs_small": -24.346202226191693,
+    "lufs_phone": -24.502045969355013
+   },
+   "level": {
+    "gain_db": 3.496198015861925,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 177.0,
+    "cut_ms": [
+     172.0,
+     1915.6
+    ],
+    "tail_floor_db": -81.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    30,
+    688,
+    1262
+   ],
+   "centroid": 2431.019594014218,
+   "bands": {
+    "sub": 0.03650895833155092,
+    "low": 0.030706917564230114,
+    "lowmid": 0.18354912508929,
+    "mid": 0.5995374284207992,
+    "high": 0.1403241837081729,
+    "air": 0.0093733868859567
+   },
+   "gapless": true,
+   "sha256": "cdffcc6496db15ce50072fa4042e7168a5fc9126222e8e723ff2912c898892d2"
+  },
+  {
+   "file": "Voice_Hester_Taunt1_c.ogg",
+   "sound": "Voice_Hester_Taunt1",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Taunt1: I hear where you will be.",
+   "generation_id": "xur0FO75oAaRhRYWajmV",
+   "source": "Voice_Hester_Taunt1_c.mp3",
+   "source_sha256": "a847905d8f03f9ed41619569f2bc0b0f296e7a484c7dad491fc5f56d31b380ce",
+   "raw": {
+    "seconds": 2.0,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -28.821335470438665,
+    "mmax": -24.28095624790871,
+    "tp": -11.307304625411525,
+    "dc": 7.693885073666024e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.7384126984126984,
+    "channels": 1,
+    "lufs_i": -24.258490426123217,
+    "lufs_padded": false,
+    "mmax": -19.501743338970808,
+    "tp": -6.6877403456837055,
+    "lufs_small": -24.3956156357785,
+    "lufs_phone": -24.57670235936101
+   },
+   "level": {
+    "gain_db": 5.055682853327287,
+    "limiter_db": 0.0,
+    "shortfall_lu": 3.197442310920451e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 195.1,
+    "cut_ms": [
+     190.2,
+     1928.6
+    ],
+    "tail_floor_db": -79.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    27,
+    703,
+    843,
+    1050,
+    1278
+   ],
+   "centroid": 2607.410787171798,
+   "bands": {
+    "sub": 0.038751156134968004,
+    "low": 0.02955001109914772,
+    "lowmid": 0.1467335312102601,
+    "mid": 0.61255936758767,
+    "high": 0.1640287311165183,
+    "air": 0.008377202851435723
+   },
+   "gapless": true,
+   "sha256": "6d539f1e050188d818c689ead1f003dd194026d8735056fcd0fcda068ec470bf"
+  },
+  {
+   "file": "Voice_Hester_Taunt2_a.ogg",
+   "sound": "Voice_Hester_Taunt2",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Taunt2: The dark is not empty.",
+   "generation_id": "13Yoonq4LCJlA4qFdyDD",
+   "source": "Voice_Hester_Taunt2_a.mp3",
+   "source_sha256": "0916e09cb635e594f09dffbb0a8064ba56783d42afce538e61a2b1446c3d0219",
+   "raw": {
+    "seconds": 2.32,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -26.42223557740014,
+    "mmax": -23.54035126480751,
+    "tp": -4.249895148988501,
+    "dc": 1.7566948935047752e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.1234467120181404,
+    "channels": 1,
+    "lufs_i": -24.908132561462136,
+    "lufs_padded": false,
+    "mmax": -21.932241569758485,
+    "tp": -6.195694691150782,
+    "lufs_small": -25.170135004382804,
+    "lufs_phone": -26.091241534111123
+   },
+   "level": {
+    "gain_db": 1.9059251583505548,
+    "limiter_db": 3.1708685210369776,
+    "shortfall_lu": 0.726077557841375
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 164.5,
+    "cut_ms": [
+     159.5,
+     2283.0
+    ],
+    "tail_floor_db": -51.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    22,
+    225,
+    595,
+    687,
+    774,
+    1005,
+    1267,
+    1388,
+    1646
+   ],
+   "centroid": 3269.4804478627375,
+   "bands": {
+    "sub": 0.07684331400620383,
+    "low": 0.11441980629237636,
+    "lowmid": 0.12006640857228844,
+    "mid": 0.33405714691437666,
+    "high": 0.3387830107461689,
+    "air": 0.015830313468585752
+   },
+   "gapless": true,
+   "sha256": "674a844053009e22e439ccfa6e2d01ba39af59d4ba7f7c252b0ee653e44e0f27"
+  },
+  {
+   "file": "Voice_Hester_Taunt2_b.ogg",
+   "sound": "Voice_Hester_Taunt2",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Taunt2: The dark is not empty.",
+   "generation_id": "VlKfl9OtdAsaPh8nzBqW",
+   "source": "Voice_Hester_Taunt2_b.mp3",
+   "source_sha256": "d5cad453b2a250bcf2c88957d212e0a33b88c8db762535eb17119cdc493908dd",
+   "raw": {
+    "seconds": 2.48,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -27.967216152245467,
+    "mmax": -25.814283019100035,
+    "tp": -3.9322805463617367,
+    "dc": 4.930420215722648e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.1996371882086168,
+    "channels": 1,
+    "lufs_i": -26.781222530464074,
+    "lufs_padded": false,
+    "mmax": -24.745028246686683,
+    "tp": -6.100410615087633,
+    "lufs_small": -26.98285722423296,
+    "lufs_phone": -27.81406856157861
+   },
+   "level": {
+    "gain_db": 1.3037540805651142,
+    "limiter_db": 3.06096425479321,
+    "shortfall_lu": 2.6535079659533274
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 211.7,
+    "cut_ms": [
+     206.7,
+     2406.3
+    ],
+    "tail_floor_db": -69.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    19,
+    234,
+    645,
+    785,
+    1106,
+    1370,
+    1504,
+    1775
+   ],
+   "centroid": 3695.1012151578716,
+   "bands": {
+    "sub": 0.03909182019563157,
+    "low": 0.08357816110798767,
+    "lowmid": 0.11443435233074731,
+    "mid": 0.3337189498991647,
+    "high": 0.39596521987038596,
+    "air": 0.03321149659608274
+   },
+   "gapless": true,
+   "sha256": "e80f20ad511fb0cafe7c5ab274755877f25813f09e54c002031b3589d1fe80f9"
+  },
+  {
+   "file": "Voice_Hester_Taunt2_c.ogg",
+   "sound": "Voice_Hester_Taunt2",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Taunt2: The dark is not empty.",
+   "generation_id": "ivk2WZR0C1d0oW9llh9A",
+   "source": "Voice_Hester_Taunt2_c.mp3",
+   "source_sha256": "f10e8f33003f902703de391ad0e5cb3f4873f78ba40b849cd068b8feea2942a4",
+   "raw": {
+    "seconds": 2.32,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -26.33340052815578,
+    "mmax": -23.869409802567667,
+    "tp": -5.530894222981515,
+    "dc": 0.0001326333995358718,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.03578231292517,
+    "channels": 1,
+    "lufs_i": -24.884192834705953,
+    "lufs_padded": false,
+    "mmax": -22.575471176652336,
+    "tp": -6.074382725899026,
+    "lufs_small": -25.183230907360546,
+    "lufs_phone": -25.75817956567124
+   },
+   "level": {
+    "gain_db": 2.467451312003309,
+    "limiter_db": 3.1278747611401063,
+    "shortfall_lu": 0.7432347968679487
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 170.0,
+    "cut_ms": [
+     165.1,
+     2200.8
+    ],
+    "tail_floor_db": -83.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    12,
+    93,
+    198,
+    528,
+    641,
+    806,
+    930,
+    1180,
+    1578
+   ],
+   "centroid": 2992.070950840957,
+   "bands": {
+    "sub": 0.05757122225241237,
+    "low": 0.09654447934612971,
+    "lowmid": 0.1430468073407434,
+    "mid": 0.3799889797617742,
+    "high": 0.3028170310093217,
+    "air": 0.0200314802896186
+   },
+   "gapless": true,
+   "sha256": "6ab57a7690a7e9df0deca808473ececc4abc1be5277c1f7305427d9d3df729ca"
+  },
+  {
+   "file": "Voice_Hester_Taunt3_a.ogg",
+   "sound": "Voice_Hester_Taunt3",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Taunt3: Count your steps. I count them.",
+   "generation_id": "89RA5kpYGSi0EP2XqA6v",
+   "source": "Voice_Hester_Taunt3_a.mp3",
+   "source_sha256": "11f596c1178b5acf0a4f278d8f1576b37d8eacc5c9239a2e2b9178f1094ce631",
+   "raw": {
+    "seconds": 2.96,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -26.220638199971436,
+    "mmax": -23.043343711917693,
+    "tp": -8.635246195482104,
+    "dc": 0.00013012797735768871,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.7729478458049885,
+    "channels": 1,
+    "lufs_i": -24.17909098884615,
+    "lufs_padded": false,
+    "mmax": -21.024506591127658,
+    "tp": -6.719454090872869,
+    "lufs_small": -24.37394706831484,
+    "lufs_phone": -24.957806509802705
+   },
+   "level": {
+    "gain_db": 2.2443107890765894,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 161.1,
+    "cut_ms": [
+     156.1,
+     2929.1
+    ],
+    "tail_floor_db": -50.9,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    24,
+    345,
+    525,
+    732,
+    896,
+    1029,
+    2029,
+    2249,
+    2358
+   ],
+   "centroid": 3433.3842420276937,
+   "bands": {
+    "sub": 0.019225230571874436,
+    "low": 0.06223478764183149,
+    "lowmid": 0.13297895914263366,
+    "mid": 0.4282713696974331,
+    "high": 0.34138455216197794,
+    "air": 0.015905100784249497
+   },
+   "gapless": true,
+   "sha256": "9909838737f5dccc67cb41adb373c7aef90af615b8730c3e72a38b1729ba6aa3"
+  },
+  {
+   "file": "Voice_Hester_Taunt3_b.ogg",
+   "sound": "Voice_Hester_Taunt3",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Taunt3: Count your steps. I count them.",
+   "generation_id": "DDhmEdmryObosQryyoF5",
+   "source": "Voice_Hester_Taunt3_b.mp3",
+   "source_sha256": "8c830828a12b947c5a1951ccb8bd3fd864bb6c03751c251fe857c6718ce4202f",
+   "raw": {
+    "seconds": 2.8,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -25.732027208156445,
+    "mmax": -22.158351303148923,
+    "tp": -4.831840785557622,
+    "dc": 8.463824179080232e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.6073922902494333,
+    "channels": 1,
+    "lufs_i": -24.427062119001565,
+    "lufs_padded": false,
+    "mmax": -21.097939647429055,
+    "tp": -6.191608546428106,
+    "lufs_small": -25.421243992375324,
+    "lufs_phone": -25.858043752914224
+   },
+   "level": {
+    "gain_db": 1.7553307539000933,
+    "limiter_db": 3.0357764122313813,
+    "shortfall_lu": 0.2782871962536184
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 153.2,
+    "cut_ms": [
+     148.2,
+     2755.6
+    ],
+    "tail_floor_db": -56.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    25,
+    304,
+    464,
+    658,
+    941,
+    1708,
+    1903,
+    2037,
+    2226
+   ],
+   "centroid": 2214.3383533789656,
+   "bands": {
+    "sub": 0.01766226644692783,
+    "low": 0.2840347249044487,
+    "lowmid": 0.1183481042341008,
+    "mid": 0.4010560457296785,
+    "high": 0.16872791957818584,
+    "air": 0.010170939106658323
+   },
+   "gapless": true,
+   "sha256": "0ffcce4372c71898a1a3170bfa62978630872e544ab94e2e793b699b6d74b4a4"
+  },
+  {
+   "file": "Voice_Hester_Taunt3_c.ogg",
+   "sound": "Voice_Hester_Taunt3",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Taunt3: Count your steps. I count them.",
+   "generation_id": "TCWbyhywcaIoTJwNy7TQ",
+   "source": "Voice_Hester_Taunt3_c.mp3",
+   "source_sha256": "b40f252d3f68ec8720afbff67d57013cdf3dff05a9ff689b70eb2481b422f112",
+   "raw": {
+    "seconds": 2.88,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -27.447547853123282,
+    "mmax": -24.07249450444241,
+    "tp": -10.03318956437976,
+    "dc": 0.00010061002578315175,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.6563718820861677,
+    "channels": 1,
+    "lufs_i": -24.20579979493473,
+    "lufs_padded": false,
+    "mmax": -21.108813174498945,
+    "tp": -6.764469130258441,
+    "lufs_small": -24.609253737907874,
+    "lufs_phone": -25.308774322827304
+   },
+   "level": {
+    "gain_db": 3.22978509271044,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 197.2,
+    "cut_ms": [
+     192.2,
+     2848.6
+    ],
+    "tail_floor_db": -45.9,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    10,
+    237,
+    326,
+    511,
+    700,
+    973,
+    1955,
+    2177,
+    2268
+   ],
+   "centroid": 3206.978260872522,
+   "bands": {
+    "sub": 0.01534050158143322,
+    "low": 0.14669237029685486,
+    "lowmid": 0.14614551873508438,
+    "mid": 0.369108702512251,
+    "high": 0.30065686174023215,
+    "air": 0.02205604513414458
+   },
+   "gapless": true,
+   "sha256": "7ee47131982983fe35820f3360dd24975ac904e6a8192135dfccda0ab6d53d10"
+  },
+  {
+   "file": "Voice_Hester_Defeat_a.ogg",
+   "sound": "Voice_Hester_Defeat",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Defeat: There. Do you see them?",
+   "generation_id": "Ax0Y6iTAGsi9kmkvuWmM",
+   "source": "Voice_Hester_Defeat_a.mp3",
+   "source_sha256": "fd5a118d37856035687299f970c697f73c88dde4762440d6ae8654672ca67a9c",
+   "raw": {
+    "seconds": 2.32,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -25.543106366930804,
+    "mmax": -22.280644099785018,
+    "tp": -10.574139695336964,
+    "dc": 0.00016782865190934448,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.1783673469387757,
+    "channels": 1,
+    "lufs_i": -24.248927917014125,
+    "lufs_padded": false,
+    "mmax": -21.029419826831766,
+    "tp": -9.481341346233021,
+    "lufs_small": -24.49069062474092,
+    "lufs_phone": -26.657805103061733
+   },
+   "level": {
+    "gain_db": 1.5593592527812348,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 121.9,
+    "cut_ms": [
+     116.9,
+     2295.2
+    ],
+    "tail_floor_db": -38.6,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    110,
+    1175,
+    1385,
+    1785,
+    1898
+   ],
+   "centroid": 4655.037969229084,
+   "bands": {
+    "sub": 0.0018349018819451687,
+    "low": 0.013391385733572491,
+    "lowmid": 0.22176358196192852,
+    "mid": 0.3104833582822633,
+    "high": 0.32601270314407965,
+    "air": 0.12651406899621076
+   },
+   "gapless": true,
+   "sha256": "2d022e48931781a181f6ef95986faad34eb1714111a4bb537b3b132e70d855f7"
+  },
+  {
+   "file": "Voice_Hester_Defeat_b.ogg",
+   "sound": "Voice_Hester_Defeat",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Defeat: There. Do you see them?",
+   "generation_id": "dsZjZty3FAjEx4e8fFuv",
+   "source": "Voice_Hester_Defeat_b.mp3",
+   "source_sha256": "b24a22ed84b25c9d37a1aae179bac5da3b34cc646cf8e8753863f0d532d003e1",
+   "raw": {
+    "seconds": 2.4,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -27.12394100088439,
+    "mmax": -23.35536942595836,
+    "tp": -10.476397042727292,
+    "dc": 9.979346580785022e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.1029478458049886,
+    "channels": 1,
+    "lufs_i": -24.272242865035157,
+    "lufs_padded": false,
+    "mmax": -20.555955373732548,
+    "tp": -7.78266989173631,
+    "lufs_small": -24.43094615325322,
+    "lufs_phone": -26.59320986595623
+   },
+   "level": {
+    "gain_db": 3.137880145241141,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 124.0,
+    "cut_ms": [
+     119.0,
+     2222.0
+    ],
+    "tail_floor_db": -78.6,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    1129,
+    1362,
+    1686
+   ],
+   "centroid": 5213.274858590153,
+   "bands": {
+    "sub": 0.0033767350206455964,
+    "low": 0.03974705894804755,
+    "lowmid": 0.14119584202823046,
+    "mid": 0.30041909699685276,
+    "high": 0.3698941969764017,
+    "air": 0.14536707002982197
+   },
+   "gapless": true,
+   "sha256": "ace919d1f5aa5c229440b846ba6cceb5e42e53255335e4c5f7459212b2477d86"
+  },
+  {
+   "file": "Voice_Hester_Defeat_c.ogg",
+   "sound": "Voice_Hester_Defeat",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Defeat: There. Do you see them?",
+   "generation_id": "qNI7u0Mbgk9p7dzqY9yk",
+   "source": "Voice_Hester_Defeat_c.mp3",
+   "source_sha256": "8b49a10de91ac802f12856313be69a442865ad23b83cac3d2fb71e02083c8a59",
+   "raw": {
+    "seconds": 2.48,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -24.916757480474352,
+    "mmax": -21.54152903570332,
+    "tp": -9.030762843723322,
+    "dc": 0.00015146709964265322,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.1782993197278913,
+    "channels": 1,
+    "lufs_i": -24.263225921392372,
+    "lufs_padded": false,
+    "mmax": -20.820555387259116,
+    "tp": -8.085982016622296,
+    "lufs_small": -24.45124256224284,
+    "lufs_phone": -26.503149035763137
+   },
+   "level": {
+    "gain_db": 1.0284902054839726,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 127.3,
+    "cut_ms": [
+     122.3,
+     2300.6
+    ],
+    "tail_floor_db": -80.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    1162,
+    1784
+   ],
+   "centroid": 4778.386430399074,
+   "bands": {
+    "sub": 0.0015906053066336654,
+    "low": 0.023220611167165648,
+    "lowmid": 0.16766874667377984,
+    "mid": 0.3217532422165941,
+    "high": 0.38478100153524475,
+    "air": 0.100985793100582
+   },
+   "gapless": true,
+   "sha256": "c614fdf5fb9b9d490fda6c38287da6c7ccaaf442f84501fe94993b07f6bf525a"
+  },
+  {
+   "file": "Voice_Hester_Victory_a.ogg",
+   "sound": "Voice_Hester_Victory",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Victory: Another the sky forgot.",
+   "generation_id": "BZNvufMAwlNg7j8mHV2n",
+   "source": "Voice_Hester_Victory_a.mp3",
+   "source_sha256": "2247572b54cc234d50506ea1906204699faf13cb7c812f77a741cd95d5625401",
+   "raw": {
+    "seconds": 2.24,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -27.36073596490002,
+    "mmax": -23.76381222753073,
+    "tp": -8.903137114833042,
+    "dc": 0.00011962524458434314,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.9843990929705215,
+    "channels": 1,
+    "lufs_i": -24.155726732689462,
+    "lufs_padded": false,
+    "mmax": -20.47010155100733,
+    "tp": -6.013651872244401,
+    "lufs_small": -24.634183740995446,
+    "lufs_phone": -26.294797369367064
+   },
+   "level": {
+    "gain_db": 3.4944340751025855,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.0658141036401503e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 122.7,
+    "cut_ms": [
+     117.7,
+     2102.1
+    ],
+    "tail_floor_db": -83.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    222,
+    654,
+    741,
+    939,
+    1420,
+    1566,
+    1814
+   ],
+   "centroid": 3448.2300622982534,
+   "bands": {
+    "sub": 0.016955305777580868,
+    "low": 0.22633715924477474,
+    "lowmid": 0.14328648435266966,
+    "mid": 0.25785411700962946,
+    "high": 0.3079775553554538,
+    "air": 0.04758937825989155
+   },
+   "gapless": true,
+   "sha256": "c9f2d146772f3021efa4ee16977b7d04387e6b6d309594f847df94a676d55aff"
+  },
+  {
+   "file": "Voice_Hester_Victory_b.ogg",
+   "sound": "Voice_Hester_Victory",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Victory: Another the sky forgot.",
+   "generation_id": "QvTwz8agRd8YIUqcJ8nr",
+   "source": "Voice_Hester_Victory_b.mp3",
+   "source_sha256": "7512dfdab3516c4f1804673a8ec5e7ee3ac3186d06ab3c4974b10e270304a13f",
+   "raw": {
+    "seconds": 2.24,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -26.41132084012029,
+    "mmax": -22.21964312153461,
+    "tp": -8.330856247075944,
+    "dc": 0.00022358414280559478,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.007891156462585,
+    "channels": 1,
+    "lufs_i": -24.321412804265773,
+    "lufs_padded": false,
+    "mmax": -20.254513709395003,
+    "tp": -6.438627541692679,
+    "lufs_small": -24.66605765630882,
+    "lufs_phone": -27.090461176396097
+   },
+   "level": {
+    "gain_db": 2.399689747672408,
+    "limiter_db": 0.21411971222796378,
+    "shortfall_lu": 0.05352035114369258
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 108.8,
+    "cut_ms": [
+     103.8,
+     2111.7
+    ],
+    "tail_floor_db": -85.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    62,
+    240,
+    360,
+    660,
+    741,
+    927,
+    1156,
+    1425,
+    1822
+   ],
+   "centroid": 4655.939767386396,
+   "bands": {
+    "sub": 0.014177631707550771,
+    "low": 0.14310253186873448,
+    "lowmid": 0.12328267282425881,
+    "mid": 0.23749273808545088,
+    "high": 0.38568906136214876,
+    "air": 0.09625536415185636
+   },
+   "gapless": true,
+   "sha256": "d7d0a3d64b4031151b7aad2147aa47007205cdc06543664658aa365c44082c5b"
+  },
+  {
+   "file": "Voice_Hester_Victory_c.ogg",
+   "sound": "Voice_Hester_Victory",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Hester_Victory: Another the sky forgot.",
+   "generation_id": "Z9pGJg8Tv8EhxEyDoPCo",
+   "source": "Voice_Hester_Victory_c.mp3",
+   "source_sha256": "fafe26185bfdc1ecc3eecdd4c6a301c6df8a9bfed9fc986495973b5daaca8f1a",
+   "raw": {
+    "seconds": 2.24,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -26.360965425274404,
+    "mmax": -22.516606829480924,
+    "tp": -8.24290178250499,
+    "dc": 0.000161523343992424,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.9085260770975057,
+    "channels": 1,
+    "lufs_i": -24.290761761475622,
+    "lufs_padded": false,
+    "mmax": -20.564781989766782,
+    "tp": -6.9674442233250335,
+    "lufs_small": -24.418072353526743,
+    "lufs_phone": -26.214428691239196
+   },
+   "level": {
+    "gain_db": 2.327189494985298,
+    "limiter_db": 0.36861128266977317,
+    "shortfall_lu": 0.07522290332342152
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 117.8,
+    "cut_ms": [
+     112.8,
+     2021.4
+    ],
+    "tail_floor_db": -78.9,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    222,
+    344,
+    646,
+    729,
+    912,
+    1147,
+    1429,
+    1809
+   ],
+   "centroid": 4696.551936150236,
+   "bands": {
+    "sub": 0.012436084568547624,
+    "low": 0.03783749654691123,
+    "lowmid": 0.12648777546289985,
+    "mid": 0.33685869034764826,
+    "high": 0.39657880065890944,
+    "air": 0.08980115241508352
+   },
+   "gapless": true,
+   "sha256": "02d9a564b9e05f1c589c9b5a466c4cd173c7c334f47d145c8ae9d0662c80f5dd"
+  },
+  {
+   "file": "Voice_Cairn_Intro_a.ogg",
+   "sound": "Voice_Cairn_Intro",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Intro: The bowls are set.",
+   "generation_id": "93TYzKcCiUNRJPprljNv",
+   "source": "Voice_Cairn_Intro_a.mp3",
+   "source_sha256": "5cf08ae8612c36bd780c2bd7e198a2692da37835cfbdf400af6b3b77f0e227af",
+   "raw": {
+    "seconds": 2.8,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -19.906450600624517,
+    "mmax": -14.617076555646184,
+    "tp": -4.881424604930629,
+    "dc": 4.827978104553578e-06,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.5019727891156465,
+    "channels": 1,
+    "lufs_i": -23.958655773807443,
+    "lufs_padded": false,
+    "mmax": -18.887519523922837,
+    "tp": -9.942363395908519,
+    "lufs_small": -33.93480815607621,
+    "lufs_phone": -34.01927334499291
+   },
+   "level": {
+    "gain_db": -4.330325872547771,
+    "limiter_db": 0.0,
+    "shortfall_lu": 2.842170943040401e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 187.4,
+    "cut_ms": [
+     182.4,
+     2684.4
+    ],
+    "tail_floor_db": -78.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    30,
+    122,
+    228,
+    308,
+    1086,
+    1473,
+    1566,
+    1898
+   ],
+   "centroid": 208.55669476006406,
+   "bands": {
+    "sub": 0.006460764709691783,
+    "low": 0.9002168750062743,
+    "lowmid": 0.07122513561804111,
+    "mid": 0.01911116062498341,
+    "high": 0.0025730782102087292,
+    "air": 0.0004129858308005198
+   },
+   "gapless": true,
+   "sha256": "f8039b6d299cbc20a2ab1ea8492144b66dafe73f8a9f8cc2fe3abbb80628dc7c"
+  },
+  {
+   "file": "Voice_Cairn_Intro_b.ogg",
+   "sound": "Voice_Cairn_Intro",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Intro: The bowls are set.",
+   "generation_id": "HHK5xu08JOkdOvgs7vvi",
+   "source": "Voice_Cairn_Intro_b.mp3",
+   "source_sha256": "f2089a8e31c52db5f7ff8abd432ed0555d65cc48b16173b53fc6685d8a845ce2",
+   "raw": {
+    "seconds": 2.8,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.673506477145736,
+    "mmax": -15.498589880451126,
+    "tp": -5.344417554994385,
+    "dc": 3.546982689875242e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.5502267573696145,
+    "channels": 1,
+    "lufs_i": -23.975958471321203,
+    "lufs_padded": false,
+    "mmax": -18.794149869048123,
+    "tp": -9.455955525622567,
+    "lufs_small": -33.38650607949003,
+    "lufs_phone": -33.50444636285464
+   },
+   "level": {
+    "gain_db": -3.329201613400734,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 175.0,
+    "cut_ms": [
+     170.0,
+     2720.2
+    ],
+    "tail_floor_db": -62.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    29,
+    109,
+    375,
+    1495,
+    1925
+   ],
+   "centroid": 231.92855858861768,
+   "bands": {
+    "sub": 0.005644853602867061,
+    "low": 0.9069112433312525,
+    "lowmid": 0.05779659428420732,
+    "mid": 0.025421958265867014,
+    "high": 0.0036209595582998148,
+    "air": 0.0006043909575063949
+   },
+   "gapless": true,
+   "sha256": "5c7a86bc12615e1598f7c89b2aaecf6663f1e6ac2f63186ff63f26771cdc057a"
+  },
+  {
+   "file": "Voice_Cairn_Intro_c.ogg",
+   "sound": "Voice_Cairn_Intro",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Intro: The bowls are set.",
+   "generation_id": "j42W9Vknjke3L4vGZSul",
+   "source": "Voice_Cairn_Intro_c.mp3",
+   "source_sha256": "a98a5ad523a414a4d8405236937556b623c401316433ce6dfdb6d50009368589",
+   "raw": {
+    "seconds": 2.72,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.31128267523687,
+    "mmax": -15.273298025087124,
+    "tp": -5.3954930682311275,
+    "dc": 9.703680557887688e-06,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.417936507936508,
+    "channels": 1,
+    "lufs_i": -23.971594938538374,
+    "lufs_padded": false,
+    "mmax": -19.08898317283089,
+    "tp": -8.575893014920648,
+    "lufs_small": -33.77021997778753,
+    "lufs_phone": -33.855758183643296
+   },
+   "level": {
+    "gain_db": -3.8663874008035357,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.4210854715202004e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 189.9,
+    "cut_ms": [
+     184.9,
+     2602.9
+    ],
+    "tail_floor_db": -82.6,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    30,
+    112,
+    285,
+    409,
+    1441,
+    1821,
+    1907
+   ],
+   "centroid": 204.81172961038405,
+   "bands": {
+    "sub": 0.012614895135774068,
+    "low": 0.9033985914033911,
+    "lowmid": 0.05782141148186981,
+    "mid": 0.02341328439155931,
+    "high": 0.0023286056024801336,
+    "air": 0.000423211984925617
+   },
+   "gapless": true,
+   "sha256": "556f79099a8c3ef17e9738d8e41cc7ac5b0715211e0b9b3e78b6c1a1def26f3c"
+  },
+  {
+   "file": "Voice_Cairn_Kneel_a.ogg",
+   "sound": "Voice_Cairn_Kneel",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Kneel: Sit. Yes.",
+   "generation_id": "NdAs6lA28TPycWPnbktz",
+   "source": "Voice_Cairn_Kneel_a.mp3",
+   "source_sha256": "b1f811450edf3a2edd9465804d18d18b2b9fa9e3fb00b1836bd909e442402612",
+   "raw": {
+    "seconds": 2.48,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -22.834988919449778,
+    "mmax": -19.584176538880108,
+    "tp": -5.290834966453653,
+    "dc": 1.4837328947933348e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.0978004535147394,
+    "channels": 1,
+    "lufs_i": -24.017507994246053,
+    "lufs_padded": false,
+    "mmax": -20.84532296057242,
+    "tp": -6.4224099033351045,
+    "lufs_small": -30.6330927050086,
+    "lufs_phone": -30.734481528108862
+   },
+   "level": {
+    "gain_db": -1.2036450622411898,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 177.7,
+    "cut_ms": [
+     172.7,
+     2270.5
+    ],
+    "tail_floor_db": -89.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    254,
+    619,
+    1368
+   ],
+   "centroid": 312.24633584378586,
+   "bands": {
+    "sub": 0.05368258148085417,
+    "low": 0.826934203745261,
+    "lowmid": 0.04449249388053757,
+    "mid": 0.0660310028980467,
+    "high": 0.007682101817047857,
+    "air": 0.0011776161782527785
+   },
+   "gapless": true,
+   "sha256": "a329ddc4d33caf9f5f6b987502d2e8b779bef92d84e677c66d5b5b7c910543e7"
+  },
+  {
+   "file": "Voice_Cairn_Kneel_b.ogg",
+   "sound": "Voice_Cairn_Kneel",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Kneel: Sit. Yes.",
+   "generation_id": "P8gY1t9Ba7yYuvdWMdMG",
+   "source": "Voice_Cairn_Kneel_b.mp3",
+   "source_sha256": "a11808b6bdc75d8c2423a9eff87705aafcc3caf35786d8961ee3a128521d3e7b",
+   "raw": {
+    "seconds": 2.48,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -22.703081638495462,
+    "mmax": -19.36381647282594,
+    "tp": -5.403949964229161,
+    "dc": 4.776761038251359e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.1268253968253967,
+    "channels": 1,
+    "lufs_i": -23.9851249355615,
+    "lufs_padded": false,
+    "mmax": -21.01116363972239,
+    "tp": -7.001668801269635,
+    "lufs_small": -33.10897760775236,
+    "lufs_phone": -33.23012075450342
+   },
+   "level": {
+    "gain_db": -1.6012008874485986,
+    "limiter_db": 0.0,
+    "shortfall_lu": 2.2737367544323206e-13
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 160.5,
+    "cut_ms": [
+     155.5,
+     2282.3
+    ],
+    "tail_floor_db": -88.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    272,
+    591,
+    1356,
+    1458,
+    1541
+   ],
+   "centroid": 243.56917959425917,
+   "bands": {
+    "sub": 0.03953118394376453,
+    "low": 0.8816787340901221,
+    "lowmid": 0.027872643005231595,
+    "mid": 0.04354717611498983,
+    "high": 0.00649683477067779,
+    "air": 0.000873428075214229
+   },
+   "gapless": true,
+   "sha256": "558f376bf13aad63756dede18af8361f07b4c6150f325186b3bfd506383851a8"
+  },
+  {
+   "file": "Voice_Cairn_Kneel_c.ogg",
+   "sound": "Voice_Cairn_Kneel",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Kneel: Sit. Yes.",
+   "generation_id": "znD7LLprNLNaFCgQTqnM",
+   "source": "Voice_Cairn_Kneel_c.mp3",
+   "source_sha256": "c131596cfc97ff591ebd0c3ca34be941c6af4cee68599b4d3ee39e8a32f4d361",
+   "raw": {
+    "seconds": 2.4,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -21.669870602615074,
+    "mmax": -18.5144749424097,
+    "tp": -4.662601391947039,
+    "dc": 2.4980359564458006e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.1059637188208615,
+    "channels": 1,
+    "lufs_i": -23.974276446877834,
+    "lufs_padded": false,
+    "mmax": -21.071465404995216,
+    "tp": -6.343255937878825,
+    "lufs_small": -31.887098981539456,
+    "lufs_phone": -32.0131261217248
+   },
+   "level": {
+    "gain_db": -2.5556487060249466,
+    "limiter_db": 0.0,
+    "shortfall_lu": 3.907985046680551e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 138.8,
+    "cut_ms": [
+     133.9,
+     2239.8
+    ],
+    "tail_floor_db": -87.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    279,
+    1366,
+    1448
+   ],
+   "centroid": 294.07416502599716,
+   "bands": {
+    "sub": 0.05589792102735998,
+    "low": 0.8331115116435275,
+    "lowmid": 0.05077239370820751,
+    "mid": 0.05027349591546547,
+    "high": 0.00873925980692734,
+    "air": 0.0012054178985123197
+   },
+   "gapless": true,
+   "sha256": "aa4edbdf3b1fc3d4b225b2a5769951cd4cafc09db6c4eb67d4c2733e8f422b9d"
+  },
+  {
+   "file": "Voice_Cairn_Taunt1_a.ogg",
+   "sound": "Voice_Cairn_Taunt1",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Taunt1: Someone is late to table.",
+   "generation_id": "FbymXLLTxkuV9IuXbWOw",
+   "source": "Voice_Cairn_Taunt1_a.mp3",
+   "source_sha256": "1b64d8f3bfaa04e99fe09313dd240cfccd5ebd9083e585ba75fd9cb073303763",
+   "raw": {
+    "seconds": 3.44,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -19.816285788092515,
+    "mmax": -14.644986793017193,
+    "tp": -2.847430244356857,
+    "dc": 0.00016141581596867664,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.303560090702948,
+    "channels": 1,
+    "lufs_i": -23.991817581518458,
+    "lufs_padded": false,
+    "mmax": -18.991759210196808,
+    "tp": -6.851289743577685,
+    "lufs_small": -33.44093847579752,
+    "lufs_phone": -33.56548396481515
+   },
+   "level": {
+    "gain_db": -4.294827552633404,
+    "limiter_db": 0.0,
+    "shortfall_lu": 4.618527782440651e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 106.1,
+    "cut_ms": [
+     101.1,
+     3404.6
+    ],
+    "tail_floor_db": -49.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    309,
+    698,
+    1231,
+    1344,
+    2358,
+    2612,
+    2713,
+    2888
+   ],
+   "centroid": 223.73402787273068,
+   "bands": {
+    "sub": 0.005934931733102452,
+    "low": 0.9025014157871819,
+    "lowmid": 0.05856967929775654,
+    "mid": 0.027855353735669105,
+    "high": 0.004560582928509468,
+    "air": 0.0005780365177802898
+   },
+   "gapless": true,
+   "sha256": "58e00504e99447151e511a2d8e4c2152affd86a87120be549671fe6531bce0c5"
+  },
+  {
+   "file": "Voice_Cairn_Taunt1_b.ogg",
+   "sound": "Voice_Cairn_Taunt1",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Taunt1: Someone is late to table.",
+   "generation_id": "KRKh7fVQaj9om6MCbtdQ",
+   "source": "Voice_Cairn_Taunt1_b.mp3",
+   "source_sha256": "7496d301cc29aa51e521275dc6106401d8966dc30ba1d621bb683ab8d9a3594c",
+   "raw": {
+    "seconds": 3.36,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.0183985569114,
+    "mmax": -14.818269195155564,
+    "tp": -4.632093222099691,
+    "dc": 6.784888890956444e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.230090702947846,
+    "channels": 1,
+    "lufs_i": -23.975507135991727,
+    "lufs_padded": false,
+    "mmax": -18.922673813189622,
+    "tp": -8.966196042660748,
+    "lufs_small": -33.36329203690115,
+    "lufs_phone": -33.440076203598146
+   },
+   "level": {
+    "gain_db": -4.096121736091725,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 87.9,
+    "cut_ms": [
+     82.9,
+     3313.0
+    ],
+    "tail_floor_db": -51.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    334,
+    416,
+    864,
+    1244,
+    1384,
+    1689,
+    2294,
+    2444,
+    2541,
+    2667,
+    2751,
+    2837,
+    2993
+   ],
+   "centroid": 202.91270460978606,
+   "bands": {
+    "sub": 0.014209163727836772,
+    "low": 0.8787978046940861,
+    "lowmid": 0.08509245341235505,
+    "mid": 0.018745752378336516,
+    "high": 0.0027280949433276624,
+    "air": 0.00042673084405773625
+   },
+   "gapless": true,
+   "sha256": "c8ab615815185b0b9786864399d931298728f456429f9a98927ecb1a7e0c23e2"
+  },
+  {
+   "file": "Voice_Cairn_Taunt1_c.ogg",
+   "sound": "Voice_Cairn_Taunt1",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Taunt1: Someone is late to table.",
+   "generation_id": "vRySwhrzC3cLu8UGndq9",
+   "source": "Voice_Cairn_Taunt1_c.mp3",
+   "source_sha256": "25485103fd534df0f6b720d1e0ed026ec8f4924bfd6e591c38aff9c4e505601a",
+   "raw": {
+    "seconds": 3.52,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -19.32208378086855,
+    "mmax": -14.799636595870032,
+    "tp": -3.9278866794416967,
+    "dc": 0.00010724997746275451,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 3.137936507936508,
+    "channels": 1,
+    "lufs_i": -23.97025812120226,
+    "lufs_padded": false,
+    "mmax": -19.833677750981607,
+    "tp": -7.787247574494095,
+    "lufs_small": -31.89464607846262,
+    "lufs_phone": -31.955355454754926
+   },
+   "level": {
+    "gain_db": -5.060785564193274,
+    "limiter_db": 0.0,
+    "shortfall_lu": 6.394884621840902e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 168.3,
+    "cut_ms": [
+     163.4,
+     3301.3
+    ],
+    "tail_floor_db": -87.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    262,
+    629,
+    714,
+    1132,
+    1217,
+    1300,
+    1412,
+    1607,
+    2210,
+    2456,
+    2573,
+    2658,
+    2747,
+    2869
+   ],
+   "centroid": 225.20717425027186,
+   "bands": {
+    "sub": 0.007921043790125168,
+    "low": 0.8462839466587302,
+    "lowmid": 0.11729752461577157,
+    "mid": 0.025241115935035557,
+    "high": 0.0028510922982542598,
+    "air": 0.0004052767020833026
+   },
+   "gapless": true,
+   "sha256": "ecf03c005369af46914b908b0b268c721747d5736ee3dea72b959118774be1b4"
+  },
+  {
+   "file": "Voice_Cairn_Taunt2_a.ogg",
+   "sound": "Voice_Cairn_Taunt2",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Taunt2: Quiet. The others sleep.",
+   "generation_id": "3WgjrJVpUG62TcJNWJ6c",
+   "source": "Voice_Cairn_Taunt2_a.mp3",
+   "source_sha256": "011ddec4c4822c7700a774d6feda86e5164d5040ebc8ed2ca06dc1450af2737a",
+   "raw": {
+    "seconds": 3.04,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.882415466781847,
+    "mmax": -20.644166167259712,
+    "tp": -7.486275700915371,
+    "dc": 6.863836410057765e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.6927891156462587,
+    "channels": 1,
+    "lufs_i": -24.046848757666428,
+    "lufs_padded": false,
+    "mmax": -20.933644621083392,
+    "tp": -7.489911724214511,
+    "lufs_small": -29.525655063005107,
+    "lufs_phone": -29.621824919307095
+   },
+   "level": {
+    "gain_db": -0.2592520656460664,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 188.1,
+    "cut_ms": [
+     183.1,
+     2875.9
+    ],
+    "tail_floor_db": -88.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    8,
+    197,
+    668,
+    1385,
+    1544,
+    1710,
+    2105
+   ],
+   "centroid": 396.42450179029953,
+   "bands": {
+    "sub": 0.007506748664959231,
+    "low": 0.8116644924798763,
+    "lowmid": 0.06233222079688509,
+    "mid": 0.10941894559803146,
+    "high": 0.008208167349887517,
+    "air": 0.0008694251103604227
+   },
+   "gapless": true,
+   "sha256": "957ef4b8c72ffb0369b58776596eb7d89898242d53c3fb7f9f25cfa09b52d969"
+  },
+  {
+   "file": "Voice_Cairn_Taunt2_b.ogg",
+   "sound": "Voice_Cairn_Taunt2",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Taunt2: Quiet. The others sleep.",
+   "generation_id": "KucHyyzNCvimTVLMCdTd",
+   "source": "Voice_Cairn_Taunt2_b.mp3",
+   "source_sha256": "d824a33ad0b57f6505722bd37afc05ca78969a11298b2fc04251cde955ab2f50",
+   "raw": {
+    "seconds": 3.04,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.61556680164946,
+    "mmax": -19.3889778198014,
+    "tp": -7.6320451570819,
+    "dc": 4.242136776601699e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.845532879818594,
+    "channels": 1,
+    "lufs_i": -24.020444089146775,
+    "lufs_padded": false,
+    "mmax": -19.85946387762668,
+    "tp": -8.127576156942544,
+    "lufs_small": -30.221529669719782,
+    "lufs_phone": -30.307042231136396
+   },
+   "level": {
+    "gain_db": -0.40588331392206456,
+    "limiter_db": 0.0,
+    "shortfall_lu": 6.750155989720952e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 199.5,
+    "cut_ms": [
+     194.5,
+     3040.0
+    ],
+    "tail_floor_db": -45.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 400
+   },
+   "attacks": [
+    271,
+    1545,
+    1665,
+    1880,
+    2388
+   ],
+   "centroid": 299.1702694515446,
+   "bands": {
+    "sub": 0.03536575537913175,
+    "low": 0.8389595985297986,
+    "lowmid": 0.043623419789315276,
+    "mid": 0.0763833621405727,
+    "high": 0.004982190636378818,
+    "air": 0.0006856735248031268
+   },
+   "gapless": true,
+   "sha256": "25006ba9a2fa9472286b3bb193cb43414b3c994c19850faae31265f2e4c48a68"
+  },
+  {
+   "file": "Voice_Cairn_Taunt2_c.ogg",
+   "sound": "Voice_Cairn_Taunt2",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Taunt2: Quiet. The others sleep.",
+   "generation_id": "RQRsfNHkNLP4f9TWKSZg",
+   "source": "Voice_Cairn_Taunt2_c.mp3",
+   "source_sha256": "c149073b8c523adde89df112e65dac732f8325a0a785de309527b3ef9b02c2ad",
+   "raw": {
+    "seconds": 3.2,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -23.220875675547042,
+    "mmax": -18.943555332507223,
+    "tp": -7.439199915388409,
+    "dc": 2.2676824215085028e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.8368707482993196,
+    "channels": 1,
+    "lufs_i": -24.04597267834469,
+    "lufs_padded": false,
+    "mmax": -20.13890656307443,
+    "tp": -9.52527674321632,
+    "lufs_small": -30.406529092916955,
+    "lufs_phone": -30.496580804292197
+   },
+   "level": {
+    "gain_db": -1.1392148460575164,
+    "limiter_db": 0.0,
+    "shortfall_lu": 8.881784197001252e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 178.1,
+    "cut_ms": [
+     173.1,
+     3010.0
+    ],
+    "tail_floor_db": -82.6,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    207,
+    521,
+    797,
+    1539,
+    1813,
+    2251
+   ],
+   "centroid": 299.6687011337619,
+   "bands": {
+    "sub": 0.006784195461762801,
+    "low": 0.8685927261821834,
+    "lowmid": 0.038613393945788936,
+    "mid": 0.08101615515981647,
+    "high": 0.004278883937750941,
+    "air": 0.000714645312697506
+   },
+   "gapless": true,
+   "sha256": "389e1aee7157e87461127031901a99176229cd323d6605f33e7ef62e1c70a3c3"
+  },
+  {
+   "file": "Voice_Cairn_Taunt3_a.ogg",
+   "sound": "Voice_Cairn_Taunt3",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Taunt3: Eat.",
+   "generation_id": "1ZZvW788mBYU45IykDBK",
+   "source": "Voice_Cairn_Taunt3_a.mp3",
+   "source_sha256": "ed47463e2e98d151bceff5e2d3b68b9718907ae180c7f839edb2e45599de67d0",
+   "raw": {
+    "seconds": 2.48,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.130400286976236,
+    "mmax": -16.892753380419066,
+    "tp": -3.4809536675010033,
+    "dc": 4.329764760512817e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.2091609977324262,
+    "channels": 1,
+    "lufs_i": -24.024236123539186,
+    "lufs_padded": false,
+    "mmax": -20.346226605648884,
+    "tp": -6.49365791557649,
+    "lufs_small": -34.354838259905804,
+    "lufs_phone": -34.41104125651102
+   },
+   "level": {
+    "gain_db": -3.3858671827363906,
+    "limiter_db": 0.0,
+    "shortfall_lu": 8.526512829121202e-14
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 252.2,
+    "cut_ms": [
+     247.2,
+     2456.3
+    ],
+    "tail_floor_db": -52.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    73,
+    570,
+    1397,
+    1541
+   ],
+   "centroid": 185.4571190722911,
+   "bands": {
+    "sub": 0.022354859976994972,
+    "low": 0.8932610913049525,
+    "lowmid": 0.06255910539926214,
+    "mid": 0.019736978902369372,
+    "high": 0.0017786590047192694,
+    "air": 0.00030930541170204556
+   },
+   "gapless": true,
+   "sha256": "3cd23d6a0e9b5e16e924fefd66707020bdcfd5aa2b0e58dbf26f1ef2f90ea2a9"
+  },
+  {
+   "file": "Voice_Cairn_Taunt3_b.ogg",
+   "sound": "Voice_Cairn_Taunt3",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Taunt3: Eat.",
+   "generation_id": "SQDT1E1tAFhDNX50UaV1",
+   "source": "Voice_Cairn_Taunt3_b.mp3",
+   "source_sha256": "93b1cbb9e65dd4c166db4819b93562de4d1d0da751485adc07ff2b544ab51d36",
+   "raw": {
+    "seconds": 1.36,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.55353170289555,
+    "mmax": -17.625469712966265,
+    "tp": -4.8893261001623065,
+    "dc": 9.043525768205978e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 0.9748526077097506,
+    "channels": 1,
+    "lufs_i": -24.01318008623682,
+    "lufs_padded": false,
+    "mmax": -20.213943559671872,
+    "tp": -7.414641112773372,
+    "lufs_small": -32.70237098432292,
+    "lufs_phone": -32.82778225421728
+   },
+   "level": {
+    "gain_db": -2.5355330754978382,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.7053025658242404e-13
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 212.9,
+    "cut_ms": [
+     207.9,
+     1182.8
+    ],
+    "tail_floor_db": -86.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    107,
+    271,
+    539
+   ],
+   "centroid": 203.39351996921957,
+   "bands": {
+    "sub": 0.02204240086623912,
+    "low": 0.9028273973504165,
+    "lowmid": 0.0441455531836463,
+    "mid": 0.02672234291877505,
+    "high": 0.0035935160695666725,
+    "air": 0.0006687896113566871
+   },
+   "gapless": true,
+   "sha256": "518073f70044836e092f21447d11a28271683794237369439f3df8c66905fe62"
+  },
+  {
+   "file": "Voice_Cairn_Taunt3_c.ogg",
+   "sound": "Voice_Cairn_Taunt3",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Taunt3: Eat.",
+   "generation_id": "kvJnJTJ6XMYzuu3FmcCE",
+   "source": "Voice_Cairn_Taunt3_c.mp3",
+   "source_sha256": "b9809550475b3ca272d525be06e0220390ed303f94c66f7e240558cb83938803",
+   "raw": {
+    "seconds": 2.56,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -21.882395708045458,
+    "mmax": -17.954630997150744,
+    "tp": -4.672061632882885,
+    "dc": 8.606534560601193e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 2.2015873015873018,
+    "channels": 1,
+    "lufs_i": -24.114302295833077,
+    "lufs_padded": false,
+    "mmax": -19.543301483519375,
+    "tp": -6.1608934345077815,
+    "lufs_small": -32.26166777582624,
+    "lufs_phone": -32.33360966000663
+   },
+   "level": {
+    "gain_db": -1.537172839177817,
+    "limiter_db": 0.660774144222177,
+    "shortfall_lu": 0.10056341149494585
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 183.7,
+    "cut_ms": [
+     178.7,
+     2380.2
+    ],
+    "tail_floor_db": -85.6,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    80,
+    323,
+    639,
+    1434,
+    1545,
+    1695,
+    1835
+   ],
+   "centroid": 205.1176329451395,
+   "bands": {
+    "sub": 0.029380237072911906,
+    "low": 0.8755890438907109,
+    "lowmid": 0.06654353243491247,
+    "mid": 0.025113605886510328,
+    "high": 0.0028078264654750823,
+    "air": 0.000565754249479245
+   },
+   "gapless": true,
+   "sha256": "d9163e0097c04e26fe7b0093cea7db267e2bf8ad32ad218a97e18d8f2042d5c7"
+  },
+  {
+   "file": "Voice_Cairn_Victory_a.ogg",
+   "sound": "Voice_Cairn_Victory",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Victory: Sleep, then.",
+   "generation_id": "Tx8Wy7itGAKAcPPB21sV",
+   "source": "Voice_Cairn_Victory_a.mp3",
+   "source_sha256": "557492f906cf9aa8a91ecc2b955c3e32a41153d9c4fb77d49156fa9e56f22df1",
+   "raw": {
+    "seconds": 1.68,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.59740374784402,
+    "mmax": -16.626908360055285,
+    "tp": -4.2641922347733825,
+    "dc": 3.542759622231542e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.5281632653061223,
+    "channels": 1,
+    "lufs_i": -24.01608879495617,
+    "lufs_padded": false,
+    "mmax": -20.677410997718113,
+    "tp": -8.679338994983715,
+    "lufs_small": -32.48051073336154,
+    "lufs_phone": -32.61387691101031
+   },
+   "level": {
+    "gain_db": -3.9916006529343733,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 113.5,
+    "cut_ms": [
+     108.5,
+     1636.7
+    ],
+    "tail_floor_db": -61.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    288,
+    814,
+    904,
+    985
+   ],
+   "centroid": 271.7569640375526,
+   "bands": {
+    "sub": 0.07133277234629942,
+    "low": 0.8060659395358534,
+    "lowmid": 0.0713337513578136,
+    "mid": 0.04361068531669338,
+    "high": 0.006615838709035606,
+    "air": 0.001041012734304885
+   },
+   "gapless": true,
+   "sha256": "9ea6eb10ba060b46b435b633f7fd2cdfa2eba52f410f11b746ce50ba4f590676"
+  },
+  {
+   "file": "Voice_Cairn_Victory_b.ogg",
+   "sound": "Voice_Cairn_Victory",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Victory: Sleep, then.",
+   "generation_id": "YsQUFHk3Uay2XqPsRnIY",
+   "source": "Voice_Cairn_Victory_b.mp3",
+   "source_sha256": "cfc6c210d8527b30f4f97070ed6a3a537d88d98bce8957309a71c00be1188375",
+   "raw": {
+    "seconds": 1.6,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.20548853020586,
+    "mmax": -16.568984879134902,
+    "tp": -3.765057246791313,
+    "dc": 0.00015916938769883402,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.4133786848072563,
+    "channels": 1,
+    "lufs_i": -24.004454705220933,
+    "lufs_padded": false,
+    "mmax": -20.686450861130158,
+    "tp": -7.8541247224744986,
+    "lufs_small": -32.05179435104399,
+    "lufs_phone": -32.207164873562846
+   },
+   "level": {
+    "gain_db": -4.067370852036387,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.1723955140041653e-13
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 98.2,
+    "cut_ms": [
+     93.2,
+     1506.6
+    ],
+    "tail_floor_db": -86.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    300,
+    390,
+    514,
+    779,
+    1005,
+    1118
+   ],
+   "centroid": 278.5936292392474,
+   "bands": {
+    "sub": 0.04728446928380356,
+    "low": 0.8349029799369144,
+    "lowmid": 0.06599813866514805,
+    "mid": 0.042309365906225596,
+    "high": 0.007857109294915482,
+    "air": 0.0016479369129927973
+   },
+   "gapless": true,
+   "sha256": "811f5d84260a94f62bd461c2805ea901423f30450af435a56522d7b0e91439c0"
+  },
+  {
+   "file": "Voice_Cairn_Victory_c.ogg",
+   "sound": "Voice_Cairn_Victory",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Voice_Cairn_Victory: Sleep, then.",
+   "generation_id": "brJhz0QLqDFjqITvGXqv",
+   "source": "Voice_Cairn_Victory_c.mp3",
+   "source_sha256": "154e8244c59828b976eb23b799eb3c395395452308fcfe3ddf5d9bb25b921b0c",
+   "raw": {
+    "seconds": 1.84,
+    "channels": 1,
+    "sr": 44100,
+    "lufs_i": -20.33758953676786,
+    "mmax": -16.305621922285923,
+    "tp": -5.669047466490925,
+    "dc": 4.0884791268177056e-05,
+    "clipped": 0,
+    "lr_corr": 1.0,
+    "mono_loss_db": 0.0
+   },
+   "out": {
+    "seconds": 1.508390022675737,
+    "channels": 1,
+    "lufs_i": -24.007152607203587,
+    "lufs_padded": false,
+    "mmax": -20.632709726145055,
+    "tp": -9.403732187558418,
+    "lufs_small": -32.86392628102883,
+    "lufs_phone": -33.01547343804929
+   },
+   "level": {
+    "gain_db": -4.275432122580863,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "mono",
+   "cut": {
+    "onset_ms": 115.9,
+    "cut_ms": [
+     110.9,
+     1619.3
+    ],
+    "tail_floor_db": -90.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    243,
+    331,
+    808,
+    891,
+    1044,
+    1166
+   ],
+   "centroid": 285.91549984496527,
+   "bands": {
+    "sub": 0.05684355115541303,
+    "low": 0.8313244395483014,
+    "lowmid": 0.05601914598126862,
+    "mid": 0.046574147019944945,
+    "high": 0.0079194554837254,
+    "air": 0.0013192608113465896
+   },
+   "gapless": true,
+   "sha256": "93ea71783181d83854b242d4729c5938bca53b4e5d6eb19028bac54fd46018f0"
+  }
+ ]
+}
