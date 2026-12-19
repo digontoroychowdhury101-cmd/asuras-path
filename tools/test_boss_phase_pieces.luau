@@ -42,5 +42,34 @@ check("BossRoster gives phase 2 its own list when one is passed, else phase 1's"
 for _, m in World.Bosses.VenerableBaize.Phases[1].Attacks do
 	if m.Id == "MeteorPounce" then check("MeteorPounce holds Drust until its disc ends (no Hold)", (m :: any).Hold == nil and m.Duration == 2.6) end
 end
+-- Unblockables under 1.2 s (orchestrator ruling 19 Dec): the 1.2 s floor holds for new phase-2 moves and gap closers; these live
+-- moves are grandfathered at today's windups (each meets the 0.8 s floor and can be rolled). Another one, or one of these getting
+-- shorter, fails here. Listed in work/orch_v/PHASE2_RULES_2026-12-19.md.
+local GRANDFATHERED = {
+	FlowingJian = 0.8, AbbotSweep = 1.0, -- Shen, phase 1
+	BloodWave = 1.1, RendingArc = 0.9, PhantomDrift = 1.0, -- Shen, phase 2 (Chimera)
+	FeralClaws = 0.9, RidgeMaw = 1.15, -- Drust
+	AzureTail = 1.15, WingSweep = 1.15, -- Skarn
+	LightningSpear = 0.8, -- the Twins (Zhao)
+}
+local Catalog = require("../src/shared/BossAttackCatalog")
+local blockable = { Barrage = true, ShieldCharge = true, Hurl = true } -- CombatRules.applyBossAttack: everything else is unblockable
+local found = {}
+for _, list in Catalog do
+	if type(list) ~= "table" then continue end
+	for _, m in list do
+		if type(m) == "table" and m.Kind and not blockable[m.Kind] and m.Windup < 1.2 - 1e-9 then found[m.Id] = m.Windup end
+	end
+end
+local extra, shorter = {}, {}
+for id, w in found do
+	if GRANDFATHERED[id] == nil then table.insert(extra, id .. " " .. w) elseif w < GRANDFATHERED[id] - 1e-9 then table.insert(shorter, id .. " " .. w) end
+end
+local seen = 0
+for _ in found do seen += 1 end
+check("the scan sees all ten grandfathered moves in the catalog", seen == 10, seen)
+check("no unblockable under 1.2 s beyond the grandfathered list", #extra == 0, table.concat(extra, ", "))
+check("no grandfathered unblockable got shorter", #shorter == 0, table.concat(shorter, ", "))
+check("every unblockable meets the 0.8 s general floor", (function() for _, w in found do if w < 0.8 - 1e-9 then return false end end return true end)())
 print(string.format("boss phase pieces: %d passed, %d failed", passed, failed))
 if failed > 0 then error("boss phase pieces regression failed") end
