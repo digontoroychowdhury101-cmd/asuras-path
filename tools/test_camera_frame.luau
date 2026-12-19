@@ -599,6 +599,9 @@ local function scene(w, expect)
 		w.View = nil
 	end)
 
+	w.at(0.25, function() -- film 10 (20 Dec): a one-frame switch read as a pop, so the fade eases in over Clearance.Ease
+		expect("a foe stepping into the lens eases in, not at once", fade(lurker.Model.UpperTorso) > 0 and fade(lurker.Model.UpperTorso) < Clearance.Fade, fade(lurker.Model.UpperTorso))
+	end)
 	w.at(0.45, function()
 		expect("a foe that steps between the lens and the player fades", fade(lurker.Model.UpperTorso) == Clearance.Fade and fade(lurker.Model.Head) == Clearance.Fade)
 		expect("a foe off to the side stays solid", fade(bandit.Model.UpperTorso) == 0)
