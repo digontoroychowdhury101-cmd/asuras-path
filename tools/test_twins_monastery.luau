@@ -98,7 +98,7 @@ do
 	local shoulder = C.new(V.new(1.5, 3.5, 7)) -- a player-sized foe half a stud off the line, hiding the player's shoulder
 	check("a foe hiding the player's shoulder fades", Clearance.covers(shoulder, V.new(-1, -2, -0.6), V.new(1, 2.5, 0.6), lens, player, Clearance.Pad * 0.5))
 	check("it would not on the bare line to the torso", not Clearance.covers(shoulder, V.new(-1, -2, -0.6), V.new(1, 2.5, 0.6), lens, player, 0))
-	check("camera feeds clearance every frame", has("src/client/Controllers/CameraController.luau", "Clearance.step(bodies, position + shake, root.Position)"))
+	check("camera feeds clearance every frame", has("src/client/Controllers/CameraController.luau", "Clearance.step(bodies, position + shake, root.Position, dt)"))
 	check("clearance is mapped", has("default.project.json", "src/client/Controllers/CameraClearance.luau"))
 end
 
