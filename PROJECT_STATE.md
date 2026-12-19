@@ -1,3 +1,4 @@
+20 Dec (game-ui): desktop boss bar moved to top centre under the compass (film 10 ruling), checked at 1x on Drust near/far/phase 2; painted hotbar icons pass in combat (cooldown, no-Qi, winded). Next: Codex [J] button owner.
 20 Dec (elevenlabs-sfx): Group B uploaded (30 Approved) and wired: Cairn rock magic, 22 stingers (no player yet), monk Sighted retake, Skarn voice cues. Next: stinger player and Cairn clips use the keys.
 Skarn 20 Dec: Orbit launch rises before it travels (filmed, agy 3->5/10); DoubleSided narrowed to his six wing chunks; jaw 0-40 clip check. Next: jaw job 3 (mouth seams, lower-lip fringe, tongue), then the bend layer.
 - 20 Dec (elevenlabs-sfx): Intro Shen b re-cut rc1 heard USE by agy; one-file ask beside the 29 Group B picks; nothing uploaded.

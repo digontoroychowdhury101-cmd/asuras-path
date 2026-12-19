@@ -1076,7 +1076,7 @@ function Controller.YieldToast(self: Interface)
 	local toastSize = toast.AbsoluteSize
 	local scale = toastSize.Y / math.max(HudLayout.Toast.Height, 1)
 	local current = toast.Position.Y.Offset + HudLayout.Toast.Bottom -- pixels already shifted, unscaled
-	local shift = if self.TouchHud then 0 else HudLayout.Toast.Bottom - HudLayout.toastBottom(self.Gui.AbsoluteSize.Y, self.BossFrame.Visible)
+	local shift = if self.TouchHud then 0 else HudLayout.Toast.Bottom - HudLayout.toastBottom(self.Gui.AbsoluteSize.Y)
 	if callout and callout.Parent == self.Gui and callout.Text ~= "" and callout.TextTransparency < 0.5 then
 		local calloutSize = callout.AbsoluteSize
 		local bottom = callout.AbsolutePosition.Y + (calloutSize.Y + textHeight(callout, calloutSize, self.CalloutBounds)) / 2
