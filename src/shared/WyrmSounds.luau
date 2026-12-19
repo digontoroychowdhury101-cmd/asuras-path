@@ -13,11 +13,23 @@ local function bed(key: string, volume: number): Cue
 	return { Key = key, At = 0, Volume = volume, Loop = true }
 end
 
--- Keys with variants: the player rotates through the uploaded ones.
+-- Keys with variants: the player picks an uploaded take at random, never the one it played last.
 WyrmSounds.Variants = table.freeze({
 	WingBeat = { "Skarn_WingBeatA", "Skarn_WingBeatB", "Skarn_WingBeatC" },
 	HitGrunt = { "Skarn_HitGruntA", "Skarn_HitGruntB", "Skarn_HitGruntC", "Skarn_HitGruntD" },
+	Footfall = { "Skarn_Footfall_1", "Skarn_Footfall_2", "Skarn_Footfall_3", "Skarn_Footfall_4" },
+	LopeLand = { "Skarn_LopeLand_1", "Skarn_LopeLand_2" },
+	DiveBeat = { "Skarn_DiveBeat_1", "Skarn_DiveBeat_2", "Skarn_DiveBeat_3" },
 } :: { [string]: { string } })
+
+-- Seconds from a take's start to its peak, so the peak meets the plant or stroke (measured from the approved files in
+-- outputs/research/sfx-auditions-2026-12/auditions/dec17/final, numbered in final_picks.json's rank order). A cue
+-- of a variant key starts this much before its time.
+WyrmSounds.Lead = table.freeze({
+	Skarn_Footfall_1 = 0.026, Skarn_Footfall_2 = 0.007, Skarn_Footfall_3 = 0.117, Skarn_Footfall_4 = 0.008,
+	Skarn_LopeLand_1 = 0.001, Skarn_LopeLand_2 = 0.156,
+	Skarn_DiveBeat_1 = 0.124, Skarn_DiveBeat_2 = 0.062, Skarn_DiveBeat_3 = 0.110,
+} :: { [string]: number })
 
 WyrmSounds.Cues = table.freeze({
 	Hover = { cue("WingBeat", 1.2, 0.8), cue("WingBeat", 3.6, 0.8) },
@@ -37,7 +49,12 @@ WyrmSounds.Cues = table.freeze({
 		cue("Skarn_BreathRoar", 1.45, 1.0), cue("WingBeat", 2.97, 0.7), cue("Skarn_LandImpact", 5.65, 0.8) },
 	WingSweep = { cue("Skarn_WingSweepWhoosh", 0.9, 0.9) },
 	AzureTail = { cue("Skarn_TailWhip", 1.0, 0.9), cue("Skarn_WingBeatCruise", 1.17, 0.6), cue("Skarn_LandImpact", 1.81, 0.5) },
-	Orbit = { cue("Skarn_DiveScream", 1.0, 0.9) },
+	-- Paw plants and dive strokes from the bake (18 Dec, work/wyrm_anim/sfx): the walk sets a paw down at 0, 0.30, 0.57 and
+	-- 0.83 s; the lope lands its hind pair at 0 and its fore pair at 0.33 and 0.37; the Orbit's downstrokes are fastest at
+	-- 0.37 (the pitch-over), 1.10 and 1.53 (the dive).
+	WalkForward = { cue("Footfall", 0, 0.6), cue("Footfall", 0.3, 0.6), cue("Footfall", 0.567, 0.6), cue("Footfall", 0.833, 0.6) },
+	RunForward = { cue("LopeLand", 0, 0.9), cue("Footfall", 0.333, 0.6), cue("Footfall", 0.367, 0.45) },
+	Orbit = { cue("DiveBeat", 0.37, 0.8), cue("Skarn_DiveScream", 1.0, 0.9), cue("DiveBeat", 1.1, 0.8), cue("DiveBeat", 1.53, 0.7) },
 	StormVanish = { cue("Skarn_TakeoffBeat", 0.26, 0.8), cue("WingBeat", 0.77, 0.8), cue("Skarn_VanishWrap", 1.45, 0.8),
 		cue("Skarn_VanishArrive", 2.68, 1.0) },
 	Strike = { cue("Skarn_Bite", 0.5, 0.8) },
@@ -48,6 +65,20 @@ WyrmSounds.Cues = table.freeze({
 	HitLightLeft = { cue("HitGrunt", 0.08, 0.6) }, HitLightRight = { cue("HitGrunt", 0.08, 0.6) },
 	Idle = { cue("Skarn_IdleBreath", 1.4, 0.35) },
 } :: { [string]: { Cue } })
+
+-- The take a variant plays next: random among `live`, never `last` while another is live. nil when none is live. Pure.
+function WyrmSounds.pick(live: { string }, last: string?, roll: number): string?
+	if #live == 0 then return nil end
+	local i = if last then table.find(live, last) else nil
+	local index = 1 + math.floor(roll * (if i and #live > 1 then #live - 1 else #live))
+	return live[if i and #live > 1 and index >= i then index + 1 else index]
+end
+
+-- When a cue playing `take` starts: its time less the take's lead, wrapped into a looping clip. Pure.
+function WyrmSounds.startAt(at: number, take: string, length: number, looped: boolean): number
+	local t = at - (WyrmSounds.Lead[take] or 0)
+	return if looped and length > 0 then t % length else math.max(t, 0)
+end
 
 -- Did a track moving from `was` to `now` seconds (wrapping at `length` when it loops) pass `at`? Pure.
 function WyrmSounds.crossed(was: number, now: number, at: number, length: number): boolean

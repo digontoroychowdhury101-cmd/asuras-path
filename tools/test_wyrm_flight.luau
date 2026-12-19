@@ -132,6 +132,38 @@ for _, cues in Sounds.Cues do for _, c in cues do
 	keysOk = keysOk and (Sounds.Variants[c.Key] ~= nil or string.sub(c.Key, 1, 6) == "Skarn_")
 end end
 check("every cue names one of Skarn's own slots (no borrowed sound)", keysOk)
+-- His steps, lope landings and dive beats (approved 18 Dec): varied, timed to the take's peak, silent until uploaded
+math.randomseed(7)
+local varied = true
+for _, live in { Sounds.Variants.Footfall, Sounds.Variants.DiveBeat, Sounds.Variants.LopeLand } do
+	local last, used, n = nil, {}, 0
+	for _ = 1, 400 do
+		local k = Sounds.pick(live, last, math.random())
+		varied = varied and k ~= last and table.find(live, k) ~= nil
+		if not used[k] then used[k] = true; n += 1 end
+		last = k
+	end
+	varied = varied and n == #live
+end
+check("a step, lope landing or dive beat never plays the same take twice in a row, and every take plays", varied)
+check("one uploaded take plays every time; none uploaded plays nothing (today's sound stays)",
+	Sounds.pick({ "Skarn_Footfall_2" }, "Skarn_Footfall_2", 0.9) == "Skarn_Footfall_2" and Sounds.pick({}, nil, 0.5) == nil)
+check("a take starts its lead early so its peak meets the plant", math.abs(Sounds.startAt(0.3, "Skarn_Footfall_3", 1.1, true) - 0.183) < 1e-9
+	and math.abs(Sounds.startAt(0, "Skarn_LopeLand_2", 0.7, true) - 0.544) < 1e-9 and Sounds.startAt(0.05, "Skarn_DiveBeat_1", 4.8, false) == 0)
+local plants = true
+for name, want in { WalkForward = { Footfall = { 0, 0.3, 0.567, 0.833 } }, RunForward = { LopeLand = { 0 }, Footfall = { 0.333, 0.367 } },
+	Orbit = { DiveBeat = { 0.37, 1.1, 1.53 } } } do
+	for key, times in want do
+		local got = {}
+		for _, c in Sounds.Cues[name] do if c.Key == key then table.insert(got, c.At) end end
+		plants = plants and #got == #times
+		for i, t in times do plants = plants and got[i] ~= nil and math.abs(got[i] - t) < 1e-6 end
+	end
+end
+for _, takes in { Sounds.Variants.Footfall, Sounds.Variants.LopeLand, Sounds.Variants.DiveBeat } do
+	for _, k in takes do plants = plants and (Sounds.Lead[k] or -1) >= 0 and Sounds.Lead[k] < 0.2 end
+end
+check("the walk's four paw plants, the lope's landing and fore plants and the dive's strokes each sound", plants)
 check("the boss sync plays Skarn's sounds", string.find(client, 'WyrmSoundPlayer.step(model)', 1, true) ~= nil)
 check("a light hit leaves the flying beat running", string.find(client, 'local flinch = flying ~= nil and reacted[model] == "Hitstun"', 1, true) ~= nil
 	and string.find(client, 'not (flying and string.find(entry.Key, "_HitLight", 1, true))', 1, true) ~= nil)

@@ -8,7 +8,9 @@ local Audio = require(script.Parent.SpatialAudio)
 local Player = {}
 local seen: { [AnimationTrack]: number } = {} -- each playing track's last TimePosition
 local names: { [Model]: { [string]: string } } = {} -- asset id -> clip name, from the model's AsuraBossAnimation_* attributes
-local turn: { [string]: number } = {}
+local nextTake: { [string]: string } = {} -- variant key -> the take its next cue plays, chosen ahead so its lead is known
+local lastTake: { [string]: string } = {}
+local rng = Random.new()
 
 local function clipNames(model: Model): { [string]: string }
 	local map = names[model]
@@ -23,16 +25,23 @@ local function clipNames(model: Model): { [string]: string }
 	return map
 end
 
--- A variant key plays the next uploaded take; a key with no uploaded id plays nothing.
-local function play(key: string, parent: Instance, volume: number, offset: number?, looped: boolean?): Sound?
+-- The take a cue's key plays next: the key itself, or for a variant a random uploaded take (never the last one); nil
+-- while no take of the variant has an id, so today's sound stays.
+local function take(key: string): string?
 	local takes = Sounds.Variants[key]
-	if takes then
-		local live = {}
-		for _, k in takes do if Audio.id(k) ~= "" then table.insert(live, k) end end
-		if #live == 0 then return nil end
-		turn[key] = (turn[key] or 0) % #live + 1
-		key = live[turn[key]]
+	if not takes then return key end
+	local live = {}
+	for _, k in takes do if Audio.id(k) ~= "" then table.insert(live, k) end end
+	local k = nextTake[key]
+	if k == nil or not table.find(live, k) then
+		k = Sounds.pick(live, lastTake[key], rng:NextNumber())
+		nextTake[key] = k :: any
 	end
+	return k
+end
+
+-- A key with no uploaded id plays nothing.
+local function play(key: string, parent: Instance, volume: number, offset: number?, looped: boolean?): Sound?
 	local sound = Audio.play(key, parent, volume, looped, 1, if looped then nil else "ClipLength")
 	if not sound then return nil end
 	-- he is 81 studs long and flies up to 50 studs over the arena: SpatialAudio's 7-120 stud rolloff would mute his beats
@@ -55,7 +64,8 @@ function Player.step(model: Model)
 			was = if now < 0.05 then -0.001 else now
 			local beds = {}
 			for _, c in Sounds.Cues[map[track.Animation and track.Animation.AnimationId or ""] or ""] or {} do
-				if c.Loop then table.insert(beds, play(c.Key, root, c.Volume, nil, true)) end
+				local k = c.Loop and take(c.Key)
+				if k then table.insert(beds, play(k, root, c.Volume, nil, true)) end
 			end
 			track.Stopped:Once(function()
 				seen[track] = nil
@@ -66,7 +76,11 @@ function Player.step(model: Model)
 		local cues = track.WeightTarget > 0.5 and Sounds.Cues[map[track.Animation and track.Animation.AnimationId or ""] or ""]
 		if cues then
 			for _, c in cues do
-				if not c.Loop and Sounds.crossed(was, now, c.At, track.Length) then play(c.Key, root, c.Volume, c.Offset) end
+				local k = not c.Loop and take(c.Key)
+				if k and Sounds.crossed(was, now, Sounds.startAt(c.At, k, track.Length, track.Looped), track.Length) then
+					play(k, root, c.Volume, c.Offset)
+					if k ~= c.Key then lastTake[c.Key], nextTake[c.Key] = k, nil end
+				end
 			end
 		end
 	end
