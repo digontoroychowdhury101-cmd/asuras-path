@@ -14,7 +14,7 @@ def call(tool, args):
     try: return c.call(tool, args)
     finally: c.close()
 def T(): return time.strftime("%H:%M:%S")
-SID = next(s["id"] for s in json.loads(call("list_roblox_studios", {})[1])["studios"] if s.get("placeId") == 118614906972571)
+SID = os.environ.get("ASURA_SID") or next(s["id"] for s in json.loads(call("list_roblox_studios", {})[1])["studios"] if s.get("placeId") == 118614906972571)  # the runner passes its id: the lookup can miss while Play is up
 def luau(dm, code): return call("execute_luau", {"studio_id": SID, "datamodel_type": dm, "code": code})[1]
 def load():
     r = subprocess.run(["powershell", "-NoProfile", "-Command", "$c=(Get-CimInstance Win32_Processor|Measure-Object LoadPercentage -Average).Average; $m=[math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB,1); \"cpu $c% free ${m}GB\""], capture_output=True, text=True)
@@ -98,6 +98,17 @@ if not m or int(m.group(1)) > 40:
     call("video_capture", {"studio_id": SID, "datamodel_type": "Client", "is_start": False})
     call("start_stop_play", {"studio_id": SID, "is_start": False}); title.kill()
     json.dump(log, open(os.path.join(OUT, "take.json"), "w"), indent=1); sys.exit(3)
+# 19 Dec: the take sets the attribute itself, so stage the cast as WorldService does when the player settles, and give it a moment to replicate
+note("cast", luau("Server", '''local K = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.AbbotFlashback); K.stageCast()
+local f = game:GetService("ReplicatedStorage"):FindFirstChild(K.CastFolder); return f and #f:GetChildren() or -1'''))
+time.sleep(4)
+# orchestrator 19 Dec: prove image assets load in this Studio before filming (15:18 outage loaded meshes but no maps)
+note("textures", luau("Client", '''local cp, ok, bad = game:GetService("ContentProvider"), 0, 0
+local cast = game:GetService("ReplicatedStorage"):FindFirstChild("AsuraFlashbackCast")
+local list = {}
+for _, d in (cast or workspace):GetDescendants() do if d:IsA("SurfaceAppearance") then table.insert(list, d) end; if #list >= 6 then break end end
+cp:PreloadAsync(list, function(_, st) if st == Enum.AssetFetchStatus.Success then ok += 1 else bad += 1 end end)
+return "maps ok " .. ok .. " failed " .. bad'''))
 note("trigger", luau("Server", '''local pl = game:GetService("Players"):GetPlayers()[1]; pl:SetAttribute("AsuraFlashback", "FlashbackAbbot"); return "set"'''))
 time.sleep(1)
 note("where2", luau("Client", WHERE))

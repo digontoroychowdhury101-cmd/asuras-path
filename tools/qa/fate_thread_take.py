@@ -13,7 +13,7 @@ def call(tool, args):
     try: return c.call(tool, args)
     finally: c.close()
 def T(): return time.strftime("%H:%M:%S")
-SID = next(s["id"] for s in json.loads(call("list_roblox_studios", {})[1])["studios"] if s.get("placeId") == 118614906972571)
+SID = os.environ.get("ASURA_SID") or next(s["id"] for s in json.loads(call("list_roblox_studios", {})[1])["studios"] if s.get("placeId") == 118614906972571)  # the runner passes its id: the lookup can miss while Play is up
 def luau(dm, code): return call("execute_luau", {"studio_id": SID, "datamodel_type": dm, "code": code})[1]
 def load():
     r = subprocess.run(["powershell", "-NoProfile", "-Command", "$c=(Get-CimInstance Win32_Processor|Measure-Object LoadPercentage -Average).Average; $m=[math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB,1); \"cpu $c% free ${m}GB\""], capture_output=True, text=True)
@@ -31,6 +31,7 @@ return tostring(p and p:GetAttribute("TerrainDone")) .. "/" .. tostring(p and p:
 t0, s = time.time(), ""
 while time.time() - t0 < 420:
     s = luau("Server", PEEK).strip().splitlines()[-1]
+    if s.count("|") != 2 or "/" not in s.split("|")[0]: time.sleep(3); continue  # a garbled MCP read, poll again
     d, tot = s.split("|")[0].split("/")
     if d == tot and d != "nil" and "nosky" in s and s.endswith("true"): break
     time.sleep(3)
