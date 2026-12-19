@@ -87,6 +87,12 @@ check("Zhao's body is Voss", same(VoiceCues.hit(body({ AsuraEncounter = "TwinSen
 check("Hester in phase 2 hisses", same(VoiceCues.hit(body({ AsuraEncounter = "SovereignWu", AsuraBossPhase = 2 }), 905, 1), { "Hester_HitHiss" }))
 check("a body with no boss says nothing", #VoiceCues.hit(body({}), 906, 1) == 0)
 check("a boss with no hit row says nothing and keeps no clock", #VoiceCues.hit(body({ AsuraEncounter = "Nobody" }), 907, 1) == 0)
+-- Anselm's "No." plays on a posture break in phase 1 only, past the hit gap, and restarts it (sfx 19 Dec)
+check("Anselm says \"No.\" when his posture breaks", same(VoiceCues.hit(body({ AsuraEncounter = "GrandmasterShen", AsuraBossPhase = 1 }), 908, 5, "Break"), { "Voice_Anselm_Hit" }))
+check("the break is heard inside the hit gap", same(VoiceCues.hit(body({ AsuraEncounter = "GrandmasterShen", AsuraBossPhase = 1 }), 908, 5.1, "Break"), { "Voice_Anselm_Hit" }))
+check("the Host (phase 2) is silent on a break", #VoiceCues.hit(body({ AsuraEncounter = "GrandmasterShen", AsuraBossPhase = 2 }), 909, 5, "Break") == 0)
+check("a plain hit on Anselm stays silent", #VoiceCues.hit(body({ AsuraEncounter = "GrandmasterShen", AsuraBossPhase = 1 }), 910, 5) == 0)
+check("a boss with no break row says nothing on a break", #VoiceCues.hit(drust, 911, 5, "Break") == 0)
 
 print(string.format("test_boss_voice_cues: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_boss_voice_cues failed") end

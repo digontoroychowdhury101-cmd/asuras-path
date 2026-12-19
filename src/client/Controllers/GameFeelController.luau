@@ -245,8 +245,8 @@ function Controller.OnEvent(self: GameFeel, event: any)
  if own and own.Root and event.Target==own.Id and (damage or kind=="Block" or kind=="KO") and event.Value>0 then
   playSlice(self,"PlayerHurt",0.65)
  end
- if damage and target and target.Root and target.Model:GetAttribute("AsuraBoss") then -- its hit sound (BossVoiceCues); silent until ids exist
-  for _,key in BossVoiceCues.hit(target.Model,event.Target,os.clock()) do Audio.play(key,target.Root,1,false,1,"ClipLength") end
+ if (damage or kind=="StanceBreak") and target and target.Root and target.Model:GetAttribute("AsuraBoss") then -- its hit or break sound (BossVoiceCues); silent until ids exist
+  for _,key in BossVoiceCues.hit(target.Model,event.Target,os.clock(),if kind=="StanceBreak" then "Break" else nil) do Audio.play(key,target.Root,1,false,1,"ClipLength") end
  end
  local point = event.Point or (if target and target.Root then target.Root.Position else nil)
  if not point or not own or not own.Root or (point-own.Root.Position).Magnitude>70 then return end
