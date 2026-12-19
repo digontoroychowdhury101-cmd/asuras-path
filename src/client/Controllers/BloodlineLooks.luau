@@ -121,12 +121,15 @@ export type Handle = { setCombat: (boolean) -> (), finisher: (Vector3) -> (), ca
 -- thunder column at the Skarn Thunder bar. Sounds: Bloodline_Stormcrowned_CrownHum (crown, low), _Crack and _Roll (finisher).
 local function stormcrowned(character: Model): Handle
 	local head = character:WaitForChild("Head") :: BasePart
+	-- on the hat point, as Combat named it (Head.HatAttachment); a head without one gets the same height by hand
+	local hat = head:FindFirstChild("HatAttachment") :: Attachment?
+	local top = (if hat then hat.Position else Vector3.new(0, 0.6, 0)) + Vector3.new(0, 0.3, 0)
 	local arcs: { Beam } = {}
 	for i = 1, 5 do
 		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
 		local t0, t1 = (i - 1) * 2 * math.pi / 5, (i - 1) * 2 * math.pi / 5 + 1.0
-		a.Position = Vector3.new(math.cos(t0) * 0.75, 1.05 + 0.08 * (i % 2), math.sin(t0) * 0.75)
-		b.Position = Vector3.new(math.cos(t1) * 0.75, 1.05 + 0.08 * ((i + 1) % 2), math.sin(t1) * 0.75)
+		a.Position = top + Vector3.new(math.cos(t0) * 0.75, 0.08 * (i % 2), math.sin(t0) * 0.75)
+		b.Position = top + Vector3.new(math.cos(t1) * 0.75, 0.08 * ((i + 1) % 2), math.sin(t1) * 0.75)
 		a.Parent, b.Parent = head, head
 		arcs[i] = beam(a, b, TEX.Bolt[1 + i % 3], ColorSequence.new(HOT, IRON),
 			{ Width0 = 0.14, Width1 = 0.1, CurveSize0 = 0.25, CurveSize1 = -0.25, TextureSpeed = 0.35 + 0.1 * i, Name = "CrownArc" })
