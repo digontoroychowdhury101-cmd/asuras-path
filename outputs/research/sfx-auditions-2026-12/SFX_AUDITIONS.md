@@ -1430,3 +1430,19 @@ The pick is **rc1**, sha256 `27ab14971d0f91b89ff07db1dbb3a123910aa436acf92889448
 - **agy on the built loops:** a 4.5/5 (8 ticks, fuller bed): no hiss, no rumble, no click at the seam over four plays, and no rhythm to lock onto. c 4.0 (drier, the bed may vanish at 0.2-0.3) is the second choice, and b 3.5 (too chatty). Take a is a 5.0 s loop at -32.4 LUFS with a true peak of -6.0, which holds it under the -28 bed target. The ticks stand 16-23 dB over the bed.
 - **Picks and hashes:** `auditions/ashpalm20/final_picks.sha256`. Never re-run `process_auditions.py` on either set; the built loop depends on SmoulderR_c's file as it is.
 - **Not done:** no upload; the creator's yes comes first. No Play check of level against footsteps and other players. The Stormcrowned keys (_CrownHum, _Crack, _Roll) wait for its round 4 visuals.
+
+## 42. Court gate veil loop (20 Dec 2026)
+
+- **Why:** Expansion's court gate veil (432777be, `WorldService.buildGate` court branch) borrows the shared Wind loop on the Sound `CourtVeilWind` (0.18, 6-40 stud rolloff). The orchestrator asked for a loop of its own: a low, close, airy hush with a faint held tone, seamless and quiet, nothing that competes with a boss fight behind it.
+- **Generation:** flow `oscgtbhdZZiKx1e7GVkw`, `eleven_text_to_sound_v3`, 8 s with loop on, prompt influence 0.6, three takes, 39 credits, inside the included characters. The prompt and ids are in `scripts/process_auditions.py` (`COURTVEIL20`). The levelled loops (bed rule, -28 LUFS) are in `auditions/courtveil20/`.
+- **agy (each loop heard three times running):**
+
+| File | agy | Seam jump | Swell | LRA | Note |
+|---|---|---|---|---|---|
+| `CourtVeil_Hush_ab_loop.ogg` | **4.5, pick** | -1.78 dB | 8.9 | 5.1 | a then b, 14 s: a faint warmth drift hides the repeat; no seam click |
+| `CourtVeil_Hush_a_loop.ogg` | 4, second | -1.78 dB | 7.6 | 6.6 | flattest hush, but the 7 s cycle shows in silence |
+| `CourtVeil_Hush_b_loop.ogg` | 3 | 0.93 dB | 6.2 | 5.8 | darker; a breathing swell marks the loop |
+| `CourtVeil_Hush_c_loop.ogg` | 1.5 | -0.34 dB | 5.8 | 1.9 | measures flattest, but agy heard a hollow whistle and a whoosh every cycle |
+
+- **Pick:** `CourtVeil_Hush_ab_loop.ogg`. It is 14.0 s, stereo, -28.1 LUFS, with a true peak of -13.8 dBTP. Its hash is in `auditions/courtveil20/final_picks.sha256`.
+- **Not done:** no upload; that waits for the creator. Once uploaded, it replaces the Wind stand-in on `CourtVeilWind`, keeping Looped and the 6-40 stud rolloff. Its level against a boss fight has not been heard in Play.

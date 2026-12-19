@@ -28,7 +28,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--libs", required=True)
 ap.add_argument("--raw", required=True)
 ap.add_argument("--out", required=True)
-ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon", "skarnfx", "drustpaw", "groundsteps", "actions", "dec17", "dec19", "dec19v", "dec19hit", "dec19wu", "dec19drust", "ashpalm20", "ashpalm20r"),
+ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon", "skarnfx", "drustpaw", "groundsteps", "actions", "dec17", "dec19", "dec19v", "dec19hit", "dec19wu", "dec19drust", "ashpalm20", "ashpalm20r", "courtveil20"),
                 help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/); "
                      "skarn2: the 10 Dec Skarn_<Cue> set for the Wyrm chat's v2 clips (raw: raw/skarn_v2/, out: auditions/skarn2/); "
                      "wublink: Hester's (SovereignWu) blink, 10 Dec (raw: raw/wu_blink/, out: auditions/wublink/); "
@@ -75,7 +75,7 @@ elif args.set == "actions":
     FLOW = "9kTjwlueu9uFfmlcwNsQ"  # generated 12 Dec 2026, 09:48 UTC (nodes copied from the section 21 swipe nodes for their short durations)
 elif args.set == "dec17":
     FLOW = "7VAKuqokHXCaDSwnlj2C"  # generated 17 Dec 2026, 12:25-12:40 UTC
-elif args.set in ("ashpalm20", "ashpalm20r"):
+elif args.set in ("ashpalm20", "ashpalm20r", "courtveil20"):
     FLOW = "oscgtbhdZZiKx1e7GVkw"  # generated 20 Dec 2026, 19:48 UTC on the 19th (05:48 AEDT)
 elif args.set in ("dec19", "dec19v", "dec19hit", "dec19wu", "dec19drust"):
     FLOW = "RTnDntd0q830iTCUX94B"  # generated 19 Dec 2026, 04:51 UTC
@@ -812,6 +812,14 @@ ASHPALM20R = {
 }
 if args.set == "ashpalm20r":
     SOUNDS.update(ASHPALM20R)
+# Expansion court gate veil (432777be, WorldService.buildGate court branch): replaces the shared Wind stand-in on CourtVeilWind
+COURTVEIL20 = {
+    "CourtVeil_Hush": dict(set="courtveil20", cls="bed", label="CourtVeil_Hush (court gate veil loop, quiet)", secs=8.0, infl=0.6, loop=True,
+        prompt="Standing right beside a still curtain of grey mist in an old stone courtyard: a soft, close, airy hush, like a held breath of cool air moving through fine fog, with a very faint, low, steady held tone underneath, almost felt rather than heard. Calm, even and constant from start to end, seamless loop. No gusts, no whistling, no howling wind, no rumble, no voices, no music, no rhythm.",
+        takes={"a": "RV837e8bdDWDjPxRmHdT", "b": "CpgPvWAe0WsKwI6F269A", "c": "zLWjYzorClfi8W3QviIq"}),
+}
+if args.set == "courtveil20":
+    SOUNDS.update(COURTVEIL20)
 SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
 RULES = {"swell": (-24.0, -6.0, "I"), "hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}
 MAX_GR = 3.0  # dB the limiter may take off the peaks

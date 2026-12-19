@@ -1,0 +1,318 @@
+{
+ "flow": "oscgtbhdZZiKx1e7GVkw",
+ "rules": {
+  "swell": [
+   -24.0,
+   -6.0,
+   "I"
+  ],
+  "hit": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "tele": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "steps": [
+   -24.0,
+   -3.0,
+   "M"
+  ],
+  "bed": [
+   -28.0,
+   -6.0,
+   "I"
+  ]
+ },
+ "max_limiter_db": 3.0,
+ "loop_crossfade_s": 1.0,
+ "sheet_gap_s": 0.25,
+ "footstep_level": -24.0,
+ "highpass": {
+  "oneshot": [
+   30.0,
+   2
+  ],
+  "steps": [
+   80.0,
+   4
+  ]
+ },
+ "sounds": {
+  "CourtVeil_Hush": {
+   "set": "courtveil20",
+   "cls": "bed",
+   "label": "CourtVeil_Hush (court gate veil loop, quiet)",
+   "secs": 8.0,
+   "infl": 0.6,
+   "loop": true,
+   "prompt": "Standing right beside a still curtain of grey mist in an old stone courtyard: a soft, close, airy hush, like a held breath of cool air moving through fine fog, with a very faint, low, steady held tone underneath, almost felt rather than heard. Calm, even and constant from start to end, seamless loop. No gusts, no whistling, no howling wind, no rumble, no voices, no music, no rhythm.",
+   "takes": {
+    "a": "RV837e8bdDWDjPxRmHdT",
+    "b": "CpgPvWAe0WsKwI6F269A",
+    "c": "zLWjYzorClfi8W3QviIq"
+   }
+  }
+ },
+ "footstep_takes": {},
+ "files": [
+  {
+   "file": "CourtVeil_Hush_a_loop.ogg",
+   "sound": "CourtVeil_Hush",
+   "take": "a",
+   "kind": "loop",
+   "class": "bed",
+   "label": "CourtVeil_Hush (court gate veil loop, quiet)",
+   "generation_id": "RV837e8bdDWDjPxRmHdT",
+   "source": "CourtVeil_Hush_a.mp3",
+   "source_sha256": "051960183fa2840899eeafcdf8353df561ea5fd2c0595502d8bafd7ca385667a",
+   "raw": {
+    "seconds": 8.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -43.92743239721171,
+    "mmax": -39.58461575555906,
+    "tp": -29.41603241544565,
+    "dc": 7.174425746074154e-05,
+    "clipped": 0,
+    "lr_corr": 0.2000515250143591,
+    "mono_loss_db": -2.2185963447199857,
+    "lead_silence": 0,
+    "trail_silence": 0,
+    "seam": {
+     "rms_jump_db": -1.53,
+     "step": 0.0006,
+     "step_ratio": 1.7,
+     "spec_corr": 0.957,
+     "click_db": -0.1
+    },
+    "swell_db": 7.665418435925368,
+    "lra": 6.23500690305282
+   },
+   "out": {
+    "seconds": 7.0,
+    "channels": 2,
+    "lufs_i": -28.076463247255813,
+    "lufs_padded": false,
+    "mmax": -24.016424029736683,
+    "tp": -13.936848857573361,
+    "lufs_small": -30.79829493964099,
+    "lufs_phone": -30.87280098735025
+   },
+   "level": {
+    "gain_db": 15.622500638518297,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "seam": {
+    "rms_jump_db": -1.78,
+    "step": 0.0035,
+    "step_ratio": 1.7,
+    "spec_corr": 0.96,
+    "click_db": -0.3
+   },
+   "swell_db": 7.633693420992056,
+   "lra": 6.6369099054032645,
+   "centroid": 451.85996221602676,
+   "bands": {
+    "sub": 0.03403164217843184,
+    "low": 0.5071335674801766,
+    "lowmid": 0.3928560036312474,
+    "mid": 0.04849847335046454,
+    "high": 0.016914807090595615,
+    "air": 0.0005655062690840468
+   },
+   "gapless": true,
+   "sha256": "653b503d73c443b7e19eacfc6a51a6b37e998aa6fd170e3134b61dca4f87d9bc"
+  },
+  {
+   "file": "CourtVeil_Hush_b_loop.ogg",
+   "sound": "CourtVeil_Hush",
+   "take": "b",
+   "kind": "loop",
+   "class": "bed",
+   "label": "CourtVeil_Hush (court gate veil loop, quiet)",
+   "generation_id": "CpgPvWAe0WsKwI6F269A",
+   "source": "CourtVeil_Hush_b.mp3",
+   "source_sha256": "6c10ef7079185667a788e0185157d2a1de58027976a12f1910b35e2e134c3996",
+   "raw": {
+    "seconds": 8.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -47.40671539024057,
+    "mmax": -44.20607507484045,
+    "tp": -33.12311403094321,
+    "dc": 4.2836545481271814e-05,
+    "clipped": 0,
+    "lr_corr": 0.9471337974249221,
+    "mono_loss_db": -0.11732913504719708,
+    "lead_silence": 0,
+    "trail_silence": 0,
+    "seam": {
+     "rms_jump_db": -1.6,
+     "step": 0.0011,
+     "step_ratio": 3.8,
+     "spec_corr": 0.948,
+     "click_db": -0.2
+    },
+    "swell_db": 6.4855719029806735,
+    "lra": 5.4823296038213485
+   },
+   "out": {
+    "seconds": 7.0,
+    "channels": 2,
+    "lufs_i": -28.075181563802715,
+    "lufs_padded": false,
+    "mmax": -25.191923777632887,
+    "tp": -14.344763619358742,
+    "lufs_small": -30.837604249211175,
+    "lufs_phone": -30.911262542595825
+   },
+   "level": {
+    "gain_db": 19.091659776883247,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "seam": {
+    "rms_jump_db": 0.93,
+    "step": 0.0036,
+    "step_ratio": 1.4,
+    "spec_corr": 0.947,
+    "click_db": -0.1
+   },
+   "swell_db": 6.161526185835331,
+   "lra": 5.841850674205926,
+   "centroid": 388.04077523417754,
+   "bands": {
+    "sub": 0.1399384823319771,
+    "low": 0.3704544113441962,
+    "lowmid": 0.4441141079389121,
+    "mid": 0.03411242614418406,
+    "high": 0.010522816807952104,
+    "air": 0.0008577554327783943
+   },
+   "gapless": true,
+   "sha256": "973974b17e40e166f03dae8460b2a7101fe4da2b2c1b828850f7bb5bb67fafca"
+  },
+  {
+   "file": "CourtVeil_Hush_c_loop.ogg",
+   "sound": "CourtVeil_Hush",
+   "take": "c",
+   "kind": "loop",
+   "class": "bed",
+   "label": "CourtVeil_Hush (court gate veil loop, quiet)",
+   "generation_id": "zLWjYzorClfi8W3QviIq",
+   "source": "CourtVeil_Hush_c.mp3",
+   "source_sha256": "cf465382c59698b37e91c0b00bf8cbfb597c371fe2f66c4dc9fda60746225398",
+   "raw": {
+    "seconds": 8.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -41.416920720187285,
+    "mmax": -38.76885290863169,
+    "tp": -29.286417863630323,
+    "dc": 2.321339604355886e-05,
+    "clipped": 0,
+    "lr_corr": 0.9912281158651738,
+    "mono_loss_db": -0.019512533656544016,
+    "lead_silence": 0,
+    "trail_silence": 0,
+    "seam": {
+     "rms_jump_db": 1.12,
+     "step": 0.0009,
+     "step_ratio": 1.6,
+     "spec_corr": 0.967,
+     "click_db": 0.1
+    },
+    "swell_db": 5.698463126656392,
+    "lra": 1.3900861757101097
+   },
+   "out": {
+    "seconds": 7.0,
+    "channels": 2,
+    "lufs_i": -28.057413344988788,
+    "lufs_padded": false,
+    "mmax": -25.218654852391197,
+    "tp": -15.780415059444993,
+    "lufs_small": -30.562071902329436,
+    "lufs_phone": -30.616315890254977
+   },
+   "level": {
+    "gain_db": 13.59160525273569,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "seam": {
+    "rms_jump_db": -0.34,
+    "step": 0.007,
+    "step_ratio": 3.0,
+    "spec_corr": 0.964,
+    "click_db": 0.0
+   },
+   "swell_db": 5.812870192965956,
+   "lra": 1.8910523622580655,
+   "centroid": 443.0530521537416,
+   "bands": {
+    "sub": 0.03993154350429301,
+    "low": 0.44432363001790925,
+    "lowmid": 0.4678047078589454,
+    "mid": 0.04096263121258972,
+    "high": 0.005648218174778748,
+    "air": 0.001329269231483987
+   },
+   "gapless": true,
+   "sha256": "f2eab8f9ef185637ec5577ba066247dea339ba13e12dd7d03b2ae9ecf1b8d019"
+  },
+  {
+   "file": "CourtVeil_Hush_ab_loop.ogg",
+   "sound": "CourtVeil_Hush",
+   "take": "ab",
+   "kind": "chain",
+   "class": "bed",
+   "label": "CourtVeil_Hush (court gate veil loop, quiet)",
+   "generation_id": "RV837e8bdDWDjPxRmHdT CpgPvWAe0WsKwI6F269A",
+   "source": "CourtVeil_Hush_a.mp3 CourtVeil_Hush_b.mp3",
+   "source_sha256": "051960183fa2840899eeafcdf8353df561ea5fd2c0595502d8bafd7ca385667a 6c10ef7079185667a788e0185157d2a1de58027976a12f1910b35e2e134c3996",
+   "raw": null,
+   "out": {
+    "seconds": 14.0,
+    "channels": 2,
+    "lufs_i": -28.071893705546092,
+    "lufs_padded": false,
+    "mmax": -23.958930244011107,
+    "tp": -13.83613574804184,
+    "lufs_small": -30.818654628545847,
+    "lufs_phone": -30.893623083215203
+   },
+   "level": {
+    "gain_db": -0.2477723341755329,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.0658141036401503e-14
+   },
+   "seam": {
+    "rms_jump_db": -1.78,
+    "step": 0.0041,
+    "step_ratio": 1.8,
+    "spec_corr": 0.956,
+    "click_db": -1.5
+   },
+   "swell_db": 8.858101722115372,
+   "lra": 5.082551442644647,
+   "centroid": 409.25896653075165,
+   "bands": {
+    "sub": 0.10388382595919168,
+    "low": 0.42206238795382517,
+    "lowmid": 0.4212950610776642,
+    "mid": 0.03924326972013775,
+    "high": 0.012753784382144105,
+    "air": 0.0007616709070368146
+   },
+   "gapless": true,
+   "note": "takes matched to -28 LUFS first (A -43.9, B -47.4); spectral match 0.982",
+   "sha256": "6456b0a63f88a6c74b5e7a6448f02ebee488c674f5396bcc8ee2f008348ed0e9"
+  }
+ ]
+}

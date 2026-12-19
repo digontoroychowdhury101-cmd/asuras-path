@@ -1,3 +1,4 @@
+20 Dec: court veil loop auditioned (CourtVeil_Hush_ab, agy 4.5/5), upload held for the creator. Next: Hester P2 sounds after Wu's stage 1 proof.
 20 Dec expansion: court gate placeholder slab replaced by an unseen solid wall with a faint grey veil (uploaded Smoke + Wind, no new assets); seal unchanged. Next: Play stills (approach, inside with Skarn, player stopped) and frame cost in film8y, then the slate/scale side-by-side.
 20 Dec Wyrm: Skarn's bend layer landed (WyrmLayer: breath, bend, look, bank on his own bones; head and tail follow ground turns, fades in contact windows). Next: W47 take (layer off/on strip, run, light A/B/C), tail floor batch of 15 clips held for upload.
 Hester r5: beads rebuilt as clean stones (own 6k sub-mesh), P2 TeleportArrive fixed (0 of 26 over); next: orchestrator ruling on the r5 sheet, stage 1 Play take.
