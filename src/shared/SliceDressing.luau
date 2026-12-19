@@ -1496,14 +1496,16 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 	local function inStart(x: number, z: number): boolean
 		return worldDist(x, z, gate.X, gate.Z) <= SliceDressing.StartRadius and Overworld.regionAt(x, gate.Y, z) == "Forest"
 	end
-	local function crowded(x: number, z: number, cls: string, radius: number, trunk: number): boolean
+	local SMALL = { Fern = true, Grass = true, Shrub = true, Flower = true, Mushroom = true, Reed = true, Sapling = true }
+	local function crowded(x: number, z: number, cls: string, radius: number, trunk: number, trunkOnly: boolean?): boolean
 		local reach = math.ceil(40 / GRID)
 		local cx, cz = math.floor(x / GRID), math.floor(z / GRID)
 		for ix = cx - reach, cx + reach do
 			for iz = cz - reach, cz + reach do
 				for _, o in occ[occKey(ix, iz)] or {} do
+					if trunkOnly and SMALL[o.Class] then continue end -- a hero clears the ground plants under its trunk itself
 					local d = worldDist(x, z, o.X, o.Z)
-					local need = if cls == "Tree" and o.Class == "Tree" then SliceDressing.CrownSpacing * (radius + o.R) else 0.5 * (trunk + o.T) + 1
+					local need = if cls == "Tree" and o.Class == "Tree" and not trunkOnly then SliceDressing.CrownSpacing * (radius + o.R) else 0.5 * (trunk + o.T) + 1
 					if cls == "Tree" and o.Class == "Giant" then need = 30 end
 					if d < need then
 						return true
@@ -1845,6 +1847,175 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 			accept(class, string.format("LaneEdge_%02d", i), pick, x, z, h, scale, yaw / 360, radius, piece.Trunk * scale, false)
 		end
 	end
+
+	-- Pay for the banks with distant shrubs and grass. Five ferns give way to trunk feet.
+	local retired: { [string]: boolean } = { Fern_0050 = true, Fern_0035 = true, Fern_0037 = true, Fern_0038 = true, Start_Fern_0016 = true }
+	for _, n in { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 25, 28, 29, 30, 31, 32, 33, 34, 35, 36, 41, 45, 50, 52, 53, 54, 55, 56, 57, 58, 61, 70, 71 } do
+		retired[string.format("Shrub_%04d", n)] = true
+	end
+	for _, n in { 1, 2, 6, 7, 10, 11 } do
+		retired[string.format("Sapling_%04d", n)] = true
+	end
+	for n = 1, 7 do
+		retired[string.format("Grass_%04d", n)] = true
+	end
+	for i = #placements, 1, -1 do
+		local p = placements[i]
+		if retired[p.Id] and (p.Class == "Fern" or nearRoad(p.X, p.Z) > 65) then
+			local bucket = occ[occKey(math.floor(p.X / GRID), math.floor(p.Z / GRID))]
+			for k, o in bucket or {} do
+				if o.X == p.X and o.Z == p.Z then table.remove(bucket, k) break end
+			end
+			table.remove(placements, i)
+		end
+	end
+	local function bank(id: string, class: string, pick: string, x: number, z: number, scale: number, yaw: number)
+		step()
+		local piece, rule = P[pick], (SliceDressing.Scatter :: any)[class]
+		local radius, trunk = piece.Radius * scale, piece.Trunk * scale
+		local d = nearRoad(x, z)
+		if d < math.max(12, 8 + (if class == "Tree" then trunk / 2 else radius)) or gladeWeight(x, z) > 0
+			or hostile(x, z, class, list, roadSegs, lanes, rule.Tall == true) or crowded(x, z, class, radius, trunk, id:match("^Hero_") ~= nil) then return false end -- a hero crown stands over the canopy: trunks only
+		local h, paint, channel, chasm = Overworld.sampleAt(x, z)
+		local slope = math.sqrt((Overworld.heightAt(x + 4, z) - h)^2 + (Overworld.heightAt(x, z + 4) - h)^2) / 4
+		local hero = id:find("Hero_", 1, true) ~= nil -- a hero (and its root fan) stands on the bank itself, the fan over the downhill side
+		if paint >= 0.5 or h <= 3 or channel >= 0.05 or chasm >= 0.01 or slope >= (if hero then 0.72 else rule.MaxSlope)
+			or not (rule.Material[Overworld.materialAt(x, z, h, slope, paint, channel, chasm)] or hero)
+			or blocksSight(x, z, h, piece, scale) then return false end
+		accept(class, id, pick, x, z, h, scale, yaw / 360, radius, trunk, false)
+		placements[#placements].Tilt = if class == "Tree" and inStart(x, z) then 0 else nil
+		return true
+	end
+	-- value-hierarchy: keep the crown above the near view. The root fans use their kit sink.
+	local function hero(id: string, pick: string, x: number, z: number, scale: number, yaw: number, root: string, size: number, angle: number)
+		if not bank(id, "Tree", pick, x, z, scale, yaw) then return false end
+		local clear = P[pick].Trunk * scale / 2 + 2
+		for i = #placements - 1, 1, -1 do
+			local q = placements[i]
+			if SMALL[q.Class] and worldDist(x, z, q.X, q.Z) < clear then
+				local bucket = occ[occKey(math.floor(q.X / GRID), math.floor(q.Z / GRID))]
+				for k, o in bucket or {} do
+					if o.X == q.X and o.Z == q.Z then table.remove(bucket, k) break end
+				end
+				table.remove(placements, i)
+			end
+		end
+		local r = (P[pick].Trunk * scale + P[root].Trunk * size) / 2 + 1.1
+		for _, turn in { 0, 180, 90, -90, 45, -45, 135, -135 } do -- the fan goes where the bank lets it
+			local a = angle + turn
+			if bank("Roots_" .. id, "Deadwood", root, x + r * math.cos(math.rad(a)), z + r * math.sin(math.rad(a)), size, a) then break end
+		end
+		return true
+	end
+	-- The near hero of each eye: a trunk about 27% of the frame wide (vertical FOV 70 at 1920x812), 17-24 studs ahead and 18+ off the
+	-- road, so it fills the side of the frame and runs out of the top. First spot the builder's checks pass, else the fallback.
+	local TAN_H = math.tan(math.rad(35)) * 1920 / 812
+	local function heroNear(id: string, pick: string, ex: number, ez: number, lx: number, lz: number, root: string, size: number, fallback: { any })
+		local len = math.sqrt(lx * lx + lz * lz)
+		local fx, fz = lx / len, lz / len
+		for _, depth in { 20, 18, 22, 24, 17, 26 } do
+			local scale = math.min(3.6, 0.27 * 2 * depth * TAN_H / P[pick].Trunk)
+			for _, lat in { 19, -19, 21, -21, 23, -23, 25, -25 } do
+				local x, z = ex + fx * depth - fz * lat, ez + fz * depth + fx * lat
+				if nearRoad(x, z) >= 18.5 and math.abs(lat) + P[pick].Trunk * scale / 2 <= depth * TAN_H
+					and hero(id, pick, x, z, scale, (depth * 37 + lat * 11) % 360, root, size, (if lat > 0 then 200 else 20)) then return end
+			end
+		end
+		-- Second pass: the hero takes the place of the trees whose trunks stand where its trunk goes (never rocks or structures).
+		-- They leave the occupancy grid for the try and come back if the hero still fails a check.
+		for _, depth in { 20, 18, 22, 24 } do
+			local scale = math.min(3.6, 0.27 * 2 * depth * TAN_H / P[pick].Trunk)
+			local trunk = P[pick].Trunk * scale
+			for _, lat in { 19, -19, 21, -21, 23, -23 } do
+				local x, z = ex + fx * depth - fz * lat, ez + fz * depth + fx * lat
+				if nearRoad(x, z) < 18.5 or math.abs(lat) + trunk / 2 > depth * TAN_H then continue end
+				local moved, ok = {}, true
+				local cx, cz = math.floor(x / GRID), math.floor(z / GRID)
+				for ix = cx - 2, cx + 2 do
+					for iz = cz - 2, cz + 2 do
+						local bucket = occ[occKey(ix, iz)] or {}
+						for k = #bucket, 1, -1 do
+							local o = bucket[k]
+							if not SMALL[o.Class] and worldDist(x, z, o.X, o.Z) < 0.5 * (trunk + o.T) + 1 then
+								if o.Class ~= "Tree" then ok = false end
+								table.insert(moved, { bucket, o })
+								table.remove(bucket, k)
+							end
+						end
+					end
+				end
+				if ok and #moved <= 2 and hero(id, pick, x, z, scale, (depth * 37 + lat * 11) % 360, root, size, (if lat > 0 then 200 else 20)) then
+					for _, m in moved do
+						for i = #placements, 1, -1 do
+							if placements[i].X == m[2].X and placements[i].Z == m[2].Z and placements[i].Class == "Tree" then table.remove(placements, i) break end
+						end
+					end
+					return
+				end
+				for _, m in moved do table.insert(m[1], m[2]) end
+			end
+		end
+		hero(id, fallback[1], fallback[2], fallback[3], fallback[4], fallback[5], root, size, fallback[6])
+	end
+	heroNear("Hero_A01", "Old_Gnarled_Tree", -3136, -2234, -110, -51, "Exposed_Roots_B", 0.75, { "Canopy_Tree_B", -3186.96, -2209.68, 3.6, 43, 53 })
+	hero("Hero_A02", "Canopy_Tree_B", -3252, -2320, 2.9, 214, "Exposed_Roots_B", 0.75, 54)
+	heroNear("Hero_B01", "Old_Gnarled_Tree", -3271, -2316, 1, -137, "Exposed_Roots_B", 0.75, { "Old_Gnarled_Tree", -3236.32, -2340.25, 2.4, 147, 287 })
+	hero("Hero_B02", "Canopy_Tree_B", -3255, -2406, 3, 310, "Exposed_Roots_B", 1.05, 90)
+	heroNear("Hero_C01", "Old_Gnarled_Tree", -2651, -1650, -92, -175, "Exposed_Roots_B", 1.35, { "Old_Gnarled_Tree", -2636.39, -1679.15, 1.86, 250, 55 })
+	hero("Hero_C02", "Canopy_Tree_B", -2684, -1756, 3, 66, "Exposed_Roots_A", 0.75, 43.5)
+
+	-- Bell Terrace verge, s 520..800. The left row stands behind the pavilion sight line.
+	for i, site in {
+		{ -2645.62, -1697.03, 113 }, { -2661.75, -1699.80, 344 }, { -2671.18, -1712.81, 257 }, { -2671.39, -1739.51, 243 },
+		{ -2817.62, -1696.36, 128 }, { -2801.51, -1711.97, 125 }, { -2823.34, -1714.39, 73 }, { -2830.75, -1728.69, 134 },
+		{ -2706.91, -1797.07, 77 }, { -2709.98, -1814.11, 114 }, { -2707.17, -1769.64, 29 }, { -2707.87, -1782.33, 262 },
+	} do
+		bank("Verge_C" .. i, "Tree", if i <= 10 then "Canopy_Tree_A" else "Canopy_Tree_B", site[1], site[2], 1.55, site[3])
+	end
+
+	-- ground-cover: jitter the fern bands along each bend, leaving gaps around existing plants.
+	local function row(ln: any, first: number, last: number, spacing: number)
+		local i = 2
+		for s = first, last, spacing do
+			while ln.cum[i] < s do i += 1 end
+			local a, b = ln.P[i - 1], ln.P[i]
+			local len = ln.cum[i] - ln.cum[i - 1]
+			local dx, dz = (b[1] - a[1]) / len, (b[2] - a[2]) / len
+			for side = -1, 1, 2 do
+				for j = 1, 6 do
+					local along = s - ln.cum[i - 1] + 7 * (rand(s, side, 930 + j) - 0.5)
+					local off = side * (13 + (j - 1) * 6 + 5 * (rand(s, side, 940 + j) - 0.5))
+					local x, z = a[1] + dx * along - dz * off, a[2] + dz * along + dx * off
+					local id = string.format("Bank_%d_%d_%d_%d", first, s, side, j)
+					local roll = rand(s, side, 960 + j)
+					local pick = if roll < 0.58 then "Fern_Bracken" elseif roll < 0.97 then "Fern_Clump" else "Fern_Sword"
+					bank(id, "Fern", pick, x, z, 0.58 + 0.36 * rand(s, side, 970 + j), 360 * rand(s, side, 950 + j))
+				end
+			end
+		end
+	end
+	for _, ln in Overworld.terrainData().lanes do
+		if ln.L.Road == "Altar_MonasteryGate>Altar_BellTerrace" then
+			row(ln, 590, 714, 3)
+		elseif ln.L.Road == "Altar_BellTerrace>F2_HermitHut" then
+			row(ln, 348, 470, 9)
+			row(ln, 510, 633, 3)
+		end
+	end
+	-- Short fronds fit the dry pockets beside the broad paint at the foot of the hill.
+	for i, site in {
+		{ -2710.32, -1648.36 }, { -2658.30, -1690.31 }, { -2657.56, -1695.62 }, { -2719.24, -1671.43 },
+		{ -2668.67, -1705.02 }, { -2676.68, -1718.98 }, { -2679.54, -1724.26 }, { -2689.33, -1744.67 },
+		{ -2730.75, -1732.56 }, { -2688.82, -1749.36 }, { -2703.51, -1759.39 }, { -2732.04, -1758.13 },
+		{ -2703.15, -1782.33 }, { -2712.41, -1786.36 },
+	} do
+		bank("Bank_C" .. i, "Fern", "Fern_Clump", site[1], site[2], 0.55, (i * 137) % 360)
+	end
+	bank("Bank_C15", "Rock", "Boulder_Granite_C", -2720.83, -1690.76, 0.27, 24)
+	bank("Bank_C16", "Rock", "Boulder_Granite_C", -2720.07, -1696.87, 0.27, 145)
+	bank("Bank_C17", "Rock", "Boulder_Granite_C", -2720.38, -1709.50, 0.27, 72)
+	bank("Bank_C18", "Fern", "Fern_Clump", -2709.037, -1656.729, 0.35, 154)
+	bank("Bank_C19", "Fern", "Fern_Clump", -2751.508, -1767.971, 0.35, 12)
 
 	-- Totals and per-cell lists. A cell needs its own tile and every tile a hero footprint reaches (ground for the raycast).
 	local cells: { [string]: any } = {}

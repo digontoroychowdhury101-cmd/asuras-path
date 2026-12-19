@@ -278,7 +278,10 @@ check("start trees at least halved", current.Tree <= 124 / 2)
 -- 16 Dec 2026 (bank ferns and roots): outside the start zone, 62 removed and 38 added in lane bands (800 -> 776).
 -- Scatter ordinals changed too. Hash 1423610960 -> 1736347375 (+312736415).
 -- 17 Dec 2026: the 610..790 fade removed Tree_0239 and Grass_0130 outside the circle. None moved (776 -> 774).
-check("outside placements match the start fade", outsideHash == 2023744763)
+-- 20 Dec 2026: 0 outside placements moved. Retired 62 for the bank budget and trunk feet, added 80 on the bends (774 -> 792).
+-- 20 Dec 2026 (hero pass): 794 outside (was 792): the near heroes at A and B now stand 18-24 studs ahead of the eye, two trees there
+-- gave way to their trunks and the root fans try other turns; no retained outside placement moved.
+check("outside placements match the start fade", outsideHash == 1591264359)
 do
 	-- 18 Dec: the art-less Basin and Snowfields dressing pieces stand on uploaded kit art (BiomeDressing.Slots), so their sizes and cells move.
 	local expected = { GoldenRavine = 961427719, AridBasin = 28456190, Snowfields = 600578196, MountainAscent = 900747979 }
@@ -428,7 +431,10 @@ do
 			check("only start trees lean", if p.Class == "Tree" then math.abs(p.Tilt) <= 6 else p.Tilt == nil)
 			if off[p.Class] then check(p.Id .. " shadow off", p.CastShadow == false) end
 			if p.Class == "Rock" then check("rock height threshold", p.CastShadow == (S.Pieces[p.Piece].Size[2] * p.Scale >= 8)) end
-			if p.Class == "Tree" then check("tree scale and shadow", p.Scale >= 0.75 and p.Scale <= 1.55 and p.CastShadow) end
+			if p.Class == "Tree" then
+				local cap = if p.Id:match("^Hero_[ABC]0[12]$") then 3.6 else 1.55
+				check("tree scale and shadow", p.Scale >= 0.75 and p.Scale <= cap and p.CastShadow)
+			end
 			if p.Class ~= "Giant" then continue end
 			check("glade clear and giant scale", d >= 130 and p.Scale >= 0.85 and p.Scale <= 1.15 and p.CastShadow)
 			if d >= 140 and d <= 230 then ring += 1 end
@@ -500,7 +506,8 @@ for _, p in keepChecks do
 		local sx, sz = (O.heightAt(p.X + 4, p.Z) - h) / 4, (O.heightAt(p.X, p.Z + 4) - h) / 4
 		local slope = math.sqrt(sx * sx + sz * sz)
 		local mat = O.materialAt(p.X, p.Z, h, slope, roadW, channelW, chasmW)
-		if slope >= S.Scatter[cls].MaxSlope then table.insert(violations, p.Id .. " too steep") end
+		local hero = p.Id:find("Hero_", 1, true) ~= nil -- 20 Dec: hero trunks and their root fans stand on the bank (SliceDressing hero())
+		if slope >= (if hero then 0.72 else S.Scatter[cls].MaxSlope) then table.insert(violations, p.Id .. " too steep") end
 		if edge then
 			local piece = S.Pieces[p.Piece]
 			if nearest < 5 + piece.Radius * p.Scale or roadW < 0.5 or roadW >= 1 or mat ~= "Ground" or piece.Structure then
@@ -509,7 +516,7 @@ for _, p in keepChecks do
 			borders[road] = (borders[road] or 0) + 1
 		end
 		if channelW >= 0.05 or chasmW >= 0.01 or h <= 3 or (roadW >= 0.5 and not edge) then table.insert(violations, p.Id .. " in water, channel, chasm or road") end
-		if not p.Floor and (S.Scatter[if cls == "Giant" then "Tree" else cls].Material[mat] or 0) <= 0 then table.insert(violations, p.Id .. " on " .. mat) end
+		if not p.Floor and not hero and (S.Scatter[if cls == "Giant" then "Tree" else cls].Material[mat] or 0) <= 0 then table.insert(violations, p.Id .. " on " .. mat) end
 	end
 end
 for _, lane in O.Lanes do
@@ -526,7 +533,10 @@ for i = 1, #trees do
 	for j = i + 1, #trees do
 		local a, b = trees[i], trees[j]
 		local ra, rb = S.Pieces[a.Piece].Radius * a.Scale, S.Pieces[b.Piece].Radius * b.Scale
-		if dist(a.X, a.Z, b.X, b.Z) < S.CrownSpacing * (ra + rb) - 1e-6 then tight += 1 end
+		-- a hero crown stands over the canopy (20 Dec): heroes keep trunk clearance only
+		local heroPair = a.Id:match("^Hero_") or b.Id:match("^Hero_")
+		local need = if heroPair then 0.5 * (S.Pieces[a.Piece].Trunk * a.Scale + S.Pieces[b.Piece].Trunk * b.Scale) + 1 else S.CrownSpacing * (ra + rb)
+		if dist(a.X, a.Z, b.X, b.Z) < need - 1e-6 then tight += 1 end
 	end
 end
 check("trees keep the crown spacing (" .. S.CrownSpacing .. " of the summed radii)", tight == 0)
@@ -561,6 +571,118 @@ local function roadDistance(x, z)
 	local d = math.huge
 	for _, s in roads do d = math.min(d, S.segDist(s[1][1], s[1][2], s[2][1], s[2][2], x, z)) end
 	return d
+end
+-- Camera depth is measured along the look direction. Sample the curved road by arc length.
+do
+	local tanV = math.tan(math.rad(35))
+	local tanH = tanV * 1920 / 812
+	local function sky(x, y, z, dx, dz)
+		local hits = 0
+		for col = 1, 32 do
+			local u = ((col - 0.5) / 16 - 1) * tanH
+			local norm = math.sqrt(1 + u*u)
+			local rx, rz = (dx - dz*u)/norm, (dz + dx*u)/norm
+			local blocked = {}
+			for _, p in trees do
+				local pc = S.Pieces[p.Piece]
+				local along = (p.X-x)*rx + (p.Z-z)*rz
+				local cross = (p.X-x)*rz - (p.Z-z)*rx
+				for i, o in pc.Occ do
+					local radius = (if i == 1 then pc.Trunk/2 else pc.Crown) * p.Scale
+					if math.abs(cross) >= radius then continue end
+					local reach = math.sqrt(radius^2 - cross^2)
+					for row = 1, 8 do
+						local slope = (row-0.5)/8 * tanV/norm
+						local entry = math.max(0, along-reach, (p.Y + o[2]*p.Scale - y)/slope)
+						local exit = math.min(250/math.sqrt(1+slope^2), along+reach, (p.Y + o[3]*p.Scale - y)/slope)
+						if entry <= exit then blocked[row] = true end
+					end
+				end
+			end
+			for _ in blocked do hits += 1 end
+		end
+		return hits / 256
+	end
+	local function view(key, road, start, x, z, dx, dz, beforeLeft, beforeRight, minWidth)
+		local len, y = dist(0, 0, dx, dz), O.heightAt(x, z) + 5
+		dx, dz = dx/len, dz/len
+		local ln
+		for _, lane in O.terrainData().lanes do if lane.L.Road == road then ln = lane end end
+		local cover = {0, 0}
+		local low, i = math.huge, 2
+		for s = start, start+150, 1 do
+			while ln.cum[i] < s do i += 1 end
+			local a, b = ln.P[i-1], ln.P[i]
+			local run = ln.cum[i]-ln.cum[i-1]
+			local tx, tz = (b[1]-a[1])/run, (b[2]-a[2])/run
+			local cx, cz = a[1]+tx*(s-ln.cum[i-1]), a[2]+tz*(s-ln.cum[i-1])
+			if key == "A" then
+				local ground = O.heightAt(cx, cz)
+				for _, p in trees do
+					local pc = S.Pieces[p.Piece]
+					if dist(cx, cz, p.X, p.Z) <= pc.Crown*p.Scale then
+						low = math.min(low, p.Y + pc.Occ[2][2]*p.Scale - ground)
+					end
+				end
+			end
+			if s < start+30 or (s-start)%6 ~= 0 then continue end
+			for side, sign in {-1, 1} do
+				for off = 10, 40, 6 do
+					for _, p in R.Placements do
+						if p.Class == "Tree" or p.Class == "Fern" or p.Class == "Rock" or p.Class == "Deadwood" then
+							if dist(cx-tz*off*sign, cz+tx*off*sign, p.X, p.Z) <= 6 then cover[side] += 1 break end
+						end
+					end
+				end
+			end
+		end
+		print(key, "bank hits /126, left and right", beforeLeft, beforeRight, "->", cover[1], cover[2])
+		check(key .. " both banks covered", math.min(cover[1], cover[2]) / 126 >= 0.6)
+		if key == "A" then
+			print("A lowest crown", 13.09498976, "->", low)
+			check("A keeps its ceiling", near(low, 13.09498976))
+		elseif key == "C" then
+			local blocked = sky(x, y, z, dx, dz)
+			print("C upper frame", 100/256, "->", blocked)
+			check("C canopy closes the hillside", blocked >= 0.6)
+		end
+		local nearest, fraction, clearance, count = math.huge, 0, 0, 0
+		for _, p in trees do
+			if not p.Id:match("^Hero_" .. key) then continue end
+			local pc = S.Pieces[p.Piece]
+			local depth = (p.X-x)*dx + (p.Z-z)*dz
+			local width = pc.Trunk*p.Scale/(2*depth*tanH)
+			local above = p.Y + pc.Occ[2][2]*p.Scale - y - depth*tanV
+			local offset = roadDistance(p.X, p.Z)
+			print(p.Id, "width", width, "above", above, "offset", offset)
+			count += 1
+			check(p.Id .. " outer bank", offset >= 18 and offset <= 45)
+			check(p.Id .. " in frame", math.abs((p.Z-z)*dx - (p.X-x)*dz) + pc.Trunk*p.Scale/2 <= depth*tanH)
+			if depth < nearest then nearest, fraction, clearance = depth, width, above end
+		end
+		check(key .. " hero pair", count == 2)
+		check(key .. " nearest crown above frame", clearance > 0)
+		-- Keep the measured floor visible until the 25% target fits the protected views.
+		if fraction < 0.25 then print(key, "below 25% trunk target", fraction) end
+		check(key .. " foreground width regression", fraction >= minWidth and fraction <= 0.33)
+	end
+	local roots = 0
+	for _, p in R.Placements do
+		if p.Id:match("^Roots_Hero_") then roots += 1 end
+		if p.Id:match("^Hero_") or p.Id:match("^Roots_Hero_") or p.Id:match("^Bank_") or p.Id:match("^Verge_") then
+			check(p.Id .. " clear of road", roadDistance(p.X, p.Z) >= 12)
+		end
+	end
+	if roots ~= 6 then
+		local have = {}
+		for _, p in R.Placements do if p.Id:match("^Roots_Hero_") then have[p.Id] = true end end
+		for _, id in { "A01", "A02", "B01", "B02", "C01", "C02" } do if not have["Roots_Hero_" .. id] then print("no root fan at Hero_" .. id) end end
+	end
+	check("six mossy root fans", roots == 6)
+	local hut = "Altar_BellTerrace>F2_HermitHut"
+	view("A", hut, 319, -3136, -2234, -110, -51, 60, 61, 0.26)
+	view("B", hut, 481, -3271, -2316, 1, -137, 25, 22, 0.26)
+	view("C", "Altar_MonasteryGate>Altar_BellTerrace", 561, -2651, -1650, -92, -175, 0, 18, 0.145)
 end
 local nnCv = spacingCV(trees)
 local CV_MIN, COVER_MIN = 0.3, 0.46 -- a jittered grid scores ~0.2; a Poisson scatter ~0.5
@@ -777,7 +899,9 @@ check(string.format("understory mid layer: %d shrubs + saplings for %d trees (>=
 local sMin, sMax, tall, small = math.huge, 0, 0, 0
 local bins, cx, cy = {}, 0, 0
 for _, t in trees do
-	sMin, sMax = math.min(sMin, t.Scale), math.max(sMax, t.Scale)
+	if not t.Id:match("^Hero_[ABC]0[12]$") then
+		sMin, sMax = math.min(sMin, t.Scale), math.max(sMax, t.Scale)
+	end
 	tall += if t.Scale > 1.2 then 1 else 0
 	small += if t.Scale < 0.9 then 1 else 0
 	bins[math.floor((t.Yaw % 360) / 30)] = true
@@ -1203,6 +1327,8 @@ end)())
 local B = S.Budget
 print(string.format("  placements %d, kit MeshParts %d, placeholder parts %d, tris %.2fM (%.2fM with Lod sub-meshes dropped); budget %d / %d / %d / %.1fM (%.1fM); build %.2f s",
 	#R.Placements, R.MeshParts, R.PlaceholderParts, R.Tris / 1e6, R.TrisLod / 1e6, B.Placements, B.MeshParts, B.PlaceholderParts, B.Tris / 1e6, B.TrisLod / 1e6, seconds))
+print("before / after (placements, MeshParts, placeholder parts, tris, LOD)", 1564, 3043, 3806, 8878042, 5184978,
+	"->", #R.Placements, R.MeshParts, R.PlaceholderParts, R.Tris, R.TrisLod)
 check("placements within budget", #R.Placements <= B.Placements)
 check("kit MeshParts within budget", R.MeshParts <= B.MeshParts)
 check("placeholder parts within budget", R.PlaceholderParts <= B.PlaceholderParts)
