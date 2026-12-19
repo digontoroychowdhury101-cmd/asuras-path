@@ -14,6 +14,8 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath"):WaitForChild("Shared")
 local Rules = require(Shared:WaitForChild("OpeningRules") :: ModuleScript)
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
+local Audio = require(script.Parent:WaitForChild("SpatialAudio") :: ModuleScript) :: any
+local SoundService = game:GetService("SoundService")
 local Catalog = require(Shared:WaitForChild("AnimationCatalog") :: ModuleScript) :: any
 
 local P = HudKit.Palette
@@ -233,6 +235,7 @@ function Controller.Start(ui: any, camera: any?)
 	end
 
 	local cinematic = false -- ui.PrologueActive is ours to clear only while we set it
+	local cue: Sound? = nil
 	local function show(beat: any)
 		if beat ~= nil then gui.Enabled = true end
 		local wanted = beat ~= nil and beat ~= "Duel" -- the HUD hides as in the prologue, but shows for the fight
@@ -240,6 +243,8 @@ function Controller.Start(ui: any, camera: any?)
 		cinematic = wanted
 		ui.OpeningDuel = beat == "Duel" -- the fight's HUD only: no compass, guidance or world objective until the wake
 		skip.Visible = beat ~= nil and beat ~= "Wake" -- nothing left to skip once the wake begins, nor in the fade out
+		Audio.stop(cue) -- a skip lands on Wake from any beat: the earlier beat's cue must not ring under it
+		cue = if beat ~= nil and beat ~= "Duel" then Audio.play("Opening_" .. beat, SoundService, 0.7, false, 1, "ClipLength") else nil
 		if beat == "Cutscene" then
 			local warden, root = foe(), body()
 			if warden and warden.Root and root then -- his key light, from the player's side, so the robes read out of the shade
