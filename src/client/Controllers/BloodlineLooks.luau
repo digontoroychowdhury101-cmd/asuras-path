@@ -23,6 +23,7 @@ local TEX = {
 local HOT = Color3.fromRGB(252, 252, 252)
 local IRON = Color3.fromRGB(168, 168, 170)
 local ASH = Color3.fromRGB(92, 90, 88)
+local CHARCOAL = Color3.fromRGB(62, 60, 58) -- the palms: dark enough that the ember light reads on them, not instead of them
 local EMBER = Color3.fromRGB(255, 190, 92) -- amber-gold, held well off red
 local EMBER_DIM = Color3.fromRGB(140, 120, 108)
 local SOOT = Color3.fromRGB(30, 29, 28)
@@ -96,7 +97,7 @@ end
 
 -- The weapon layer: Trails on the held blade itself (tip to guard), 0.3 s, live while in combat. The server's strike arcs
 -- are Combat's and stay untouched. Rebuilt when the weapon part is swapped.
-type Stroke = { texture: string, color: ColorSequence, light: number, alpha: number, width: number }
+type Stroke = { texture: string, color: ColorSequence, light: number, alpha: number, width: number, head: number? }
 type Blade = { set: (boolean) -> (), destroy: () -> () }
 local TRAIL_LIFE = 0.3
 local function bladeTrails(character: Model, strokes: { Stroke }, grain: { [string]: any }?): Blade
@@ -121,8 +122,9 @@ local function bladeTrails(character: Model, strokes: { Stroke }, grain: { [stri
 			t.Texture, t.TextureMode, t.Color = st.texture, Enum.TextureMode.Stretch, st.color
 			t.LightEmission, t.LightInfluence, t.FaceCamera = st.light, 0, true
 			t.Lifetime, t.MinLength = TRAIL_LIFE, 0.05
-			t.WidthScale = seq({ { 0, 1 }, { 1, st.width } })
-			t.Transparency = seq({ { 0, 1 - st.alpha }, { 1, 1 } })
+			t.WidthScale = seq({ { 0, st.head or 1 }, { 1, st.width } })
+			-- the newest edge eases in off the blade, so a slow swing never shows the strip's hard square end
+			t.Transparency = seq({ { 0, 1 }, { 0.12, 1 - st.alpha }, { 1, 1 } })
 			t.Enabled = on
 			t.Parent = w
 			table.insert(live, t)
@@ -253,10 +255,12 @@ local function stormcrowned(character: Model): Handle
 			local glow = Instance.new("PointLight")
 			glow.Color, glow.Range, glow.Brightness, glow.Shadows = HOT, 40, 0, false
 			glow.Parent = base
+			-- ranked duels (orchestrator, 20 Dec): an opponent behind the column stays visible. Round 3's smoke whited out a
+			-- quarter of the screen at 15 studs; each puff is now at most 30% opaque and gone inside a second
 			emitter(root, { Texture = TEX.Smoke, Color = ColorSequence.new(IRON, ASH), LightInfluence = 0.5,
-				Size = seq({ { 0, 3 }, { 1, 9 } }), Transparency = seq({ { 0, 0.5 }, { 1, 1 } }), Lifetime = NumberRange.new(0.8, 1.3),
+				Size = seq({ { 0, 2 }, { 1, 6 } }), Transparency = seq({ { 0, 0.7 }, { 0.5, 0.85 }, { 1, 1 } }), Lifetime = NumberRange.new(0.5, 0.9),
 				Speed = NumberRange.new(30, 45), SpreadAngle = Vector2.new(5, 180), Drag = 4, Rotation = NumberRange.new(0, 360),
-				Shape = Enum.ParticleEmitterShape.Disc, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward }):Emit(40)
+				Shape = Enum.ParticleEmitterShape.Disc, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward }):Emit(24)
 			emitter(root, { Texture = TEX.Spark, Color = ColorSequence.new(HOT, IRON), LightEmission = 1, Size = seq({ { 0, 0.6 }, { 1, 0.1 } }),
 				Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(25, 50), SpreadAngle = Vector2.new(70, 70),
 				Orientation = Enum.ParticleOrientation.VelocityParallel }):Emit(24)
@@ -274,7 +278,7 @@ local function stormcrowned(character: Model): Handle
 						opacity(s, if on then Comfort.flash(0.9 * math.max(0, 1 - math.max(age - 0.25, 0) / 0.45)) else 0)
 					end
 				end
-				glow.Brightness = Comfort.flash(3 * smooth(1 - age / 1.2))
+				glow.Brightness = Comfort.flash(2 * smooth(1 - age / 0.9))
 			end)
 		end,
 		cast = function(_at: Vector3) end,
@@ -300,29 +304,35 @@ local function ashpalm(character: Model): Handle
 		if hand then
 			table.insert(hands, hand)
 			before[hand] = hand.Color
-			hand.Color = ASH
+			hand.Color = CHARCOAL
 			local grip = hand:FindFirstChild(name == "LeftHand" and "LeftGripAttachment" or "RightGripAttachment") or hand
-			-- a steady plume of crisp sparks rising about 2 studs off each palm: many and small, so 15 studs reads and 40 is no blob
+			-- a steady plume of crisp sparks rising about 4 studs off each palm (round 3 at rest read only at 15 studs): many and
+			-- small, so 15 studs reads and 40 shows a rising thread, never a blob
 			table.insert(idle, emitter(grip, { Name = "AshpalmEmbers", Texture = TEX.Spark, Color = ColorSequence.new(EMBER, EMBER_DIM),
-				LightEmission = 1, Brightness = Comfort.flash(2.5), Size = seq({ { 0, 0.26 }, { 1, 0.05 } }),
-				Transparency = seq({ { 0, 0.05 }, { 0.7, 0.4 }, { 1, 1 } }), Lifetime = NumberRange.new(0.7, 1.0),
-				Speed = NumberRange.new(1.5, 2.4), SpreadAngle = Vector2.new(25, 25), Acceleration = Vector3.new(0, 0.8, 0),
-				Rotation = NumberRange.new(0, 360), Rate = 22 }))
+				LightEmission = 1, Brightness = Comfort.flash(2.5), Size = seq({ { 0, 0.3 }, { 1, 0.06 } }),
+				Transparency = seq({ { 0, 0.05 }, { 0.7, 0.4 }, { 1, 1 } }), Lifetime = NumberRange.new(1.1, 1.5),
+				Speed = NumberRange.new(2, 3), SpreadAngle = Vector2.new(18, 18), Acceleration = Vector3.new(0, 0.8, 0),
+				Rotation = NumberRange.new(0, 360), Rate = 28 }))
+			-- grey ash lifting with them: the 'ash' half of the name, and a soft column that holds the rise at 40 studs
+			table.insert(idle, emitter(grip, { Name = "AshpalmWisp", Texture = TEX.Smoke, Color = ColorSequence.new(ASH, EMBER_DIM),
+				LightInfluence = 0.8, Size = seq({ { 0, 0.5 }, { 1, 1.6 } }), Transparency = seq({ { 0, 1 }, { 0.2, 0.72 }, { 1, 1 } }),
+				Lifetime = NumberRange.new(1.4, 2.0), Speed = NumberRange.new(1.2, 1.8), SpreadAngle = Vector2.new(10, 10),
+				Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-20, 20), Rate = 4 }))
 			-- the palm's own soft glow: a warm sprite on the hand, and a short light that warms the forearm, not the floor
 			table.insert(idle, emitter(grip, { Name = "AshpalmHalo", Texture = TEX.Glow, Color = ColorSequence.new(EMBER),
-				LightEmission = 1, Brightness = Comfort.flash(1.5), Size = NumberSequence.new(1.0), LockedToPart = true,
-				Transparency = seq({ { 0, 1 }, { 0.3, 0.55 }, { 1, 1 } }), Lifetime = NumberRange.new(0.8, 1.1), Speed = NumberRange.new(0),
+				LightEmission = 1, Brightness = Comfort.flash(1.2), Size = NumberSequence.new(1.5), LockedToPart = true,
+				Transparency = seq({ { 0, 1 }, { 0.3, 0.68 }, { 1, 1 } }), Lifetime = NumberRange.new(0.8, 1.1), Speed = NumberRange.new(0),
 				Rotation = NumberRange.new(0, 360), Rate = 6 }))
 			local glow = Instance.new("PointLight")
 			glow.Name, glow.Color, glow.Range, glow.Shadows = "AshpalmGlow", EMBER, 3, false
-			glow.Brightness = Comfort.flash(1.5)
+			glow.Brightness = Comfort.flash(1.0)
 			glow.Parent = grip
 			table.insert(idle, glow)
 		end
 	end
 	local trails = bladeTrails(character, {
 		-- fainter and tapering: at 0.9 the streak read as a blocky golden card on slow frames (round 3); the grain carries it
-		{ texture = TEX.Streak, color = ColorSequence.new(EMBER, EMBER_DIM), light = 0.8, alpha = 0.55, width = 0.25 },
+		{ texture = TEX.Streak, color = ColorSequence.new(EMBER, EMBER_DIM), light = 0.8, alpha = 0.5, width = 0.2, head = 0.55 },
 	}, { Name = "AshpalmGrain", Texture = TEX.Spark, Color = ColorSequence.new(EMBER, EMBER_DIM), LightEmission = 1,
 		Brightness = Comfort.flash(2.5), Size = seq({ { 0, 0.22 }, { 1, 0.04 } }), Transparency = seq({ { 0, 0.05 }, { 1, 1 } }),
 		Lifetime = NumberRange.new(0.3, 0.4), Speed = NumberRange.new(0.5, 1.5), SpreadAngle = Vector2.new(180, 180),
