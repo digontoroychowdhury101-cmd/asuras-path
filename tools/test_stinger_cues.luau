@@ -58,6 +58,13 @@ local player = fs.readFile("src/client/Controllers/StingerPlayer.luau")
 for _, signal in { "SpellStartup", "SignatureFinisher", "MinibossReward", "Deathblow", "Telegraph", "Cues.boss" } do
 	check("StingerPlayer listens to " .. signal, player:find(signal, 1, true) ~= nil)
 end
+local assets = fs.readFile("src/shared/PresentationAssets.luau")
+for boss, keys in Cues.Preload do
+	check(boss .. " preload is a roster boss", isBoss(boss))
+	for _, key in keys do check(key .. " preload key is an uploaded sound", assets:find(key .. ' = "rbxassetid://', 1, true) ~= nil) end
+end
+check("StingerPlayer fetches each boss's preload", player:find("Audio.preload(Cues.Preload[boss])", 1, true) ~= nil)
+check("SpatialAudio has preload", fs.readFile("src/client/Controllers/SpatialAudio.luau"):find("function Audio.preload", 1, true) ~= nil)
 check("Bootstrap starts the player", fs.readFile("src/client/Bootstrap.client.luau"):find("StingerPlayer.start(state, ui)", 1, true) ~= nil)
 
 print(string.format("test_stinger_cues: %d passed, %d failed", passed, failed))

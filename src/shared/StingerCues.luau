@@ -38,6 +38,11 @@ Cues.Lead = {
 	Stinger_Phase_Wu = 0.58, Stinger_Enrage_Twins = 0.34, Stinger_Sig_Wyrm = 0.06, Stinger_MinibossReward = 0.04,
 	Stinger_Ult_Supernova = 4.705, Stinger_Ult_BlazingSun = 5.105,
 } :: { [string]: number } -- unlisted keys peak within 20 ms of their start
+-- A boss's own effect sounds, fetched on the first cue of the player's fight: Wu's first blink played 0.8 s late
+-- with cold clips (Wu take, 20 Dec).
+Cues.Preload = {
+	SovereignWu = { "WuTeleportGather", "WuVanish", "WuArrive", "WuTeleportGather_P2", "WuVanish_P2", "WuArrive_P2" },
+} :: { [string]: { string } }
 Cues.Volume = 0.7 -- spec 6.1: stingers sit under the theme's level, AudioGain on top
 Cues.Gap = 3 -- one play per event: a key heard again inside this many seconds (a repeat Telegraph pulse) is skipped
 

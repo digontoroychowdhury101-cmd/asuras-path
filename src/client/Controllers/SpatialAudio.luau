@@ -185,6 +185,21 @@ function Audio.at(key: string, position: Vector3, volume: number?, looped: boole
 	if s then sources[s] = p else p:Destroy() end
 	return s
 end
+-- Fetches keys' clips in the background, so a sound's first play starts on time (a cold clip loads 0.8 s late).
+function Audio.preload(keys: {string})
+	local sounds = {}
+	for _, key in keys do
+		local id = Audio.id(key)
+		if id ~= "" then
+			local s = Instance.new("Sound")
+			s.SoundId = id
+			table.insert(sounds, s)
+		end
+	end
+	if #sounds > 0 then
+		task.spawn(function() pcall(game:GetService("ContentProvider").PreloadAsync, game:GetService("ContentProvider"), sounds) end)
+	end
+end
 -- Live counts for diagnostics and regression checks (sources never outnumber voices).
 function Audio.stats(): {Voices: number, Sources: number}
 	local count = 0

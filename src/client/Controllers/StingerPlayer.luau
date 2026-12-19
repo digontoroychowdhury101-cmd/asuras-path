@@ -19,6 +19,7 @@ function Player.start(state: any, ui: any): () -> ()
 	local player = Players.LocalPlayer
 	local own = state.LocalId
 	local heard: { [string]: number } = {}
+	local fetched: { [string]: boolean } = {}
 	local playing: Sound? = nil
 	local function play(key: string, peakAt: number?)
 		local now = Workspace:GetServerTimeNow()
@@ -52,6 +53,7 @@ function Player.start(state: any, ui: any): () -> ()
 			local mine = (type(participants) == "table" and table.find(participants, own) ~= nil)
 				or boss == ui.BossId or boss == player:GetAttribute("AsuraEncounter")
 			if not mine then return end
+			if not fetched[boss] and Cues.Preload[boss] then fetched[boss] = true; Audio.preload(Cues.Preload[boss]) end
 			local key, peakAt = Cues.boss(cue.Kind, boss, data)
 			if key then play(key, peakAt) end
 		end

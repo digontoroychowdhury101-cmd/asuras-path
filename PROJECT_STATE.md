@@ -1,3 +1,4 @@
+20 Dec: Wu blink sounds preloaded on the fight's first cue (fix for the 0.8 s cold first blink); Play confirmation owed by Wu's next take.
 20 Dec expansion: story finds source landed. Ringed Scale r11 READY; tally slate r19 with rime in its tallies scored 5/10 blind, held as is per ruling, slate work ends. GLB hashes in finds BUILD_LOG; nothing uploaded. Next: court gate veil tune, robbers r2 and Clapper carry films.
 20 Dec game-ui: Codex [J] button is a HudForge plate (wheel seal, tracked Garamond, key tab, gilt focus rim); winded spell slots fade with the bar, out of Qi dimmer. Play-checked at 1x. Next: restyle the Controls pill to match.
 20 Dec: court veil loop auditioned (CourtVeil_Hush_ab, agy 4.5/5), upload held for the creator. Next: Hester P2 sounds after Wu's stage 1 proof.
