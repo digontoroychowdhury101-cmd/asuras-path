@@ -78,9 +78,9 @@ def build_mask(kind):
             if len([lf for lf in e.link_faces if lf in fronts]) == 1:
                 a, b = loop.vert, loop.link_loop_next.vert
                 face([b, a, back_of[a], back_of[b]], "edge" if a in rim and b in rim else "break")
-    if kind in M.DETAIL:   # R: lacquer layer lines on cut walls, G: cavity (0.5 flat), B: polish on high points
-        layer = bm.loops.layers.color.new("Relief")
-        attr = {}
+    if kind in M.DETAIL or kind == "A":   # R: layer lines on cut walls, G: cavity (0.5 flat), B: high points, A: near the rim
+        layer = bm.loops.layers.float_color.new("Relief")   # float: a byte layer reaches the shader sRGB-decoded (flat 0.5 read 0.216)
+        attr, hs = {}, {}
         for i, row in enumerate(pts):
             for j, q in enumerate(row):
                 if q:
@@ -89,11 +89,20 @@ def build_mask(kind):
                     h, slope, lap = M.relief_attrs(kind, u, v)
                     wall = max(0.0, min(1.0, (slope - 0.04) / 0.08))
                     band = 1.0 if math.sin(h / 0.00045 * 2 * math.pi) > 0.55 else 0.0
-                    attr[F[i][j]] = (wall * band, 0.5 + 0.5 * max(-1.0, min(1.0, lap / 2.0)), max(0.0, min(1.0, -lap / 2.0)), 1.0)
+                    rim = max(0.0, min(1.0, 1 - M.outline(u, v) / 0.16))
+                    attr[F[i][j]] = (wall * band, 0.5 + 0.5 * max(-1.0, min(1.0, lap / 2.0)), max(0.0, min(1.0, -lap / 2.0)), rim)
+                    hs[F[i][j]] = h
+        if kind == "A":   # wear rubs the proudest areas (brow, nose, cheekbones), not just sharp convex lines: blend in relief height
+            hv = sorted(hs.values())
+            h0, h1 = hv[int(len(hv) * 0.80)], hv[int(len(hv) * 0.97)]
+            assert h1 > h0, (h0, h1)
+            for vt, h in hs.items():
+                r_, g_, b_, a_ = attr[vt]
+                attr[vt] = (r_, g_, max(b_, min(1.0, max(0.0, (h - h0) / (h1 - h0)))), a_)
         for f in fronts:
             if f:
                 for lp in f.loops:
-                    lp[layer] = attr.get(lp.vert, (0.0, 0.5, 0.0, 1.0))
+                    lp[layer] = attr.get(lp.vert, (0.0, 0.5, 0.0, 0.0))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new("SM_WuMask_" + kind)
     bm.to_mesh(me)
@@ -121,6 +130,58 @@ def cord(name, pts, radius, mat):
     return ob
 
 
+def braid(name, a, mid, b, mat, r_cord=0.0021, pitch=0.007, n=90):
+    """A three-strand braided silk cord along the quadratic a-mid-b (Blender coords): three strands wound round the path,
+    each a third of a turn apart (orchestrator 19 Dec: the cords read as thin drawn lines)."""
+    a, mid, b = Vector(a), Vector(mid), Vector(b)
+    P = [(1 - t) ** 2 * a + 2 * (1 - t) * t * mid + t * t * b for t in (i / (n - 1) for i in range(n))]
+    L = sum((P[i + 1] - P[i]).length for i in range(n - 1))
+    obs, s_acc, frames = [], [0.0], []
+    for i in range(1, n):
+        s_acc.append(s_acc[-1] + (P[i] - P[i - 1]).length)
+    up = Vector((0, 0, 1))
+    for i in range(n):
+        T = (P[min(i + 1, n - 1)] - P[max(i - 1, 0)]).normalized()
+        N = (up - T * up.dot(T)).normalized() if abs(T.dot(up)) < 0.95 else Vector((1, 0, 0))
+        frames.append((T, N, T.cross(N)))
+    for k in range(3):
+        pts = []
+        for i in range(n):
+            T, N, B = frames[i]
+            th = 2 * math.pi * (s_acc[i] / pitch + k / 3)
+            pts.append(P[i] + (N * math.cos(th) + B * math.sin(th)) * r_cord * 0.55)
+        cu = bpy.data.curves.new("%s_ply%d" % (name, k), "CURVE")
+        cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", r_cord * 0.5, 3
+        sp = cu.splines.new("POLY")
+        sp.points.add(n - 1)
+        for q, c in zip(sp.points, pts):
+            q.co = (*c, 1)
+        cu.materials.append(mat)
+        ob = bpy.data.objects.new("%s_ply%d" % (name, k), cu)
+        bpy.context.scene.collection.objects.link(ob)
+        obs.append(ob)
+    assert L > 0.01, (name, L)
+    return obs, frames
+
+
+def tie_knot(name, at, T, mat, r_cord, tails):
+    """A tie: three wraps round the cord and (tails) two short loose ends hanging below it."""
+    obs = []
+    for w in range(3):
+        bpy.ops.mesh.primitive_torus_add(major_radius=r_cord * 1.25, minor_radius=r_cord * 0.42, major_segments=20, minor_segments=8,
+                                         location=at + T * (w - 1) * r_cord * 0.85)
+        o = bpy.context.object
+        o.rotation_euler = T.to_track_quat("Z", "Y").to_euler()
+        o.name = "%s_wrap%d" % (name, w)
+        o.data.materials.append(mat)
+        obs.append(o)
+    for t in range(tails):
+        off = Vector(((t - 0.5) * r_cord * 1.4, 0, 0))
+        tail = cord("%s_tail%d" % (name, t), [at + off, at + off + Vector((0.001 * (t - 0.5), -0.002, -0.009)), at + off + Vector((0.002 * (t - 0.5), -0.003, -0.016 - 0.003 * t))], r_cord * 0.5, mat)
+        obs.append(tail)
+    return obs
+
+
 # where each cord leaves the mask (u, v) and where it is tied (glTF): P1 under the hat's front frame, behind the fringe;
 # P2 back into her hair, since the hat is gone
 ANCHORS = {"p1": [((-0.85, 0.45), lambda x, y: (x - 0.004, 0.786, 0.142)), ((0.85, 0.45), lambda x, y: (x + 0.004, 0.786, 0.142))],
@@ -139,8 +200,11 @@ def fittings(kind):
         z = M.shell_z(x, y) + 0.0015
         top = tie(x, y)
         s = 1 if u0 > 0 else -1
-        obs.append(cord("SM_WuMaskCord_%s_%d" % (kind, s),
-                        [g2b(x, y, z), g2b((x + top[0]) / 2, (y + top[1]) / 2, (z + top[2]) / 2 - 0.004), g2b(*top)], 0.0013, MATS["cord"]))
+        nm = "SM_WuMaskCord_%s_%d" % (kind, s)
+        plies, fr = braid(nm, g2b(x, y, z), g2b((x + top[0]) / 2, (y + top[1]) / 2, (z + top[2]) / 2 - 0.004), g2b(*top), MATS["cord"])
+        obs += plies
+        obs += tie_knot(nm + "_TieCrown", Vector(g2b(*top)) - fr[-1][0] * 0.003, fr[-1][0], MATS["cord"], 0.0021, tails=2)   # at the crown bar
+        obs += tie_knot(nm + "_TieMask", Vector(g2b(x, y, z)) + fr[0][0] * 0.006, fr[0][0], MATS["cord"], 0.0021, tails=0)    # above the rim ring
         bpy.ops.mesh.primitive_torus_add(major_radius=0.0040, minor_radius=0.0011, location=g2b(x, y, z),
                                          rotation=(math.radians(90), 0, 0))
         ring = bpy.context.object
@@ -217,6 +281,84 @@ def carved_lacquer(name, base):
     return m
 
 
+def worn_lacquer(name, base):
+    """Mask A, worn (creator 19 Dec, realism): the cinnabar rubbed through to the black ground on the high points (brow,
+    nose, cheekbones) and along the rim, dust settled in the recesses, roughness broken up by handling. Read from the
+    mesh's Relief colour; every term maps to colour or roughness, so it bakes to Roblox's four maps."""
+    m = principled(name, base, 0.30, crackle=0.18)
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    att = nt.nodes.new("ShaderNodeAttribute")
+    att.attribute_name = "Relief"
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(att.outputs["Color"], sep.inputs["Color"])
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+
+    def noise(scale, detail=6.0):
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = scale, detail
+        nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
+        return n.outputs["Fac"]
+
+    def ramp(src, a, b):    # src in [a, b] -> 0..1, clamped
+        r = nt.nodes.new("ShaderNodeMapRange")
+        r.inputs["From Min"].default_value, r.inputs["From Max"].default_value = a, b
+        nt.links.new(src, r.inputs["Value"])
+        return r.outputs["Result"]
+
+    def mul(a, b):
+        x = nt.nodes.new("ShaderNodeMath")
+        x.operation = "MULTIPLY"
+        nt.links.new(a, x.inputs[0]); nt.links.new(b, x.inputs[1])
+        return x.outputs["Value"]
+
+    def add(a, b):
+        x = nt.nodes.new("ShaderNodeMath")
+        x.operation, x.use_clamp = "ADD", True
+        nt.links.new(a, x.inputs[0]); nt.links.new(b, x.inputs[1])
+        return x.outputs["Value"]
+
+    def mix(a, colour, fac):
+        x = nt.nodes.new("ShaderNodeMix")
+        x.data_type = "RGBA"
+        nt.links.new(a, io(x.inputs, "A_Color"))
+        io(x.inputs, "B_Color").default_value = (*colour, 1)
+        nt.links.new(fac, x.inputs["Factor"])
+        return io(x.outputs, "Result_Color")
+
+    # rub-through: high points and the rim, broken by a coarse noise so it reads as handling, not a gradient
+    # thresholds from the measured spread on the lacquer faces (19 Dec): high points B 90th pct ~0.49, cavity G 95th ~0.70,
+    # rim nearness A is 0 on 95% of the lacquer and reaches ~0.37, so the rim band starts at 0
+    # 20 Dec proofs: full-strength rub on a 0.40-0.55 edge read as painted black; capped at 0.8 on a 0.36-0.66 edge it
+    # vanished at 3/4. Between: wider high-point band (brow, nose bridge, cheekbones, chin), cap 0.92, and the worn
+    # patches go matte while sound lacquer stays glossy, so the wear reads by sheen as well as colour.
+    rub = mul(add(ramp(sep.outputs["Blue"], 0.18, 0.50), ramp(att.outputs["Alpha"], 0.0, 0.10)),
+              ramp(noise(55.0), 0.38, 0.60))
+    cap = nt.nodes.new("ShaderNodeMath")
+    cap.operation, cap.inputs[1].default_value = "MULTIPLY", 0.92
+    nt.links.new(rub, cap.inputs[0])
+    rub = cap.outputs["Value"]
+    dust = mul(ramp(sep.outputs["Green"], 0.50, 0.68), ramp(noise(140.0, 3.0), 0.25, 0.55))
+    col = bsdf.inputs["Base Color"].links[0].from_socket
+    col = mix(col, (0.075, 0.003, 0.004), ramp(sep.outputs["Green"], 0.55, 0.80))   # deeper red in the cavities
+    col = mix(col, (0.050, 0.018, 0.012), rub)                                      # the warm black ground, rubbed through
+    col = mix(col, (0.30, 0.27, 0.22), dust)                                        # pale dust in the eye and lip recesses
+    nt.links.new(col, bsdf.inputs["Base Color"])
+    r = nt.nodes.new("ShaderNodeMapRange")       # sound lacquer: 0.12 polished .. 0.24 handled
+    r.inputs["To Min"].default_value, r.inputs["To Max"].default_value = 0.12, 0.24
+    nt.links.new(noise(18.0, 4.0), r.inputs["Value"])
+    rough = r.outputs["Result"]
+    for fac, val in ((rub, 0.60), (dust, 0.85)):  # worn patches matte, dust duller still
+        x = nt.nodes.new("ShaderNodeMix")
+        x.data_type = "FLOAT"
+        nt.links.new(rough, io(x.inputs, "A_Float"))
+        io(x.inputs, "B_Float").default_value = val
+        nt.links.new(fac, x.inputs["Factor"])
+        rough = io(x.outputs, "Result_Float")
+    nt.links.new(rough, bsdf.inputs["Roughness"])
+    return m
+
+
 def twisted_cord(name, base):
     """Silk cord: a two-ply twist as a bump in object space (a cord is a few mm thick, so the bands read as a twist)."""
     m = principled(name, base, 0.55)
@@ -234,13 +376,16 @@ def twisted_cord(name, base):
 
 
 # linear colours: cinnabar, black lacquer, bone, gilt, pale (ivory) lacquer
-CINNABAR, BLACK, BONE, GILT, PALE = (0.30, 0.022, 0.010), (0.012, 0.010, 0.010), (0.70, 0.62, 0.48), (0.78, 0.52, 0.18), (0.62, 0.56, 0.45)
+# cinnabar was 0.30, which read salmon under AgX and the clear coat (creator, 19 Dec); 0.16/0.009/0.004 still read orange (20 Dec)
+CINNABAR = (0.12, 0.004, 0.005)
+_, BLACK, BONE, GILT, PALE = (0.16, 0.009, 0.004), (0.012, 0.010, 0.010), (0.70, 0.62, 0.48), (0.78, 0.52, 0.18), (0.62, 0.56, 0.45)
 FACE = {"A": (CINNABAR, 0.30), "B": (BLACK, 0.15), "C": (PALE, 0.25), "A2": (CINNABAR, 0.12)}
 MATS = {"cord": twisted_cord("MAT_MaskCord", (0.10, 0.015, 0.012)),
         "bronze": principled("MAT_MaskBronze", (0.14, 0.085, 0.05), 0.45, metal=1.0)}   # dark bronze, no green
 for k in M.DESIGNS + M.DETAIL:
     col, crk = FACE[k]
-    lac = carved_lacquer("MAT_Mask%s_Lacquer" % k, col) if k in M.DETAIL else principled("MAT_Mask%s_Lacquer" % k, col, 0.30, coat=1.0, crackle=crk)
+    lac = (carved_lacquer("MAT_Mask%s_Lacquer" % k, col) if k in M.DETAIL else worn_lacquer("MAT_Mask%s_Lacquer" % k, col) if k == "A"
+           else principled("MAT_Mask%s_Lacquer" % k, col, 0.30, coat=1.0, crackle=crk))
     gilt = principled("MAT_Mask%s_Gilt" % k, GILT, 0.30, metal=1.0)
     black = principled("MAT_Mask%s_Black" % k, BLACK, 0.30, coat=1.0)
     red = principled("MAT_Mask%s_Red" % k, CINNABAR, 0.30, coat=1.0, crackle=0.2)
@@ -299,6 +444,19 @@ cams = {
     # away, at Roblox's 70 degree vertical field
     "game": camera("CAM_Game", g2b(0.6, 0.55, 4.2), g2b(0.0, 0.1, 0.0), 25.7),
 }
+if os.environ.get("WU_HIGH"):   # from above the crown, as a player sees its top when she bows (storyboard frames 4-5)
+    cams["high"] = camera("CAM_High", face + Vector((0.35, -0.75, 0.55)), face + Vector((0, 0, 0.10)), 70)
+# lit: the three-light proof rig; flat: an even grey world with no lamps, which shows colour without sheen (20 Dec ruling)
+LIGHTINGS = os.environ.get("WU_LIGHTS", "lit").split(",")
+LAMPS = [o for o in sc.objects if o.name.startswith("LGT_")]
+
+
+def lighting(kind):
+    assert kind in ("lit", "flat"), kind
+    for o in LAMPS:
+        o.hide_render = kind == "flat"
+    bg.inputs["Color"].default_value = (0.03, 0.03, 0.035, 1) if kind == "lit" else (0.45, 0.45, 0.45, 1)
+    bg.inputs["Strength"].default_value = 0.5 if kind == "lit" else 1.0
 sc.camera = cams["game"]
 bpy.context.view_layer.update()   # the cameras' matrices, before projecting through one
 px = world_to_camera_view(sc, cams["game"], g2b(M.FACE_X, M.CY + 0.04, 0.12))
@@ -310,9 +468,13 @@ for k in WANT:
     for kk, obs in masks.items():
         for o in obs:
             o.hide_render = kk != k
-    for name, cam in cams.items():
-        sc.camera = cam
-        sc.render.resolution_x = sc.render.resolution_y = 1080 if name == "game" else 640   # the game frame as a 1080p screen
-        sc.render.filepath = os.path.join(OUT, "mask_%s%s_%s.png" % ("" if FIT == "p1" else FIT + "_", k, name))
-        bpy.ops.render.render(write_still=True)
+    for lit in LIGHTINGS:
+        lighting(lit)
+        for name, cam in cams.items():
+            if os.environ.get("WU_MASK_ONLY"):   # a later script (the storyboard) renders; build the mask only
+                break
+            sc.camera = cam
+            sc.render.resolution_x = sc.render.resolution_y = 1080 if name == "game" else 640   # the game frame as a 1080p screen
+            sc.render.filepath = os.path.join(OUT, "mask_%s%s_%s%s.png" % ("" if FIT == "p1" else FIT + "_", k, name, "" if lit == "lit" else "_" + lit))
+            bpy.ops.render.render(write_still=True)
 print("MASKS_DONE", WANT)

@@ -1,3 +1,4 @@
+Wu 20 Dec: Hester P1 proof tools landed (mask A wear, crown 1 finished board top, robe-back backing 14/14, even strands, P2 remnant +5 mm); proofs, storyboard and P2 one-pager sent to the orchestrator. Next: wublink Play take, then the orchestrator's ruling. Render only; nothing uploaded.
 Skarn: wyrm_export now refuses bakes older than wyrm_clips.py (test in verify_all). Jaw job 4 passed the orchestrator; upload of 1 glb + 3 maps held for the creator's yes, no clip upload needed. Next: W43 bend-layer take, then land the bend layer.
 20 Dec: stinger player landed: 22 Stinger_* keys fire on existing boss and player signals (Music bus, ducked by voice); Shen intro + phase heard in Play, agy KEEP 0.7. Next: Cairn's four markers after Titan's bake.
 20 Dec: hostile camera fade now eases in/out over 0.15 s (film 10 pop); next: Shen readability retake (Combat).

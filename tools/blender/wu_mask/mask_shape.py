@@ -11,7 +11,7 @@ import math
 
 FITS = {  # centre, half-sizes, and the ellipsoid shell (front at AXIS_Z + RZ on the centre line)
     "p1": dict(FACE_X=0.055, CY=0.645, HALF_W=0.050, HALF_H=0.072, AXIS_Z=0.0992, RX=0.062, RY=0.115, RZ=0.056),
-    "p2": dict(FACE_X=-0.005, CY=0.681, HALF_W=0.050, HALF_H=0.072, AXIS_Z=0.163, RX=0.062, RY=0.115, RZ=0.060),
+    "p2": dict(FACE_X=-0.005, CY=0.681, HALF_W=0.050, HALF_H=0.072, AXIS_Z=0.168, RX=0.062, RY=0.115, RZ=0.060),   # AXIS_Z +5 mm: hair crossed the remnant's right edge (approved 20 Dec)
 }
 FIT = "p1"
 FACE_X, CY, HALF_W, HALF_H, AXIS_Z, RX, RY, RZ = (FITS["p1"][k] for k in ("FACE_X", "CY", "HALF_W", "HALF_H", "AXIS_Z", "RX", "RY", "RZ"))
@@ -35,7 +35,7 @@ def kept(u, v):
 RINGS, SPOKES = 70, 240          # polar grid for the design renders (the shipped mesh bakes the relief to a normal map)
 DESIGNS = ("A", "B", "C")
 DETAIL = ("A2",)                 # A's detail pass (orchestrator, 11 Dec: the picks read as smooth ovals close up)
-RES = {"A2": (140, 480)}         # finer grid: the fret band's 1.1 mm strokes need about two samples each
+RES = {"A": (140, 480), "A2": (140, 480)}   # finer grid: the 1 mm crack seam and A2's fret strokes need about two samples each
 
 
 def g(x, s):
@@ -124,6 +124,18 @@ def crack_u(v):
     return 0.20 + 0.05 * math.sin(v * 9) + 0.018 * math.sin(v * 23 + 0.7) + 0.008 * math.sin(v * 57)
 
 
+def mended_crack(u, v, h, tag):
+    """The crack and the branch it threw off: a V cut through the lacquer layers, its black walls showing, mended with a gilt seam sunk in the cut."""
+    d = min(abs(u - crack_u(v)) if -0.15 < v < 0.95 else 9.0, segment_dist(u, v, crack_u(0.55), 0.55, 0.46, 0.76))
+    if d < 0.026 and almond(u, v, 0.36, 0.08, 0.30, 0.16) < 0:
+        h -= 0.0034 * (1 - d / 0.026)     # a real V through the lacquer (orchestrator 19 Dec: the crack needs depth)
+        if d < 0.008:                      # the gilt fill, sunk below the surface so the cut walls frame it
+            h, tag = h + 0.0016 * math.sqrt(1 - (d / 0.008) ** 2), "repair"
+        elif d < 0.018:
+            tag = "under"                  # the black under-layers exposed in the cut walls
+    return h, tag
+
+
 def detail_a2(u, v):
     """A2 = A's design on anatomy2, with the carving that makes it carved lacquer and not a painted oval."""
     h, tag = anatomy2(u, v), "lacquer"
@@ -150,12 +162,7 @@ def detail_a2(u, v):
     elif 0.10 <= o < 0.17:                                  # a scalloped cloud border just inside the gilt bead
         a = math.atan2(v, u)
         h += 0.0010 * max(0.0, math.sin(a * 36)) ** 0.5 * math.sin(math.pi * (o - 0.10) / 0.07)
-    d = min(abs(u - crack_u(v)) if -0.15 < v < 0.95 else 9.0,
-            segment_dist(u, v, crack_u(0.55), 0.55, 0.46, 0.76))   # the crack and the branch it threw off
-    if d < 0.022 and almond(u, v, 0.36, 0.08, 0.30, 0.16) < 0:
-        h -= 0.0016 * (1 - d / 0.022)                       # the V of the break, its walls showing the lacquer layers
-        if d < 0.010:
-            h, tag = h + 0.0019 * math.sqrt(1 - (d / 0.010) ** 2), "repair"   # gilt seam, a hair proud of the surface
+    h, tag = mended_crack(u, v, h, tag)
     a = math.atan2(v - 0.42, u - 0.27)
     if math.hypot(u - 0.27, v - 0.42) < 0.05 * (1 + 0.3 * math.sin(a * 5)) and tag != "repair":
         h, tag = h - 0.0010, "under"                        # a flake lost beside the crack: the black under-layer shows
@@ -237,8 +244,8 @@ def design(kind, u, v):
             spoke = abs(((a * 8 / (2 * math.pi)) % 1) - 0.5) > 0.40
             if (r > 0.80 or (spoke and r < 0.8) or r < 0.20) and not (-0.4 < a < 0.6):
                 h, tag = h + 0.0015, "gilt"
-    if kind == "A" and abs(u - 0.20 - 0.05 * math.sin(v * 9)) < 0.018 and -0.15 < v < 0.95 and almond(u, v, 0.36, 0.08, 0.30, 0.16) < 0:
-        h, tag = h - 0.0005, "repair"   # an old crack, mended in gilt, that skirts the left eye
+    if kind == "A":                     # the old crack skirting the left eye: cut and gilt-mended, so it reads in raking light
+        h, tag = mended_crack(u, v, h, tag)
     if outline(u, v) < 0.07:            # the turned rim: a black lacquer lip with a gilt bead just inside it
         h += 0.0012
         tag = "edge"
