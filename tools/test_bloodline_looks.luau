@@ -25,5 +25,9 @@ check("every light peak goes through Comfort.flash", lights > 0 and lights == ca
 check("both proof looks exist", string.find(source, 'look == "Stormcrowned"', 1, true) ~= nil and string.find(source, 'look == "Ashpalm"', 1, true) ~= nil)
 check("each look names its sounds", string.find(source, "Bloodline_Stormcrowned_", 1, true) ~= nil and string.find(source, "Bloodline_Ashpalm_", 1, true) ~= nil)
 
+check("leaves Combat's strike arcs alone", not string.find(source, "AsuraStrikeArcs", 1, true))
+check("blade trail lives 0.3 s (dictionary trail-renderers 0.2-0.4)", string.find(source, "local TRAIL_LIFE = 0.3", 1, true) ~= nil)
+check("nothing re-strikes: no math.random in a frame step", string.find(source, "math%.random") == nil)
+
 print(string.format("bloodline looks: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_bloodline_looks failed") end

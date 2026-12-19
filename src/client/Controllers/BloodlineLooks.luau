@@ -25,6 +25,7 @@ local IRON = Color3.fromRGB(168, 168, 170)
 local ASH = Color3.fromRGB(92, 90, 88)
 local EMBER = Color3.fromRGB(255, 190, 92) -- amber-gold, held well off red
 local EMBER_DIM = Color3.fromRGB(140, 120, 108)
+local SOOT = Color3.fromRGB(30, 29, 28)
 local UP = Vector3.yAxis
 
 local Looks = {}
@@ -93,42 +94,57 @@ local function opacity(b: Beam, o: number)
 	b.Transparency = NumberSequence.new(1 - math.clamp(o, 0, 1))
 end
 
--- The weapon layer: a second textured stroke laid over each trail beam WeaponTrails draws, following its width as it fades.
--- shortcut: every new arc in AsuraStrikeArcs is dressed, not only this fighter's; wire per fighter when the look ships.
-type Stroke = { texture: string, color: ColorSequence, scale: number, alpha: number, speed: number }
-local function dressTrails(strokes: { Stroke }, grain: { [string]: any }?): RBXScriptConnection
-	local folder = Workspace:WaitForChild("AsuraStrikeArcs")
-	return folder.DescendantAdded:Connect(function(d)
-		if not d:IsA("Beam") or d.Name == "BloodlineStroke" then return end
-		local parent = d :: Beam
-		task.defer(function()
-			if not parent.Parent or not parent.Attachment0 or not parent.Attachment1 then return end
-			local layers: { { b: Beam, s: Stroke } } = {}
-			for _, st in strokes do
-				local b = beam(parent.Attachment0 :: Attachment, parent.Attachment1 :: Attachment, st.texture, st.color,
-					{ Name = "BloodlineStroke", TextureMode = Enum.TextureMode.Stretch, TextureSpeed = st.speed })
-				b.Parent = parent.Parent
-				table.insert(layers, { b = b, s = st })
-			end
-			-- grain shed off the leading edge while the arc lives
-			local shed = if grain then emitter(parent.Attachment1 :: Attachment, grain) else nil
-			local c: RBXScriptConnection
-			c = RunService.RenderStepped:Connect(function()
-				if not parent.Parent then
-					c:Disconnect()
-					for _, l in layers do l.b:Destroy() end
-					if shed then shed.Enabled = false Debris:AddItem(shed, 2) end
-					return
-				end
-				local live = 1 - parent.Transparency.Keypoints[1].Value
-				for _, l in layers do
-					l.b.Width0, l.b.Width1 = parent.Width0 * l.s.scale, parent.Width1 * l.s.scale
-					opacity(l.b, l.s.alpha * live)
-				end
-				if shed then shed.Rate = 90 * live end
-			end)
-		end)
-	end)
+-- The weapon layer: Trails on the held blade itself (tip to guard), 0.3 s, live while in combat. The server's strike arcs
+-- are Combat's and stay untouched. Rebuilt when the weapon part is swapped.
+type Stroke = { texture: string, color: ColorSequence, light: number, alpha: number, width: number }
+type Blade = { set: (boolean) -> (), destroy: () -> () }
+local TRAIL_LIFE = 0.3
+local function bladeTrails(character: Model, strokes: { Stroke }, grain: { [string]: any }?): Blade
+	local made: { Instance } = {}
+	local live: { Trail | ParticleEmitter } = {}
+	local on = false
+	local function build()
+		for _, i in made do i:Destroy() end
+		table.clear(made)
+		table.clear(live)
+		local w = character:FindFirstChild("AsuraWeapon")
+		if not (w and w:IsA("BasePart")) then return end
+		local tip, guard = Instance.new("Attachment"), Instance.new("Attachment")
+		tip.Name, guard.Name = "BloodlineTip", "BloodlineGuard"
+		tip.Position, guard.Position = Vector3.new(0, 0, -w.Size.Z / 2), Vector3.new(0, 0, w.Size.Z / 2 - 1)
+		tip.Parent, guard.Parent = w, w
+		table.insert(made, tip)
+		table.insert(made, guard)
+		for _, st in strokes do
+			local t = Instance.new("Trail")
+			t.Name, t.Attachment0, t.Attachment1 = "BloodlineTrail", tip, guard
+			t.Texture, t.TextureMode, t.Color = st.texture, Enum.TextureMode.Stretch, st.color
+			t.LightEmission, t.LightInfluence, t.FaceCamera = st.light, 0, true
+			t.Lifetime, t.MinLength = TRAIL_LIFE, 0.05
+			t.WidthScale = seq({ { 0, 1 }, { 1, st.width } })
+			t.Transparency = seq({ { 0, 1 - st.alpha }, { 1, 1 } })
+			t.Enabled = on
+			t.Parent = w
+			table.insert(live, t)
+		end
+		if grain then
+			local e = emitter(tip, grain)
+			e.Enabled = on
+			table.insert(live, e)
+		end
+	end
+	build()
+	local swapped = character.ChildAdded:Connect(function(c) if c.Name == "AsuraWeapon" then task.defer(build) end end)
+	return {
+		set = function(v: boolean)
+			on = v
+			for _, t in live do t.Enabled = v end
+		end,
+		destroy = function()
+			swapped:Disconnect()
+			for _, i in made do i:Destroy() end
+		end,
+	}
 end
 
 -- The highest point of the head and anything worn on it, in the head's space: the crown sits above whatever hat is on.
@@ -147,52 +163,66 @@ end
 
 export type Handle = { setCombat: (boolean) -> (), finisher: (Vector3) -> (), cast: (Vector3) -> (), destroy: () -> () }
 
--- Stormcrowned (Legendary): a faint arc crown in combat only, lightning filaments in the trail, and the finisher a rising
+-- Stormcrowned (Legendary): an arc crown present at rest and full in combat, a lightning filament on the blade, and the finisher a rising
 -- thunder column at the Skarn Thunder bar. Sounds: Bloodline_Stormcrowned_CrownHum (crown, low), _Crack and _Roll (finisher).
 local function stormcrowned(character: Model): Handle
 	local head = character:WaitForChild("Head") :: BasePart
-	-- a 3.5-stud ring of five arcs, 0.5 studs clear of the head's own top (hat, hair, horns: whatever is worn)
+	-- a ring of five arcs 2.6 studs out (clear of a wide brim) and 0.9 studs above the head's own top (hat, hair, horns).
+	-- Round 2 was additive white on a bright sky and vanished; the core now carries its own body (LightEmission 0.6), and
+	-- a soft dark falloff behind each arc (the kit's soft glow sprite, tinted soot; no edge, never an outline) holds it
+	-- against sky, while on a dark interior the core's own light carries it.
+	local R = 2.6
 	local ends: { { Attachment } } = {}
 	local arcs: { Beam } = {}
+	local shades: { Beam } = {}
 	for i = 1, 5 do
 		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
 		a.Name, b.Name = "CrownPoint", "CrownPoint"
 		a.Parent, b.Parent = head, head
 		ends[i] = { a, b }
-		arcs[i] = beam(a, b, TEX.Bolt[1 + i % 3], ColorSequence.new(HOT, IRON),
-			{ Width0 = 0.32, Width1 = 0.24, CurveSize0 = 0.5, CurveSize1 = -0.5, TextureSpeed = 0.35 + 0.1 * i, Name = "CrownArc" })
+		shades[i] = beam(a, b, TEX.Glow, ColorSequence.new(SOOT), { Width0 = 2.0, Width1 = 1.6, CurveSize0 = 0.8, CurveSize1 = -0.8,
+			LightEmission = 0, Segments = 10, Name = "CrownShade" })
+		arcs[i] = beam(a, b, TEX.Bolt[1 + i % 3], ColorSequence.new(HOT, IRON), { Width0 = 0.7, Width1 = 0.5, CurveSize0 = 0.8,
+			CurveSize1 = -0.8, LightEmission = 0.6, Segments = 10, TextureSpeed = 0.35 + 0.1 * i, Name = "CrownArc" })
 	end
 	local function place()
-		local y = headTop(character, head) + 0.5
+		local y = headTop(character, head) + 0.9
 		for i, pair in ends do
 			local t0 = (i - 1) * 2 * math.pi / 5
-			pair[1].Position = Vector3.new(math.cos(t0) * 1.75, y + 0.12 * (i % 2), math.sin(t0) * 1.75)
-			pair[2].Position = Vector3.new(math.cos(t0 + 1.0) * 1.75, y + 0.12 * ((i + 1) % 2), math.sin(t0 + 1.0) * 1.75)
+			pair[1].Position = Vector3.new(math.cos(t0) * R, y + 0.18 * (i % 2), math.sin(t0) * R)
+			pair[2].Position = Vector3.new(math.cos(t0 + 1.0) * R, y + 0.18 * ((i + 1) % 2), math.sin(t0 + 1.0) * R)
 		end
 	end
 	place()
 	local worn = character.ChildAdded:Connect(function() task.defer(place) end)
 	local unworn = character.ChildRemoved:Connect(place)
-	-- rarest tier: present the whole time, dim at rest and full in combat, eased both ways, never a pop
+	-- rarest tier: present the whole time, clear at rest and full in combat, eased both ways, never a pop
 	local combat, level = false, 0
 	local live = RunService.RenderStepped:Connect(function(dt)
 		level = math.clamp(level + (if combat then dt else -dt) / 0.4, 0, 1)
-		for _, b in arcs do opacity(b, Comfort.flash(0.4 + 0.45 * smooth(level))) end
+		local k = smooth(level)
+		for i, b in arcs do
+			opacity(b, Comfort.flash(0.7 + 0.3 * k))
+			opacity(shades[i], 0.3 + 0.15 * k)
+		end
 	end)
-	local trails = dressTrails({
-		{ texture = TEX.Band, color = ColorSequence.new(IRON), scale = 1.2, alpha = 0.35, speed = 0 },
-		{ texture = TEX.Bolt[2], color = ColorSequence.new(HOT, IRON), scale = 3, alpha = 0.95, speed = 2.5 },
+	-- a white-hot filament over an iron sheet, both on a soft soot falloff so the sweep reads on a bright sky
+	local trails = bladeTrails(character, {
+		{ texture = TEX.Glow, color = ColorSequence.new(SOOT), light = 0, alpha = 0.4, width = 0.7 },
+		{ texture = TEX.Band, color = ColorSequence.new(IRON), light = 0.3, alpha = 0.55, width = 0.6 },
+		{ texture = TEX.Bolt[2], color = ColorSequence.new(HOT, IRON), light = 0.6, alpha = 1, width = 0.4 },
 	})
 	return {
 		setCombat = function(on: boolean)
 			if on and not combat then sound("Bloodline_Stormcrowned_CrownHum", head.Position, 0.3) end
 			combat = on
+			trails.set(on)
 		end,
 		finisher = function(at: Vector3)
 			local h = 72
 			local root = holder(at, 3)
 			local base, top = attach(root, at), attach(root, at)
-			local column = beam(base, top, TEX.Band, ColorSequence.new(HOT), { Width0 = 9, Width1 = 3, Name = "Column" })
+			local column = beam(base, top, TEX.Band, ColorSequence.new(HOT), { Width0 = 4.5, Width1 = 2, Name = "Column" }) -- narrow: a telegraph behind it stays readable
 			-- three bolts rising off the ground through the column, each a fixed zigzag (drawn once, never re-cut)
 			local rnd = Random.new(math.floor(at.X * 13 + at.Z))
 			local bolts: { { Beam } } = {}
@@ -223,7 +253,7 @@ local function stormcrowned(character: Model): Handle
 			animate(2.4, function(age)
 				local rise = smooth(age / 0.22)
 				top.WorldPosition = at + UP * h * rise
-				opacity(column, Comfort.flash(0.45 * (if age < 0.3 then 1 else math.max(0, 1 - (age - 0.3) / 0.7))))
+				opacity(column, Comfort.flash(0.35 * (if age < 0.3 then 1 else math.max(0, 1 - (age - 0.3) / 0.7))))
 				for _, segs in bolts do
 					for j, s in segs do
 						local on = age >= (j - 1) * 0.035
@@ -236,7 +266,7 @@ local function stormcrowned(character: Model): Handle
 		cast = function(_at: Vector3) end,
 		destroy = function()
 			live:Disconnect()
-			trails:Disconnect()
+			trails.destroy()
 			worn:Disconnect()
 			unworn:Disconnect()
 			for _, pair in ends do pair[1]:Destroy() pair[2]:Destroy() end
@@ -257,26 +287,32 @@ local function ashpalm(character: Model): Handle
 			before[hand] = hand.Color
 			hand.Color = ASH
 			local grip = hand:FindFirstChild(name == "LeftHand" and "LeftGripAttachment" or "RightGripAttachment") or hand
-			table.insert(idle, emitter(grip, { Name = "AshpalmEmbers", Texture = TEX.Glow, Color = ColorSequence.new(EMBER, EMBER_DIM),
-				LightEmission = 1, Brightness = Comfort.flash(2), Size = seq({ { 0, 0.3 }, { 1, 0.06 } }),
-				Transparency = seq({ { 0, 0.1 }, { 1, 1 } }), Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(0.4, 1.4),
-				SpreadAngle = Vector2.new(35, 35), Acceleration = Vector3.new(0, 2.2, 0), Rate = 7 }))
-			-- the palm's own low ember glow, so ash grey still reads on a dark night
+			-- a steady plume of crisp sparks rising about 2 studs off each palm: many and small, so 15 studs reads and 40 is no blob
+			table.insert(idle, emitter(grip, { Name = "AshpalmEmbers", Texture = TEX.Spark, Color = ColorSequence.new(EMBER, EMBER_DIM),
+				LightEmission = 1, Brightness = Comfort.flash(2.5), Size = seq({ { 0, 0.26 }, { 1, 0.05 } }),
+				Transparency = seq({ { 0, 0.05 }, { 0.7, 0.4 }, { 1, 1 } }), Lifetime = NumberRange.new(0.7, 1.0),
+				Speed = NumberRange.new(1.5, 2.4), SpreadAngle = Vector2.new(25, 25), Acceleration = Vector3.new(0, 0.8, 0),
+				Rotation = NumberRange.new(0, 360), Rate = 22 }))
+			-- the palm's own soft glow: a warm sprite on the hand, and a short light that warms the forearm, not the floor
+			table.insert(idle, emitter(grip, { Name = "AshpalmHalo", Texture = TEX.Glow, Color = ColorSequence.new(EMBER),
+				LightEmission = 1, Brightness = Comfort.flash(1.5), Size = NumberSequence.new(1.0), LockedToPart = true,
+				Transparency = seq({ { 0, 1 }, { 0.3, 0.55 }, { 1, 1 } }), Lifetime = NumberRange.new(0.8, 1.1), Speed = NumberRange.new(0),
+				Rotation = NumberRange.new(0, 360), Rate = 6 }))
 			local glow = Instance.new("PointLight")
-			glow.Name, glow.Color, glow.Range, glow.Shadows = "AshpalmGlow", EMBER, 5, false
-			glow.Brightness = Comfort.flash(1.2)
+			glow.Name, glow.Color, glow.Range, glow.Shadows = "AshpalmGlow", EMBER, 3, false
+			glow.Brightness = Comfort.flash(1.5)
 			glow.Parent = grip
 			table.insert(idle, glow)
 		end
 	end
-	local trails = dressTrails({
-		{ texture = TEX.Streak, color = ColorSequence.new(EMBER, EMBER_DIM), scale = 2.2, alpha = 0.85, speed = 3 },
-	}, { Name = "AshpalmGrain", Texture = TEX.Glow, Color = ColorSequence.new(EMBER, EMBER_DIM), LightEmission = 1,
-		Brightness = Comfort.flash(2), Size = seq({ { 0, 0.35 }, { 1, 0.05 } }), Transparency = seq({ { 0, 0.05 }, { 1, 1 } }),
-		Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(180, 180),
-		Acceleration = Vector3.new(0, 2, 0) })
+	local trails = bladeTrails(character, {
+		{ texture = TEX.Streak, color = ColorSequence.new(EMBER, EMBER_DIM), light = 0.8, alpha = 0.9, width = 0.5 },
+	}, { Name = "AshpalmGrain", Texture = TEX.Spark, Color = ColorSequence.new(EMBER, EMBER_DIM), LightEmission = 1,
+		Brightness = Comfort.flash(2.5), Size = seq({ { 0, 0.22 }, { 1, 0.04 } }), Transparency = seq({ { 0, 0.05 }, { 1, 1 } }),
+		Lifetime = NumberRange.new(0.3, 0.4), Speed = NumberRange.new(0.5, 1.5), SpreadAngle = Vector2.new(180, 180),
+		Acceleration = Vector3.new(0, 2, 0), Rate = 50 })
 	return {
-		setCombat = function(_on: boolean) end,
+		setCombat = function(on: boolean) trails.set(on) end,
 		finisher = function(_at: Vector3) end,
 		cast = function(toward: Vector3)
 			for _, hand in hands do
@@ -285,7 +321,7 @@ local function ashpalm(character: Model): Handle
 				local root = holder(hand.Position, 3)
 				root.CFrame = CFrame.lookAt(hand.Position, hand.Position + dir) * CFrame.Angles(-math.pi / 2, 0, 0)
 				emitter(root, { Texture = TEX.Glow, Color = ColorSequence.new(EMBER, EMBER_DIM), LightEmission = 1,
-					Brightness = Comfort.flash(2), Size = seq({ { 0, 0.45 }, { 1, 0.08 } }), Transparency = seq({ { 0, 0.05 }, { 1, 1 } }),
+					Brightness = Comfort.flash(2), Size = seq({ { 0, 0.26 }, { 1, 0.05 } }), Transparency = seq({ { 0, 0.05 }, { 1, 1 } }),
 					Lifetime = NumberRange.new(1.2, 2.2), Speed = NumberRange.new(4, 10), SpreadAngle = Vector2.new(22, 22), Drag = 2,
 					Acceleration = Vector3.new(0, 3, 0), RotSpeed = NumberRange.new(-90, 90) }):Emit(60)
 				emitter(root, { Texture = TEX.Smoke, Color = ColorSequence.new(ASH), LightInfluence = 0.6, Size = seq({ { 0, 0.8 }, { 1, 3 } }),
@@ -295,7 +331,7 @@ local function ashpalm(character: Model): Handle
 			if hands[1] then sound("Bloodline_Ashpalm_Crackle", hands[1].Position) end
 		end,
 		destroy = function()
-			trails:Disconnect()
+			trails.destroy()
 			for hand, c in before do hand.Color = c end
 			for _, e in idle do e:Destroy() end
 		end,
