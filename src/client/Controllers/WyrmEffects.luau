@@ -1246,6 +1246,9 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		burst(dust(holder(root, "ArrivalDust", at, Vector3.new(24, 0.4, 24)), 3,
 			{ Speed = NumberRange.new(16, 32), SpreadAngle = Vector2.new(85, 85), Drag = 3 }), 70)
 		burst(sparks(root), 24)
+		-- the strike's own sound, as the thunder's (silent until elevenlabs-sfx uploads and registers it)
+		sound("Skarn_BoltStrike", at)
+		sound("Skarn_GroundImpact", at)
 		-- film J (16 Dec): textured, the bolt reads, but the moment was gone in half a second. The thunder's aftermath:
 		-- a glowing crack that cools to a scar and ash lifting off it for two seconds, the stone keeping a low glow
 		-- film L (agy): his 55-stud body hid the one 22-stud crack. Five seared cracks run out from under him to 36 studs
