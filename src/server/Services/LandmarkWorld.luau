@@ -916,6 +916,36 @@ end
 -- The vault as terrain boxes: Columns slabs round the ring, a course every Step studs. Each slab reaches radially from just inside the
 -- course above (so no step leaves a gap) out to Shell past its own course, and Step + 4 high; the outer 6 studs are a Rock skin.
 -- Basalt inside with Slate bands that follow height (a band per column would read as vertical streaks). Vault = true on each.
+-- The Rock skin is weathered (19 Dec, orchestrator: the smooth dome read as a grey fog dome from the forest): it grows outward and up
+-- from noise on the ring (no 160-column rhythm), more on the Tall side, nothing in the lowest tenth (the doorway band). Crags on the
+-- crown make a peak with shoulders, highest on the Tall side. Both only add rock outside the vault: the skin past the basalt, each crag
+-- slice from 8 studs over the ceiling at its inner edge (World.cavernCeiling), so the inner surface stays as it was.
+local SKIN = { Out = 110, Up = 70, Tall = math.rad(50), Seed = 41.7, Slice = 16 } -- Tall: off the forest approach (68..109, face at 90)
+local CRAGS = { -- { angle off Tall (deg, ring parameter), radial fraction, width, depth, height over the crown }: peak, then shoulders
+	{ 0, 0.5, 140, 220, 380 }, { 15, 0.62, 120, 170, 300 }, { -14, 0.58, 130, 160, 280 }, { 6, 0.35, 150, 180, 260 },
+	{ 30, 0.7, 110, 120, 220 }, { -30, 0.68, 110, 130, 200 }, { 55, 0.72, 120, 110, 150 }, { -55, 0.7, 110, 120, 130 },
+	{ 85, 0.74, 100, 100, 110 }, { -90, 0.72, 90, 110, 100 }, { 120, 0.7, 110, 100, 80 }, { -125, 0.66, 120, 120, 90 },
+	{ 160, 0.6, 140, 130, 70 }, { -160, 0.74, 100, 90, 60 }, { 180, 0.45, 150, 140, 90 },
+}
+local function skinGrowth(theta: number, t: number): (number, number)
+	local ramp = math.clamp((t - 0.1) / 0.45, 0, 1)
+	if ramp == 0 then return 0, 0 end
+	local c, s = math.cos(theta), math.sin(theta)
+	local n = math.noise(c * 2.3 + SKIN.Seed, t * 3.1, s * 2.3) + 0.6 * math.noise(c * 7.1, t * 11.3 + SKIN.Seed, s * 7.1)
+		+ 0.3 * math.noise(c * 17.3 + SKIN.Seed, t * 23.9, s * 17.3)
+	local side = 0.45 + 0.55 * (1 + math.cos(theta - SKIN.Tall)) / 2
+	local g = math.max(0, 0.5 + n) * ramp * ramp * (3 - 2 * ramp) * side
+	return SKIN.Out * g, SKIN.Up * g * t * t
+end
+
+-- The vault's analytic ceiling over world x, z (springing at y0), or nil outside the ring. The terrain's air stops below it.
+function World.cavernCeiling(lm: any, x: number, z: number, y0: number): number?
+	local V = lm.Basin.Cavern
+	local rho = math.sqrt(World.Layout.basinEllipse(lm, x, z, V.Inset))
+	if rho >= 1 then return nil end
+	return y0 + (V.Apex - y0) * (1 - rho ^ V.Power) ^ (1 / V.Power)
+end
+
 function World.cavernShell(lm: any): { any }
 	local V = lm.Basin and lm.Basin.Cavern
 	if not (V and World.Layout and World.Height) then return {} end
@@ -938,14 +968,41 @@ function World.cavernShell(lm: any): { any }
 			local outer = cavernScale(V, (y - col.Y0) / H) * col.R + V.Shell
 			local width = 2 * outer * math.tan(gap) + 4
 			local banded = math.sin(y / 37 + 1.5 * math.sin(k / n * 6 * math.pi)) > 0.72
-			local function slab(r0: number, r1: number, material: Enum.Material)
-				local mid = col.Centre + col.Dir * ((r0 + r1) / 2) + Vector3.new(0, (y + y1) / 2, 0)
-				table.insert(out, { CFrame = CFrame.lookAt(mid, mid + col.Dir), Size = Vector3.new(width, y1 - y + 4, r1 - r0),
+			local function slab(r0: number, r1: number, material: Enum.Material, w: number, up: number)
+				local mid = col.Centre + col.Dir * ((r0 + r1) / 2) + Vector3.new(0, (y + y1 + up) / 2, 0)
+				table.insert(out, { CFrame = CFrame.lookAt(mid, mid + col.Dir), Size = Vector3.new(w, y1 - y + 4 + up, r1 - r0),
 					Material = material, Vault = true })
 			end
-			slab(inner, outer - 6, if banded then Enum.Material.Slate else Enum.Material.Basalt)
-			slab(outer - 6, outer, Enum.Material.Rock)
+			slab(inner, outer - 6, if banded then Enum.Material.Slate else Enum.Material.Basalt, width, 0)
+			local theta = math.atan2(col.Dir.Z, col.Dir.X)
+			local outward, up = skinGrowth(theta, (y - col.Y0) / H)
+			slab(outer - 6, outer + outward, Enum.Material.Rock, 2 * (outer + outward) * math.tan(gap) + 4, up)
 			y = y1
+		end
+	end
+	local c = World.Layout.basinCentre(lm)
+	local y0 = -math.huge -- a crag's slices reach over neighbouring columns, so its ceiling is taken from the highest spring of any
+	for k = 0, n - 1 do y0 = math.max(y0, columns[k].Y0) end
+	for n, k in CRAGS do
+		local theta = SKIN.Tall + math.rad(k[1])
+		local _, dir, R = cavernColumn(lm, theta)
+		local side = Vector3.new(-dir.Z, 0, dir.X) * (k[3] / 2)
+		local rc, half = k[2] * R, k[4] / 2
+		local crown = (World.cavernCeiling(lm, c.X + dir.X * rc, c.Z + dir.Z * rc, y0) or y0) + V.Shell
+		local r = rc - half
+		while r < rc + half - 0.01 do
+			local r1 = math.min(r + SKIN.Slice, rc + half)
+			local inner = Vector3.new(c.X, 0, c.Z) + dir * r
+			local bottom = -math.huge
+			for _, q in { inner, inner + side, inner - side } do bottom = math.max(bottom, (World.cavernCeiling(lm, q.X, q.Z, y0) or y0) + 8) end
+			local u = ((r + r1) / 2 - rc) / half
+			local top = crown + k[5] * (1 - 0.55 * math.abs(u) ^ 1.3 + 0.12 * math.noise(n * 3.7, u * 2.9, SKIN.Seed))
+			if top > bottom + 4 then
+				local mid = Vector3.new(c.X, (bottom + top) / 2, c.Z) + dir * ((r + r1) / 2)
+				table.insert(out, { CFrame = CFrame.lookAt(mid, mid + dir), Size = Vector3.new(k[3], top - bottom, r1 - r + 2),
+					Material = Enum.Material.Rock, Vault = true })
+			end
+			r = r1
 		end
 	end
 	return out

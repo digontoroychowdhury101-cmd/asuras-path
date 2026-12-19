@@ -1205,7 +1205,7 @@ do
 		for _, f in vault do
 			local p, half = f.CFrame.Position, f.Size / 2
 			local top, bottom = p.Y + half.Y, p.Y - half.Y
-			apex = math.max(apex, top)
+			if f.Material ~= Enum.Material.Rock then apex = math.max(apex, top) end -- the skin's crags stand above Apex outside
 			lowest = math.min(lowest, bottom)
 			-- the slab's nearest horizontal reach to the temple frame (its radial centre line, less half its width)
 			local look = f.CFrame.LookVector
@@ -1215,6 +1215,38 @@ do
 			if reach < 300 then nearCrown = math.min(nearCrown, bottom) end
 			closes = closes or ((p - look * half.Z) - Vector3.new(LL.basinCentre(bw).X, p.Y, LL.basinCentre(bw).Z)).Magnitude < 1 and top >= V.Apex
 		end
+		-- 19 Dec: the weathered Rock skin and crags only add rock outside; the basalt/slate inner vault is pinned to its pre-skin slabs
+		local innerN, innerSum = 0, 0
+		for _, f in vault do
+			if f.Material ~= Enum.Material.Rock then
+				local q = f.CFrame.Position
+				innerN += 1
+				innerSum += q.X * 0.37 + q.Y * 1.13 + q.Z * 0.71 + f.Size.X * 0.29 + f.Size.Y * 0.53 + f.Size.Z * 0.97
+			end
+		end
+		check("the vault's inner slabs are unchanged by the Rock skin (7099, digest)", innerN == 7099 and math.abs(innerSum + 16286177.765) < 0.01)
+		-- the crags (after the 2 x 7099 column slabs) stand over the ceiling: every bottom corner above it, sprung at the highest spring
+		local springs, topSpring = {}, -math.huge -- each column's spring = its lowest slab's bottom + 2; the highest is the strictest ceiling
+		for i = 1, 2 * innerN do
+			local f = vault[i]
+			local l = f.CFrame.LookVector
+			local key = math.round(l.X * 1000) .. "," .. math.round(l.Z * 1000)
+			springs[key] = math.min(springs[key] or math.huge, f.CFrame.Position.Y - f.Size.Y / 2 + 2)
+		end
+		for _, y in springs do topSpring = math.max(topSpring, y) end
+		local cragsOk, crags = true, 0
+		for i = 2 * innerN + 1, #vault do
+			local f = vault[i]
+			crags += 1
+			for _, sx in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					local q = (f.CFrame * CFrame.new(sx * f.Size.X / 2, -f.Size.Y / 2, sz * f.Size.Z / 2)).Position
+					local ceil = W2.cavernCeiling(bw, q.X, q.Z, topSpring)
+					cragsOk = cragsOk and f.Material == Enum.Material.Rock and (ceil == nil or q.Y >= ceil)
+				end
+			end
+		end
+		check("the crown's crags stand on the vault, never in its air (" .. crags .. " slices)", crags > 50 and cragsOk)
 		check("the vault closes at Apex over the basin centre", closes and apex <= V.Apex + 2.01)
 		check("the vault stays over 965 within 300 studs of the temple (the crown tops out at ~943)", nearCrown >= 965)
 		local carveTop = -math.huge
