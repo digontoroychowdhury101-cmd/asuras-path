@@ -324,7 +324,9 @@ local ok, err = xpcall(function()
 	-- fight opens with the first listed move, MeteorPounce, rather than the Pursuit leap).
 	local front = e.Root.Position + lookEnd * POUNCE_RANGE
 	holdPlayer(front, e.Root.Position)
-	C.SetMotionLimits(id, (boss :: any).MoveSpeedCap, (boss :: any).TurnRate) -- the pounce as the game runs it
+	-- the pounce, and the phase-2 turns after it, as the game runs them: AIService's exact call, NeutralTurnRate included (without
+	-- it turn3/turn4 ran uncapped at the skin's 220 deg/s, 180 in 0.77 s, and the paws slid 4.2/7.5; take 9, 19 Dec)
+	C.SetMotionLimits(id, (boss :: any).MoveSpeedCap, (boss :: any).TurnRate, (boss :: any).Colossal == true, (boss :: any).NeutralTurnRate)
 	task.wait(1.5)
 	local pounceMove = nil
 	for _, a in boss.Phases[1].Attacks or {} do if a.Id == "MeteorPounce" then pounceMove = a end end
@@ -545,7 +547,7 @@ local ok, err = xpcall(function()
 	info("pivot: paw centroid in the root frame, idle (client)", r.pivot)
 	info("idle footing: each toe and the Root bone in the root frame (client; fits studs per rig unit and the turn pivot)", { paws = r.idlePaws, rootBone = r.rootBone })
 
-	C.SetMotionLimits(id, (boss :: any).MoveSpeedCap, (boss :: any).TurnRate)
+	C.SetMotionLimits(id, (boss :: any).MoveSpeedCap, (boss :: any).TurnRate, (boss :: any).Colossal == true, (boss :: any).NeutralTurnRate)
 	AI.DespawnBoss(boss.Id)
 	if A.Parent then event:FireClient(A, "Release") end
 end, debug.traceback)
