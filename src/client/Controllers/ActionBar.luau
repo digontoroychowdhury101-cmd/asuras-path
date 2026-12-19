@@ -102,7 +102,7 @@ function Bar.update(view: View, snapshot: any?, input: any, _locked: boolean)
 		if cell.Spell then
 			local id = feed.Slots[cell.Spell]
 			local s = if id then Spells.get(id) else nil
-			Hotbar.icon(cell.Ui, if s then s.Discipline else "Blank")
+			Hotbar.icon(cell.Ui, if s then (if Art.icon(id) then id else s.Discipline) else "Blank")
 			pressed = now < feed.Cast[cell.Spell]
 			if not s then look = "Off"
 			else

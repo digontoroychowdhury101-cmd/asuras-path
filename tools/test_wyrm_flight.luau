@@ -117,7 +117,8 @@ end
 check("every beating clip's wing-beat sounds mid-downstroke (1.2 s of the 2.4 s beat)", beatsOk)
 -- the action clips' airborne strokes and paw landings each sound, inside the clip (15 Dec; lengths from wyrm_clips.py)
 local strokesOk = true
-for name, want in { StormVanish = { 4.3, 2, 0 }, HeavenlyBreathRun = { 6.85, 3, 1 }, AzureTail = { 2.4, 1, 1 }, DescendingThunder = { 4.0, 0, 1 } } do
+for name, want in { StormVanish = { 4.3, 2, 0 }, HeavenlyBreathRun = { 6.85, 3, 1 }, AzureTail = { 2.4, 1, 1 }, DescendingThunder = { 4.0, 0, 1 },
+	Orbit = { 4.8, 0, 1 } } do -- the Orbit's strokes are DiveBeat variants (checked below); its dive lands at 2.267 s
 	local beats, lands = 0, 0
 	for _, c in Sounds.Cues[name] do
 		strokesOk = strokesOk and c.At >= 0 and c.At < want[1]
