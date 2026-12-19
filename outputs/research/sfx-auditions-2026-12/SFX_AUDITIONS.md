@@ -1281,3 +1281,30 @@ Creator's yes of 19 Dec covered the opening cues, the boss voices and Skarn's ro
 - **Rule from this (Orchestrator):** every one-shot attack sound gets its onset and peak measured and written beside agy's score. A swing or impact sound with an onset later than about 50 ms is trimmed before the ask.
 - **Upload (19 Dec):** the creator typed "Upload all four". MeteorPounce a, RidgeMaw a and HitHissP2 b went up once each after a hash re-check (`scripts/upload_drust19.py`, ledger `assets/SFX_DRUST19_UPLOADED.json`). All three were Approved (MeteorPounce 101423138854409, RidgeMaw 110619763184629, HitHissP2 77024837227374). They are wired as `Swing_VenerableBaize_MeteorPounce`, `Swing_VenerableBaize_RidgeMaw` (Combat's b398ab2f makes the swing chain try `Swing_<Actor>_<Move>` first) and `Drust_HitHissP2` (BossVoiceCues `Hit:2`).
 - **Caution:** re-running `process_auditions.py` on a set re-encodes every file and changes every hash. The approved files were restored from agy's Downloads copy. New takes get a new set or a scratch `--out`.
+
+## 37. The 17 retakes, heard in Play (19 Dec 2026)
+
+- **Source:** listen take D (19:11, Play, nothing saved) played all 17 live retake ids from Roblox; the synced snapshot held 17 of 17. agy listened to the recorded audio (`work/sfx/listen/takes_D.json`, take D1). They were played at a flat 0.75 rather than through AudioGain, so the scores cover timing and character, not mix level. Levels get judged in the next normal fight take.
+- **Result:** REDO none, and nothing flagged late, clipped, cartoonish or tailed. The onset of each uploaded file (hash-checked) is 13 ms or less, so none lands more than 50 ms late. Hit_Guandao has the latest peak, 70 ms.
+
+| Key | agy | Onset / peak (ms) | Flag |
+|---|---|---|---|
+| Hit_Unarmed_Heavy | 5 | 0 / 1 | |
+| Hit_Jian | 4 | 1 / 12 | quiet (AudioGain 1.95) |
+| Hit_Jian_Heavy | 4 | 13 / 36 | |
+| Hit_Dao | 4 | 2 / 12 | |
+| Block_Dao | 4 | 2 / 12 | slightly quiet (no gain) |
+| Hit_Guandao | 4 | 2 / 70 | |
+| Hit_Odachi | 4 | 1 / 12 | |
+| Hit_Odachi_Heavy | 5 | 2 / 12 | |
+| Hit_TwinDaggers | 4 | 1 / 5 | quiet (AudioGain 2.43) |
+| Hit_TwinDaggers_Heavy | 4 | 1 / 49 | |
+| Hit_ChainScythe | 4 | 2 / 40 | |
+| Hit_ChainScythe_Heavy | 4 | 1 / 35 | |
+| Block_ChainScythe | 4 | 2 / 12 | |
+| Hit_Catalyst | 4 | 0 / 4 | quiet (AudioGain 2.51) |
+| Hit_PrayerOfTheDefiled | 4 | 2 / 12 | |
+| Block_PrayerOfTheDefiled | 4 | 1 / 12 | |
+| Hit_CalamityBoneCleaver_Heavy | 5 | 1 / 6 | |
+
+- **Not covered:** Drust's four sounds play in Titan's next Drust take with agy listening (one spawn, one take). Hester's blink sounds are with the Wu chat.
