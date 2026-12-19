@@ -1160,6 +1160,11 @@ def check(name, spec_, frames):
             if abs(np.linalg.det(m) - 1) > 1e-6 or np.abs(m.T @ m - np.eye(3)).max() > 1e-6:
                 problems.append("%s not a rotation at %.3f" % (b, f["t"]))
                 break
+    # the jaw turns on its hinge (local X, + opens) between rest, where the cut skin's lips meet, and the 40 deg it is built for
+    jaw = [math.degrees(math.atan2(f["basis"]["Jaw"][2][1], f["basis"]["Jaw"][1][1])) for f in frames]
+    stats["jaw_open_deg"] = [round(min(jaw), 2), round(max(jaw), 2)]
+    if min(jaw) < -0.25 or max(jaw) > 40.25:
+        problems.append("Jaw opens %.1f..%.1f deg (rest 0 to 40)" % (min(jaw), max(jaw)))
     # planted paws: how far each misses its target (an out-of-reach target straightens the leg)
     worst = (0.0, None, None)
     for f in frames:

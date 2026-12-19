@@ -41,8 +41,6 @@ function Device.new(ui: any, input: any, extras: { ScreenGui }, arsenal: any?, p
 	input.OnDeviceChanged = function(device: string) if previous then previous(device) end; refresh() end
 	self.RestoreDevice = function() input.OnDeviceChanged = previous end
 	if arsenal and pause then self:MenuRoute(arsenal, pause) end
-	local bossBar = ui.Gui:FindFirstChild("BossBar")
-	if bossBar then table.insert(self.Links, bossBar:GetAttributeChangedSignal("AsuraBossDepth"):Connect(refresh)) end
 	local minimap = ui.Gui:FindFirstChild("Minimap")
 	if minimap and minimap:IsA("GuiObject") then
 		table.insert(self.Links, minimap:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() self:Blossoms(ui.Gui, self.Touch) end))
@@ -111,10 +109,9 @@ function Device.Place(self: any, touch: boolean)
 		else
 			frame.AnchorPoint, frame.Position, frame.Size = saved.AnchorPoint, saved.Position, saved.Size
 			if limit and saved.Min then limit.MinSize = saved.Min end
-			if name == "BossBar" then -- HudLayout.Regions.Boss: above the vitals, as wide as the action bar
-				local depth = frame:GetAttribute("AsuraBossDepth") or Layout.Regions.Boss.Size[2] -- how far down the frame draws
-				frame.AnchorPoint = Vector2.new(0.5, 1)
-				frame.Position = UDim2.new(0.5, 0, 1, -Layout.bossBottom(size.Y) + saved.Size.Y.Offset - depth)
+			if name == "BossBar" then -- HudLayout.Regions.Boss: top centre under the compass, as wide as the action bar
+				frame.AnchorPoint = Vector2.new(0.5, 0)
+				frame.Position = UDim2.new(0.5, 0, 0, Layout.bossTop())
 				frame.Size = UDim2.fromOffset(math.floor(Layout.rect("Boss", size.X, size.Y).W), saved.Size.Y.Offset)
 			end
 			if spec.Base then

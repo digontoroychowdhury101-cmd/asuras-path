@@ -88,7 +88,11 @@ end
 local STAGED = "AsuraBossSkinStaged"
 -- (11 Dec) Cairn's raised arm opens see-through gaps in his back; drawn double-sided they read as dark stone (Play probe:
 -- frame time 16.67 ms off, 16.68 ms on)
-local DOUBLE_SIDED = { AsuraBoss_SlumberingTitan_P1 = true }
+-- (19 Dec) Skarn's wing membranes are single sheets: from behind or below the near wing vanished (W41 probe, pair_fill)
+-- (20 Dec) all 16 of Skarn's chunks double-sided cost up to 1.6 ms render CPU (W42): only the six that are mostly membrane
+-- (rig chunks SM_06, 08-12 by wing-bone weight share, imported as these names) draw their back faces
+local DOUBLE_SIDED = { AsuraBoss_SlumberingTitan_P1 = true, AsuraBoss_AzureWyrm_P1 = {
+	["model.007"] = true, ["model.009"] = true, ["model.010"] = true, ["model.011"] = true, ["model.012"] = true, ["model.013"] = true } }
 
 -- A clone of the template, scaled to the actor and bound to its limbs; nil and the reason if a piece cannot be bound.
 local function bindClone(actor: Model, template: Model): (Model?, string?, boolean, boolean)
@@ -104,7 +108,8 @@ local function bindClone(actor: Model, template: Model): (Model?, string?, boole
 		if part:GetAttribute("AsuraRole") == "Glow" then part.CastShadow = false end
 		part.Anchored, part.Massless, part.CanCollide, part.CanQuery, part.CanTouch = false, true, false, false, false
 		if not part:IsA("MeshPart") then continue end
-		if DOUBLE_SIDED[template.Name] then part.DoubleSided = true end
+		local sided = DOUBLE_SIDED[template.Name]
+		if sided == true or (sided and sided[part.Name]) then part.DoubleSided = true end
 		local bone = part:GetAttribute("AsuraBone")
 		local limb = if type(bone) == "string" then actor:FindFirstChild(bone) else nil
 		local bind = part:FindFirstChild("AsuraBind")

@@ -1,3 +1,9 @@
+20 Dec (game-ui): desktop boss bar moved to top centre under the compass (film 10 ruling), checked at 1x on Drust near/far/phase 2; painted hotbar icons pass in combat (cooldown, no-Qi, winded). Next: Codex [J] button owner.
+20 Dec (elevenlabs-sfx): Group B uploaded (30 Approved) and wired: Cairn rock magic, 22 stingers (no player yet), monk Sighted retake, Skarn voice cues. Next: stinger player and Cairn clips use the keys.
+Skarn 20 Dec: Orbit launch rises before it travels (filmed, agy 3->5/10); DoubleSided narrowed to his six wing chunks; jaw 0-40 clip check. Next: jaw job 3 (mouth seams, lower-lip fringe, tongue), then the bend layer.
+- 20 Dec (elevenlabs-sfx): Intro Shen b re-cut rc1 heard USE by agy; one-file ask beside the 29 Group B picks; nothing uploaded.
+- 20 Dec (elevenlabs-sfx): Group B trims heard: monk USE, Intro_Shen b trim REDO and dropped; 29 picks wait on the creator's yes.
+- 20 Dec (elevenlabs-sfx): Group B audition set built and ranked by agy (auditions/groupb20, 30 picks, SFX_AUDITIONS section 38); nothing uploaded, waits on the creator's yes on the exact files.
 20 Dec: unlocked bosses fade only while they cover the lens-to-player line (Combat, runv16). Next: film 10 before/after and Fade 0.6 vs 0.35, Shen readability, Zhao side-effect ruling.
 19 Dec 21:45 PAUSED on the creator's word. Read outputs/claude-open-world-2026-11-14/handoff/CLAUDE_HANDOFF_2026-12-19.md first: state, resume order, per-chat notes in work/orch_v/handoffs/2026-12-19. Next: reopen the film queue (take.last), open Studio, send each chat RESUME.
 SFX 19 Dec: the 17 retakes passed agy's in-Play listen (REDO none; onsets 13 ms or less). Next: levels in the next normal fight take; Drust's four in Titan's take.

@@ -9,7 +9,7 @@ local marks: { [Frame]: Marks } = setmetatable({}, { __mode = "k" }) :: any
 function Hud.decorate(frame: Frame, title: string, phases: number)
 	local old = frame:FindFirstChild("HonoraryTitle")
 	if old then old:Destroy() end
-	-- The epithet follows the name on its row (w29q, 11 Dec 2026: the block sits low, one line over its bar).
+	-- The epithet follows the name on its row (w29q, 11 Dec 2026): one line over its bar.
 	local name = frame:FindFirstChild("BossName") :: TextLabel?
 	local x = 26 + (if name then TextService:GetTextSize(name.Text, name.TextSize, name.Font, Vector2.new(1e4, 1e4)).X + 14 else 0)
 	Kit.label(frame, title, 15, Enum.Font.Garamond, Kit.Palette.Muted, { Name = "HonoraryTitle", Position = UDim2.fromOffset(x, 6),

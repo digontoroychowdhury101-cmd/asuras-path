@@ -76,7 +76,7 @@ Assets.Audio = {
 	Voice_Gao_BellForge = "rbxassetid://81161439911034",
 	Voice_Hermit_SevenPoured = "rbxassetid://76542137010618",
 	Voice_Hermit_SeventhBell = "rbxassetid://78706631580641",
-	Bark_Monk_Sighted = "rbxassetid://97794024790301",
+	Bark_Monk_Sighted = "rbxassetid://135017629861205", -- tagged retake (creator, 20 Dec); was 97794024790301
 	Bark_Monk_Falls = "rbxassetid://110634406159885",
 	Voice_Gao_Greeting = "rbxassetid://78225790789507",
 	Voice_Gao_Armor = "rbxassetid://108484516002232",
@@ -144,6 +144,19 @@ Assets.Audio = {
 	-- assets/SFX_WUBLINK19_UPLOADED.json, SFX_AUDITIONS section 35.
 	WuArrive_P2 = "rbxassetid://101929218779627", WuArrive = "rbxassetid://139976064631247", WuTeleportGather_P2 = "rbxassetid://129008448088152",
 	WuTeleportGather = "rbxassetid://99751467102691", WuVanish_P2 = "rbxassetid://105871222985666", WuVanish = "rbxassetid://71853710961268",
+	-- Group B (creator, 20 Dec, "Upload all 30"; ledger assets/SFX_GROUPB20_UPLOADED.json, SFX_AUDITIONS section 38).
+	-- Cairn's rock magic: Titan clip markers RockGrow1 / clip start / landing / Impact (section 18). Skarn voice: WyrmSounds.
+	Cairn_BoulderBurst = "rbxassetid://108775058670144", Cairn_HammerBite = "rbxassetid://103886835792031", Cairn_RipHeave = "rbxassetid://96728780944894", Cairn_RockGrow = "rbxassetid://95232452892270",
+	Skarn_DeathCry = "rbxassetid://112671872078198", Skarn_DeathblowCry = "rbxassetid://87572506655884", Skarn_PostureGroan = "rbxassetid://123982280378221",
+	-- Boss stingers: no player yet; sync by the lead in outputs/research/sfx-auditions-2026-12/stingers/leads.json (Intro_Shen: minus 0.171 s).
+	Stinger_BossVictory = "rbxassetid://112164545249575", Stinger_Deathblow = "rbxassetid://76352236404430", Stinger_Enrage_Twins = "rbxassetid://138873129174019",
+	Stinger_Intro_Baize = "rbxassetid://94312231359783", Stinger_Intro_Shen = "rbxassetid://99788651863036", Stinger_Intro_Titan = "rbxassetid://77028991708696",
+	Stinger_Intro_Twins = "rbxassetid://135646776537800", Stinger_Intro_Wu = "rbxassetid://97794129792236", Stinger_Intro_Wyrm = "rbxassetid://101851708507810",
+	Stinger_MinibossReward = "rbxassetid://94253457360471", Stinger_Phase_Baize = "rbxassetid://130395677386125", Stinger_Phase_Shen = "rbxassetid://84426684869668",
+	Stinger_Phase_Wu = "rbxassetid://75049470946647", Stinger_Sig_Baize = "rbxassetid://100937521269043", Stinger_Sig_Bull = "rbxassetid://74614102266272",
+	Stinger_Sig_Shen = "rbxassetid://128916986985448", Stinger_Sig_Titan = "rbxassetid://137382472672442", Stinger_Sig_Wu = "rbxassetid://84780426457174",
+	Stinger_Sig_Wyrm = "rbxassetid://121107664252855", Stinger_SignatureFinisher = "rbxassetid://107557904603174", Stinger_Ult_BlazingSun = "rbxassetid://93584813171808",
+	Stinger_Ult_Supernova = "rbxassetid://75780734670370",
 	-- Boss footfalls (SfxCues.BossStep keys): one step each, plays from 0; ledger assets/BOSS_STEP_SFX_UPLOADED.json.
 	DrustPaw = "rbxassetid://98580104323164",
 	CairnFootfall = "rbxassetid://118350916034375",
@@ -224,6 +237,9 @@ Assets.AudioGain = {
 	Hit_CalamityBoneCleaver_Heavy = 1.36, Hit_Catalyst = 2.51, Hit_ChainScythe = 1.51, Hit_ChainScythe_Heavy = 1.36,
 	Hit_Dao = 1.88, Hit_Jian = 1.95, Hit_Odachi = 1.24, Hit_PrayerOfTheDefiled = 2.40, Hit_TwinDaggers = 2.43,
 	Hit_TwinDaggers_Heavy = 1.64, Hit_Unarmed_Heavy = 1.84,
+	-- Group B (agy, 20 Dec): dB as gain. Cairn_BoulderBurst +3, stingers Intro_Wu +7, Intro_Wyrm -4.5, Sig_Shen +5.5, Sig_Bull +4.5, Ult_BlazingSun -2.
+	Cairn_BoulderBurst = 1.41, Stinger_Intro_Wu = 2.24, Stinger_Intro_Wyrm = 0.60, Stinger_Sig_Shen = 1.88, Stinger_Sig_Bull = 1.68,
+	Stinger_Ult_BlazingSun = 0.79,
 }
 Assets.Limits = { Voices = 32, Bursts = 16, Shards = 96, Stains = 20, TrailActors = 24, Scenery = 100 }
 return table.freeze(Assets)
