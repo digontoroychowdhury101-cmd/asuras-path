@@ -117,7 +117,7 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 	if rested and now < schedule.Next and now - rested >= TAUNT_CLEAR and Attacks.lastImpact(id) == nil
 		and now - (schedule.Taunted or -math.huge) >= TAUNT_GAP then
 		schedule.Taunted = now
-		Characters.Cue("BossTaunt", id, { boss = boss.Id })
+		Characters.Cue("BossTaunt", id, { boss = boss.Id, phase = phase }) -- phase picks a "Taunt:<n>" voice row (BossVoiceCues)
 	end
 	local distance = (target.Root.Position - e.Root.Position).Magnitude
 	local p = boss.Phases[phase]

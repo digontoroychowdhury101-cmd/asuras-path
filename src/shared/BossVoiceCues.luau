@@ -3,15 +3,17 @@
 -- words from docs/canon/BOSS_SHEETS.md). The client plays what pick returns with SpatialAudio.play from the boss's root;
 -- a key with no id in PresentationAssets.Audio plays nothing, so this table can land before the uploads.
 -- Beats: Intro (BossIntro), Phase (BossPhase), Fall (BossFinish, by the fallen twin), Oath (BossPhase with a survivor),
--- Kneel (BossKneel), Taunt (BossTaunt), Hit (a hit on the boss), Defeat (BossDefeated), Victory (BossReset with wipe).
+-- Kneel (BossKneel), Taunt (BossTaunt), Hit (a hit on the boss), Break (the StanceBreak event on the boss), Defeat (BossDefeated),
+-- Victory (BossReset with wipe).
 -- "Beat:Qualifier" rows (a twin's name, or a phase number) win over the plain beat.
 -- Skarn's roar, breath, posture, hits and death play from clip markers in WyrmSoundPlayer, so only his other beats are here.
 type Cue = { [number]: string, Together: boolean? }
 local Cues: { [string]: { [string]: Cue } } = {
-	GrandmasterShen = { -- Anselm. His "No." (Voice_Anselm_Hit) is for a posture break only, a beat this table does not have yet.
+	GrandmasterShen = { -- Anselm
 		Intro = { "Voice_Anselm_Intro" },
 		Phase = { "Voice_Anselm_Phase" },
 		["Taunt:1"] = { "Voice_Anselm_Taunt1", "Voice_Anselm_Taunt2", "Voice_Anselm_Taunt3" }, -- the Host (phase 2) is not voiced yet
+		["Break:1"] = { "Voice_Anselm_Hit" }, -- "No.", on a posture break only (sfx 19 Dec)
 		Defeat = { "Voice_Anselm_Defeat" },
 		Victory = { "Voice_Anselm_Victory" },
 	},
@@ -93,13 +95,13 @@ function VoiceCues.pick(boss: string, beat: string, qualifier: (string | number)
 end
 
 -- Keys for a hit on this boss body (a model with AsuraEncounter set), or {} inside the gap. The qualifier is the twin's
--- name for the Twins and the boss phase for everyone else.
-function VoiceCues.hit(model: any, entityId: number, now: number): { string }
+-- name for the Twins and the boss phase for everyone else. beat "Break" (a posture break) skips the gap but restarts it.
+function VoiceCues.hit(model: any, entityId: number, now: number, beat: string?): { string }
 	local boss = model:GetAttribute("AsuraEncounter")
 	if type(boss) ~= "string" or not Cues[boss] then return {} end
 	local last = lastHit[entityId]
-	if last and now - last < VoiceCues.HitGap then return {} end
-	local keys = VoiceCues.pick(boss, "Hit", if boss == "TwinSentinels" then VoiceCues.twinOf(model:GetAttribute("AsuraLookKey")) else model:GetAttribute("AsuraBossPhase"))
+	if beat == nil and last and now - last < VoiceCues.HitGap then return {} end
+	local keys = VoiceCues.pick(boss, beat or "Hit", if boss == "TwinSentinels" then VoiceCues.twinOf(model:GetAttribute("AsuraLookKey")) else model:GetAttribute("AsuraBossPhase"))
 	if #keys > 0 then lastHit[entityId] = now end
 	return keys
 end
