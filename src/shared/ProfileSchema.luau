@@ -41,7 +41,7 @@ export type Profile = {
 		fov: number,
 		sensitivity: number,
 		leftHanded: boolean, keybinds: {[string]: string},
-		comfort: { ReducedEffects: boolean, ReducedMotion: boolean, ReducedFlashes: boolean, TextScale: number }?,
+		comfort: { ReducedEffects: boolean, ReducedMotion: boolean, ReducedFlashes: boolean, TextScale: number, ReducedOtherLooks: boolean? }?,
 	},
 	lastSaveTime: number,
  receipts: {[string]: number}, appliedMatches: {[string]: boolean}, pendingMatches: {[string]: boolean},
@@ -92,7 +92,7 @@ function ProfileSchema.Default(userId: number): Profile
 			fov = 70,
 			sensitivity = 1.0,
 			leftHanded = false, keybinds = {},
-			comfort = { ReducedEffects = false, ReducedMotion = false, ReducedFlashes = false, TextScale = 1 },
+			comfort = { ReducedEffects = false, ReducedMotion = false, ReducedFlashes = false, TextScale = 1, ReducedOtherLooks = false },
 		},
 		lastSaveTime = 0, receipts = {}, appliedMatches = {}, pendingMatches = {},
 	}
@@ -142,11 +142,11 @@ function ProfileSchema.ValidComfort(c: any): boolean
 		n += 1
 		if key == "TextScale" then
 			if not TEXT_SCALES[value] then return false end
-		elseif (key ~= "ReducedEffects" and key ~= "ReducedMotion" and key ~= "ReducedFlashes") or type(value) ~= "boolean" then
+		elseif (key ~= "ReducedEffects" and key ~= "ReducedMotion" and key ~= "ReducedFlashes" and key ~= "ReducedOtherLooks") or type(value) ~= "boolean" then
 			return false
 		end
 	end
-	return n == 4
+	return n == 4 + (if c.ReducedOtherLooks ~= nil then 1 else 0) -- saves from before 19 Dec lack ReducedOtherLooks
 end
 function ProfileSchema.ValidKeybinds(bindings: any): boolean
  if type(bindings)~="table" then return false end

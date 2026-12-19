@@ -6,6 +6,7 @@
 -- EffectsPreference; PauseMenu's Apply saves them with FOV/sensitivity and Back reverts them.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 local Effects = require(Shared:WaitForChild("Shared"):WaitForChild("EffectsPreference") :: ModuleScript) :: any
+local Bloodline = require(Shared:WaitForChild("Shared"):WaitForChild("BloodlineRules") :: ModuleScript) :: any
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
@@ -16,6 +17,7 @@ Comfort.Rows = table.freeze({
 	{ Key = "ReducedEffects", Text = "Reduced effects" },
 	{ Key = "ReducedMotion", Text = "Reduced motion" },
 	{ Key = "ReducedFlashes", Text = "Reduced flashes" },
+	{ Key = "ReducedOtherLooks", Text = "Tone down other players' looks", Bloodline = true },
 })
 
 -- Pure: the next text scale after `current` (wraps), and its caption.
@@ -40,6 +42,7 @@ end
 function Comfort.build(parent: Instance, first: number): () -> ()
 	local buttons: { [string]: TextButton } = {}
 	for i, spec in Comfort.Rows do
+		if (spec :: any).Bloodline and not Bloodline.Config.Enabled then continue end -- no looks to tone down while off
 		buttons[spec.Key] = row(parent, first + i - 1, spec.Text, function()
 			local prefs = Effects.get()
 			Effects.set({ [spec.Key] = not prefs[spec.Key] })

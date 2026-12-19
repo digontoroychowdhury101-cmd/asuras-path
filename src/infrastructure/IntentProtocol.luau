@@ -73,8 +73,9 @@ function Protocol.Shop(packet: any): boolean
   if not keys(s,{fov=true,sensitivity=true,leftHanded=true,keybinds=true,comfort=true},count) then return false end
   if s.comfort~=nil then -- comfort/readability toggles (batch 25)
    local c=s.comfort
-   if not keys(c,{ReducedEffects=true,ReducedMotion=true,ReducedFlashes=true,TextScale=true},4) then return false end
+   if not keys(c,{ReducedEffects=true,ReducedMotion=true,ReducedFlashes=true,TextScale=true,ReducedOtherLooks=true},if c.ReducedOtherLooks~=nil then 5 else 4) then return false end
    if type(c.ReducedEffects)~="boolean" or type(c.ReducedMotion)~="boolean" or type(c.ReducedFlashes)~="boolean" then return false end
+   if c.ReducedOtherLooks~=nil and type(c.ReducedOtherLooks)~="boolean" then return false end
    if c.TextScale~=1 and c.TextScale~=1.15 and c.TextScale~=1.3 then return false end
   end
   if s.keybinds~=nil then
