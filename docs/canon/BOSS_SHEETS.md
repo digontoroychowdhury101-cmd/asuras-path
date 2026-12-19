@@ -100,7 +100,7 @@ Sheets: 1 Anselm and the Sundered Host · 2 The Twin Sentinels · 3 Drust · 4 C
 
 **Who and what he wants**
 1. He was one of the six eaten disciples, and he is now a frost beast chained at Frostmere (CANON_MAP 1.1; the price line "his voice", `ArsenalCatalog.luau:93-95`).
-2. He is a quadruped frost beast with a forehead eye and flank eyes. At 45% he turns blood-rimed crimson crystal (`PROPOSAL.md`, verification notes; `HANDOFF.md:125-131`).
+2. He is a quadruped frost beast with a forehead eye and flank eyes. At 50% health, or on the first deathblow, he turns blood-rimed crimson crystal (`PROPOSAL.md`, verification notes; `HANDOFF.md:125-131`).
 3. He lies curled over a dead Ossuary sister under a silent bell tower; the clapper she carried lies beside her (`titan-underhall/BRIEF.md:138-151`).
 4. He wants nothing but to stay beside her. The Chapter's rule is "no bell will ring for them" (`NarrativeCatalog.luau:126`).
 5. The bell the player rings gives his voice back, and he spends it at his rest on one call to her (story doc 4.0.1 and 4.3).
@@ -108,7 +108,7 @@ Sheets: 1 Anselm and the Sundered Host · 2 The Twin Sentinels · 3 Drust · 4 C
 **Vocal palette (he does not speak)**
 - Breath: wet frost breath through clenched fangs, and a throat that has not been used in centuries. It rasps, it catches, it has air in it.
 - The wake roar is his first sound. It starts cracked, as if the throat tears, and opens into full chest. It must feel unpractised, never polished.
-- The second roar, at 45%, is lower and wetter, with the crystal growing over it. It stays clear of the first telegraph after the swap.
+- The second roar, at the phase change, is lower and wetter, with the crystal growing over it. It stays clear of the first telegraph after the swap.
 - In place of taunts, three sounds while he circles: scenting huffs, a chest rumble, and a throat click.
 - Hit: a choked hiss; never a yelp or a whimper.
 - Death: one soft, low call to the sister. It is the gentlest sound he makes.
