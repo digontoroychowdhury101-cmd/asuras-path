@@ -1,0 +1,46 @@
+{
+ "dec19drust/Drust_FeralClawsOne_a_trim.ogg": {
+  "assetId": "96296948195883",
+  "creatorYes": "Okay to upload.",
+  "moderationChecked": "2026-12-19 20:17",
+  "moderationState": "Approved",
+  "operationId": "11418eb0-477e-4b57-b948-4aefd84bccbd",
+  "sha256": "d1afda40ed4dbedd9fee3e5b51e521f1f01f80514e8ec5a687bfdcd891a9b3f4",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19drust/Drust_FeralClawsOne_a_trim.ogg",
+  "uploaded": "2026-12-19 20:15"
+ },
+ "dec19drust/Drust_FeralClaws_c.ogg": {
+  "error": "held, never uploaded: it rakes twice, the second rake 0.3 s after impact in Drust's recovery, but FeralClaws is one rake (Titan's clip, impact 0.90 s). Orchestrator 19 Dec: the creator's \"Upload all four\" does not cover a claws upload; the claws sound is asked separately (single-rake take). The untrimmed single-rake take Drust_FeralClawsOne_a (\"Upload it\", for that file) was not uploaded either: it peaks at 373 ms; the trim went up instead on the creator's \"Okay to upload.\"",
+  "notUploaded": true
+ },
+ "dec19drust/Drust_HitHissP2_b.ogg": {
+  "assetId": "77024837227374",
+  "creatorYes": "Upload all four",
+  "moderationChecked": "2026-12-19 20:15",
+  "moderationState": "Approved",
+  "operationId": "ec3a88ac-773a-4747-a9c2-364f51cb8704",
+  "sha256": "18e43629fd4698879c11f731588a399c95d06ff4a367bc16e38694ef459a83e1",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19drust/Drust_HitHissP2_b.ogg",
+  "uploaded": "2026-12-19 19:35"
+ },
+ "dec19drust/Drust_MeteorPounce_a.ogg": {
+  "assetId": "101423138854409",
+  "creatorYes": "Upload all four",
+  "moderationChecked": "2026-12-19 20:15",
+  "moderationState": "Approved",
+  "operationId": "d06f2cae-ebb4-4c49-a8ff-11b69cf62985",
+  "sha256": "d327401598d7c3109fba60b8d4317a26af1abacc5f0003097ee13ddee037a1b5",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19drust/Drust_MeteorPounce_a.ogg",
+  "uploaded": "2026-12-19 19:34"
+ },
+ "dec19drust/Drust_RidgeMaw_a.ogg": {
+  "assetId": "110619763184629",
+  "creatorYes": "Upload all four",
+  "moderationChecked": "2026-12-19 20:15",
+  "moderationState": "Approved",
+  "operationId": "e4b641b2-6c35-48c2-acbe-f70c0a3e82da",
+  "sha256": "ec3223376620f3c582a1144e4efa711b225e2cbda255b4ce08666a47f524f520",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19drust/Drust_RidgeMaw_a.ogg",
+  "uploaded": "2026-12-19 19:34"
+ }
+}

@@ -1259,4 +1259,25 @@ Creator's yes of 19 Dec covered the opening cues, the boss voices and Skarn's ro
 | WuVanish_P2 | a | 0.47 s | dark inhale ending on a wet torn edge |
 | WuArrive_P2 | b | 0.68 s | heavy thump with a crisp short burning hiss |
 
-- **Hashes:** `auditions/dec19wu/final_picks.sha256`. Nothing is uploaded; the upload waits for the creator's yes.
+- **Hashes:** `auditions/dec19wu/final_picks.sha256`.
+- **Upload (19 Dec):** the creator listened and typed "the 6 sounds are fine". `scripts/upload_wublink19.py` uploaded each file once, after re-checking its hash against the Orchestrator's copy of the list; all six were Approved by 18:42. Ledger `assets/SFX_WUBLINK19_UPLOADED.json` (the creator's sentence is in each row). The six ids are in PresentationAssets under the keys WuEffects calls: `WuArrive_P2` 101929218779627; `WuArrive` 139976064631247; `WuTeleportGather_P2` 129008448088152; `WuTeleportGather` 99751467102691; `WuVanish_P2` 105871222985666; `WuVanish` 71853710961268.
+
+## 36. Drust's attack sounds and phase-2 hit hiss (19 Dec 2026)
+
+- **Why:** Drust had no sound on any move. Requested by the Orchestrator: MeteorPounce, FeralClaws and RidgeMaw, plus a phase-2 hit hiss. His canon register is "lower and wetter, with the crystal growing over it".
+- **Generation:** flow `RTnDntd0q830iTCUX94B`, `eleven_text_to_sound_v3`, prompt influence 0.65, three takes each, 21 credits, inside the included characters. Prompts and generation ids are in `scripts/process_auditions.py` (`DEC19DRUST`). Raw files are in `raw/dec19drust/`; levelled files (-18 LUFS, hit class) are in `auditions/dec19drust/`.
+- **agy's picks:**
+
+| Key | Pick | Score | Length, onset, loudest point | Note |
+|---|---|---|---|---|
+| Drust_MeteorPounce | a | 5/5 | 1.22 s, 29 ms, 647 ms | padded thud first; the frost burst after it is louder |
+| Drust_FeralClaws | c | 4.5/5 | 0.88 s, 63 ms, 368 ms | two distinct rakes; the second is louder |
+| Drust_RidgeMaw | a | 4.5/5 | 0.94 s, 28 ms, 147 ms | wet lunge into a heavy snap |
+| Drust_HitHissP2 | b | 4.5/5 | 0.65 s, 56 ms, 173 ms | low wet hiss with crystal crackle; take a was flagged as a house cat |
+
+- **Wiring:** a boss move has no weapon kind, so every Drust move used to fall back to `Swing_VenerableBaize`. Combat's b398ab2f makes GameFeelController try `Swing_<Actor>_<Move>` first. The hiss is BossVoiceCues `Hit:2`.
+- **Hashes:** `auditions/dec19drust/final_picks.sha256`.
+- **FeralClaws is one rake.** Titan's clip timings (impact 0.90 s of 1.80 s) came after the ask. Take c rakes twice, and the louder second rake would land 0.3 s after impact, in his recovery. So c was held and never uploaded; its ledger row says why. Three single-rake takes followed (3 credits). agy picked `Drust_FeralClawsOne_a` (4/5) and said it lands at once, but it swells for 200 ms and peaks at 373 ms. `Drust_FeralClawsOne_a_trim` drops the first 200 ms (8 ms fade-in): 0.41 s, onset 21 ms, peak 169 ms. The creator's "Upload it" came before that measurement and was for the untrimmed take, which was never uploaded. The creator then typed "Okay to upload." for the trim. `scripts/upload_drust19claws.py` uploaded it once (asset 96296948195883, Approved), wired as `Swing_VenerableBaize_FeralClaws`.
+- **Rule from this (Orchestrator):** every one-shot attack sound gets its onset and peak measured and written beside agy's score. A swing or impact sound with an onset later than about 50 ms is trimmed before the ask.
+- **Upload (19 Dec):** the creator typed "Upload all four". MeteorPounce a, RidgeMaw a and HitHissP2 b went up once each after a hash re-check (`scripts/upload_drust19.py`, ledger `assets/SFX_DRUST19_UPLOADED.json`). All three were Approved (MeteorPounce 101423138854409, RidgeMaw 110619763184629, HitHissP2 77024837227374). They are wired as `Swing_VenerableBaize_MeteorPounce`, `Swing_VenerableBaize_RidgeMaw` (Combat's b398ab2f makes the swing chain try `Swing_<Actor>_<Move>` first) and `Drust_HitHissP2` (BossVoiceCues `Hit:2`).
+- **Caution:** re-running `process_auditions.py` on a set re-encodes every file and changes every hash. The approved files were restored from agy's Downloads copy. New takes get a new set or a scratch `--out`.

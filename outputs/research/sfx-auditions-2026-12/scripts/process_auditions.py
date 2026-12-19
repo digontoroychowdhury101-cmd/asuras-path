@@ -28,7 +28,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--libs", required=True)
 ap.add_argument("--raw", required=True)
 ap.add_argument("--out", required=True)
-ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon", "skarnfx", "drustpaw", "groundsteps", "actions", "dec17", "dec19", "dec19v", "dec19hit", "dec19wu"),
+ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon", "skarnfx", "drustpaw", "groundsteps", "actions", "dec17", "dec19", "dec19v", "dec19hit", "dec19wu", "dec19drust"),
                 help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/); "
                      "skarn2: the 10 Dec Skarn_<Cue> set for the Wyrm chat's v2 clips (raw: raw/skarn_v2/, out: auditions/skarn2/); "
                      "wublink: Hester's (SovereignWu) blink, 10 Dec (raw: raw/wu_blink/, out: auditions/wublink/); "
@@ -75,7 +75,7 @@ elif args.set == "actions":
     FLOW = "9kTjwlueu9uFfmlcwNsQ"  # generated 12 Dec 2026, 09:48 UTC (nodes copied from the section 21 swipe nodes for their short durations)
 elif args.set == "dec17":
     FLOW = "7VAKuqokHXCaDSwnlj2C"  # generated 17 Dec 2026, 12:25-12:40 UTC
-elif args.set in ("dec19", "dec19v", "dec19hit", "dec19wu"):
+elif args.set in ("dec19", "dec19v", "dec19hit", "dec19wu", "dec19drust"):
     FLOW = "RTnDntd0q830iTCUX94B"  # generated 19 Dec 2026, 04:51 UTC
 SOUNDS = {
     "deflect": dict(cls="hit", label="Deflect pool", secs=1.0, infl=0.5, loop=False,
@@ -770,6 +770,27 @@ DEC19WU = {
 }
 if args.set == "dec19wu":
     SOUNDS.update(DEC19WU)
+# Drust's attack sounds and phase-2 hit hiss, 19 Dec (orchestrator's job), 3 takes each, flow RTnDntd0q830iTCUX94B
+DEC19DRUST = {
+    "Drust_MeteorPounce": dict(set="dec19drust", cls="hit", label="Drust_MeteorPounce", secs=1.3, infl=0.65, loop=False,
+        prompt='A huge four-legged beast lands from a leap onto thick ice: an immediate deep heavy padded thud of massive paws at the very start, the ice cracking under it, then a burst of frost and shattering crystal shards, with a low wet growl underneath. Weighty, close, no music, no voice.',
+        takes={"a": "Q9EwPqPFgMQo9VS3D3aA", "b": "kli3Qaaq588uxKRux256", "c": "AZGglhUDA1s78Trgvkwn"}),
+    "Drust_FeralClaws": dict(set="dec19drust", cls="hit", label="Drust_FeralClaws", secs=0.9, infl=0.65, loop=False,
+        prompt='Two fast heavy claw rakes by a giant beast with crystal claws, one right after the other: sharp swipes through the air that scrape and gouge across ice, with a glassy crystal ring on each rake. Starts immediately, close, weighty, no music, no voice.',
+        takes={"a": "l8aHuow16Vj72jPTORBK", "b": "UfbcBuwxJgyyj3XkXWrl", "c": "CVjWcwZUTdpm1mV54Hym"}),
+    "Drust_RidgeMaw": dict(set="dec19drust", cls="hit", label="Drust_RidgeMaw", secs=1.0, infl=0.65, loop=False,
+        prompt='A massive beast lunges and bites: a low wet snarl and huge jaws snapping shut hard near the start, with a hard crystal clack of fangs and wet saliva, then a short throaty rumble. Low, wet, heavy, close, no music, no words.',
+        takes={"a": "daPL7XcERDDss24r9cLd", "b": "WCb3Mls8shrCSnQlmEaD", "c": "zLWTyHWKMhp8i5CJe2B1"}),
+    "Drust_HitHissP2": dict(set="dec19drust", cls="hit", label="Drust_HitHissP2", secs=0.7, infl=0.65, loop=False,
+        prompt='A huge wounded beast hisses in pain when struck: a short low wet hiss through bared teeth, starting immediately, with brittle crystal crackling and splintering over it, like ice growing across its hide. Low and wet, not a cat, no music, no words.',
+        takes={"a": "9S2jeyahYvpmBPzig5yW", "b": "Ddi8x0oAn7QFyaQFitR6", "c": "59kreM5pDoJZK3rqxuZO"}),
+    # Titan's clip timings (19 Dec): FeralClaws is one rake, impact 0.90 s of 1.80 s; the takes above have two
+    "Drust_FeralClawsOne": dict(set="dec19drust", cls="hit", label="Drust_FeralClawsOne", secs=0.7, infl=0.65, loop=False,
+        prompt='One single heavy sweeping claw rake by a giant beast with crystal claws, hitting at the very start: a fast swipe that gouges and scrapes across ice with a glassy crystal ring, then a short fading scrape. Only one strike, weighty, close, no music, no voice.',
+        takes={"a": "5VFQcApjreqg9DWXIFR9", "b": "C7N053SBjECDIflOcRn6", "c": "S4yICmnsANah5Q7AG06M"}),
+}
+if args.set == "dec19drust":
+    SOUNDS.update(DEC19DRUST)
 SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
 RULES = {"swell": (-24.0, -6.0, "I"), "hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}
 MAX_GR = 3.0  # dB the limiter may take off the peaks
