@@ -281,6 +281,7 @@ do
 	check("never while his attack runs, and 2 s into his rest", taunts[1] ~= nil and taunts[1] - lastBusy >= 2 - 1e-6 and taunts[1] - hit >= 2,
 		{ taunts = taunts, busy = lastBusy, hit = hit })
 	check("the taunt names the boss", find("BossTaunt", mark) ~= nil and (find("BossTaunt", mark) :: any).Data.boss == "SlumberingTitan")
+	check("the taunt carries its phase, so a \"Taunt:<n>\" voice row can match (Anselm, 19 Dec)", (find("BossTaunt", mark) :: any).Data.phase == 1)
 	Tactics.reset(TITAN)
 	local quiet = #cues + 1
 	for t = now + 1, now + 20, 0.5 do tick(t) end
