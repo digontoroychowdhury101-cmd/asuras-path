@@ -310,7 +310,7 @@ do
 			eye, band[3] * per100, band.count * per100, band.grass, band.count, 100 * band.grass / band.count))
 		check(eye .. " verge cover", band.count >= band[3] + 10 and 3 * band.grass < band.count)
 	end
-	print("Tris / TrisLod / MeshParts / Placements", "8878042 / 5184978 / 3043 / 1564 ->", R.Tris, R.TrisLod, R.MeshParts, #R.Placements)
+	print("Tris / TrisLod / MeshParts / Placements", "9015898 / 5292002 / 3091 / 1603 ->", R.Tris, R.TrisLod, R.MeshParts, #R.Placements)
 end
 do
 	local ferns, moss, grass = 0, 0, 0
@@ -340,7 +340,8 @@ check("start trees at least halved", current.Tree <= 124 / 2)
 -- Scatter ordinals changed too. Hash 1423610960 -> 1736347375 (+312736415).
 -- 17 Dec 2026: the 610..790 fade removed Tree_0239 and Grass_0130 outside the circle. None moved (776 -> 774).
 -- 19 Dec 2026: 0 moved. Add 24 Hut bank pieces and retire 3 grass tufts and 2 distant conifers (774 -> 793).
-check("outside placements match the start fade", outsideHash == 788915629)
+-- 19 Dec 2026: 0 outside placements moved. Raise 24 roadside crowns and remove 11 trees for clearance and sky (793 -> 782).
+check("outside placements match the start fade", outsideHash == 864149303)
 do
 	-- 18 Dec: the art-less Basin and Snowfields dressing pieces stand on uploaded kit art (BiomeDressing.Slots), so their sizes and cells move.
 	local expected = { GoldenRavine = 961427719, AridBasin = 28456190, Snowfields = 600578196, MountainAscent = 900747979 }
@@ -490,7 +491,10 @@ do
 			check("only start trees lean", if p.Class == "Tree" then math.abs(p.Tilt) <= 6 else p.Tilt == nil)
 			if off[p.Class] then check(p.Id .. " shadow off", p.CastShadow == false) end
 			if p.Class == "Rock" then check("rock height threshold", p.CastShadow == (S.Pieces[p.Piece].Size[2] * p.Scale >= 8)) end
-			if p.Class == "Tree" then check("tree scale and shadow", p.Scale >= 0.75 and p.Scale <= 1.55 and p.CastShadow) end
+			if p.Class == "Tree" then
+				local cap = if p.Piece == "Canopy_Tree_B" and p.Tilt == 0 then 1.85 else 1.55
+				check("tree scale and shadow", p.Scale >= 0.75 and p.Scale <= cap and p.CastShadow)
+			end
 			if p.Class ~= "Giant" then continue end
 			check("glade clear and giant scale", d >= 130 and p.Scale >= 0.85 and p.Scale <= 1.15 and p.CastShadow)
 			if d >= 140 and d <= 230 then ring += 1 end
@@ -613,7 +617,7 @@ end
 check("scatter stays inside the slice corridor", stray == 0)
 
 -- A. Canopy distribution (fault A): clustered, never a grid; coverage of the ground that may carry a tree; authored glades; understory in the gaps;
--- Crowns over a road leave 14 studs of clear height.
+-- Crowns over a road leave 24 studs of clear height.
 local glades = {}
 for _, g in S.Glades do
 	local px, pz, tx, tz = S.pointAt(g.Arc)
@@ -625,6 +629,67 @@ local function roadDistance(x, z)
 	return d
 end
 local nnCv = spacingCV(trees)
+do
+	-- 19 Dec 2026, ground + eye C. Both tree feet and road use heightAt, so VoxelLift cancels.
+	local eyes = 0
+	local half = O.TerrainDef.Road.Half
+	local forest, overhang = {}, {}
+	for _, edge in O.Edges do
+		if edge.Region == "Forest" then forest[edge.A .. ">" .. edge.B] = true end
+	end
+	local function eye(name, points, first, last, before, gaps)
+		eyes += 1
+		local i, arc, open, samples, low = 2, 0, 0, 0, math.huge
+		for s = first, last, 4 do
+			local a, b = points[i - 1], points[i]
+			local len = dist(a[1], a[2], b[1], b[2])
+			while arc + len < s do
+				arc, i = arc + len, i + 1
+				a, b = b, points[i]
+				len = dist(a[1], a[2], b[1], b[2])
+			end
+			local dx, dz = (b[1] - a[1]) / len, (b[2] - a[2]) / len
+			local x, z = a[1] + dx * (s - arc), a[2] + dz * (s - arc)
+			local sky, roadY = true, O.heightAt(x, z)
+			for _, t in trees do
+				local p = S.Pieces[t.Piece]
+				local r = S.CrownFrac * p.Radius * t.Scale
+				if dist(x, z, t.X, t.Z) < r then sky = false end
+				if S.segDist(x - dz * half, z + dx * half, x + dz * half, z - dx * half, t.X, t.Z) < r then
+					low = math.min(low, t.Y + (p.Under * p.Size[2] - t.Sink) * t.Scale - roadY)
+				end
+			end
+			samples += 1
+			if sky then open += 1 end
+		end
+		print(string.format("Eye %s underside %.2f -> %.2f, open %d/%d (%.1f%%) -> %d/%d (%.1f%%)",
+			name, before, low, gaps, samples, 100 * gaps / samples, open, samples, 100 * open / samples))
+		check(name .. " high canopy and open road", low >= 24 and open * 3 >= samples)
+	end
+	for _, road in O.terrainData().Roads do
+		local key, points = road.A .. ">" .. road.B, road.Points
+		if not forest[key] then continue end
+		if key == "Altar_BellTerrace>F2_HermitHut" then
+			eye("A", points, 318, 440, 12.89, 0)
+			eye("B", points, 480, 620, 14.67, 11)
+		elseif key == "Altar_MonasteryGate>Altar_BellTerrace" then
+			eye("C", points, 560, 760, 16.70, 51)
+		end
+		for i = 2, #points do
+			local a, b = points[i - 1], points[i]
+			for _, t in trees do
+				if S.segDist(a[1], a[2], b[1], b[2], t.X, t.Z) < half + S.CrownFrac * S.Pieces[t.Piece].Radius * t.Scale then
+					overhang[t] = true
+				end
+			end
+		end
+	end
+	local n = 0
+	for _ in overhang do n += 1 end
+	check("all three road views sampled", eyes == 3)
+	print("Forest road overhangs 50 ->", n)
+	check("forest road overhang count stays within baseline", n <= 50)
+end
 local CV_MIN, COVER_MIN = 0.3, 0.46 -- a jittered grid scores ~0.2; a Poisson scatter ~0.5
 check(string.format("tree nearest-neighbour spacing is irregular (CV %.2f over %d trees, need > %.2f: not a grid)", nnCv, #trees, CV_MIN), #trees >= 100 and nnCv > CV_MIN)
 
@@ -847,12 +912,16 @@ for _, t in trees do
 end
 local nbins = 0
 for _ in bins do nbins += 1 end
-check(string.format("tree scale varies (%.2f..%.2f)", sMin, sMax), sMin >= 0.7 - 1e-9 and sMax <= 1.55 + 1e-9 and tall >= 0.1 * #trees and small >= 0.1 * #trees)
+check(string.format("tree scale varies (%.2f..%.2f)", sMin, sMax), sMin >= 0.7 - 1e-9 and sMax <= 1.85 + 1e-9 and tall >= 0.1 * #trees and small >= 0.1 * #trees)
 check("tree yaw is random (" .. nbins .. " of 12 bins, mean resultant " .. string.format("%.2f", math.sqrt(cx * cx + cy * cy) / #trees) .. ")", nbins >= 11 and math.sqrt(cx * cx + cy * cy) / #trees < 0.2)
 
 local overhang, lowest = 0, math.huge
 for _, t in trees do
 	local piece = S.Pieces[t.Piece]
+	if t.Scale > 1.55 then
+		check(t.Id .. " uses the tall roadside scale only by a road",
+			t.Piece == "Canopy_Tree_B" and roadDistance(t.X, t.Z) < piece.Crown * t.Scale + O.TerrainDef.Road.Half)
+	end
 	if roadDistance(t.X, t.Z) < piece.Radius * t.Scale then
 		overhang += 1
 		lowest = math.min(lowest, (piece.Under * piece.Size[2] - piece.Sink) * t.Scale)
@@ -981,17 +1050,16 @@ do
 				samples += 1
 				for _, t in trees do
 					local pc = S.Pieces[t.Piece]
-					if dist(x, z, t.X, t.Z) < pc.Radius * t.Scale then
+					if dist(x, z, t.X, t.Z) < S.CrownFrac * pc.Radius * t.Scale then
 						under += 1
-						lowestUnder = math.min(lowestUnder, (pc.Under * pc.Size[2] - pc.Sink) * t.Scale)
-						break
+						lowestUnder = math.min(lowestUnder, t.Y + (pc.Under * pc.Size[2] - t.Sink) * t.Scale - O.heightAt(x, z))
 					end
 				end
 			end
 		end
 	end
-	check(string.format("canopy clearance: %d of %d road samples lie under a crown, lowest underside %.1f studs (need >= 14)", under, samples, lowestUnder == math.huge and 0 or lowestUnder),
-		samples > 100 and lowestUnder >= 14 - 1e-6 and S.RoadClearance >= 14)
+	check(string.format("canopy clearance: %d crown hits across %d road samples, lowest underside %.1f studs (need >= 24)", under, samples, lowestUnder),
+		samples > 100 and under > 0 and lowestUnder >= 24 - 1e-6 and S.RoadClearance >= 24)
 	for _, p in R.Placements do
 		if p.Class == "Tree" or p.Class == "Sapling" then
 			worstTrunk = math.min(worstTrunk, roadDistance(p.X, p.Z) - 8 - 0.5 * S.Pieces[p.Piece].Trunk * p.Scale)

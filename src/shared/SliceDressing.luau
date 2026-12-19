@@ -588,7 +588,8 @@ SliceDressing.Scatter = {
 }
 SliceDressing.CrownSpacing = 0.25 -- two crowns keep this fraction of their summed radii apart (they may overlap: that is a canopy)
 SliceDressing.CrownFrac = 0.8 -- the drawn leaf mass is this fraction of a tree's footprint (Leaves_Mass); coverage is measured with it
-SliceDressing.RoadClearance = 14 -- a crown that overhangs a road has its underside at least this high (fault A); VoxelLift is the written surface above heightAt
+SliceDressing.RoadClearance = 24 -- the final road pass keeps a road-overhanging crown's underside this high over the highest road point under it (tall clean trunks, sky down the road)
+local scatterClearance = 14 -- the scatter pass keeps the old 14 so the seeded order, and so every placement id, does not move
 SliceDressing.VoxelLift = 2
 
 local giantRule = SliceDressing.Scatter.Giant
@@ -1706,8 +1707,8 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 										scale += 0.3 * (grove - 0.5)
 									end
 									local lift = piece.Under * piece.Size[2] - piece.Sink -- underside above the foot at scale 1
-									if nearRoad(x, z) < piece.Radius * scale and lift * scale < SliceDressing.RoadClearance then
-										scale = SliceDressing.RoadClearance / lift + 0.01 -- an overhanging crown clears the road, or is not planted
+									if nearRoad(x, z) < piece.Radius * scale and lift * scale < scatterClearance then
+										scale = scatterClearance / lift + 0.01
 										fits = scale <= rule.Scale[2]
 									end
 									if glade > 0 then
@@ -1856,7 +1857,7 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 	for _, item: any in {
 		{ "Bank_C01", "Tree", "Canopy_Tree_A", -2748.1, -1683.1, 1.15, 55 },
 		{ "Bank_C02", "Tree", "Canopy_Tree_B", -2729.0, -1724.8, 1.13, 145 },
-		{ "Bank_C03", "Tree", "Canopy_Tree_A", -2736.8, -1738.7, 1.23, 225 },
+		{ "Bank_C03", "Tree", "Canopy_Tree_B", -2735, -1743, 1.85, 225 },
 		{ "Bank_C04", "Tree", "Canopy_Tree_B", -2754.4, -1744.2, 1.12, 91 },
 		{ "Bank_C05", "Outcrop", "Outcrop_Mossy", -2704.1, -1651.7, 1.38, 42 },
 		{ "Bank_C06", "Rock", "Boulder_Granite_B", -2720.1, -1662.3, 1.34, 72 },
@@ -1909,6 +1910,49 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 			and gladeWeight(x, z) == 0 and not hostile(x, z, class, list, roadSegs, lanes, rule.Tall == true)
 			and not blocksSight(x, z, h, piece, scale) and not crowded(x, z, class, radius, trunk) then
 			accept(class, id, pick, x, z, h, scale, yaw / 360, radius, trunk, false)
+		end
+	end
+
+	-- Check the uphill end of the crown too. A trunk can stand well below a bend in the road.
+	local half = Overworld.TerrainDef.Road.Half
+	local function clearsRoad(t: any, piece: any, scale: number): boolean
+		local reach = piece.Crown * scale + half
+		local limit = t.Y + (piece.Under * piece.Size[2] - piece.Sink) * scale - SliceDressing.RoadClearance
+		for _, s in roadSegs do
+			if segDist(s[1], s[2], s[3], s[4], t.X, t.Z) >= reach then continue end
+			local steps = math.max(1, math.ceil(worldDist(s[1], s[2], s[3], s[4]) / 4))
+			for k = 0, steps do
+				local x, z = s[1] + (s[3] - s[1]) * k / steps, s[2] + (s[4] - s[2]) * k / steps
+				if worldDist(x, z, t.X, t.Z) < reach and Overworld.heightAt(x, z) > limit then return false end
+			end
+		end
+		return true
+	end
+
+	-- Reserve the original scatter slots first so thinning the canopy never renumbers later plants.
+	local arches: { any } = {}
+	local function archFits(t: any): boolean
+		for _, other in arches do
+			if worldDist(t.X, t.Z, other.X, other.Z) < 52 then return false end
+		end
+		return true
+	end
+	for i = #placements, 1, -1 do
+		local t = placements[i]
+		if t.Class ~= "Tree" then continue end
+		local d = nearRoad(t.X, t.Z)
+		local old = P[t.Piece]
+		if d >= old.Crown * t.Scale + half then continue end
+		local piece = P.Canopy_Tree_B
+		local scale = math.min(1.85, old.Radius * t.Scale / piece.Radius)
+		local crosses = d < 20 -- leave the crowns that just graze the centreline
+		if (crosses and not archFits(t))
+			or blocksSight(t.X, t.Z, t.Y, piece, scale) or not clearsRoad(t, piece, scale) then
+			table.remove(placements, i)
+		else
+			if crosses then table.insert(arches, t) end
+			t.Piece, t.Scale, t.Sink = "Canopy_Tree_B", scale, piece.Sink
+			if t.Tilt then t.Tilt = 0 end
 		end
 	end
 
