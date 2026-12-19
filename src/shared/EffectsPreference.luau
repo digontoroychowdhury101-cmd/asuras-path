@@ -9,7 +9,7 @@
 -- is the single validator for both sides.
 local Effects = {}
 
-export type Prefs = { ReducedEffects: boolean, ReducedMotion: boolean, ReducedFlashes: boolean, TextScale: number }
+export type Prefs = { ReducedEffects: boolean, ReducedMotion: boolean, ReducedFlashes: boolean, TextScale: number, ReducedOtherLooks: boolean }
 
 -- Share of the authored decorative density that stays visible.
 Effects.Decor = table.freeze({ Explore = 1, Combat = 0.25, ReducedExplore = 0.3, ReducedCombat = 0 })
@@ -32,7 +32,8 @@ Effects.MoodMinRamp = 0.40
 Effects.MoodMinHold = 1.0
 Effects.MoodRedCeiling = 0.75
 Effects.MinRecut = 0.35
-Effects.Default = table.freeze({ ReducedEffects = false, ReducedMotion = false, ReducedFlashes = false, TextScale = 1 })
+-- ReducedOtherLooks (19 Dec): other players' bloodline looks drawn dimmer; the row shows only while bloodlines are on.
+Effects.Default = table.freeze({ ReducedEffects = false, ReducedMotion = false, ReducedFlashes = false, TextScale = 1, ReducedOtherLooks = false })
 
 local prefs: Prefs = table.clone(Effects.Default) :: Prefs
 local listeners: { (boolean) -> () } = {}
@@ -49,6 +50,7 @@ function Effects.sanitize(raw: any): Prefs
 		ReducedMotion = source.ReducedMotion == true,
 		ReducedFlashes = source.ReducedFlashes == true,
 		TextScale = scale,
+		ReducedOtherLooks = source.ReducedOtherLooks == true,
 	}
 end
 
