@@ -8,6 +8,9 @@ local Characters = require(script.Parent.CharacterService)
 local Attacks = require(script.Parent.BossAttackService)
 local Motion = require(script.Parent.BossMotion)
 local Tactics = {}
+-- Every gap closer (Pursuit) is a Leap, so unblockable: it gets Combat's 1.2 s floor for unblockables (19 Dec; it was 1).
+local PURSUIT = 1.2
+Tactics.PursuitWindup = PURSUIT
 type Schedule = { Next: number, Cursor: number, FarSince: number, NextClose: number, Extra: { Types.Attack }, Kneeling: boolean, StandHip: number?,
 	Busy: boolean?, Blink: { At: number, To: Vector3 }?, OutSince: number?, Taunted: number?, RestFrom: number? }
 -- Sovereign Wu's blink has two beats: she gathers where she stands for this long, then vanishes (the vanish frame of her
@@ -134,14 +137,15 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 	local closer = p.GapCloser
 	if distance <= (closer and closer.Range or 40) then schedule.FarSince = now end
 	local twin = Motion.partner(e)
-	local partnerBusy = twin ~= nil and not Rules.perilousClear(Rules.impact(now, 1), Attacks.lastImpact(twin.Id))
+	local partnerBusy = twin ~= nil and not Rules.perilousClear(Rules.impact(now, PURSUIT), Attacks.lastImpact(twin.Id))
 	if closer and not partnerBusy and now >= schedule.NextClose and Rules.shouldClose(distance, schedule.FarSince, now, closer.Range, closer.Delay) then
 		schedule.NextClose = now + closer.Cooldown
 		schedule.Next = now + 2
-		Attacks.start(id, { Id = "Pursuit", Kind = "Leap", Motion = closer.Motion, Windup = 1, Radius = 18, Damage = 22, Posture = 30,
-			-- A gap closer with Depart flies only from Depart to the 1 s impact; at most 50 studs/s keeps the bound heavy
+		Attacks.start(id, { Id = "Pursuit", Kind = "Leap", Motion = closer.Motion, Windup = PURSUIT, Radius = 18, Damage = 22, Posture = 30,
+			-- A gap closer with Depart flies only from Depart to the impact; at most 50 studs/s keeps the bound heavy
 			-- (orchestrator 9 Dec). It lands short of a far target and walks the rest; its trigger (closer.Range) is unchanged.
-			Depart = closer.Depart, Travel = if closer.Depart then 50 * (1 - closer.Depart) else nil }, targetId, allowed, now)
+			-- Depart is authored on the 1 s clip, so it stretches with the windup as the client stretches the clip.
+			Depart = if closer.Depart then closer.Depart * PURSUIT else nil, Travel = if closer.Depart then 50 * (1 - closer.Depart) else nil }, targetId, allowed, now)
 		return true
 	end
 	-- A cornered oracle marks a destination before shadow-stepping away.

@@ -289,5 +289,37 @@ do
 	Tactics.reset(TITAN)
 end
 
+-- Zones chain no kill (Combat 19 Dec): a player who stays inside takes the full hit once, then ZoneTick of it each 0.8 s.
+do
+	local dealt = {}
+	Characters.ApplyBossAttack = function(_, target, damage) dealt[target] = (dealt[target] or 0) + damage end
+	local function move(id: string)
+		for _, list in Catalog do
+			if type(list) == "table" then for _, m in list do if type(m) == "table" and m.Id == id then return m end end end
+		end
+		return nil
+	end
+	local worst = {}
+	for _, id in { "MeteorPounce", "StarlessSingularity", "BloodflameRitual", "MagmaWake", "HeavenlyBreathRun" } do
+		local m = move(id)
+		check(id .. " is in the catalog", m ~= nil)
+		if m then
+			dealt[PLAYER] = 0
+			local p = entities[PLAYER].Root.Position
+			local origin = if m.Kind == "Breath" then p - V3.new(0, 0, 20) else p
+			local h = Hazards.new(m, origin, p, now, allowed)
+			local t, total = now, (m.Duration or 1) + 1
+			while t <= now + total and Hazards.step(-10, h, t) do t += 0.1 end
+			local ticks = math.floor((m.Duration or 1) / 0.8) + 1
+			worst[id] = dealt[PLAYER]
+			check(id .. " never chains to a kill (" .. tostring(dealt[PLAYER]) .. " of 100)", dealt[PLAYER] < 70)
+			check(id .. " still hurts more the longer you stay", dealt[PLAYER] > m.Damage - 1e-6 and dealt[PLAYER] <= m.Damage * (1 + (ticks - 1) * Hazards.ZoneTick) + 1e-6)
+		end
+	end
+	check("MeteorPounce lands 32 then 8 a tick, not 4 x 32", worst.MeteorPounce ~= nil and math.abs(worst.MeteorPounce - (32 + 3 * 8)) < 1e-6, worst.MeteorPounce)
+	Characters.ApplyBossAttack = function() end
+end
+check("every gap closer (Pursuit, a Leap) winds up 1.2 s, the floor for unblockables", Tactics.PursuitWindup == 1.2)
+
 print(string.format("boss hazard cancel: %d passed, %d failed", passed, failed))
 if failed > 0 then error("boss hazard cancel regression failed") end

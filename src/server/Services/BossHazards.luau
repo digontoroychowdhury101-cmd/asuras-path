@@ -6,8 +6,11 @@ local Characters = require(script.Parent.CharacterService)
 type Entity = Characters.Entity
 type Projectile = { Position: Vector3, Target: number, Hit: boolean }
 export type Hazard = { Attack: Types.Attack, Origin: Vector3, Aim: Vector3, Start: number, Previous: number,
-	Allowed: { [number]: boolean }?, Hits: { [string]: boolean }, Projectiles: { Projectile }, LastTick: number, Instance: number }
+	Allowed: { [number]: boolean }?, Hits: { [string]: boolean }, Projectiles: { Projectile }, LastTick: number, Instance: number, Zoned: { [number]: boolean } }
 local Hazards = {}
+-- A zone (Gravity, Ritual, Breath, Frost Leap) hits each 0.8 s a player stays inside; after the first, a tick deals this share, so
+-- no zone chains to a kill (Combat's no-chain-kill limit, 19 Dec: MeteorPounce landed 4 x 32 on 100 health).
+Hazards.ZoneTick = 0.25
 local instances = 0
 -- Where a barrage's i-th of n projectiles starts. A Fan attack spreads them across the aim at the hand that releases them.
 function Hazards.projectileStart(attack: Types.Attack, origin: Vector3, aim: Vector3, i: number, n: number): Vector3
@@ -30,13 +33,13 @@ function Hazards.new(attack: Types.Attack, origin: Vector3, aim: Vector3, now: n
 	end
 	instances += 1
 	return { Attack = attack, Origin = origin, Aim = aim, Start = now, Previous = 0, Allowed = allowed,
-		Hits = {}, Projectiles = projectiles, LastTick = -1, Instance = instances }
+		Hits = {}, Projectiles = projectiles, LastTick = -1, Instance = instances, Zoned = {} }
 end
-local function hit(id: number, hazard: Hazard, e: Entity, key: string)
+local function hit(id: number, hazard: Hazard, e: Entity, key: string, share: number?)
 	if hazard.Hits[key] then return end
 	hazard.Hits[key] = true
-	local a = hazard.Attack
-	Characters.ApplyBossAttack(id, e.Id, a.Damage, a.Posture, a.Kind)
+	local a, s = hazard.Attack, share or 1
+	Characters.ApplyBossAttack(id, e.Id, a.Damage * s, a.Posture * s, a.Kind)
 end
 function Hazards.step(id: number, h: Hazard, now: number): boolean
 	local a = h.Attack
@@ -77,7 +80,8 @@ function Hazards.step(id: number, h: Hazard, now: number): boolean
 					local pull = Vector3.new(-d.X, 0, -d.Z).Unit * 18
 					e.Root.AssemblyLinearVelocity = Vector3.new(pull.X, e.Root.AssemblyLinearVelocity.Y, pull.Z)
 				end
-				hit(id, h, e, tostring(math.floor(elapsed / 0.8)) .. ":" .. e.Id)
+				local key = tostring(math.floor(elapsed / 0.8)) .. ":" .. e.Id
+				if not h.Hits[key] then hit(id, h, e, key, if h.Zoned[e.Id] then Hazards.ZoneTick else 1); h.Zoned[e.Id] = true end
 			end
 		else
 			for pulse = 0, repeats - 1 do
