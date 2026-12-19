@@ -11,6 +11,7 @@ Clearance.Fade = 0.6 -- LocalTransparencyModifier for a body in the lens's near 
 Clearance.Margin = 1.5 -- studs nearer the camera than the player before a body counts as in front
 Clearance.Range = 30 -- only bodies this close to the player (the fight, not the far arena)
 Clearance.Pad = 1.5 -- the player's half-width: a body hiding their shoulder counts, not only one on the line to the torso
+Clearance.Ease = 0.15 -- seconds from solid to Fade and back: film 10 (20 Dec) showed a one-frame switch reading as a pop
 
 -- Whether a body may fade (the cheap gate, line-of-sight style): nearer the lens than the player by Margin, near the
 -- player, not locked. It fades only if its box also crosses the line from the lens to the player (Clearance.covers).
@@ -36,6 +37,7 @@ type Record = {
 	Stale: boolean, -- a BasePart joined or left since Parts was gathered
 	Faded: { BasePart }, -- the parts the current fade covers
 	Fading: boolean,
+	Amount: number, -- 0 solid .. 1 fully faded, eased toward Fading over Clearance.Ease
 	Front: number, -- the last frame the body stood in the lens
 	Seen: number, -- the last frame the body was in the fight
 	Links: { RBXScriptConnection },
@@ -58,7 +60,7 @@ local function paint(parts: { BasePart }, value: number)
 end
 
 local function track(model: Model): Record
-	local record: Record = { Parts = {}, Lo = Vector3.zero, Hi = Vector3.zero, Stale = true, Faded = {}, Fading = false, Front = 0, Seen = 0, Links = {} }
+	local record: Record = { Parts = {}, Lo = Vector3.zero, Hi = Vector3.zero, Stale = true, Faded = {}, Fading = false, Amount = 0, Front = 0, Seen = 0, Links = {} }
 	local function changed(d: Instance)
 		if d:IsA("BasePart") then record.Stale = true end
 	end
@@ -68,7 +70,15 @@ local function track(model: Model): Record
 	return record
 end
 
+-- Solid at once, not over the ease: a body that left the fight, or the one the player just locked.
+local function solid(record: Record)
+	record.Fading, record.Amount = false, 0
+	paint(record.Faded, 0)
+	table.clear(record.Faded)
+end
+
 local function forget(model: Model, record: Record)
+	solid(record)
 	for _, link in record.Links do link:Disconnect() end
 	records[model] = nil
 end
@@ -93,21 +103,34 @@ end
 
 local function fadeIn(record: Record)
 	local faded = record.Faded
-	for _, part in record.Parts do
-		if part.Transparency < 1 then table.insert(faded, part) end
+	if #faded == 0 then -- else still easing out: the same parts ease back in
+		for _, part in record.Parts do
+			if part.Transparency < 1 then table.insert(faded, part) end
+		end
 	end
 	record.Fading = true
-	paint(faded, Clearance.Fade)
 end
 
 local function fadeOut(record: Record)
-	paint(record.Faded, 0)
-	table.clear(record.Faded)
 	record.Fading = false
 end
 
--- Called once per camera frame with the hostile, living bodies the camera knows about.
-function Clearance.step(bodies: { Body }, cameraPosition: Vector3, playerPosition: Vector3)
+-- Moves a record's fade toward its target; writes only while it changes, so a steady view writes nothing.
+local function ease(record: Record, dt: number)
+	local target = if record.Fading then 1 else 0
+	if record.Amount == target then return end
+	local step = dt / Clearance.Ease
+	record.Amount = if target > record.Amount then math.min(target, record.Amount + step) else math.max(target, record.Amount - step)
+	local value = Clearance.Fade * record.Amount
+	for _, part in record.Faded do
+		-- a limb streamed out mid-ease is written only to reset it (it may come back as the same instance)
+		if value == 0 or part:IsDescendantOf(workspace) then part.LocalTransparencyModifier = value end
+	end
+	if record.Amount == 0 then table.clear(record.Faded) end
+end
+
+-- Called once per camera frame with the hostile, living bodies the camera knows about; dt eases the fade (nil: at once).
+function Clearance.step(bodies: { Body }, cameraPosition: Vector3, playerPosition: Vector3, dt: number?)
 	frame += 1
 	local toPlayer = (playerPosition - cameraPosition).Magnitude
 	for _, body in bodies do
@@ -123,18 +146,19 @@ function Clearance.step(bodies: { Body }, cameraPosition: Vector3, playerPositio
 				if not entry.Fading then fadeIn(entry) end
 			end
 			record = entry
+		elseif body.Locked and record and record.Amount > 0 then
+			solid(record)
 		end
 		if record then record.Seen = frame end
 	end
 	for model, record in records do
 		if record.Fading and record.Front ~= frame then fadeOut(record) end
-		if record.Seen ~= frame then forget(model, record) end
+		if record.Seen ~= frame then forget(model, record) else ease(record, dt or math.huge) end
 	end
 end
 
 function Clearance.clear()
 	for model, record in records do
-		if record.Fading then fadeOut(record) end
 		forget(model, record)
 	end
 end
