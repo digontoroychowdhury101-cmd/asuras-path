@@ -188,8 +188,28 @@ BLACK = lacquer("MAT_Regalia_BlackLacquer", (0.010, 0.009, 0.010))
 CINN = lacquer("MAT_Regalia_CarvedCinnabar", (0.12, 0.004, 0.005), rough=0.22, carved=True, aged=True)   # mask A's cinnabar, aged to match (20 Dec)
 # the board top faces the sky and the key: dark glossy lacquer there read as white haze from above, even at rough 0.5 (r3b);
 # sun-faded cinnabar, lighter and duller, with a weak specular, so the red carries
-CINN_TOP = lacquer("MAT_Regalia_CinnabarTop", (0.24, 0.02, 0.015), rough=0.6, aged=True)
-next(x for x in CINN_TOP.node_tree.nodes if x.type == "BSDF_PRINCIPLED").inputs["Specular IOR Level"].default_value = 0.3
+CINN_TOP = lacquer("MAT_Regalia_CinnabarTop", (0.24, 0.02, 0.015), rough=0.22, aged=True)
+# r3d: rough 0.6 spread the key into fog on glass. A tighter, dimmer highlight broken by sunk craquelure reads as old
+# lacquer under the key and leaves the flat look as it was (orchestrator, 20 Dec); the bump bakes to the normal map.
+# r4: rough 0.32, specular 0.15 and bump 0.35 still read as frosted glass (every tilted cell caught the key): the specular
+# is dimmer again, the bump shallower, and the cracks read in the colour as dark lines instead
+_n, _l = CINN_TOP.node_tree.nodes, CINN_TOP.node_tree.links
+_b = next(x for x in _n if x.type == "BSDF_PRINCIPLED")
+_b.inputs["Specular IOR Level"].default_value = 0.08
+_cv = _n.new("ShaderNodeTexVoronoi")
+_cv.feature, _cv.inputs["Scale"].default_value = "DISTANCE_TO_EDGE", 120.0   # cells ~8 mm: visible from the high camera
+_l.new(next(x for x in _n if x.type == "TEX_COORD").outputs["Object"], _cv.inputs["Vector"])
+_cr = _n.new("ShaderNodeMapRange")
+_cr.inputs["From Max"].default_value = 0.06          # 0 on the crack line, 1 on the cell: the cracks sink
+_l.new(_cv.outputs["Distance"], _cr.inputs["Value"])
+_bp = _n.new("ShaderNodeBump")
+_bp.inputs["Strength"].default_value, _bp.inputs["Distance"].default_value = 0.15, 0.0003
+_l.new(_cr.outputs["Result"], _bp.inputs["Height"])
+_l.new(_bp.outputs["Normal"], _b.inputs["Normal"])
+_cc = _n.new("ShaderNodeMix"); _cc.data_type = "RGBA"                  # crack lines darken the colour
+_l.new(_b.inputs["Base Color"].links[0].from_socket, _cc.inputs[7]) if _b.inputs["Base Color"].links else None
+_cc.inputs[6].default_value = (0.113, 0.011, 0.008, 1)   # r4b's 0.05 leaned to dried mud: eased a third toward the lacquer
+_l.new(_cr.outputs["Result"], _cc.inputs["Factor"]); _l.new(_cc.outputs[2], _b.inputs["Base Color"])
 UNDER = lacquer("MAT_Regalia_DarkLacquer", (0.018, 0.012, 0.022), rough=0.30)
 SILK = silk((0.045, 0.030, 0.110))
 STONE = plain("MAT_Regalia_EarStone", (0.42, 0.40, 0.70), 0.20, **{"Subsurface Weight": 0.3})   # the beads' lavender

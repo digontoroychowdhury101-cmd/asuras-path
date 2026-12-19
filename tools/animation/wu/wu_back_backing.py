@@ -1,7 +1,7 @@
 """Back the sleeve-seam triangles the stretch cut still blanks on Hester's back, so no hole shows from behind (20 Dec 2026).
 
 wu_back_mend.py restores the cape the 8 Dec cut took, but wu_split_staff.py must still blank the triangles that stretch
-past its limits in a clip (on the proposal, 14 where the sleeve drapes meet the cape: the "rungs" may not return). Each
+past its limits in a clip (on the proposal, 19: 14 behind her and 5 on the side edge, where the sleeve drapes meet the cape: the "rungs" may not return). Each
 blanked back triangle gets a backing: a copy of its uncut triangle, grown GROW times about its centre so it tucks under its
 neighbours, set BACK_IN glb units inside the cloth, and skinned wholly to the cape side (all three corners take the
 weights of the corner that belongs to the torso), so it never stretches with the arm. UVs and normals are copied, so it
@@ -18,7 +18,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wu_even_strands as E  # noqa: E402  (dense glb load/save)
 
-BACK_Z, BACK_IN, GROW = -0.02, 0.003, 1.6
+BACK_Z, BACK_IN, GROW = -0.02, 0.003, 1.6   # any corner behind BACK_Z: the 5 side-edge holes a side camera finds count too (20 Dec)
 TORSO_PREFIX = ("Hips", "Spine", "Robe", "Collar", "Root", "neutral")
 STAFF = {"Staff", "StaffOrb"}
 
@@ -41,7 +41,7 @@ def main(cut, uncut, out):
             continue
         P, J, W = (get(Au, pu, k) for k in ("POSITION", "JOINTS_0", "WEIGHTS_0"))
         dom = J[np.arange(len(J)), W.argmax(1)]
-        holes = np.where(deg(I) & ~deg(Iu) & (P[Iu].mean(1)[:, 2] < BACK_Z) & ~np.isin(dom[Iu], staff).any(1))[0]
+        holes = np.where(deg(I) & ~deg(Iu) & (P[Iu][:, :, 2].min(1) < BACK_Z) & ~np.isin(dom[Iu], staff).any(1))[0]
         if not len(holes):
             continue
         T = Iu[holes]

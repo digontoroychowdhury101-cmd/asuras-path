@@ -332,23 +332,23 @@ def worn_lacquer(name, base):
     # 20 Dec proofs: full-strength rub on a 0.40-0.55 edge read as painted black; capped at 0.8 on a 0.36-0.66 edge it
     # vanished at 3/4. Between: wider high-point band (brow, nose bridge, cheekbones, chin), cap 0.92, and the worn
     # patches go matte while sound lacquer stays glossy, so the wear reads by sheen as well as colour.
-    rub = mul(add(ramp(sep.outputs["Blue"], 0.18, 0.50), ramp(att.outputs["Alpha"], 0.0, 0.10)),
-              ramp(noise(55.0), 0.38, 0.60))
-    cap = nt.nodes.new("ShaderNodeMath")
-    cap.operation, cap.inputs[1].default_value = "MULTIPLY", 0.92
-    nt.links.new(rub, cap.inputs[0])
-    rub = cap.outputs["Value"]
-    dust = mul(ramp(sep.outputs["Green"], 0.50, 0.68), ramp(noise(140.0, 3.0), 0.25, 0.55))
+    # 20 Dec r3d: the 0.18 band and rough 0.60 read as pale chalk smears on cheek, chin and nose under the key. Now the
+    # rub is darker than the lacquer in both lights: smaller (top of the high points only, patchier), chips along the rim
+    # from a fine noise, the warm black near-matte with a weak specular so it cannot sheen white at grazing angles.
+    # r4: 0.30-0.55 and a 0.45 gate left almost no rub showing at 3/4; widened a notch, still on the high points only
+    rub = add(mul(ramp(sep.outputs["Blue"], 0.24, 0.48), ramp(noise(55.0), 0.40, 0.58)),
+              mul(ramp(att.outputs["Alpha"], 0.0, 0.10), ramp(noise(160.0, 3.0), 0.48, 0.60)))
+    dust = mul(ramp(sep.outputs["Green"], 0.55, 0.70), ramp(noise(140.0, 3.0), 0.35, 0.60))
     col = bsdf.inputs["Base Color"].links[0].from_socket
-    col = mix(col, (0.075, 0.003, 0.004), ramp(sep.outputs["Green"], 0.55, 0.80))   # deeper red in the cavities
-    col = mix(col, (0.050, 0.018, 0.012), rub)                                      # the warm black ground, rubbed through
-    col = mix(col, (0.30, 0.27, 0.22), dust)                                        # pale dust in the eye and lip recesses
+    col = mix(col, tuple(c * 0.55 for c in base), ramp(sep.outputs["Green"], 0.55, 0.80))   # deeper red in the cavities
+    col = mix(col, (0.022, 0.009, 0.006), rub)                                      # the warm black ground, rubbed through
+    col = mix(col, (0.13, 0.11, 0.085), dust)                                       # dull dust in the recesses, never white
     nt.links.new(col, bsdf.inputs["Base Color"])
     r = nt.nodes.new("ShaderNodeMapRange")       # sound lacquer: 0.12 polished .. 0.24 handled
     r.inputs["To Min"].default_value, r.inputs["To Max"].default_value = 0.12, 0.24
     nt.links.new(noise(18.0, 4.0), r.inputs["Value"])
     rough = r.outputs["Result"]
-    for fac, val in ((rub, 0.60), (dust, 0.85)):  # worn patches matte, dust duller still
+    for fac, val in ((rub, 0.45), (dust, 0.80)):  # worn patches matte, dust duller still
         x = nt.nodes.new("ShaderNodeMix")
         x.data_type = "FLOAT"
         nt.links.new(rough, io(x.inputs, "A_Float"))
@@ -356,6 +356,11 @@ def worn_lacquer(name, base):
         nt.links.new(fac, x.inputs["Factor"])
         rough = io(x.outputs, "Result_Float")
     nt.links.new(rough, bsdf.inputs["Roughness"])
+    sp = nt.nodes.new("ShaderNodeMix")              # weak specular on the worn ground and the dust
+    sp.data_type = "FLOAT"
+    io(sp.inputs, "A_Float").default_value, io(sp.inputs, "B_Float").default_value = 0.5, 0.12
+    nt.links.new(add(rub, dust), sp.inputs["Factor"])
+    nt.links.new(io(sp.outputs, "Result_Float"), bsdf.inputs["Specular IOR Level"])
     return m
 
 
@@ -378,8 +383,12 @@ def twisted_cord(name, base):
 # linear colours: cinnabar, black lacquer, bone, gilt, pale (ivory) lacquer
 # cinnabar was 0.30, which read salmon under AgX and the clear coat (creator, 19 Dec); 0.16/0.009/0.004 still read orange (20 Dec)
 CINNABAR = (0.12, 0.004, 0.005)
+# mask A only (r3d): 0.12 dropped to near-black maroon under flat light, which is what Roblox ambient shows. Lifted to
+# 0.34 with the green held down so it stays red, not orange; the proof key went 170 -> 70 so no broad area clips
+# (sphere calibration: flat median 69,35,34 -> 108,30,26; lit 191,49,32 with 8% orange-shifted pixels)
+CINNABAR_A = (0.34, 0.010, 0.010)
 _, BLACK, BONE, GILT, PALE = (0.16, 0.009, 0.004), (0.012, 0.010, 0.010), (0.70, 0.62, 0.48), (0.78, 0.52, 0.18), (0.62, 0.56, 0.45)
-FACE = {"A": (CINNABAR, 0.30), "B": (BLACK, 0.15), "C": (PALE, 0.25), "A2": (CINNABAR, 0.12)}
+FACE = {"A": (CINNABAR_A, 0.30), "B": (BLACK, 0.15), "C": (PALE, 0.25), "A2": (CINNABAR, 0.12)}
 MATS = {"cord": twisted_cord("MAT_MaskCord", (0.10, 0.015, 0.012)),
         "bronze": principled("MAT_MaskBronze", (0.14, 0.085, 0.05), 0.45, metal=1.0)}   # dark bronze, no green
 for k in M.DESIGNS + M.DETAIL:
@@ -388,7 +397,7 @@ for k in M.DESIGNS + M.DETAIL:
            else principled("MAT_Mask%s_Lacquer" % k, col, 0.30, coat=1.0, crackle=crk))
     gilt = principled("MAT_Mask%s_Gilt" % k, GILT, 0.30, metal=1.0)
     black = principled("MAT_Mask%s_Black" % k, BLACK, 0.30, coat=1.0)
-    red = principled("MAT_Mask%s_Red" % k, CINNABAR, 0.30, coat=1.0, crackle=0.2)
+    red = principled("MAT_Mask%s_Red" % k, CINNABAR_A if k == "A" else CINNABAR, 0.30, coat=1.0, crackle=0.2)
     MATS[k] = {"lacquer": lac, "gilt": gilt, "repair": gilt, "eye": black, "brow": black, "edge": gilt if k == "B" else black,
                "bone": principled("MAT_Mask%s_Bone" % k, BONE, 0.22, coat=0.7, coat_rough=0.10),
                "lip": black if k == "A" else red, "wash": red, "tear": red,
@@ -431,7 +440,7 @@ sc.world = sc.world or bpy.data.worlds.new("W")
 sc.world.use_nodes = True
 bg = sc.world.node_tree.nodes["Background"]
 bg.inputs["Color"].default_value, bg.inputs["Strength"].default_value = (0.03, 0.03, 0.035, 1), 0.5
-light("LGT_Key", g2b(0.9, 1.3, 1.4), 170, 0.6, (1.0, 0.90, 0.78))
+light("LGT_Key", g2b(0.9, 1.3, 1.4), 70, 0.6, (1.0, 0.90, 0.78))   # was 170: broad areas clipped to orange (20 Dec)
 light("LGT_Fill", g2b(-1.2, 0.7, 0.9), 30, 1.4, (0.70, 0.78, 1.0))
 light("LGT_Rim", g2b(-0.5, 1.2, -1.2), 140, 0.5, (0.85, 0.8, 1.0))
 face = g2b(M.FACE_X, M.CY, 0.12)

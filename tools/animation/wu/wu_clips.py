@@ -25,8 +25,8 @@ The 12 principles (docs/animation/REFERENCE_MOTION_NOTES.md section D), as appli
 - exaggeration within range: arm turns stay at or under about 35 degrees, where her sleeves still deform cleanly
   (rig_p1 pose_cast/pose_staff renders show the sleeve shear beyond that);
 - timing: lengths and contacts below match the server (Strike 0.5; SoulSpears 1.25; StarlessSingularity 1.8;
-  BloodflameRitual 2.5; Transform 2.8 with the chain break at the reveal, 0.55 x 2.8 = 1.54 s, where P1's clip ends
-  and P2's begins).
+  BloodflameRitual 2.5; Transform 2.8, cut at the reveal, 0.55 s (AIService: RevealAt = now + Reveal, in
+  seconds; it was read as a fraction, 1.54 s, until 20 Dec), where P1's clip ends and P2's begins).
 She levitates: her robe has no feet, so the planted-foot rule has no contact to hold.
 """
 import argparse
@@ -252,40 +252,65 @@ def ritual_tracks():
     return out
 
 
-def transform_tracks(idle0):
-    # Bound by her vow: she curls against the chains and strains (0-1.44), and the chains break at the reveal (1.54):
-    # she arches, arms flung wide, robes flaring, then settles into her phase-two idle's first pose by 2.8.
-    def strain(base, amp, t0=0.5, t1=1.2):
-        keys, t, s = [], t0 + 0.12, 1
-        while t < t1 - 0.05:
-            keys.append((t, base[0] + amp * s, base[1], base[2], "io"))
-            t, s = t + 0.13, -s
-        return keys
+def broken_idle_tracks():
+    """Phase 2 idle (stage 1, 20 Dec): her composure is broken, not serene. Real 2-5 degree bends down the joint chain (head
+    tipped toward her right shoulder, chest sunk, the free arm hanging forward), an uneven breath, and one hitch at 2.6 s where
+    the head jerks a little and settles. Every track closes on its first key, so the 4 s loop has no seam."""
+    L = 4.0
+    return {
+        "Hips": T((0, 1, 0, -3), (1.6, 2, 0, -1), (2.6, 1, 0, -2), (L, 1, 0, -3)),
+        "Spine1": T((0, 3, 0, 2), (1.6, 1.5, 0, 3), (2.6, 3.5, 0, 2), (L, 3, 0, 2)),
+        "Spine2": T((0, 4, 0, 1), (1.6, 2, 0, 2), (2.6, 5, 0, 1), (2.75, 3.5, 0, 1.5), (L, 4, 0, 1)),
+        "Neck": T((0, 3, 2, 0), (1.6, 2, 3, 0), (2.6, 4, 2, 0), (L, 3, 2, 0)),
+        "Head": T((0, 4, 6, -3), (1.6, 2.5, 7, -2), (2.6, 5, 5, -4), (2.68, 1, 8, -1, "o"), (2.95, 4.5, 6, -3), (L, 4, 6, -3)),
+        "L_UpperArm": T((0, -4, -2, 0), (1.6, -5, -3, 1), (L, -4, -2, 0)),
+        "L_Forearm": T((0, -6, 0, 0), (1.7, -8, 0, 0), (2.6, -5, 0, 0), (2.7, -9, 0, 0, "o"), (L, -6, 0, 0)),
+        "L_Hand": T((0, 5, 0, 2), (1.8, 3, 0, 4), (2.65, 8, 0, 0, "o"), (L, 5, 0, 2)),
+        "R_UpperArm": T((0, -2, 2, 0), (1.6, -3, 3, 0), (L, -2, 2, 0)),
+        "R_Hand": T((0, 2, 0, 0), (2.0, 3, 0, 1), (L, 2, 0, 0)),
+        "HaloRoot": T((0, 4, 0, -3), (2.0, 5, 0, -4), (L, 4, 0, -3)),
+        "RobeFront1": T((0, 1, 0, 0), (1.8, -1.5, 0, 0), (L, 1, 0, 0)),
+        "RobeBack1": T((0, -1, 0, 0), (1.8, 1.5, 0, 0), (L, -1, 0, 0)),
+        "RobeLeft1": T((0, 0, 1.5, 0), (1.8, 0, -1, 0), (L, 0, 1.5, 0)),
+        "RobeRight1": T((0, 0, -1.5, 0), (1.8, 0, 1, 0), (L, 0, -1.5, 0)),
+    }
 
-    def end(b):
-        return (2.8, *idle0.get(b, Z3))
+
+def transform_tracks(idle0, end_pose):
+    """Vow Unmade (storyboard approved 20 Dec; timing is Combat's: 2.8 s, the P2 body revealed at 0.55 s). Beats:
+    0-0.3 the vow holds; 0.3-0.55 the orb cracks and she flinches toward it (P1 body); 0.55-1.0 the mask splits and her head
+    snaps back; 1.0-1.2 a held breath (chest and chin rise, the anticipation); 1.2-1.6 composure breaks: head drops and turns,
+    the free hand crosses to the staff, the robe still hangs; 1.6-2.1 the second beat, staged for the follow camera behind
+    her: the staff sweeps across her body, the halo tilts, the head goes back and the robe swings back; 2.1-2.45 unmade, arms
+    flung wide with the wave; 2.45-2.8 she settles into the broken idle's first pose (end_pose)."""
+    def k(b, *keys):   # keys after the hold; the hold and the settle are shared
+        return T((0, *idle0.get(b, Z3)), (0.3, *idle0.get(b, Z3)), *keys, (2.8, *end_pose.get(b, Z3)))
 
     out = {
-        "Spine1": T((0, 0, 0, 0), (0.5, 8, 0, 0, "o"), *strain((9, 0, 0), 1.2), (1.2, 10, 0, 0), (1.44, 13, 0, 0),
-                    (1.54, -10, 0, 0, "i"), (1.9, -12, 0, 0, "o"), end("Spine1")),
-        "Spine2": T((0, 0, 0, 0), (0.5, 10, 0, 0, "o"), *strain((11, 0, 0), 1.4), (1.2, 12, 0, 0), (1.44, 14, 0, 0),
-                    (1.54, -12, 0, 0, "i"), (1.9, -14, 0, 0, "o"), end("Spine2")),
-        "Neck": T((0, 0, 0, 0), (0.5, 6, 0, 0, "o"), (1.44, 8, 0, 0), (1.54, -6, 0, 0, "i"), (1.9, -7, 0, 0, "o"), end("Neck")),
-        "Head": T((0, 0, 0, 0), (0.5, 12, 0, 0, "o"), *strain((13, 0, 3), 2.0), (1.44, 15, 0, 0), (1.54, -14, 0, 0, "i"),
-                  (1.9, -15, 0, 0, "o"), end("Head")),
-        "L_UpperArm": T((0, 0, 0, 0), (0.5, 10, 8, 0, "o"), *strain((11, 9, 0), 1.5), (1.44, 12, 10, 0),
-                        (1.54, -10, -32, 0, "i"), (1.9, -12, -34, 0, "o"), end("L_UpperArm")),
-        "R_UpperArm": T((0, 0, 0, 0), (0.5, 10, -6, 0, "o"), *strain((11, -7, 0), 1.5), (1.44, 12, -8, 0),
-                        (1.54, -8, 28, 0, "i"), (1.9, -10, 30, 0, "o"), end("R_UpperArm")),
-        "L_Forearm": T((0, 0, 0, 0), (0.5, -10, 0, 0, "o"), (1.44, -14, 0, 0), (1.54, 4, 0, 0, "i"), end("L_Forearm")),
-        "R_Forearm": T((0, 0, 0, 0), (0.5, -10, 0, 0, "o"), (1.44, -14, 0, 0), (1.54, 4, 0, 0, "i"), end("R_Forearm")),
-        "L_Hand": T((0, 0, 0, 0), (0.5, 15, 0, 0, "o"), (1.44, 18, 0, 0), (1.54, -12, 0, 0, "i"), (1.9, -14, 0, 0, "o"), end("L_Hand")),
-        "R_Hand": T((0, 0, 0, 0), (0.5, 12, 0, 0, "o"), (1.44, 14, 0, 0), (1.54, -10, 0, 0, "i"), end("R_Hand")),
-        "Hips": T((0, 0, 0, 0), (0.5, 3, 0, 0, "o"), (1.44, 4, 0, 0), (1.54, -4, 0, 0, "i"), (1.9, -5, 0, 0, "o"), end("Hips")),
-        "HaloRoot": T((0, 0, 0, 0), (1.44, 6, 0, 0), (1.54, -8, 0, 0, "i"), (1.9, -9, 0, 0, "o"), end("HaloRoot")),
+        "Hips": k("Hips", (0.55, 1, 0, -2, "o"), (1.2, 0, 0, -1), (1.6, 3, 0, 2), (2.1, -2, 0, 6, "o"), (2.45, -5, 0, 0, "i")),
+        "Spine1": k("Spine1", (0.55, -1, 0, -2, "o"), (1.0, -2, 0, -1), (1.2, -3, 0, 0), (1.6, 5, 0, 2, "i"), (2.1, -3, 0, 10, "o"),
+                    (2.45, -10, 0, 0, "i")),
+        "Spine2": k("Spine2", (0.55, -2, 0, -3, "o"), (1.0, -3, 0, -1), (1.2, -5, 0, 0), (1.6, 7, 0, 2, "i"), (2.1, -4, 0, 14, "o"),
+                    (2.45, -12, 0, 0, "i")),
+        "Neck": k("Neck", (0.55, 0, 0, -3), (1.0, -3, 0, 0, "o"), (1.2, -4, 0, 0), (1.6, 8, 0, 0, "i"), (2.1, -6, 0, 3, "o"),
+                  (2.45, -6, 0, 0)),
+        "Head": k("Head", (0.42, 0, 0, -8, "o"), (0.55, 1, 0, -8), (0.7, -7, 0, -4, "o"), (1.0, -5, 0, -2), (1.2, -10, 0, 0),
+                  (1.6, 9, 11, -12, "i"), (1.75, 11, 12, -13, "o"), (2.1, -14, 4, 6, "o"), (2.45, -14, 0, 0)),
+        # the staff hand: grips at the crack, takes both hands at the break, sweeps across her body on the second beat
+        "R_UpperArm": k("R_UpperArm", (0.55, 0, 2, 0), (1.2, 2, 4, 0), (1.6, -12, 2, 4, "i"), (2.1, -30, 4, 14, "o"),
+                        (2.45, -8, 28, 0, "i")),
+        "R_Forearm": k("R_Forearm", (0.55, -4, 0, 0), (1.6, -18, 0, 0, "i"), (2.1, -6, 0, 0, "o"), (2.45, 4, 0, 0)),
+        "R_Hand": k("R_Hand", (0.45, 8, 0, 0, "o"), (1.6, 6, 0, 0), (2.1, 14, 0, 0, "o"), (2.45, -10, 0, 0, "i")),
+        # the free hand: startles out at the split, comes across to the staff at the break, flung wide at the release
+        "L_UpperArm": k("L_UpperArm", (0.55, -2, -4, 0), (0.7, -4, -8, 0, "o"), (1.2, -3, -6, 0), (1.6, -26, 16, 0, "i"),
+                        (2.1, -28, 14, 4), (2.45, -10, -32, 0, "i")),
+        "L_Forearm": k("L_Forearm", (0.7, -4, 0, 0), (1.6, -38, 0, 0, "i"), (2.1, -35, 0, 0), (2.45, 4, 0, 0, "i")),
+        "L_Hand": k("L_Hand", (0.7, 6, 0, 0, "o"), (1.6, 10, 0, -6), (2.1, 8, 0, -4), (2.45, -12, 0, 0, "i")),
+        "HaloRoot": k("HaloRoot", (0.55, -2, 0, 0), (1.2, -3, 0, 0), (1.6, 4, 0, -4), (2.1, -12, 8, 0, "o"), (2.45, -8, 0, 0)),
     }
-    for bone, v in {"RobeLeft1": (0, -14, 0), "RobeRight1": (0, 14, 0), "RobeFront1": (-10, 0, 0), "RobeBack1": (10, 0, 0)}.items():
-        out[bone] = T((0, 0, 0, 0), (1.44, *[-x * 0.3 for x in v]), (1.54, *v, "i"), (1.9, *[x * 1.15 for x in v], "o"), end(bone))
+    # the robe hangs through the break (it has not caught up), swings back on the second beat, flares with the release
+    for bone, v in {"RobeLeft1": (0, -12, 0), "RobeRight1": (0, 12, 0), "RobeFront1": (-8, 0, 0), "RobeBack1": (14, 0, 0)}.items():
+        out[bone] = k(bone, (1.6, *Z3), (2.1, *v, "o"), (2.45, *[x * 1.15 for x in v], "i"))
     return out
 
 
@@ -789,6 +814,8 @@ def death(sharp, idle0):
 def clip_specs(phase=1):
     idle = idle_tracks()
     idle0 = {b: k[0][1] for b, k in idle.items()}
+    broken = broken_idle_tracks()
+    broken0 = {b: k[0][1] for b, k in broken.items()}
     sharp = phase == 2
     travel = {}
     for name, (tracks, root, length), loop in [
@@ -819,8 +846,10 @@ def clip_specs(phase=1):
         # One 2.8 s performance cut at the reveal, as Shen's is: BossAnimations.syncPhase plays <Look>_P1_Transform from the
         # transition's start until the server reveals the new form, then <Look>_P2_Transform from the reveal. Each phase
         # bakes the whole performance on its own rig, so the cloth's lag carries across the cut.
-        "Transform": {"length": 2.8, "loop": False, "priority": "Action", "contacts": [], "tracks": transform_tracks(idle0),
-                      "cuts": {1: (0.0, 1.54), 2: (1.54, 2.8)}},
+        # 20 Dec: Vow Unmade, cut at Combat's reveal (0.55 s, BossEncounterRules); it was cut at 1.54. Ends on the broken idle.
+        "Transform": {"length": 2.8, "loop": False, "priority": "Action", "contacts": [], "tracks": transform_tracks(idle0, broken0),
+                      "cuts": {1: (0.0, 0.55), 2: (0.55, 2.8)}},
+        "IdleBroken": {"length": 4.0, "loop": True, "priority": "Idle", "contacts": [], "tracks": broken, "phases": [2]},
     })
 
 
