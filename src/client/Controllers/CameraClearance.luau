@@ -10,10 +10,19 @@ local Clearance = {}
 Clearance.Fade = 0.6 -- LocalTransparencyModifier for a body in the lens's near field
 Clearance.Margin = 1.5 -- studs nearer the camera than the player before a body counts as in front
 Clearance.Range = 30 -- only bodies this close to the player (the fight, not the far arena)
+Clearance.Pad = 1.5 -- the player's half-width: a body hiding their shoulder counts, not only one on the line to the torso
 
--- Whether a body fades: nearer the lens than the player by Margin, near the player, not locked.
+-- Whether a body may fade (the cheap gate, line-of-sight style): nearer the lens than the player by Margin, near the
+-- player, not locked. It fades only if its box also crosses the line from the lens to the player (Clearance.covers).
 function Clearance.shouldFade(cameraToBody: number, cameraToPlayer: number, bodyToPlayer: number, locked: boolean): boolean
 	return not locked and bodyToPlayer <= Clearance.Range and cameraToBody < cameraToPlayer - Clearance.Margin
+end
+
+-- Whether a body's box (Lo..Hi in its root's frame, measured from the model) crosses the line from the lens to the
+-- player, grown by `pad` so it counts when it hides part of them (Combat 19 Dec): a 15-stud boss beside the player or
+-- flying over stays solid, though its root is nearer the lens.
+function Clearance.covers(root: CFrame, lo: Vector3, hi: Vector3, lens: Vector3, player: Vector3, pad: number): boolean
+	return Clearance.crosses(root:PointToObjectSpace(lens), root:PointToObjectSpace(player), lo, hi, pad)
 end
 
 export type Body = { Model: Model, Root: BasePart, Locked: boolean }
@@ -23,6 +32,7 @@ export type Body = { Model: Model, Root: BasePart, Locked: boolean }
 -- only then and when it ends.
 type Record = {
 	Parts: { BasePart },
+	Lo: Vector3, Hi: Vector3, -- the drawn parts' box in the root's frame, measured with Parts
 	Stale: boolean, -- a BasePart joined or left since Parts was gathered
 	Faded: { BasePart }, -- the parts the current fade covers
 	Fading: boolean,
@@ -48,7 +58,7 @@ local function paint(parts: { BasePart }, value: number)
 end
 
 local function track(model: Model): Record
-	local record: Record = { Parts = {}, Stale = true, Faded = {}, Fading = false, Front = 0, Seen = 0, Links = {} }
+	local record: Record = { Parts = {}, Lo = Vector3.zero, Hi = Vector3.zero, Stale = true, Faded = {}, Fading = false, Front = 0, Seen = 0, Links = {} }
 	local function changed(d: Instance)
 		if d:IsA("BasePart") then record.Stale = true end
 	end
@@ -63,11 +73,25 @@ local function forget(model: Model, record: Record)
 	records[model] = nil
 end
 
-local function fadeIn(model: Model, record: Record)
-	if record.Stale then
-		record.Stale = false
-		gather(model, record.Parts)
+-- Gathers the parts and measures the drawn ones' box in the root's frame (only when a part joined or left).
+local function refresh(model: Model, root: BasePart, record: Record)
+	record.Stale = false
+	gather(model, record.Parts)
+	local frame0 = root.CFrame
+	local lo, hi = -root.Size * 0.5, root.Size * 0.5
+	local first = true
+	for _, part in record.Parts do
+		if part.Transparency < 1 then
+			local cf, h = frame0:ToObjectSpace(part.CFrame), part.Size * 0.5
+			local a, b, c = cf.RightVector * h.X, cf.UpVector * h.Y, cf.LookVector * h.Z
+			local ext = Vector3.new(math.abs(a.X) + math.abs(b.X) + math.abs(c.X), math.abs(a.Y) + math.abs(b.Y) + math.abs(c.Y), math.abs(a.Z) + math.abs(b.Z) + math.abs(c.Z))
+			if first then lo, hi, first = cf.Position - ext, cf.Position + ext, false else lo, hi = lo:Min(cf.Position - ext), hi:Max(cf.Position + ext) end
+		end
 	end
+	record.Lo, record.Hi = lo, hi
+end
+
+local function fadeIn(record: Record)
 	local faded = record.Faded
 	for _, part in record.Parts do
 		if part.Transparency < 1 then table.insert(faded, part) end
@@ -89,10 +113,15 @@ function Clearance.step(bodies: { Body }, cameraPosition: Vector3, playerPositio
 	for _, body in bodies do
 		local model, position = body.Model, body.Root.Position
 		local record = records[model]
-		if Clearance.shouldFade((position - cameraPosition).Magnitude, toPlayer, (position - playerPosition).Magnitude, body.Locked) then
+		local toBody = (position - cameraPosition).Magnitude
+		if Clearance.shouldFade(toBody, toPlayer, (position - playerPosition).Magnitude, body.Locked) then
 			local entry = record or track(model)
-			entry.Front = frame
-			if not entry.Fading then fadeIn(model, entry) end
+			if entry.Stale then refresh(model, body.Root, entry) end
+			-- the player's half-width as seen at the body's depth (perspective: it shrinks toward the lens)
+			if Clearance.covers(body.Root.CFrame, entry.Lo, entry.Hi, cameraPosition, playerPosition, Clearance.Pad * toBody / toPlayer) then
+				entry.Front = frame
+				if not entry.Fading then fadeIn(entry) end
+			end
 			record = entry
 		end
 		if record then record.Seen = frame end
@@ -232,14 +261,14 @@ local function slab(o: number, v: number, l: number, h: number, t0: number, t1: 
 	if u0 > u1 then u0, u1 = u1, u0 end
 	return math.max(t0, u0), math.min(t1, u1)
 end
--- Slab test: does the segment a->b cross the box (or start inside it)?
-function Clearance.crosses(a: Vector3, b: Vector3, lo: Vector3, hi: Vector3): boolean
-	local d = b - a
-	local t0, t1 = slab(a.X, d.X, lo.X, hi.X, 0, 1)
+-- Slab test: does the segment a->b cross the box, grown by `pad` studs on every side (or start inside it)?
+function Clearance.crosses(a: Vector3, b: Vector3, lo: Vector3, hi: Vector3, pad: number?): boolean
+	local d, p = b - a, pad or 0
+	local t0, t1 = slab(a.X, d.X, lo.X - p, hi.X + p, 0, 1)
 	if t0 > t1 then return false end
-	t0, t1 = slab(a.Y, d.Y, lo.Y, hi.Y, t0, t1)
+	t0, t1 = slab(a.Y, d.Y, lo.Y - p, hi.Y + p, t0, t1)
 	if t0 > t1 then return false end
-	t0, t1 = slab(a.Z, d.Z, lo.Z, hi.Z, t0, t1)
+	t0, t1 = slab(a.Z, d.Z, lo.Z - p, hi.Z + p, t0, t1)
 	return t0 <= t1
 end
 -- Engine services resolve on first use, so the pure clearance rules still load in offline regressions.
