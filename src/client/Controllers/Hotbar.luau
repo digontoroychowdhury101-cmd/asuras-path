@@ -7,6 +7,7 @@
 local TweenService = game:GetService("TweenService")
 local Forge = require(script.Parent:WaitForChild("HudForge") :: ModuleScript)
 local Icons = require(script.Parent:WaitForChild("MoveIcons") :: ModuleScript)
+local Art = require(script.Parent:WaitForChild("HotbarArt") :: ModuleScript)
 local Effects = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath").Shared.EffectsPreference)
 
 local Hotbar = {}
@@ -38,6 +39,16 @@ function Hotbar.pip(slot: Slot, color: Color3)
 	slot.Bead.BackgroundColor3 = color:Lerp(WHITE, 0.5)
 end
 
+-- The painted icon when HotbarArt has its id (a CanvasGroup round one image, so the fades stay), else the drawn glyph.
+local function glyph(fill: Frame, kind: string): CanvasGroup
+	local id = Art.icon(kind)
+	local icon = if id then make("CanvasGroup", fill, { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundTransparency = 1 }) :: CanvasGroup else Icons.draw(fill, kind, ICON, C.Ivory)
+	if id then make("ImageLabel", icon, { Name = "Painted", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = id, ScaleType = Enum.ScaleType.Fit }) end
+	icon.Size, icon.ZIndex = UDim2.fromOffset(ICON, ICON), 4
+	return icon
+end
+
 function Hotbar.slot(parent: Instance, kind: string, key: string): Slot
 	local root = make("Frame", parent, { Name = kind, Size = UDim2.fromOffset(SIZE, SIZE), BackgroundTransparency = 1 }) :: Frame
 	local scale = make("UIScale", root, {}) :: UIScale
@@ -62,8 +73,7 @@ function Hotbar.slot(parent: Instance, kind: string, key: string): Slot
 		make("Frame", body, { Name = "Stud", AnchorPoint = c, Position = UDim2.new(c.X, 3 - 6 * c.X, c.Y, 3 - 6 * c.Y),
 			Size = UDim2.fromOffset(3, 3), BackgroundColor3 = C.Bronze, BorderSizePixel = 0, ZIndex = 4 })
 	end
-	local icon = Icons.draw(fill, kind, ICON, C.Ivory)
-	icon.Size, icon.ZIndex = UDim2.fromOffset(ICON, ICON), 4
+	local icon = glyph(fill, kind)
 	local badge = Forge.text(body, key, 11, Enum.Font.GothamBold, C.Ivory, { Name = "Key", Position = UDim2.fromOffset(3, 3),
 		AutomaticSize = Enum.AutomaticSize.XY, BackgroundColor3 = C.Lacquer, BackgroundTransparency = 0.15, ZIndex = 6, Visible = key ~= "" })
 	make("UIPadding", badge, { PaddingLeft = UDim.new(0, 3), PaddingRight = UDim.new(0, 3), PaddingTop = UDim.new(0, 1), PaddingBottom = UDim.new(0, 1) })
@@ -127,8 +137,8 @@ function Hotbar.icon(slot: Slot, kind: string)
 	if kind == slot.Kind then return end
 	local transparency = slot.Icon.GroupTransparency
 	slot.Icon:Destroy()
-	slot.Icon, slot.Kind = Icons.draw(slot.Fill, kind, ICON, C.Ivory), kind
-	slot.Icon.Size, slot.Icon.ZIndex, slot.Icon.GroupTransparency = UDim2.fromOffset(ICON, ICON), 4, transparency
+	slot.Icon, slot.Kind = glyph(slot.Fill, kind), kind
+	slot.Icon.GroupTransparency = transparency
 end
 
 -- The pip swells once and the rim glints gilt as a slot comes back.

@@ -1,0 +1,137 @@
+{
+  "source": "work/hotbar-art/icons/paint_icons.py round 4 (offline PIL/numpy painting, original designs), files C:/Users/disha/Downloads/icons19/icons_128; agy blind read r4: 21/21 matched, told apart 7/10, frame fit 7/10",
+  "creator": "\"Maybe hold if there's a guaranteed way to make them better if not upload them.\" (creator, typed 19 Dec, in answer to 'Upload the 21 painted skill icons? Upload or hold until there's a better way to make them'; relayed verbatim by the orchestrator)",
+  "reading": "Orchestrator's reading, recorded as theirs: there is no guaranteed way. Four rounds of this method sit at 7; an image tool or an artist might beat it but is unproven, costs money and raises a sourcing question the creator has not ruled on. So the condition resolves to upload.",
+  "scope": "exactly the 21 files in work/orch_v/icons21_asked_2026-12-19.sha256 (sha256sum -c: 21 OK before upload)",
+  "uploader": "Studio MCP upload_image (Creator: Me), 2026-12-19 17:48 AEDT, Development universe 10777041159",
+  "keys": "skill kinds from ActionBar (Light, Heavy, Guard, Dash, WeaponArt, Heal) and spell ids from SpellSchema; read by HotbarArt.Icons",
+  "images": {
+    "AbbotDirge": {
+      "id": "rbxassetid://103350119437818",
+      "sha256": "583f00a1a78b85a03c4cbbd9a193edfcb95f327691a5cd15be608128c690757f",
+      "bytes": 23567,
+      "size": "128x128"
+    },
+    "BlackflameSurge": {
+      "id": "rbxassetid://129717187136375",
+      "sha256": "1884f0e75fb37539f1ab6e2c587e5453116f1028d9361b5d09c175ec3b4f0cbe",
+      "bytes": 22905,
+      "size": "128x128"
+    },
+    "BlazingSunAwakening": {
+      "id": "rbxassetid://136457257173289",
+      "sha256": "486f23f218596a811843716c11175d30916ffff1692755d78f141c2900c2213a",
+      "bytes": 28845,
+      "size": "128x128"
+    },
+    "CelestialSupernova": {
+      "id": "rbxassetid://89703021144549",
+      "sha256": "fd4459b040195811bea30160ee3e52e52e1c9126aee4a6ad48d47dae56e870ed",
+      "bytes": 23428,
+      "size": "128x128"
+    },
+    "Dash": {
+      "id": "rbxassetid://102238188506007",
+      "sha256": "3302fbd9fdc542937fb73ee673285e696b14291c57925b8ec8b778f25921b915",
+      "bytes": 14680,
+      "size": "128x128"
+    },
+    "DragonsMaw": {
+      "id": "rbxassetid://94250459156687",
+      "sha256": "02dde7eaf63f116f829dedad5a9da4e7be67f45c34c06c2e876cdf24d6dca248",
+      "bytes": 26013,
+      "size": "128x128"
+    },
+    "EmberCataclysm": {
+      "id": "rbxassetid://128967495655476",
+      "sha256": "33c59d48686c6cc2282e1a63d05a53b06ba390e8629ed9b188264c53a3fcf8df",
+      "bytes": 22106,
+      "size": "128x128"
+    },
+    "FissureSlam": {
+      "id": "rbxassetid://78164683429459",
+      "sha256": "41467f4ba2a9c701fbc5bf73404e24e48c2d9bf8ab32339926e8272f732ae746",
+      "bytes": 26234,
+      "size": "128x128"
+    },
+    "GaleStep": {
+      "id": "rbxassetid://71018150419886",
+      "sha256": "2821e318d252935ae1919e7c397be97a9c73b1397c20a6d845318cd3c59b8068",
+      "bytes": 20369,
+      "size": "128x128"
+    },
+    "GraveTendrils": {
+      "id": "rbxassetid://112365107904593",
+      "sha256": "d894e01819e5e3d53868dec72c1744d8090fee454bae0dff8f221a7f65e9f534",
+      "bytes": 23139,
+      "size": "128x128"
+    },
+    "Guard": {
+      "id": "rbxassetid://118770063992603",
+      "sha256": "a6fe3e51e98c024f985eb8376e51d6ca6a7de089ab65b23c7c913a4afd786e91",
+      "bytes": 28767,
+      "size": "128x128"
+    },
+    "Heal": {
+      "id": "rbxassetid://115022823586308",
+      "sha256": "2fc09960994782f3ec392f9dd38490612b3d484ee9f528f6081898a1a8abf18c",
+      "bytes": 16229,
+      "size": "128x128"
+    },
+    "HeavenlyLightningSpear": {
+      "id": "rbxassetid://115177618473052",
+      "sha256": "65bee254ada80d59e418443fc46a0b86b2fcf2da07cb7151f0212aa1697deb02",
+      "bytes": 16837,
+      "size": "128x128"
+    },
+    "Heavy": {
+      "id": "rbxassetid://133539131461209",
+      "sha256": "86fa8f940a3c9fe44f10e88224801aae0ee920f523615df1a006eb46a2bda1d3",
+      "bytes": 18230,
+      "size": "128x128"
+    },
+    "JadeAegis": {
+      "id": "rbxassetid://90009373151933",
+      "sha256": "f7e08e7bd54ab61c26336bb27a1701cecf95eaa76fc513ea24934f9a5a0de9c1",
+      "bytes": 25336,
+      "size": "128x128"
+    },
+    "Light": {
+      "id": "rbxassetid://90284974556010",
+      "sha256": "710675239e42a5919ad75ec0f15e904ded153f9eb264d8cca176f212ac59c4d9",
+      "bytes": 17788,
+      "size": "128x128"
+    },
+    "SutraOfMending": {
+      "id": "rbxassetid://91261181305398",
+      "sha256": "cfe3b9127cd50945a13a001047283ce48bff24ec2b07a9d0d30d36f9348619c5",
+      "bytes": 20710,
+      "size": "128x128"
+    },
+    "ThunderclapPalm": {
+      "id": "rbxassetid://118833680414818",
+      "sha256": "51eb788c6065c1f816ac95810043c6b679b61a233ea7d93d5edf73c07de28909",
+      "bytes": 25286,
+      "size": "128x128"
+    },
+    "Thunderfall": {
+      "id": "rbxassetid://111854121917979",
+      "sha256": "ca255c7d6b87d3c3e2ec8484d257b3f36988586fc6b63d17bc60ae3c4ed3a0ef",
+      "bytes": 19292,
+      "size": "128x128"
+    },
+    "WeaponArt": {
+      "id": "rbxassetid://72172594555645",
+      "sha256": "1124eff6f19cecbf023122392275ae3ca6ffe80054d498f8439238cc5c58cd6b",
+      "bytes": 24836,
+      "size": "128x128"
+    },
+    "WindSlash": {
+      "id": "rbxassetid://81427116551097",
+      "sha256": "e600f9fdbdf66f9d5da49b9913feaaa5062c8b8ed835c5fb32d7d1c30fdc6bbb",
+      "bytes": 20112,
+      "size": "128x128"
+    }
+  },
+  "moderation": "Approved, all 21 (Open Cloud assets v1 moderationResult, checked 19 Dec 17:49), assetType Image"
+}

@@ -51,6 +51,9 @@ for _, name in { "Instance", "Color3", "Vector2", "UDim2", "UDim", "Enum", "Numb
 end
 setmetatable(env, { __index = getfenv() })
 
+local Art = load("HotbarArt")
+local shippedIcons = table.clone(Art.Icons)
+for kind in Art.Icons do Art.Icons[kind] = "" end -- sections 1-9b pin the drawn glyphs; 9c puts the painted ids back
 local Hotbar, Forge = load("Hotbar"), load("HudForge")
 local C = Forge.Color
 local gui = roblox.Instance.new("ScreenGui")
@@ -166,7 +169,6 @@ check(blank.Kind == "CelestialThunder" and blank.Icon.Parent == blank.Fill and #
 -- Lune instances have no signals: keep the real HudKit, minus the viewport binding.
 loaded.HudKit = setmetatable({ bindScale = function() return function() end end }, { __index = load("HudKit") })
 loaded.ActionBar = nil
-local Art = load("HotbarArt")
 check(Art.ready() and Art.Ids.Rail:match("^rbxassetid://%d+$") and Art.Ids.Selected:match("^rbxassetid://%d+$")
 	and Art.Ids.Locked:match("^rbxassetid://%d+$"), "shipped: all three Bell Rail ids set")
 local shipped = table.clone(Art.Ids)
@@ -234,10 +236,41 @@ Dressed.update(dv, { State = "StaminaBroken" }, input, false)
 check(dcell.Lock.Visible and not dcell.Sel.Visible and not dcell.Pip.Visible and dcell.Icon.GroupTransparency == 0.7, "winded: every slot barred by the hasp, its glyph stepped back")
 Art.Ids.Rail, Art.Ids.Selected, Art.Ids.Locked = shipped.Rail, shipped.Selected, shipped.Locked
 
+-- 9c. Painted icons (assets/HOTBAR_ICONS_UPLOADED.json): exactly the six skill kinds plus every SpellSchema id, each an
+-- uploaded image; a slot with an id shows it in a CanvasGroup (so the fades still work), a spell slot shows its own
+-- spell, and anything without an id keeps the drawn glyph.
+local want = { "Light", "Heavy", "Guard", "Dash", "WeaponArt", "Heal" }
+for id in string.gmatch(fs.readFile("src/simulation/SpellSchema.luau"), 'spell%("(%w+)"') do table.insert(want, id) end
+table.sort(want)
+local have = {}
+for kind, id in shippedIcons do
+	table.insert(have, kind)
+	check(id:match("^rbxassetid://%d+$") ~= nil, "painted id for " .. kind)
+end
+table.sort(have)
+check(#have == 21 and table.concat(have, ",") == table.concat(want, ","), "21 painted icons, one per skill kind and spell id: " .. table.concat(have, ","))
+for kind, id in shippedIcons do Art.Icons[kind] = id end
+local painted = Hotbar.slot(gui, "Guard", "F")
+local img = painted.Icon:FindFirstChild("Painted")
+check(painted.Icon:IsA("CanvasGroup") and img ~= nil and img.Image == shippedIcons.Guard and #painted.Icon:GetChildren() == 1
+	and same(painted.Icon.Size, roblox.UDim2.fromOffset(34, 34)), "painted: the Guard slot shows its uploaded image, 34 px, in a CanvasGroup")
+Hotbar.show(painted, "Off", false, 0, 0)
+check(painted.Icon.GroupTransparency == 0.55, "painted: the disabled fade still dims the image")
+Hotbar.icon(painted, "Unknown")
+check(painted.Icon:FindFirstChild("Painted") == nil and #painted.Icon:GetDescendants() >= 1, "painted: a kind with no id falls back to the drawn glyph")
+SPELLS.ThunderclapPalm = { Discipline = "CelestialThunder", Cooldown = 10, QiCost = 20 }
+loaded.ActionBar = nil
+local pv = load("ActionBar").new(roblox.Instance.new("ScreenGui"))
+load("ActionBar").spells({ "ThunderclapPalm", "Bolt" }, {}, 100, 50)
+load("ActionBar").update(pv, { State = "Idle" }, input, false)
+local s1, s2 = pv.Cells[6].Ui, pv.Cells[7].Ui
+check(s1.Kind == "ThunderclapPalm" and s1.Icon:FindFirstChild("Painted").Image == shippedIcons.ThunderclapPalm, "spell I shows Thunderclap Palm's own icon, not the school bolt")
+check(s2.Kind == "CelestialThunder" and s2.Icon:FindFirstChild("Painted") == nil, "a spell with no painted id keeps its school symbol")
+
 -- 10. Hygiene.
 local text = fs.readFile("src/client/Controllers/Hotbar.luau")
 local _, lines = string.gsub(text, "\n", "")
-check(string.sub(text, 1, 9) == "--!strict" and lines < 180, "Hotbar strict and under 180 lines")
+check(string.sub(text, 1, 9) == "--!strict" and lines < 185, "Hotbar strict and under 185 lines")
 
 print(string.format("test_hotbar: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_hotbar failed") end
