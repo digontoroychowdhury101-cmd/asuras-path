@@ -385,6 +385,13 @@ for key, id, state in string.gmatch(fs.readFile("assets/CANON_REVOICE_UPLOADED.j
 	if state == "Approved" then revoiced[key] = id end
 end
 check(revoices == 2, "the canon re-voice ledger lists both re-voices")
+-- The monk's tagged retake (creator, 20 Dec) replaces its slice id the same way; the Group B ledger keeps the old id.
+local monk = 0
+for id, key, state in string.gmatch(fs.readFile("assets/SFX_GROUPB20_UPLOADED.json"), '"assetId": "(%d+)",[^}]-"key": "(Bark_[%w_]+)",[^}]-"moderationState": "(%a+)"') do
+	monk += 1
+	if state == "Approved" then revoiced[key] = "rbxassetid://" .. id end
+end
+check(monk == 1, "the Group B ledger replaces one slice bark")
 local ledger = fs.readFile("assets/RD_SLICE_AUDIO_UPLOADED.json")
 local rows = 0
 for key, id, state in string.gmatch(ledger, '"cueKey": "([%w_]+)",%s*"assetId": "([^"]+)".-"moderationState": "(%a+)"') do

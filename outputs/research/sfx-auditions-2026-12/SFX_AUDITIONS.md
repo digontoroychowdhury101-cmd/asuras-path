@@ -1354,3 +1354,48 @@ Gains are not baked into the files. I propose setting them as `Assets.AudioGain`
 | `12_Stinger_Intro_Shen_b_rc2.ogg` | 0.301 s, drone -32 dB | 80 ms | 497 / 732 | 2.099 s | USE, second: the fade-in brings up a note already sounding |
 
 The pick is **rc1**, sha256 `27ab14971d0f91b89ff07db1dbb3a123910aa436acf928894482e3aced665a79`. It goes to the creator as its own one-file ask and is not in `final_picks.sha256`. Stingers sync by lead time, so its lead at wiring is the original's minus 0.171 s.
+
+## 39. Group B uploaded and wired (20 Dec 2026)
+
+**The yes.** The creator, 20 Dec about 02:09, relayed by the Orchestrator: "Upload all 30". That covers the 29 files in `auditions/groupb20/final_picks.sha256` (the list file's sha256 is b745ed66…) plus `12_Stinger_Intro_Shen_b_rc1.ogg`. rc2, the untrimmed Shen take and Sig_Baize a are not covered and were not uploaded.
+
+**The uploads.** `scripts/upload_groupb20.py` (a copy of the 19 Dec script, with mp3 support). It checked each file's sha256 against `work/orch_v/groupb20_asked_2026-12-20.sha256` right before uploading it, and uploaded each once through Open Cloud from the Studio MCP, between 02:30 and 02:40. All 30 are **Approved** (readback 02:43), with no failure, moderation hold or quota stop. The ledger is `assets/SFX_GROUPB20_UPLOADED.json`. The monk's row keeps the old id, `replacesAssetId` 97794024790301, so the old line can be put back.
+
+**Wiring (`PresentationAssets`).**
+- `Bark_Monk_Sighted` now plays the tagged retake. `test_slice_audio_hooks` reads the Group B ledger as a re-voice, the way it reads `CANON_REVOICE_UPLOADED.json`, so the slice row stands as history.
+- `Skarn_PostureGroan`, `Skarn_DeathCry` and `Skarn_DeathblowCry` fill the keys that `WyrmSounds` already calls.
+- The 4 Cairn keys and the 22 `Stinger_*` keys are registered. Nothing plays them yet: Cairn's rock-magic clips are not baked, and there is no stinger player.
+- `AudioGain`: Cairn_BoulderBurst 1.41 (+3 dB), Stinger_Intro_Wu 2.24 (+7), Stinger_Intro_Wyrm 0.60 (-4.5), Stinger_Sig_Shen 1.88 (+5.5), Stinger_Sig_Bull 1.68 (+4.5), Stinger_Ult_BlazingSun 0.79 (-2).
+
+- `Bark_Monk_Sighted` 135017629861205 (Monk_Sighted_tagged_trim.ogg)
+- `Cairn_BoulderBurst` 108775058670144 (Cairn_BoulderBurst_c.ogg)
+- `Cairn_HammerBite` 103886835792031 (Cairn_HammerBite_b.ogg)
+- `Cairn_RipHeave` 96728780944894 (Cairn_RipHeave_b.ogg)
+- `Cairn_RockGrow` 95232452892270 (Cairn_RockGrow_a.ogg)
+- `Skarn_DeathCry` 112671872078198 (Skarn_DeathCry_a.ogg)
+- `Skarn_DeathblowCry` 87572506655884 (Skarn_DeathblowCry_b_fade.ogg)
+- `Skarn_PostureGroan` 123982280378221 (Skarn_PostureGroanV2_b_bury.ogg)
+- `Stinger_BossVictory` 112164545249575 (32_Stinger_BossVictory_a.mp3)
+- `Stinger_Deathblow` 76352236404430 (30_Stinger_Deathblow_b.mp3)
+- `Stinger_Enrage_Twins` 138873129174019 (21_Stinger_Enrage_Twins_a.mp3)
+- `Stinger_Intro_Baize` 94312231359783 (13_Stinger_Intro_Baize_b.mp3)
+- `Stinger_Intro_Shen` 99788651863036 (12_Stinger_Intro_Shen_b_rc1.ogg)
+- `Stinger_Intro_Titan` 77028991708696 (14_Stinger_Intro_Titan_a.mp3)
+- `Stinger_Intro_Twins` 135646776537800 (16_Stinger_Intro_Twins_a.mp3)
+- `Stinger_Intro_Wu` 97794129792236 (15_Stinger_Intro_Wu_b.mp3)
+- `Stinger_Intro_Wyrm` 101851708507810 (17_Stinger_Intro_Wyrm_a.mp3)
+- `Stinger_MinibossReward` 94253457360471 (33_Stinger_MinibossReward_b.mp3)
+- `Stinger_Phase_Baize` 130395677386125 (19_Stinger_Phase_Baize_a.mp3)
+- `Stinger_Phase_Shen` 84426684869668 (18_Stinger_Phase_Shen_a.mp3)
+- `Stinger_Phase_Wu` 75049470946647 (20_Stinger_Phase_Wu_a.mp3)
+- `Stinger_Sig_Baize` 100937521269043 (23_Stinger_Sig_Baize_b.mp3)
+- `Stinger_Sig_Bull` 74614102266272 (26_Stinger_Sig_Bull_a.mp3)
+- `Stinger_Sig_Shen` 128916986985448 (22_Stinger_Sig_Shen_b.mp3)
+- `Stinger_Sig_Titan` 137382472672442 (24_Stinger_Sig_Titan_a.mp3)
+- `Stinger_Sig_Wu` 84780426457174 (25_Stinger_Sig_Wu_b.mp3)
+- `Stinger_Sig_Wyrm` 121107664252855 (27_Stinger_Sig_Wyrm_a.mp3)
+- `Stinger_SignatureFinisher` 107557904603174 (31_Stinger_SignatureFinisher_b.mp3)
+- `Stinger_Ult_BlazingSun` 93584813171808 (29_Stinger_Ult_BlazingSun_joined.ogg)
+- `Stinger_Ult_Supernova` 75780734670370 (28_Stinger_Ult_Supernova_joined.ogg)
+
+**Not done.** The monk's Falls retake (about 29 credits) is not approved. Not synced into Studio or saved: the Development place gets the new ids at the next script sync, like the 19 Dec batches.

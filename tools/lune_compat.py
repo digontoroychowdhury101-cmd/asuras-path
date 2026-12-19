@@ -63,6 +63,7 @@ def snapshot():
                 "assets/GROUND_STEP_SFX_UPLOADED.json", # test_sfx_cues: the ground footstep ledger (section 26)
                 "assets/ACTION_SFX_UPLOADED.json", # test_sfx_cues: swings and body sounds (sections 27-28)
                 "assets/BOSS_MUSIC_UPLOADED.json", # test_boss_music_ids: the boss music ledger
+                "assets/SFX_GROUPB20_UPLOADED.json", # test_slice_audio_hooks: the monk's retake replaces its slice id
                 # The shared boss animation folder and the seven ledgers that feed it (test_twins_entrance's registry guard).
                 "assets/animations/general_zhao/AsuraBossAnimations.model.json", "assets/animations/general_zhao/published.json",
                 "assets/animations/opening_cast/bull/published.json", "assets/animations/opening_cast/shen/published.json",
