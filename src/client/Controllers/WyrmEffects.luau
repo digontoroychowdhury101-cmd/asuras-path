@@ -1232,7 +1232,7 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		local wallHolder = holder(root, "ArrivalWall", at + UP * 1, Vector3.new(6, 1, 6))
 		burst(dust(wallHolder, 4, { Shape = Enum.ParticleEmitterShape.Cylinder, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
 			ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface, Speed = NumberRange.new(55, 75), SpreadAngle = Vector2.new(4, 4),
-			Drag = 3.5, Lifetime = NumberRange.new(0.9, 1.4), Transparency = seq({ { 0, 0.35 }, { 0.5, 0.6 }, { 1, 1 } }) }), 60)
+			Drag = 3.5, Lifetime = NumberRange.new(0.7, 1.0), Transparency = seq({ { 0, 0.6 }, { 0.4, 0.8 }, { 1, 1 } }) }), 36)
 		burst(emitter(holder(root, "ArrivalBloom", at + UP * 1.5), {
 			Texture = TEX.Glow, Color = ColorSequence.new(HOT, IRON), LightEmission = 0.8, LightInfluence = 0,
 			Size = seq({ { 0, 8 }, { 1, 26 } }), Transparency = seq({ { 0, 0.3 }, { 1, 1 } }),
@@ -1244,7 +1244,8 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		-- film E (agy 15 Dec): the strike barely lit the arena; a wide neutral flash spills onto the pillars and stone
 		local flash = light(holder(root, "ArrivalFlash", at + UP * 8), 70)
 		burst(dust(holder(root, "ArrivalDust", at, Vector3.new(24, 0.4, 24)), 3,
-			{ Speed = NumberRange.new(16, 32), SpreadAngle = Vector2.new(85, 85), Drag = 3 }), 70)
+			{ Speed = NumberRange.new(16, 32), SpreadAngle = Vector2.new(85, 85), Drag = 3,
+				Transparency = seq({ { 0, 1 }, { 0.15, 0.78 }, { 1, 1 } }) }), 45)
 		burst(sparks(root), 24)
 		-- the strike's own sound, as the thunder's (silent until elevenlabs-sfx uploads and registers it)
 		sound("Skarn_BoltStrike", at)
@@ -1260,9 +1261,11 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			scars[i] = strip(root, "ArrivalScar", TEX.Crack, SCORCH, { FaceCamera = false, LightEmission = 0, LightInfluence = 1 })
 			flat(scars[i], at + UP * 0.04 + d * 3, at + UP * 0.04 + d * 37, 14, 6)
 		end
-		-- low smoke lying over the scorch and thinning out over the three seconds
+		-- low smoke over the scorch. Gate 0 (20 Dec) whited out the whole frame 2.5 s after the strike, and an effect never hides
+		-- an attack: each sprite is at most 18% opaque (the wall 40%, the dust 22%) and the smoke is thin 1.5 s after the strike
 		local haze = dust(holder(root, "ArrivalHaze", at + UP * 0.6, Vector3.new(44, 0.5, 44)), 3,
-			{ Speed = NumberRange.new(0.5, 2), SpreadAngle = Vector2.new(60, 60), Lifetime = NumberRange.new(1.6, 2.4),
+			{ Speed = NumberRange.new(0.5, 2), SpreadAngle = Vector2.new(60, 60), Lifetime = NumberRange.new(0.8, 1.2),
+				Transparency = seq({ { 0, 1 }, { 0.2, 0.82 }, { 1, 1 } }),
 				Acceleration = Vector3.new(0, 0.6, 0), Drag = 1 })
 		local ash = emitter(holder(root, "ArrivalAsh", at + UP * 0.5, Vector3.new(16, 0.5, 16)), {
 			Texture = TEX.Glow, Color = ColorSequence.new(HOT, IRON), LightInfluence = 0, LightEmission = 1, Brightness = 1.5,
@@ -1288,7 +1291,7 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			for i = 1, 5 do
 				opacity(scars[i], 0.85 * math.min(1, age / 0.15) * math.max(0, 1 - math.max(age - 2.8, 0) / 0.6))
 			end
-			haze.Rate = if age > 0.3 and age < 2.6 then count(14 * (1 - smooth((age - 0.3) / 2.3))) else 0
+			haze.Rate = if age > 0.2 and age < 0.6 then count(8 * (1 - smooth((age - 0.2) / 0.4))) else 0
 			ash.Rate = if age > 0.25 and age < 2.6 then count(18 * (1 - smooth((age - 0.25) / 2.4))) else 0
 			glow.Brightness = Comfort.flash(STRIKE_LIGHT * math.max(smooth(1 - age / 0.6), 0.35 * smooth(1 - age / 3.2)))
 			flash.Brightness = Comfort.flash(STRIKE_LIGHT * 1.5 * smooth(1 - age / 0.4))
