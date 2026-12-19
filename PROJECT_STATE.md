@@ -1,3 +1,4 @@
+19 Dec 21:45 PAUSED on the creator's word. Read outputs/claude-open-world-2026-11-14/handoff/CLAUDE_HANDOFF_2026-12-19.md first: state, resume order, per-chat notes in work/orch_v/handoffs/2026-12-19. Next: reopen the film queue (take.last), open Studio, send each chat RESUME.
 SFX 19 Dec: the 17 retakes passed agy's in-Play listen (REDO none; onsets 13 ms or less). Next: levels in the next normal fight take; Drust's four in Titan's take.
 SFX 19 Dec: Hester's six blink sounds and Drust's four attack/hit sounds uploaded (creator's yeses), Approved and wired; FeralClaws is the trimmed single-rake take. Next: Titan's Drust take with an agy listen; Wu checks the blink in Play.
 2026-12-19 (Windows) Game dev dictionary: docs/agents/game-dictionary.md tells every chat how to look up Hypercho terms and typical values before coding a technique (creator's request). Read only, nothing installed. Next: chats cite slugs when they pick feel, camera, fog or curve numbers.
