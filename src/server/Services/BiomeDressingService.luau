@@ -216,7 +216,7 @@ local function registryTry(pl: any, frame: CFrame, def: any, base: string): Inst
 			if a:IsA("Attachment") then a.Position *= pl.Scale end -- a merged lantern's LampHead (SliceDressingService)
 		end
 		p.CFrame = frame * CFrame.new(r.Center * pl.Scale)
-		tagPart(p, r.Sub, def, def.Structure == true and not r.Sub.Lod)
+		tagPart(p, r.Sub, def, def.Structure == true and not r.Sub.Lod and not Biome.WalkThrough[base])
 		table.insert(made, p)
 	end
 	if #made == 1 then
