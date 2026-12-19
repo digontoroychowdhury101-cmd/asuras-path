@@ -1308,3 +1308,36 @@ Creator's yes of 19 Dec covered the opening cues, the boss voices and Skarn's ro
 | Hit_CalamityBoneCleaver_Heavy | 5 | 1 / 6 | |
 
 - **Not covered:** Drust's four sounds play in Titan's next Drust take with agy listening (one spawn, one take). Hester's blink sounds are with the Wu chat.
+
+## 38. Group B: Cairn's rock magic, the boss stingers, the monk's bark and Skarn's last voice cues (20 Dec 2026)
+
+**What Group B is.** Orchestrator, 20 Dec 01:13: "Cairn's rock-magic sounds, the boss stingers, the monk bark, and the remaining Skarn voice takes". All of them already existed as takes: §18 (Cairn), the 9 Dec stingers in `stingers/` (with pre-rolls and joined ultimates), the monk's tagged retake (`asuras-path-development/audio.md`, wave 3), and the held Skarn voice cues (§22: PostureGroan V2 b, DeathCry, DeathblowCry b). Nothing was generated; ElevenLabs stayed at 2,941 of 35,894 characters, overage 0.
+
+**The set.** `auditions/groupb20/`, built by `scripts/build_groupb20.py`: 78 copies, byte-identical to their sources (the script asserts it), and 4 edits:
+- `Skarn_PostureGroanV2_b_bury`: 1 kHz -6 dB and 2.5 kHz -4 dB, loudness-matched, to bury the human layer (agy, 11 Dec).
+- `Skarn_DeathblowCry_b_fade`: a cosine fade from 0.98 s to the end, taking out the growl tail (the planned trim).
+- `Monk_Sighted_tagged_trim` and `12_Stinger_Intro_Shen_b_trim`: the first 200 ms and 450 ms cut, with an 8 ms fade-in (agy, 20 Dec).
+- Onset (first sample at 25% of max), peak, LUFS and true peak for every file are in `metrics.json` and `manifest.csv`. The script never overwrites an existing edit, because Vorbis encodes differ from run to run. The two Skarn edits are the bytes agy heard.
+
+**agy's ranking** (it heard all 80 files natively; the full report is `agy/2026-12-20_groupb20.md`). No clicks anywhere. All 11 pre-rolls sound like an obvious reversed effect, so none beats its forward take. `23_Stinger_Sig_Baize_a` is cartoonish (a whimsical flute trill), and both unedited PostureGroan takes read as a generic monster or human groan.
+
+| Cue | Pick | Onset / peak (ms) | Note |
+|---|---|---|---|
+| Cairn_RockGrow | a | 239 / 720 | Growth from the `RockGrow1` marker, not an impact, so the 50 ms rule does not apply |
+| Cairn_RipHeave | b | 9 / 51 | |
+| Cairn_BoulderBurst | c | 14 / 41 | agy: +3 dB optional |
+| Cairn_HammerBite | b | 26 / 31 | |
+| Stinger Intro Shen | b_trim | 349 / 587 | The trim is agy's edit; the trimmed file itself is unheard |
+| Stinger Intro Baize, Titan, Wu, Twins, Wyrm | b, a, b, a, a | | Wu b +7 dB, Wyrm a -4.5 dB |
+| Stinger Phase Shen, Baize, Wu; Enrage Twins | a, a, a, a | | |
+| Stinger Sig Shen, Baize, Titan, Wu, Bull, Wyrm | b, b, a, b, a, a | | Sig Shen +5 to 6 dB, Sig Bull +4 to 5 dB |
+| Stinger Ult Supernova, BlazingSun | joined, joined | | BlazingSun -2 dB (true peak -0.1 dBTP) |
+| Stinger Deathblow, SignatureFinisher, BossVictory, MinibossReward | b, b, a, b | | |
+| Monk Sighted | tagged_trim | 92 / 2506 | agy: better than the live line, worn rather than kindly, faint accent, the same man as Falls |
+| Skarn_PostureGroan | V2_b_bury | 133 / 294 | agy: optional 450-750 Hz dip |
+| Skarn_DeathCry | a | 57 / 188 | |
+| Skarn_DeathblowCry | b_fade | 26 / 35 | Plays 0.16 s in (WyrmSounds) |
+
+Gains are not baked into the files. I propose setting them as `Assets.AudioGain` at wiring, as the 17 retakes did. Stinger timing follows lead_s (`stingers/leads.json`); agy's picks differ from lead.py's on six cues.
+
+**Status.** Nothing is uploaded. The 30 picks are listed with their hashes in `auditions/groupb20/final_picks.sha256`, and they wait for the creator's yes on those exact files. If the monk retake passes, Q6 (`[tired] [softly] Let it hang.`, about 29 credits) needs its own go-ahead, so the two lines match. Cairn's clips are not baked yet, so his four sounds are not cut to the marker times.

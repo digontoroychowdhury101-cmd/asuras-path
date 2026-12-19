@@ -1,0 +1,83 @@
+group,file,note,len_s,onset_ms,peak_ms,lufs,tpeak_db,sha256,source
+cairn,Cairn_RockGrow_a.ogg,"measured pick, agy ranked first 10 Dec",1.442,239,720,-24.0,-8.8,83d530f4157ac4e2fe514e11b9602bb4e640d4b66c2ae1e748eadfed8845398f,auditions/cairnrock/Cairn_RockGrow_a.ogg
+cairn,Cairn_RockGrow_b.ogg,,1.548,222,760,-24.0,-7.1,3e1702ae59343d389a626f3d7897632e53073b0bf5c36d651eabc6b3e8db9149,auditions/cairnrock/Cairn_RockGrow_b.ogg
+cairn,Cairn_RockGrow_c.ogg,,1.509,209,683,-24.0,-7.9,41dcb51cff74ed17b0a1dd95ffc04050486b8e698ad897ca80d71a217e4c75ff,auditions/cairnrock/Cairn_RockGrow_c.ogg
+cairn,Cairn_RipHeave_a.ogg,,1.846,10,23,-24.4,-6.1,5eb7f00f34d7d4dde94e89ce4fc86c56817a19d66a01c331c3229cf16c6b307f,auditions/cairnrock/Cairn_RipHeave_a.ogg
+cairn,Cairn_RipHeave_b.ogg,"measured pick, agy ranked first 10 Dec",1.842,9,51,-24.5,-6.2,7457165a819ff6484c6d09cdb299248e9b1b1ee4c30de016c78b81ed499ace55,auditions/cairnrock/Cairn_RipHeave_b.ogg
+cairn,Cairn_RipHeave_c.ogg,,1.775,18,118,-24.1,-7.3,1438bdbbba720bce5e1c42387dd8b15d47da33dc7df9bf5124865c224b7a89c4,auditions/cairnrock/Cairn_RipHeave_c.ogg
+cairn,Cairn_BoulderBurst_a.ogg,,1.496,12,32,-19.7,-3.2,230fe12a516f16b0e416439e5fd75082f9929f3dadfb59b660f9e1a1826f7f0d,auditions/cairnrock/Cairn_BoulderBurst_a.ogg
+cairn,Cairn_BoulderBurst_b.ogg,,1.598,21,55,-20.0,-3.1,b2de69affdb540e1626a96314a4482e50d37371972f3124b72bee82498fd412c,auditions/cairnrock/Cairn_BoulderBurst_b.ogg
+cairn,Cairn_BoulderBurst_c.ogg,"measured pick, agy ranked first 10 Dec",1.618,14,41,-23.7,-3.3,56e2d4393bbae843546295680b086c60420ce4b61eff196c4fa94ac3ebabeb1c,auditions/cairnrock/Cairn_BoulderBurst_c.ogg
+cairn,Cairn_HammerBite_a.ogg,,1.875,44,137,-23.7,-3.1,0c4ac94a002352195311b693b287a1f1ac42529de844ef45ec2274e71a23190b,auditions/cairnrock/Cairn_HammerBite_a.ogg
+cairn,Cairn_HammerBite_b.ogg,"measured pick, agy ranked first 10 Dec",2.068,26,31,-22.5,-3.1,38f646cfb605f52514c74af767d34a8d00652ffafd66b621250d00f976a0a739,auditions/cairnrock/Cairn_HammerBite_b.ogg
+cairn,Cairn_HammerBite_c.ogg,,1.858,25,29,-26.8,-3.2,d48615bd326f5f2cc185297ce22295f0fd77019b057a66a2d8a187f23c4ccd97,auditions/cairnrock/Cairn_HammerBite_c.ogg
+stinger,12_Stinger_Intro_Shen_a.mp3,lead.py pick,2.4,1184,1334,-23.0,-6.3,e17d3ac92ee7d72df8409a901b0c02f0a2b96228170ab7b0f80376c93d26cafe,stingers/12_Stinger_Intro_Shen_a.mp3
+stinger,12_Stinger_Intro_Shen_b.mp3,,2.4,799,1034,-17.9,-3.3,3326bbf9e02b12ff3fb5b1a2c536227ce91ec70c198277f3bbad1c529048fccd,stingers/12_Stinger_Intro_Shen_b.mp3
+stinger,13_Stinger_Intro_Baize_a.mp3,lead.py pick,2.4,1,511,-16.9,-6.2,d8a75118ab097ec780c1e544949d89bf88f45855d3dc77de3d172a2097f1702b,stingers/13_Stinger_Intro_Baize_a.mp3
+stinger,13_Stinger_Intro_Baize_b.mp3,,2.4,0,266,-17.6,-4.0,23ff548e8c0055beeff0ede9ed46481bd86beab279a8e7cfaa8a3913449bb854,stingers/13_Stinger_Intro_Baize_b.mp3
+stinger,14_Stinger_Intro_Titan_a.mp3,lead.py pick,2.4,0,23,-21.8,-4.0,7e2d8b8dbd16e2f958e418b1a216f74dd981c05f2eac48b778cad332a6006ccb,stingers/14_Stinger_Intro_Titan_a.mp3
+stinger,14_Stinger_Intro_Titan_b.mp3,,2.4,2,55,-21.6,-3.1,37be18368242c6b24d92db7f049b1c8598219f5aeacfdbb587451db3f117dffe,stingers/14_Stinger_Intro_Titan_b.mp3
+stinger,15_Stinger_Intro_Wu_a.mp3,lead.py pick,2.4,239,1116,-28.7,-18.3,5b10a04804c89c229bda7198864899fe38cd05969b3da1cde690e82642fb4ae5,stingers/15_Stinger_Intro_Wu_a.mp3
+stinger,15_Stinger_Intro_Wu_b.mp3,,2.4,222,997,-25.4,-14.1,318dec22a23da985371ba514cf61d45507d9daa7a7c3ce2906cd1500cd3f66e9,stingers/15_Stinger_Intro_Wu_b.mp3
+stinger,16_Stinger_Intro_Twins_a.mp3,lead.py pick,2.4,0,1312,-16.0,-2.0,d7108ac8ecea29929be60e8bffd99b74f16549cc795af32434fc92f49f18ee4f,stingers/16_Stinger_Intro_Twins_a.mp3
+stinger,16_Stinger_Intro_Twins_b.mp3,,2.4,2,483,-17.6,-4.4,e7d96d259b2df6bf79d5ae30f25dbd5ee89eb8d557de3ebe2a62c7c873aaa267,stingers/16_Stinger_Intro_Twins_b.mp3
+stinger,17_Stinger_Intro_Wyrm_a.mp3,lead.py pick,2.4,130,891,-12.2,-1.4,edf5326faf5aaebdd2023f5fd043e6a28055139dd1b5b5e2addc4d8d92649dc7,stingers/17_Stinger_Intro_Wyrm_a.mp3
+stinger,17_Stinger_Intro_Wyrm_b.mp3,,2.4,18,222,-19.6,-4.3,3f1c247bb75ce18381c7c0a0c0ad49a534477750fc62b3dd375d3fb23f9c71a8,stingers/17_Stinger_Intro_Wyrm_b.mp3
+stinger,18_Stinger_Phase_Shen_a.mp3,lead.py pick,2.56,0,58,-19.4,-3.3,b8eaeb2f851da2d5c3f37166317dea9319ff758dfa66d1ff9e623565ff41e4a9,stingers/18_Stinger_Phase_Shen_a.mp3
+stinger,18_Stinger_Phase_Shen_b.mp3,,2.56,0,33,-23.2,-5.2,9f9b4b9868d621eb29cd8981968c1737ee92860ea704158f4f25f6371e35f093,stingers/18_Stinger_Phase_Shen_b.mp3
+stinger,19_Stinger_Phase_Baize_a.mp3,lead.py pick,2.56,1,52,-18.1,-1.6,5f1261d71f92b5dd087e7659371b79e049a11a11d25a2555f648073b9ea35cd0,stingers/19_Stinger_Phase_Baize_a.mp3
+stinger,19_Stinger_Phase_Baize_b.mp3,,2.56,0,19,-23.2,-3.5,3cc429af4d7ad9f2cde04394b5d83e2289181646c6e7b2860ea17354b09d76d7,stingers/19_Stinger_Phase_Baize_b.mp3
+stinger,20_Stinger_Phase_Wu_a.mp3,lead.py pick,2.56,8,720,-15.9,-4.4,b948fc2ce627bf2c0c797eb2201151b0f0c139a0db7dd6355de19429a224d5f0,stingers/20_Stinger_Phase_Wu_a.mp3
+stinger,20_Stinger_Phase_Wu_b.mp3,,2.56,9,397,-16.9,-4.0,c96f44396a2e9c71d061791235aad4e34009c318933feb7b30ac7ac1e2a8a808,stingers/20_Stinger_Phase_Wu_b.mp3
+stinger,21_Stinger_Enrage_Twins_a.mp3,lead.py pick,2.2,1,486,-15.4,-2.2,9bce047acb3749b63b8c6e0761b28a43ed12bd91d6713cb0d5c35eadf824d39e,stingers/21_Stinger_Enrage_Twins_a.mp3
+stinger,21_Stinger_Enrage_Twins_b.mp3,,2.2,2,239,-18.8,-4.4,03e960ca8447cf0f31b740afad0533b5c0f681a16de9dd771360d4350e55811c,stingers/21_Stinger_Enrage_Twins_b.mp3
+stinger,22_Stinger_Sig_Shen_a.mp3,,1.36,0,17,-26.9,-8.3,4ceecf449d337ffbf818902242d9b64aa6349565c13557ee617c535418cf5785,stingers/22_Stinger_Sig_Shen_a.mp3
+stinger,22_Stinger_Sig_Shen_b.mp3,lead.py pick,1.36,0,27,-26.0,-6.6,4cf1623a12453f08887b5fb79c45beb53f86ee76de0eadc8a395954f0d99d3d1,stingers/22_Stinger_Sig_Shen_b.mp3
+stinger,23_Stinger_Sig_Baize_a.mp3,lead.py pick,1.6,107,795,-25.6,-14.0,53ee9e035735117bb8527a54f169801ec10cadb7d3d10a4b930f1efc0688d748,stingers/23_Stinger_Sig_Baize_a.mp3
+stinger,23_Stinger_Sig_Baize_b.mp3,,1.6,0,357,-18.6,-7.9,e909be4103e2d0604f30170bfa55850bd462d7896435352808492c84dd431abc,stingers/23_Stinger_Sig_Baize_b.mp3
+stinger,24_Stinger_Sig_Titan_a.mp3,lead.py pick,1.6,0,106,-19.5,-4.6,ed125de346ceb3747dddd5055a9458418b6fedd7aca96afa284a16ce5e2d3839,stingers/24_Stinger_Sig_Titan_a.mp3
+stinger,24_Stinger_Sig_Titan_b.mp3,,1.6,0,52,-22.7,-5.1,e6951c568708003a5ecc2f00bb2bf2b93e35c7f3d670b74a3347046c7741935c,stingers/24_Stinger_Sig_Titan_b.mp3
+stinger,25_Stinger_Sig_Wu_a.mp3,lead.py pick,1.76,18,682,-28.4,-17.2,726fc3aa6e4234163663d0006a6bef0b2784d013efcfe3b9c0fc86f0145f70bf,stingers/25_Stinger_Sig_Wu_a.mp3
+stinger,25_Stinger_Sig_Wu_b.mp3,,1.76,2,237,-20.6,-11.3,46001182e4f7ca12470e2add5fc5867379373a03147f141ae48769ac2c6f7a68,stingers/25_Stinger_Sig_Wu_b.mp3
+stinger,26_Stinger_Sig_Bull_a.mp3,,1.76,0,5,-25.0,-6.9,ba78698666ee06f53bc6656d578de8a9430a4578ae8a14916f669ac84e20c2dc,stingers/26_Stinger_Sig_Bull_a.mp3
+stinger,26_Stinger_Sig_Bull_b.mp3,lead.py pick,1.76,0,16,-28.2,-9.3,7f3aa8c1330d517f08771d6ba3c169499c2cf4c67045d347dfc4d93d91517edb,stingers/26_Stinger_Sig_Bull_b.mp3
+stinger,27_Stinger_Sig_Wyrm_a.mp3,lead.py pick,1.76,37,88,-16.8,-1.0,165bef38093c0523d26abb439c607adb1579e0d90e56ec6f952d1b37d2fd0bbe,stingers/27_Stinger_Sig_Wyrm_a.mp3
+stinger,27_Stinger_Sig_Wyrm_b.mp3,,1.76,2,215,-15.3,-1.7,7862ddb45e0ef4c8a844ac16b4c6dbf6893cbe6f92e4ea42edb97f6573da04c8,stingers/27_Stinger_Sig_Wyrm_b.mp3
+stinger,28_Stinger_Ult_Supernova_a.mp3,,8.0,117,1934,-14.2,-2.0,227bf23a40f4d82157c6f35e10137d8fd61ba2e95693bc37802332e3f6410452,stingers/28_Stinger_Ult_Supernova_a.mp3
+stinger,28_Stinger_Ult_Supernova_b.mp3,lead.py pick,8.0,217,1606,-16.5,-6.2,ed170f8f14a1a402d4464d996b370bbddd5d0bcbb14f0e173067b8c9df928422,stingers/28_Stinger_Ult_Supernova_b.mp3
+stinger,29_Stinger_Ult_BlazingSun_a.mp3,lead.py pick,9.48,5,1648,-16.4,-1.7,c2fcc4935df136d9f345d8c73d8530af6fc7ea713a5a6919e0b3f1c34dd39eb1,stingers/29_Stinger_Ult_BlazingSun_a.mp3
+stinger,29_Stinger_Ult_BlazingSun_b.mp3,,9.48,1,901,-16.9,-3.2,878a27e02ee5d89aee3df5f115ca40f0a21579b67e597845cbc8c2d491d0ef7f,stingers/29_Stinger_Ult_BlazingSun_b.mp3
+stinger,30_Stinger_Deathblow_a.mp3,,1.6,2,75,-20.5,-4.6,6def18f00c01d1d8016cf69fbe0883f96abe4fa6e8e3922625fca868a9fcaf80,stingers/30_Stinger_Deathblow_a.mp3
+stinger,30_Stinger_Deathblow_b.mp3,lead.py pick,1.6,11,129,-17.2,-2.1,50c400c21e13c12287ae6fa5593e9b7db35d3195705db8e2335c15cf57192c0f,stingers/30_Stinger_Deathblow_b.mp3
+stinger,31_Stinger_SignatureFinisher_a.mp3,,2.4,0,47,-24.9,-9.6,9781701739e8cf3836ad91cfa13865cd60d6b0a7aeb8d422fcf4cd46324a8c5d,stingers/31_Stinger_SignatureFinisher_a.mp3
+stinger,31_Stinger_SignatureFinisher_b.mp3,lead.py pick,2.4,5,113,-20.1,-6.7,681ac9402e059dd6cda4bb108fa57c7fc413d1e717cb0594aa6f55259af0593e,stingers/31_Stinger_SignatureFinisher_b.mp3
+stinger,32_Stinger_BossVictory_a.mp3,lead.py pick,4.0,0,699,-16.7,-5.6,487d3b0208e62033c1fa45a0127bdcd69758759e9a456e03ae9184f55db56e08,stingers/32_Stinger_BossVictory_a.mp3
+stinger,32_Stinger_BossVictory_b.mp3,,4.0,22,900,-14.5,-5.4,6d35f59a0a4cdcba1fca00210965527c31525471db51aa0b1119263bda38ac0f,stingers/32_Stinger_BossVictory_b.mp3
+stinger,33_Stinger_MinibossReward_a.mp3,lead.py pick,2.48,37,63,-16.1,-1.2,6afc7e558c50a85013a994cc463339e1de89fdf5c64e34bd298f964d0dd35967,stingers/33_Stinger_MinibossReward_a.mp3
+stinger,33_Stinger_MinibossReward_b.mp3,,2.48,2,209,-18.5,-4.6,e74c3f2f9f932254502b9c40c2e02c8c330f74f50c6ad997ef7431c2d256f857,stingers/33_Stinger_MinibossReward_b.mp3
+stinger,13_Stinger_Intro_Baize_pre.ogg,preroll,3.8,1078,1911,-18.1,-6.3,5da2cbb3e1be204c53fbe96e180ba0e32e246900ddd25a74630d78928035597d,stingers/preroll/13_Stinger_Intro_Baize_pre.ogg
+stinger,14_Stinger_Intro_Titan_pre.ogg,preroll,3.754,1158,1377,-19.7,-4.0,f6e3721c1888e6b6b30ad0a512db69e048ffb9008c831d901235c187fb386e13,stingers/preroll/14_Stinger_Intro_Titan_pre.ogg
+stinger,17_Stinger_Intro_Wyrm_pre.ogg,preroll,2.895,755,1386,-13.0,-1.4,cc3fcc8d15d9065ff52aee48d2103735e0c3da8a4279e4e9e73eab53ac904848,stingers/preroll/17_Stinger_Intro_Wyrm_pre.ogg
+stinger,18_Stinger_Phase_Shen_pre.ogg,preroll,3.46,628,944,-17.9,-3.7,88764208c122f5412638f1988b2c3142bf31b545d9a08943dfb81e9662a387dc,stingers/preroll/18_Stinger_Phase_Shen_pre.ogg
+stinger,19_Stinger_Phase_Baize_pre.ogg,preroll,3.407,568,899,-16.7,-1.5,13db65725b96be5d64701f5039bbdf9bc7eda9e32cd56c69ce130f111ddec893,stingers/preroll/19_Stinger_Phase_Baize_pre.ogg
+stinger,21_Stinger_Enrage_Twins_pre.ogg,preroll,2.437,399,723,-16.8,-2.4,e149200735b2b37dea866d70be855f47a3d5c7fdf0dfd68909b44b7b87e8bce4,stingers/preroll/21_Stinger_Enrage_Twins_pre.ogg
+stinger,22_Stinger_Sig_Shen_pre.ogg,preroll,1.86,402,527,-23.7,-6.6,ee5dc741aa30675040c6192069fe6624fa520868fe490d49f4015061c7d41f29,stingers/preroll/22_Stinger_Sig_Shen_pre.ogg
+stinger,24_Stinger_Sig_Titan_pre.ogg,preroll,2.03,232,536,-18.4,-4.4,33eb38f329ffc5e9e6fb7e22579aad078acbb89e7cd84f6bddcd16397686d493,stingers/preroll/24_Stinger_Sig_Titan_pre.ogg
+stinger,25_Stinger_Sig_Wu_pre.ogg,preroll,2.125,384,1047,-29.0,-17.1,46814fee5bbcaa2729411da90164f5d031a91a40571beb85e9db1c5e5af6d80a,stingers/preroll/25_Stinger_Sig_Wu_pre.ogg
+stinger,26_Stinger_Sig_Bull_pre.ogg,preroll,2.247,280,503,-26.7,-9.4,bad85bc5476cc538c57dcfde0843c680ad170401526724bc4a18e3786472393a,stingers/preroll/26_Stinger_Sig_Bull_pre.ogg
+stinger,27_Stinger_Sig_Wyrm_pre.ogg,preroll,2.429,636,757,-16.0,-1.0,f1b21c5d4ae1c187967088dc259158302b8fe6c28f6cc8ec166d948fb2283375,stingers/preroll/27_Stinger_Sig_Wyrm_pre.ogg
+stinger,28_Stinger_Ult_Supernova_joined.ogg,joined,12.355,1101,5961,-18.0,-6.1,9a498381b837baf113121042b96c1f865b1442034ecac6f3244fddc6f8b42045,stingers/joined/28_Stinger_Ult_Supernova_joined.ogg
+stinger,29_Stinger_Ult_BlazingSun_joined.ogg,joined,13.055,2454,4847,-16.5,-0.1,62a719cae9ebaf519143e3a4132f54b9d8404610562033861a380b4ff4ae9f63,stingers/joined/29_Stinger_Ult_BlazingSun_joined.ogg
+monk,Monk_Sighted_tagged_norm.mp3,"candidate, tagged take level-matched",3.709,292,2706,-21.8,-2.4,f765cfef7bba1664f178693308b285c551349dd92740a8d7132a20f28c0843c0,../asuras-path-development/audio/auditions/monk_george_q5_tagged_norm.mp3
+monk,Monk_Sighted_LIVE.mp3,"live Bark_Monk_Sighted, reference",2.769,72,555,-20.8,-2.3,cd207f8432128cc8aac59848cb7e0f129101efcb8e6b9e95051657f83ca598e7,../asuras-path-development/audio/normalised/voice_v2/monk_sighted.mp3
+monk,Monk_Falls_LIVE.mp3,"live Bark_Monk_Falls, reference",1.411,76,589,-19.6,-2.8,a1b4b5a5ec2b06f8ec695d435bd149b31128fc083b2ea484b75040a7fc22b3c2,../asuras-path-development/audio/normalised/voice_v2/monk_falls.mp3
+skarn,Skarn_PostureGroan_b.ogg,v1 pick,1.599,62,445,-18.0,-5.6,97cfd0bbc0e3cd97c32f7f0213e888ea98cc00198a55ff12ac4b81cfc28d6bbf,auditions/skarn2/Skarn_PostureGroan_b.ogg
+skarn,Skarn_PostureGroanV2_b.ogg,held pick (orchestrator 11 Dec),1.55,130,319,-18.0,-3.5,1787ef34c136833a1938ab575abbc7c76ce22b4913a91acb2f65b54466f20819,auditions/skarn2/Skarn_PostureGroanV2_b.ogg
+skarn,Skarn_DeathCry_a.ogg,measured pick,1.897,57,188,-18.0,-3.2,bccb213dcd5497103840343c671900ba3679166461952846b81b3a6f2d5646bd,auditions/skarn2/Skarn_DeathCry_a.ogg
+skarn,Skarn_DeathCry_b.ogg,,1.693,69,565,-18.0,-4.6,77c5e726f5d041e7143e0bb1ed289ff2f6193a20f303e04e9aa90773c6516d6d,auditions/skarn2/Skarn_DeathCry_b.ogg
+skarn,Skarn_DeathblowCry_a.ogg,"agy: usable, clean",1.298,15,48,-19.5,-3.1,53159026684cb773567cb473915f8a39ca13c777190539ad87de7db8b8302799,auditions/skarn2/Skarn_DeathblowCry_a.ogg
+skarn,Skarn_DeathblowCry_b.ogg,held pick,1.277,26,115,-18.2,-3.0,719456c7d36a341838bd1a091f76f1267cd2ab7cad5288c3ce12307cffc1aded,auditions/skarn2/Skarn_DeathblowCry_b.ogg
+skarn,Skarn_PostureGroanV2_b_bury.ogg,"V2 b, 1 kHz -6 dB and 2.5 kHz -4 dB, level-matched",1.55,133,294,-18.1,-3.2,c4bb135495938e6bc72421523e4ed60dc2787f7c4e2468021d7336cef0014186,edit
+skarn,Skarn_DeathblowCry_b_fade.ogg,"b, cosine fade 0.98 s to end (growl tail)",1.277,26,35,-18.3,-3.2,46b2f5657e65ecc2b4ecf5012679fb7573f18e96560108260785c644c85b7113,edit
+monk,Monk_Sighted_tagged_trim.ogg,"tagged take, first 200 ms cut (agy)",3.509,92,2506,-22.1,-2.5,8b8bf31372193e495b6f059813ef2950aee7ab70083ce57cbc3c4bc0d20dee94,edit
+stinger,12_Stinger_Intro_Shen_b_trim.ogg,"b, first 450 ms of lead cut (agy)",1.95,349,587,-16.0,-3.3,f2ca674385f5a57101a36eb4d6f4f4cbab27010488fb856cb306786a2a24cc4a,edit
