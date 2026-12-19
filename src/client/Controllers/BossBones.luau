@@ -6,12 +6,17 @@
 -- into a lunge, the shoulders sway and the tail sweeps. Cosmetic only: the server never reads a bone, so the root, the
 -- hurtboxes and the hull are unchanged. An authored track (BossAnimations: AsuraAuthoredMotion) owns the bones while it plays.
 -- A phase swap, reset or streamed-out skin ends the session through the tag.
+-- Skarn (WyrmLayer) keeps a session under his clips: an additive layer turns his neck, tail and, aloft, spine into his turns,
+-- aims his head at his target and breathes, multiplied onto the clip's fresh pose each frame.
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath").Shared
 local Map = require(Shared.CreatureBones)
 local Motion = require(script.Parent.CreatureMotion)
+local Layer = require(script.Parent.WyrmLayer)
+local GaitVelocity = require(script.Parent.GaitVelocity)
+local Players = game:GetService("Players")
 
 local Bones = {}
 Bones.Tag = "AsuraSkinnedBoss"
@@ -20,7 +25,13 @@ type Link = { Bone: Bone, Role: string, Weight: number, Rest: CFrame }
 type Flex = { Bone: Bone, Role: string, Weight: number, Rest: CFrame }
 type Session = { Skin: Model, Actor: Model, Root: BasePart, Links: { Link }, Gait: number, Resting: boolean, Profile: Map.Gait?, Flex: { Flex }, Hips: Bone?, HipsRest: CFrame,
 	Hover: Map.Hover?, Heave: Bone?, HeaveRest: CFrame, Air: number,
-	Aloft: boolean, Changed: number, Attack: string?, AttackAt: number, Fresh: boolean, Track: Map.Track }
+	Aloft: boolean, Changed: number, Attack: string?, AttackAt: number, Fresh: boolean, Track: Map.Track, Layered: Layered? }
+-- WyrmLayer's per-skin state: his bones by name, what it wrote last frame on each and over which base
+type Layered = { State: Layer.State, Turn: GaitVelocity.State, Bones: { [string]: Bone },
+	Wrote: { [Bone]: { CFrame } }, At: Vector3?, Look: Model?, Next: Model?, NextAt: number }
+local LAYERED = { AsuraBoss_AzureWyrm_P1 = true }
+-- clips whose contact the layer must not bend (Strike's bite, the breath, the dives, StormVanish's hidden window, death)
+local CONTACT = { "_Strike", "_HeavenlyBreathRun", "_DescendingThunder", "_StormVanish", "_Death" }
 local sessions: { [Model]: Session } = {}
 local waiting: { [Model]: boolean } = {}
 local clock = 0
@@ -55,7 +66,11 @@ local function build(skin: Model, map: { Map.Link }, profile: Map.Gait?, hover: 
 	-- a winged creature heaves its body on each wing beat aloft (CreatureBones.Hover)
 	local heave = if hover then found[hover.Hips] else nil
 	if hover and not heave then return nil end
-	return { Skin = skin, Actor = actor, Root = root, Links = links, Gait = 0, Resting = false, Profile = profile, Flex = flex,
+	local layered: Layered? = nil
+	if LAYERED[skin:GetAttribute("Template") :: any] then
+		layered = { State = Layer.new(), Turn = { Velocity = Vector3.zero }, Bones = found, Wrote = {}, NextAt = 0 }
+	end
+	return { Layered = layered, Skin = skin, Actor = actor, Root = root, Links = links, Gait = 0, Resting = false, Profile = profile, Flex = flex,
 		Hips = hips, HipsRest = if hips then root.CFrame:ToObjectSpace(hips.WorldCFrame) else CFrame.identity,
 		Hover = hover, Heave = heave, HeaveRest = if heave then root.CFrame:ToObjectSpace(heave.WorldCFrame) else CFrame.identity, Air = 0,
 		Aloft = false, Changed = -math.huge, Attack = nil, AttackAt = -math.huge, Fresh = true, Track = {} }
@@ -70,6 +85,87 @@ local function rest(s: Session)
 	s.Air = 0
 	s.Fresh, s.Changed = true, -math.huge -- back in range, the first frame records the state without a landing or take-off
 	table.clear(s.Track)
+end
+
+-- Undo the layer: a bone the clip did not rewrite this frame still holds the layer's turn, so it goes back to its base.
+local function unlayer(l: Layered, keep: { [Bone]: boolean }?)
+	for bone, w in l.Wrote do
+		if keep and keep[bone] then continue end
+		if bone.Transform:FuzzyEq(w[1], 1e-5) then bone.Transform = w[2] end
+		l.Wrote[bone] = nil
+	end
+end
+
+local function target(s: Session, l: Layered): Model?
+	-- whoever the server says he is on, else the nearest player; a new one must hold half a second before the head moves
+	local id = s.Actor:GetAttribute("AsuraLookTarget")
+	local player = if type(id) == "number" then Players:GetPlayerByUserId(id) else nil
+	local want: Model? = if player then player.Character else nil
+	if not want then
+		local best = 400 * math.max(s.Actor:GetScale(), 0.1) / 5.8
+		for _, p in Players:GetPlayers() do
+			local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			if r and r:IsA("BasePart") and (r.Position - s.Root.Position).Magnitude < best then
+				want, best = p.Character, (r.Position - s.Root.Position).Magnitude
+			end
+		end
+	end
+	if want ~= l.Next then l.Next, l.NextAt = want, clock end
+	if want ~= l.Look and (l.Look == nil or clock - l.NextAt >= 0.5) then l.Look = want end
+	return l.Look
+end
+
+local function layer(s: Session, l: Layered, dt: number)
+	local root, at = s.Root, s.Root.Position
+	local scale = math.max(s.Actor:GetScale(), 0.1)
+	if l.At and (at - l.At).Magnitude > 60 * scale / 5.8 then -- a teleport in one frame (StormVanish, a respawn)
+		Layer.reset(l.State)
+		l.Turn = { Velocity = Vector3.zero }
+	end
+	l.At = at
+	local _, yaw = root.CFrame:ToOrientation()
+	GaitVelocity.step(l.Turn, clock, at, yaw, 400 * scale / 5.8)
+	local airborne = root.Anchored or math.abs(root.AssemblyLinearVelocity.Y) > 12 -- BossBones' rule above
+	local key = s.Actor:GetAttribute("AsuraAnimationPlaying")
+	local contact = false
+	if type(key) == "string" then
+		for _, c in CONTACT do if string.find(key, c, 1, true) then contact = true end end
+	end
+	local tell = s.Actor:GetAttribute("AsuraTelegraph") -- "class|move|impact": the Orbit dive's strike, any move's hit
+	local impact = if type(tell) == "string" then tonumber(string.match(tell, "|([^|]*)$")) else nil
+	if impact then
+		local to = impact - workspace:GetServerTimeNow()
+		contact = contact or (to < 1 and to > -0.6)
+	end
+	local humanoid = s.Actor:FindFirstChildOfClass("Humanoid")
+	contact = contact or (humanoid ~= nil and humanoid.Health <= 0)
+	local aim = nil
+	local who = target(s, l)
+	local head = l.Bones.Head
+	local focus = who and who:FindFirstChild("HumanoidRootPart")
+	if focus and focus:IsA("BasePart") and head then
+		local d = root.CFrame:VectorToObjectSpace(focus.Position - head.WorldPosition)
+		aim = { Yaw = math.atan2(-d.X, -d.Z), Pitch = math.atan2(d.Y, math.sqrt(d.X * d.X + d.Z * d.Z)) }
+	end
+	local speed = l.Turn.Velocity.Magnitude / scale
+	local pose = Layer.step(l.State, dt, { YawRate = l.Turn.YawRate or 0, Airborne = airborne, Target = aim, Contact = contact,
+		Strength = if airborne and speed > 4 then 1 else 0.6 })
+	local wrote: { [Bone]: boolean } = {}
+	for name, a in pose do
+		local bone = l.Bones[name]
+		if not bone then continue end
+		local now = bone.Transform
+		local last = l.Wrote[bone]
+		-- the Animator rewrites a keyed bone every frame; an unkeyed one still holds last frame's turn, so build on its base
+		local base = if last and now:FuzzyEq(last[1], 1e-5) then last[2] else now
+		-- turn about the root's axes as the bone sits in the clip's pose (its parents included), not its bind pose
+		local posed = root.CFrame:ToObjectSpace(bone.WorldCFrame * now:Inverse() * base)
+		local out = base * Map.transform(posed, a[1], a[2], a[3])
+		bone.Transform = out
+		l.Wrote[bone] = { out, base }
+		wrote[bone] = true
+	end
+	unlayer(l, wrote)
 end
 
 local function step(dt: number)
@@ -92,7 +188,13 @@ local function step(dt: number)
 			if skin.Parent then waiting[skin] = true end -- part of him streamed out; picks up when it returns
 			continue
 		end
-		if s.Actor:GetAttribute("AsuraAuthoredMotion") == true then rest(s); continue end
+		if s.Actor:GetAttribute("AsuraAuthoredMotion") == true then
+			rest(s)
+			local l = s.Layered
+			if l and (s.Root.Position - eye).Magnitude <= Motion.rangeFor(s.Actor) then layer(s, l, dt) elseif l then unlayer(l) end
+			continue
+		end
+		if s.Layered then unlayer(s.Layered) end
 		if (s.Root.Position - eye).Magnitude > Motion.rangeFor(s.Actor) then continue end
 		s.Resting = false
 		local scale = math.max(s.Actor:GetScale(), 0.1)

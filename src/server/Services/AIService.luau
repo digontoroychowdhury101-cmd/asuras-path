@@ -970,6 +970,8 @@ local function updateWyrm(agent: Agent, boss: BossDef, self: Entity, now: number
 		end
 		agent.Target = if target then target.Id else 0
 	end
+	-- his head turns to whoever he is on (BossBones' WyrmLayer); a changed value only replicates
+	self.Model:SetAttribute("AsuraLookTarget", if target and target.Player then target.Player.UserId else nil)
 	if not target or self.Fighter.State ~= "Idle" then return true end
 	if agent.Mode ~= "Combat" then setMode(agent, "Combat", now) end
 	local moves = boss.Phases[1].Attacks

@@ -1505,6 +1505,9 @@
             "WyrmApexAtmosphere": {
               "$path": "src/client/Controllers/WyrmApexAtmosphere.luau"
             },
+            "WyrmLayer": {
+              "$path": "src/client/Controllers/WyrmLayer.luau"
+            },
             "VesperholdAtmosphere": {
               "$path": "src/client/Controllers/VesperholdAtmosphere.luau"
             },

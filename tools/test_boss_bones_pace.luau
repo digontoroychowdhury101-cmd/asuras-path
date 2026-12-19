@@ -76,10 +76,12 @@ local function load(map: any)
 		RunService = { Heartbeat = { Connect = function(_, fn) heartbeat = fn; return { Disconnect = function() heartbeat = nil end } end } },
 		Workspace = { CurrentCamera = { CFrame = CF.new(0, 20, 60) } },
 		ReplicatedStorage = { WaitForChild = function() return { Shared = { CreatureBones = map } } end },
+		Players = { GetPlayers = function() return {} end, GetPlayerByUserId = function() return nil end },
 	}
 	local module = Scene.load("src/client/Controllers/BossBones.luau", {
 		game = { GetService = function(_, name) return services[name] end },
-		script = { Parent = { CreatureMotion = Motion } },
+		script = { Parent = { CreatureMotion = Motion, WyrmLayer = Scene.load("src/client/Controllers/WyrmLayer.luau", {}),
+			GaitVelocity = Scene.load("src/client/Controllers/GaitVelocity.luau", {}) } },
 		workspace = { GetServerTimeNow = function() return 0 end },
 	})
 	return function(skin)
