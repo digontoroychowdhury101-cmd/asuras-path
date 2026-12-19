@@ -1184,3 +1184,13 @@ The Orchestrator measured the section 30 picks and sent five fixes before the cr
 | `Swing_ChainScythe` | d |
 | `Swing_Odachi` | e |
 | `StanceBreakStumble` | f |
+
+## 32. Upload and wiring of the 52 final picks (18 Dec 2026)
+
+- **Yes.** The creator said "Yes, all three" on 18 Dec, about 02:40, relayed by the Orchestrator. Hashes matched the frozen list `work/sfx/final_picks_asked_2026-12-18.sha256`.
+- **Quota.** The live remaining number could not be read: the built-in browser is not signed in to Roblox, and Open Cloud has no quota endpoint. Roblox gives an ID-verified account 2,000 audio uploads per 30 days, and every file was accepted.
+- **Upload.** One upload per file, 02:46 to about 02:50 AEDT, through `scripts/upload_dec17.py` (Open Cloud assets/v1), in the Orchestrator's order: Skarn, then the Jian, Dao and Unarmed hits and blocks, the other weapons, the three retakes, and Midnight Scythe last. All 52 were Approved at the 02:52 readback; none was rejected. Ids are in `assets/SFX_DEC17_UPLOADED.json`.
+- **Wiring.** `src/shared/PresentationAssets.luau` carries the 49 new keys. Swing_Odachi, Swing_ChainScythe and StanceBreakStumble take their retake ids everywhere the old ids were used, including Swing_CalamityBoneCleaver and every StanceBreak_<actor>. Their rows in `assets/ACTION_SFX_UPLOADED.json` now carry the new ids, with the old id under `replaces`, because `test_sfx_cues` pins each key to its ledger row.
+- **Universe.** Universe 10777041159 belongs to the uploading user, so no permission grant is needed. All 52 ids fetched with status Success in the Development place (Edit, ContentProvider:PreloadAsync).
+- **Verify.** Branch `sfx/dec17-ids-unverified`, not on mainline. The full verify_all run (03:03) failed in two suites. test_sfx_cues failed on the ledger rows, now fixed. test_slice_dressing failed on another session's staged SliceDressing edits. On a copy of HEAD plus these files, both suites pass (408/0 and 14811/0). verify_all stopped at the Lune step, so steps 11-14 did not run on this change.
+- **Not checked:** play in a combat take, which the next combat take covers. Skarn's nine ids wait for the Wyrm session (SfxCues.BossStep) and the Midnight Scythe four for Expansion.

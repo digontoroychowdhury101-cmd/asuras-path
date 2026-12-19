@@ -1,3 +1,4 @@
+- **19 Dec 2026, combat SFX ids landed:** the 52 dec17 picks uploaded 18 Dec are wired in PresentationAssets.Audio: hits and blocks for 12 weapons, three retakes, Midnight Scythe (for Expansion) and Skarn's steps (for Wyrm). verify_all SUCCESS in a clean worktree. Next: a combat listen take after Wu's first save, ranked by agy.
 18 Dec 03:10, orchestrator: every chat stopped on the creator's word; saved v749. Uploaded: Hester's 11 clips (bound), 52 sounds (side branch, unverified), Skarn's nine textures (side branch). Three approved finds not uploaded yet. Read outputs/claude-open-world-2026-11-14/handoff/CLAUDE_HANDOFF_2026-12-18.md first; the film queue is paused.
 
 Hester round 5 landed: 11 re-keyed strafes and light hits uploaded on the creator's yes (all Approved) and bound; wu_split_staff --check guards staff stretching on the live cut skin. Next: Studio sync to HEAD and save, then one front-view take at fight distance, both phases.

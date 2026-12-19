@@ -51,15 +51,16 @@
   },
   "Swing_Odachi": {
    "cueKey": "Swing_Odachi",
-   "assetId": "rbxassetid://110868544474484",
-   "operationId": "07a3bb1d-29d8-4d44-9e5a-1cd909613dbd",
-   "source": "auditions/swings/Swing_Odachi_a.ogg",
-   "sha256": "eec51987a91d4553d5c98e4936fc4676e9e74f441231f5c7201b178749af4b34",
-   "seconds": 0.55,
-   "uploaded": "2026-12-12",
+   "assetId": "rbxassetid://73959971437834",
+   "operationId": "6ea95a9b-7f3a-4283-8220-3b7a9a5d9584",
+   "source": "auditions/dec17/final/Swing_Odachi_e.ogg",
+   "sha256": "aabf18855ac96202453e4193dd0299609c68c5f775796da0b7ba6ca744cc73be",
+   "seconds": 0.236,
+   "uploaded": "2026-12-18",
    "moderationState": "Approved",
-   "moderationChecked": "12 Dec 2026 22:57 AEDT (Open Cloud assets/v1 moderationResult readback)",
-   "loop": false
+   "moderationChecked": "18 Dec 2026 02:52 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false,
+   "replaces": "rbxassetid://110868544474484 (the 12 Dec take; 18 Dec retake on the creator's yes, assets/SFX_DEC17_UPLOADED.json)"
   },
   "Swing_TwinDaggers": {
    "cueKey": "Swing_TwinDaggers",
@@ -75,15 +76,16 @@
   },
   "Swing_ChainScythe": {
    "cueKey": "Swing_ChainScythe",
-   "assetId": "rbxassetid://75560339117843",
-   "operationId": "79803010-6bde-4858-925a-1cec04b7e53e",
-   "source": "auditions/swings/Swing_ChainScythe_b.ogg",
-   "sha256": "0f0b17ed589acfa1319c45f8c13712ca95ff9b29562667abf7f5b8ce68630d88",
-   "seconds": 0.55,
-   "uploaded": "2026-12-12",
+   "assetId": "rbxassetid://83336534539607",
+   "operationId": "c44f2463-a11e-44b0-a3b6-a4b49deca9d5",
+   "source": "auditions/dec17/final/Swing_ChainScythe_d.ogg",
+   "sha256": "f5b7ac0023c697495f02a0d96fb915289ef0872036990d2bb371460e35af2fb5",
+   "seconds": 0.497,
+   "uploaded": "2026-12-18",
    "moderationState": "Approved",
-   "moderationChecked": "12 Dec 2026 22:57 AEDT (Open Cloud assets/v1 moderationResult readback)",
-   "loop": false
+   "moderationChecked": "18 Dec 2026 02:52 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false,
+   "replaces": "rbxassetid://75560339117843 (the 12 Dec take; 18 Dec retake on the creator's yes, assets/SFX_DEC17_UPLOADED.json)"
   },
   "Swing_WarFan": {
    "cueKey": "Swing_WarFan",
@@ -201,15 +203,16 @@
   },
   "StanceBreakStumble": {
    "cueKey": "StanceBreakStumble",
-   "assetId": "rbxassetid://98839377640217",
-   "operationId": "889665c8-e506-43f9-9aa4-4ce68c783f49",
-   "source": "auditions/actions/StanceBreak_a.ogg",
-   "sha256": "5aa0d52bd1ae29df5f511d6d4796a3c7d0c717d33be7a4796d25da155231550f",
-   "seconds": 0.741,
-   "uploaded": "2026-12-12",
+   "assetId": "rbxassetid://88300542485652",
+   "operationId": "3fd5ac44-ee1c-46fa-9dae-a8e2fbf58215",
+   "source": "auditions/dec17/final/StanceBreakStumble_f.ogg",
+   "sha256": "bf01a86e26f776d77f946c2dac878ea75d641e11a872d7dc9b2287fa537838d5",
+   "seconds": 0.688,
+   "uploaded": "2026-12-18",
    "moderationState": "Approved",
-   "moderationChecked": "12 Dec 2026 22:57 AEDT (Open Cloud assets/v1 moderationResult readback)",
-   "loop": false
+   "moderationChecked": "18 Dec 2026 02:52 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false,
+   "replaces": "rbxassetid://98839377640217 (the 12 Dec take; 18 Dec retake on the creator's yes, assets/SFX_DEC17_UPLOADED.json)"
   },
   "GraveDig": {
    "cueKey": "GraveDig",
