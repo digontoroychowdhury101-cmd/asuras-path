@@ -1,3 +1,4 @@
+- 20 Dec (elevenlabs-sfx): Group B trims heard: monk USE, Intro_Shen b trim REDO and dropped; 29 picks wait on the creator's yes.
 - 20 Dec (elevenlabs-sfx): Group B audition set built and ranked by agy (auditions/groupb20, 30 picks, SFX_AUDITIONS section 38); nothing uploaded, waits on the creator's yes on the exact files.
 20 Dec: unlocked bosses fade only while they cover the lens-to-player line (Combat, runv16). Next: film 10 before/after and Fade 0.6 vs 0.35, Shen readability, Zhao side-effect ruling.
 19 Dec 21:45 PAUSED on the creator's word. Read outputs/claude-open-world-2026-11-14/handoff/CLAUDE_HANDOFF_2026-12-19.md first: state, resume order, per-chat notes in work/orch_v/handoffs/2026-12-19. Next: reopen the film queue (take.last), open Studio, send each chat RESUME.

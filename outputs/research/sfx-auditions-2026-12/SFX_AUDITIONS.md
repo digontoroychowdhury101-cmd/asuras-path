@@ -1341,3 +1341,7 @@ Creator's yes of 19 Dec covered the opening cues, the boss voices and Skarn's ro
 Gains are not baked into the files. I propose setting them as `Assets.AudioGain` at wiring, as the 17 retakes did. Stinger timing follows lead_s (`stingers/leads.json`); agy's picks differ from lead.py's on six cues.
 
 **Status.** Nothing is uploaded. The 30 picks are listed with their hashes in `auditions/groupb20/final_picks.sha256`, and they wait for the creator's yes on those exact files. If the monk retake passes, Q6 (`[tired] [softly] Let it hang.`, about 29 credits) needs its own go-ahead, so the two lines match. Cairn's clips are not baked yet, so his four sounds are not cut to the marker times.
+
+**The two trims, heard as cut (20 Dec, on the Orchestrator's rule).** agy compared each against its original (`agy/2026-12-20_groupb20_trims.md`):
+- `Monk_Sighted_tagged_trim.ogg`: **USE**. No click, "Leave" intact, the exhale and the tail intact. The 200 ms removed was not silence (it peaks at -25 dB), but agy hears nothing lost.
+- `12_Stinger_Intro_Shen_b_trim.ogg`: **REDO**. The cut lands mid-swell (-22 dB at the cut, measured), and the 8 ms fade-in makes the bowed drone enter abruptly. Ending is intact, with no click. It **drops out of the batch**, leaving 29 files: the yes does not cover a re-cut. The fix is a smaller head cut or a 40-80 ms fade-in, as a new file for its own ask. The untrimmed `12_Stinger_Intro_Shen_b.mp3` is the fallback agy heard (USE WITH EDIT).
