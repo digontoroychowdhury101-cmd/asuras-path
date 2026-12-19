@@ -28,7 +28,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--libs", required=True)
 ap.add_argument("--raw", required=True)
 ap.add_argument("--out", required=True)
-ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon", "skarnfx", "drustpaw", "groundsteps", "actions", "dec17", "dec19", "dec19v", "dec19hit", "dec19wu", "dec19drust"),
+ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon", "skarnfx", "drustpaw", "groundsteps", "actions", "dec17", "dec19", "dec19v", "dec19hit", "dec19wu", "dec19drust", "ashpalm20", "ashpalm20r"),
                 help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/); "
                      "skarn2: the 10 Dec Skarn_<Cue> set for the Wyrm chat's v2 clips (raw: raw/skarn_v2/, out: auditions/skarn2/); "
                      "wublink: Hester's (SovereignWu) blink, 10 Dec (raw: raw/wu_blink/, out: auditions/wublink/); "
@@ -75,6 +75,8 @@ elif args.set == "actions":
     FLOW = "9kTjwlueu9uFfmlcwNsQ"  # generated 12 Dec 2026, 09:48 UTC (nodes copied from the section 21 swipe nodes for their short durations)
 elif args.set == "dec17":
     FLOW = "7VAKuqokHXCaDSwnlj2C"  # generated 17 Dec 2026, 12:25-12:40 UTC
+elif args.set in ("ashpalm20", "ashpalm20r"):
+    FLOW = "oscgtbhdZZiKx1e7GVkw"  # generated 20 Dec 2026, 19:48 UTC on the 19th (05:48 AEDT)
 elif args.set in ("dec19", "dec19v", "dec19hit", "dec19wu", "dec19drust"):
     FLOW = "RTnDntd0q830iTCUX94B"  # generated 19 Dec 2026, 04:51 UTC
 SOUNDS = {
@@ -791,6 +793,25 @@ DEC19DRUST = {
 }
 if args.set == "dec19drust":
     SOUNDS.update(DEC19DRUST)
+# styl-vfx bloodline look "Ashpalm" (common tier): the cast and the idle, played at the hand through SpatialAudio.at
+ASHPALM20 = {
+    "Bloodline_Ashpalm_Crackle": dict(set="ashpalm20", cls="hit", label="Bloodline_Ashpalm_Crackle (cast, 1.2-1.8 s)", secs=1.6, infl=0.65, loop=False,
+        prompt="A small dry ember crackle released from a person's open hands, close and intimate: it opens with a soft short breath of warm air and a quick dry crackle as a fan of cinders leaves the palms, then fine tiny crackles and pops that thin out and fade as the sparks drift upward. Small, close, dry, delicate. Not a fire whoosh, not a roar, no magic shimmer, no tonal ringing, no music, no voice.",
+        takes={"a": "sQaz6ZomnADTIqzXWuDA", "b": "nIMJ6z27MjufyDddpKCA", "c": "N6V2f8JG99f1buLhxLke"}),
+    "Bloodline_Ashpalm_Smoulder": dict(set="ashpalm20", cls="bed", label="Bloodline_Ashpalm_Smoulder (idle loop, 4-6 s, very low)", secs=5.0, infl=0.6, loop=True,
+        prompt="A very quiet, steady smoulder from glowing embers held in a person's hands: a soft low warm bed of smouldering heat with faint, sparse, irregular tiny ember ticks and pops scattered at random, never in a steady rhythm. Even level throughout, seamless loop. Close and gentle. No flames roaring, no whoosh, no wind, no tone, no music, no voice.",
+        takes={"a": "LrHXbZAY0sbeFbY1wxpu", "b": "7q0DjVdjpDF7SORYc7A7", "c": "zzgZdI4JB1PS15vjyhwA"}),
+}
+if args.set == "ashpalm20":
+    SOUNDS.update(ASHPALM20)
+# agy 20 Dec: every first smoulder take rumbled, swelled or sizzled; this redo asks for sparse ticks over near-silence
+ASHPALM20R = {
+    "Bloodline_Ashpalm_SmoulderR": dict(set="ashpalm20r", cls="bed", label="Bloodline_Ashpalm_Smoulder redo (idle loop, very low)", secs=6.0, infl=0.7, loop=True,
+        prompt="Near-silent dying embers in a still room: a faint, soft, dry warmth with no wind and no hiss, and only a few tiny sparse ember ticks and pops at uneven, random moments, several quiet gaps between them. Very gentle and close, constant level from start to end, seamless loop. No rumble, no low drone, no sizzle, no frying, no crackling fire, no whoosh, no tone, no music.",
+        takes={"a": "Jo4RPPM38jzqOw89CGoJ", "b": "COhOfqbvfi66nHTf1qIF", "c": "mr2ymg2LLwAmZJUOGTRw"}),
+}
+if args.set == "ashpalm20r":
+    SOUNDS.update(ASHPALM20R)
 SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
 RULES = {"swell": (-24.0, -6.0, "I"), "hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}
 MAX_GR = 3.0  # dB the limiter may take off the peaks

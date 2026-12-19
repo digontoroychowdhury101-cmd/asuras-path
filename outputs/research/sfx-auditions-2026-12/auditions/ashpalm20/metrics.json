@@ -1,0 +1,535 @@
+{
+ "flow": "oscgtbhdZZiKx1e7GVkw",
+ "rules": {
+  "swell": [
+   -24.0,
+   -6.0,
+   "I"
+  ],
+  "hit": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "tele": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "steps": [
+   -24.0,
+   -3.0,
+   "M"
+  ],
+  "bed": [
+   -28.0,
+   -6.0,
+   "I"
+  ]
+ },
+ "max_limiter_db": 3.0,
+ "loop_crossfade_s": 1.0,
+ "sheet_gap_s": 0.25,
+ "footstep_level": -24.0,
+ "highpass": {
+  "oneshot": [
+   30.0,
+   2
+  ],
+  "steps": [
+   80.0,
+   4
+  ]
+ },
+ "sounds": {
+  "Bloodline_Ashpalm_Crackle": {
+   "set": "ashpalm20",
+   "cls": "hit",
+   "label": "Bloodline_Ashpalm_Crackle (cast, 1.2-1.8 s)",
+   "secs": 1.6,
+   "infl": 0.65,
+   "loop": false,
+   "prompt": "A small dry ember crackle released from a person's open hands, close and intimate: it opens with a soft short breath of warm air and a quick dry crackle as a fan of cinders leaves the palms, then fine tiny crackles and pops that thin out and fade as the sparks drift upward. Small, close, dry, delicate. Not a fire whoosh, not a roar, no magic shimmer, no tonal ringing, no music, no voice.",
+   "takes": {
+    "a": "sQaz6ZomnADTIqzXWuDA",
+    "b": "nIMJ6z27MjufyDddpKCA",
+    "c": "N6V2f8JG99f1buLhxLke"
+   }
+  },
+  "Bloodline_Ashpalm_Smoulder": {
+   "set": "ashpalm20",
+   "cls": "bed",
+   "label": "Bloodline_Ashpalm_Smoulder (idle loop, 4-6 s, very low)",
+   "secs": 5.0,
+   "infl": 0.6,
+   "loop": true,
+   "prompt": "A very quiet, steady smoulder from glowing embers held in a person's hands: a soft low warm bed of smouldering heat with faint, sparse, irregular tiny ember ticks and pops scattered at random, never in a steady rhythm. Even level throughout, seamless loop. Close and gentle. No flames roaring, no whoosh, no wind, no tone, no music, no voice.",
+   "takes": {
+    "a": "LrHXbZAY0sbeFbY1wxpu",
+    "b": "7q0DjVdjpDF7SORYc7A7",
+    "c": "zzgZdI4JB1PS15vjyhwA"
+   }
+  }
+ },
+ "footstep_takes": {},
+ "files": [
+  {
+   "file": "Bloodline_Ashpalm_Crackle_a.ogg",
+   "sound": "Bloodline_Ashpalm_Crackle",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Bloodline_Ashpalm_Crackle (cast, 1.2-1.8 s)",
+   "generation_id": "sQaz6ZomnADTIqzXWuDA",
+   "source": "Bloodline_Ashpalm_Crackle_a.mp3",
+   "source_sha256": "8ee78473c46717ee9c5a80f2c7bc2b27dcee80d350f4cff9305be35cac8a0166",
+   "raw": {
+    "seconds": 1.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -34.08119615895622,
+    "mmax": -31.199488022670863,
+    "tp": -7.061155828113467,
+    "dc": 3.0764794804976166e-05,
+    "clipped": 0,
+    "lr_corr": 0.989657189225309,
+    "mono_loss_db": -0.02252358824746897
+   },
+   "out": {
+    "seconds": 1.4710430839002269,
+    "channels": 1,
+    "lufs_i": -31.016662360944963,
+    "lufs_padded": false,
+    "mmax": -28.26422852196313,
+    "tp": -3.112111694263229,
+    "lufs_small": -31.017924777139655,
+    "lufs_phone": -34.233096442805085
+   },
+   "level": {
+    "gain_db": 7.124377889742492,
+    "limiter_db": 3.1267257887368363,
+    "shortfall_lu": 13.00190400639639
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 133.9,
+    "cut_ms": [
+     129.0,
+     1600.0
+    ],
+    "tail_floor_db": -56.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 400
+   },
+   "attacks": [
+    83,
+    216,
+    324,
+    705
+   ],
+   "centroid": 8342.801167923042,
+   "bands": {
+    "sub": 9.240404604356657e-05,
+    "low": 0.0007473644990201199,
+    "lowmid": 0.0008812904908789907,
+    "mid": 0.071599203034526,
+    "high": 0.7085086479753138,
+    "air": 0.2181710899542176
+   },
+   "gapless": true,
+   "sha256": "048dcb80613cb73cb92a59a4e788fefbe03ab69b1e21c664cd33caf80fad3817"
+  },
+  {
+   "file": "Bloodline_Ashpalm_Crackle_b.ogg",
+   "sound": "Bloodline_Ashpalm_Crackle",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Bloodline_Ashpalm_Crackle (cast, 1.2-1.8 s)",
+   "generation_id": "nIMJ6z27MjufyDddpKCA",
+   "source": "Bloodline_Ashpalm_Crackle_b.mp3",
+   "source_sha256": "96066700966b67cb89427a53902758ea2615d82b62dce7f5405201a8e0df7fad",
+   "raw": {
+    "seconds": 1.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -33.84118328218303,
+    "mmax": -30.581886748734565,
+    "tp": -5.4135211566560635,
+    "dc": 3.081909918788703e-05,
+    "clipped": 0,
+    "lr_corr": 0.08864065988993675,
+    "mono_loss_db": -2.6449182621978977
+   },
+   "out": {
+    "seconds": 1.4038095238095238,
+    "channels": 1,
+    "lufs_i": -32.08650770235693,
+    "lufs_padded": false,
+    "mmax": -29.526881813866424,
+    "tp": -3.216453962755295,
+    "lufs_small": -32.0904265040911,
+    "lufs_phone": -34.30618210294969
+   },
+   "level": {
+    "gain_db": 5.3918180987785345,
+    "limiter_db": 3.1944726249691078,
+    "shortfall_lu": 14.020634755861714
+   },
+   "downmix": "left",
+   "cut": {
+    "onset_ms": 201.2,
+    "cut_ms": [
+     196.2,
+     1600.0
+    ],
+    "tail_floor_db": -59.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 400
+   },
+   "attacks": [
+    281,
+    481,
+    649
+   ],
+   "centroid": 7279.743411346059,
+   "bands": {
+    "sub": 3.0017369586993236e-05,
+    "low": 0.0021130149047768132,
+    "lowmid": 0.005572674601890603,
+    "mid": 0.0994965034380541,
+    "high": 0.7640126805778369,
+    "air": 0.12877510910785464
+   },
+   "gapless": true,
+   "sha256": "ee752e26f3f184da6b40e4412edc089b0af6db158904327c1bd3d0f98f30c9bc"
+  },
+  {
+   "file": "Bloodline_Ashpalm_Crackle_c.ogg",
+   "sound": "Bloodline_Ashpalm_Crackle",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Bloodline_Ashpalm_Crackle (cast, 1.2-1.8 s)",
+   "generation_id": "N6V2f8JG99f1buLhxLke",
+   "source": "Bloodline_Ashpalm_Crackle_c.mp3",
+   "source_sha256": "1a4b7f7fca4259e5142b18ca83537bf3b844fdf56f4c422a152dbad0d12c49c7",
+   "raw": {
+    "seconds": 1.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -31.91884957803596,
+    "mmax": -27.367203843844884,
+    "tp": -5.479577331073276,
+    "dc": 1.4711321494477077e-05,
+    "clipped": 0,
+    "lr_corr": 0.9867174653913257,
+    "mono_loss_db": -0.029018757314996188
+   },
+   "out": {
+    "seconds": 1.3742403628117914,
+    "channels": 1,
+    "lufs_i": -32.070013839595546,
+    "lufs_padded": false,
+    "mmax": -26.90559525869254,
+    "tp": -3.0322454231590967,
+    "lufs_small": -32.16235128083142,
+    "lufs_phone": -34.6482058628142
+   },
+   "level": {
+    "gain_db": 5.901663346135381,
+    "limiter_db": 3.113321207045403,
+    "shortfall_lu": 14.024514665576433
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 177.7,
+    "cut_ms": [
+     172.7,
+     1546.9
+    ],
+    "tail_floor_db": -61.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    26,
+    137,
+    677,
+    906
+   ],
+   "centroid": 6637.0244820538755,
+   "bands": {
+    "sub": 0.0001778557646610065,
+    "low": 0.08431598522313521,
+    "lowmid": 0.002878443028929771,
+    "mid": 0.16836667692836016,
+    "high": 0.6101844666456399,
+    "air": 0.1340765724092739
+   },
+   "gapless": true,
+   "sha256": "d95f031d635c8a6385fdb619d9580455a3d069a6e3a3c9d1f49b5015c46067cb"
+  },
+  {
+   "file": "Bloodline_Ashpalm_Smoulder_a_loop.ogg",
+   "sound": "Bloodline_Ashpalm_Smoulder",
+   "take": "a",
+   "kind": "loop",
+   "class": "bed",
+   "label": "Bloodline_Ashpalm_Smoulder (idle loop, 4-6 s, very low)",
+   "generation_id": "LrHXbZAY0sbeFbY1wxpu",
+   "source": "Bloodline_Ashpalm_Smoulder_a.mp3",
+   "source_sha256": "733925daddc4b8e744df207004b33396606b4212567aa659222e467f3e06722c",
+   "raw": {
+    "seconds": 5.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -46.09722868768924,
+    "mmax": -43.633764511184786,
+    "tp": -23.956335513600276,
+    "dc": 4.6881814268183046e-05,
+    "clipped": 0,
+    "lr_corr": 0.06772524393334073,
+    "mono_loss_db": -2.7260078019852196,
+    "lead_silence": 0,
+    "trail_silence": 0,
+    "seam": {
+     "rms_jump_db": -0.06,
+     "step": 0.0015,
+     "step_ratio": 1.7,
+     "spec_corr": 0.88,
+     "click_db": -0.2
+    },
+    "swell_db": 4.260290424313105,
+    "lra": 1.7206921460295206
+   },
+   "out": {
+    "seconds": 4.0,
+    "channels": 2,
+    "lufs_i": -28.111288549558633,
+    "lufs_padded": false,
+    "mmax": -26.161457113620042,
+    "tp": -6.313075530653829,
+    "lufs_small": -30.821210510622837,
+    "lufs_phone": -34.165189452461505
+   },
+   "level": {
+    "gain_db": 18.316675583823326,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "seam": {
+    "rms_jump_db": 1.74,
+    "step": 0.0094,
+    "step_ratio": 1.3,
+    "spec_corr": 0.894,
+    "click_db": 0.9
+   },
+   "swell_db": 3.55270681814595,
+   "lra": 2.0452432146626123,
+   "centroid": 2089.5088439815195,
+   "bands": {
+    "sub": 0.001821427570479513,
+    "low": 0.6517095327990323,
+    "lowmid": 0.14670204573886045,
+    "mid": 0.021784134765812823,
+    "high": 0.08222223241283992,
+    "air": 0.09576062671297497
+   },
+   "gapless": true,
+   "sha256": "7adc640f323c4a0325780c4025f5d6fb3fa9f9608513be0a8b1069bd063a75ba"
+  },
+  {
+   "file": "Bloodline_Ashpalm_Smoulder_b_loop.ogg",
+   "sound": "Bloodline_Ashpalm_Smoulder",
+   "take": "b",
+   "kind": "loop",
+   "class": "bed",
+   "label": "Bloodline_Ashpalm_Smoulder (idle loop, 4-6 s, very low)",
+   "generation_id": "7q0DjVdjpDF7SORYc7A7",
+   "source": "Bloodline_Ashpalm_Smoulder_b.mp3",
+   "source_sha256": "853c762c2f668544002d34840ea87470f6b40b5f0fbab26c7ab839c712bc64d9",
+   "raw": {
+    "seconds": 5.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -17.40043569763194,
+    "mmax": -12.59363300233612,
+    "tp": -0.9257994606267468,
+    "dc": 0.03132376676622399,
+    "clipped": 0,
+    "lr_corr": 0.9947990333593509,
+    "mono_loss_db": -0.011497711714109647,
+    "lead_silence": 0,
+    "trail_silence": 0,
+    "seam": {
+     "rms_jump_db": -2.83,
+     "step": 0.0328,
+     "step_ratio": 1.7,
+     "spec_corr": 0.988,
+     "click_db": 1.9
+    },
+    "swell_db": 8.684703878388502,
+    "lra": 2.7313472476322502
+   },
+   "out": {
+    "seconds": 4.0,
+    "channels": 2,
+    "lufs_i": -28.08275893571292,
+    "lufs_padded": false,
+    "mmax": -22.947861173050736,
+    "tp": -11.071985225974394,
+    "lufs_small": -32.38746844954782,
+    "lufs_phone": -32.80324623695874
+   },
+   "level": {
+    "gain_db": -10.06655775729562,
+    "limiter_db": 0.0,
+    "shortfall_lu": 7.105427357601002e-14
+   },
+   "seam": {
+    "rms_jump_db": -3.34,
+    "step": 0.0038,
+    "step_ratio": 0.7,
+    "spec_corr": 0.965,
+    "click_db": -1.2
+   },
+   "swell_db": 7.828209217323124,
+   "lra": 1.5016303331648153,
+   "centroid": 140.88105036991186,
+   "bands": {
+    "sub": 0.9261010409760132,
+    "low": 0.0493742741342348,
+    "lowmid": 0.0034289633967234975,
+    "mid": 0.004374745892433165,
+    "high": 0.016719047683822836,
+    "air": 1.9279167724036727e-06
+   },
+   "gapless": true,
+   "sha256": "4a9aab4621056b4c85a146c0d0aac0cf6b6424a34fc28963e59a13dfac298806"
+  },
+  {
+   "file": "Bloodline_Ashpalm_Smoulder_c_loop.ogg",
+   "sound": "Bloodline_Ashpalm_Smoulder",
+   "take": "c",
+   "kind": "loop",
+   "class": "bed",
+   "label": "Bloodline_Ashpalm_Smoulder (idle loop, 4-6 s, very low)",
+   "generation_id": "zzgZdI4JB1PS15vjyhwA",
+   "source": "Bloodline_Ashpalm_Smoulder_c.mp3",
+   "source_sha256": "14cc35f0c2bae5d2a1c3ffa24b5b9945f88e4211ff5f9640f72d2272e001175c",
+   "raw": {
+    "seconds": 5.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -16.73477230490772,
+    "mmax": -14.887198650362322,
+    "tp": -0.8265002226683265,
+    "dc": 0.024962089120776788,
+    "clipped": 0,
+    "lr_corr": 0.9934502586521596,
+    "mono_loss_db": -0.014507543638384768,
+    "lead_silence": 0,
+    "trail_silence": 0,
+    "seam": {
+     "rms_jump_db": 0.61,
+     "step": 0.0277,
+     "step_ratio": 1.0,
+     "spec_corr": 0.856,
+     "click_db": -2.4
+    },
+    "swell_db": 8.685259110574915,
+    "lra": 2.2008164599418265
+   },
+   "out": {
+    "seconds": 4.0,
+    "channels": 2,
+    "lufs_i": -28.148991708163766,
+    "lufs_padded": false,
+    "mmax": -26.391473462678245,
+    "tp": -11.794995403909887,
+    "lufs_small": -30.354304748391552,
+    "lufs_phone": -30.781170529955986
+   },
+   "level": {
+    "gain_db": -11.403902981936646,
+    "limiter_db": 0.0,
+    "shortfall_lu": 8.526512829121202e-14
+   },
+   "seam": {
+    "rms_jump_db": -3.39,
+    "step": 0.011,
+    "step_ratio": 1.5,
+    "spec_corr": 0.953,
+    "click_db": -3.1
+   },
+   "swell_db": 9.381299517531112,
+   "lra": 2.259566682504733,
+   "centroid": 397.1239956956995,
+   "bands": {
+    "sub": 0.8546230806043862,
+    "low": 0.07163966888950467,
+    "lowmid": 0.008991766944290366,
+    "mid": 0.009548130923882065,
+    "high": 0.05516794347467044,
+    "air": 2.9409163266263023e-05
+   },
+   "gapless": true,
+   "sha256": "8421c716d0bed5b403c1eafb6c782de4308d7704990940ab0e310065a57acf00"
+  },
+  {
+   "file": "Bloodline_Ashpalm_Smoulder_ab_loop.ogg",
+   "sound": "Bloodline_Ashpalm_Smoulder",
+   "take": "ab",
+   "kind": "chain",
+   "class": "bed",
+   "label": "Bloodline_Ashpalm_Smoulder (idle loop, 4-6 s, very low)",
+   "generation_id": "LrHXbZAY0sbeFbY1wxpu 7q0DjVdjpDF7SORYc7A7",
+   "source": "Bloodline_Ashpalm_Smoulder_a.mp3 Bloodline_Ashpalm_Smoulder_b.mp3",
+   "source_sha256": "733925daddc4b8e744df207004b33396606b4212567aa659222e467f3e06722c 853c762c2f668544002d34840ea87470f6b40b5f0fbab26c7ab839c712bc64d9",
+   "raw": null,
+   "out": {
+    "seconds": 8.0,
+    "channels": 2,
+    "lufs_i": -28.098830984403794,
+    "lufs_padded": false,
+    "mmax": -23.359026462790386,
+    "tp": -6.677317518024655,
+    "lufs_small": -31.852259000746766,
+    "lufs_phone": -33.75657860518084
+   },
+   "level": {
+    "gain_db": 0.07967561665350686,
+    "limiter_db": 0.0,
+    "shortfall_lu": 5.3290705182007514e-14
+   },
+   "seam": {
+    "rms_jump_db": 1.57,
+    "step": 0.0097,
+    "step_ratio": 1.6,
+    "spec_corr": 0.884,
+    "click_db": 0.1
+   },
+   "swell_db": 16.151578450676244,
+   "lra": 2.9425410608329514,
+   "centroid": 278.89010381894786,
+   "bands": {
+    "sub": 0.8537817617367225,
+    "low": 0.099004325695272,
+    "lowmid": 0.013476386611725247,
+    "mid": 0.005619494740465041,
+    "high": 0.021350950405112267,
+    "air": 0.006767080810702557
+   },
+   "gapless": true,
+   "note": "takes matched to -28 LUFS first (A -46.1, B -17.4); spectral match -0.174",
+   "sha256": "0e228585d74db904926c18008c02d2d962f4040b1fd58cffb5e1d71c5f0c6697"
+  }
+ ]
+}

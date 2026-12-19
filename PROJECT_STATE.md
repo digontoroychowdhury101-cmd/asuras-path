@@ -1,3 +1,4 @@
+20 Dec: Ashpalm bloodline sounds auditioned (Crackle a, built Smoulder a, agy 4.5/5 each); uploads held for the creator. Next: Hester P2 sounds after Wu's stage 1 proof.
 Hester round 4 proof tools landed (mask A red, crown top craquelure, robe side edges, Vow Unmade cut at 0.55 s, broken idle); next: bead rebuild sheet, TeleportArrive fix, stage 1 Play take.
 Wu 20 Dec: Hester P1 proof tools landed (mask A wear, crown 1 finished board top, robe-back backing 14/14, even strands, P2 remnant +5 mm); proofs, storyboard and P2 one-pager sent to the orchestrator. Next: wublink Play take, then the orchestrator's ruling. Render only; nothing uploaded.
 Skarn: wyrm_export now refuses bakes older than wyrm_clips.py (test in verify_all). Jaw job 4 passed the orchestrator; upload of 1 glb + 3 maps held for the creator's yes, no clip upload needed. Next: W43 bend-layer take, then land the bend layer.
