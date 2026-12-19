@@ -106,6 +106,8 @@ local P: { [string]: any } = {
 	Basin_Statue_Head = kit({ 26, 28, 30 }, 1.5, true, { s("Stone", "Sandstone", SND, 10000, true) }),
 	Basin_Cistern_Stair = kit({ 12, 5, 22 }, 0.3, true, { steps(SND, 1500, 12, 0.4, 1.8, 12) }),
 	Basin_Cistern_Stair_Mid = kit({ 12, 8, 22 }, 0.3, true, { steps(SND, 1500, 12, 0.6, 1.8, 12) }),
+	Basin_Kiln_Shed = kit({ 30, 14, 20 }, 0.6, true, { s("Stone", "Sandstone", SND, 4200, true), s("Timber", "Wood", TIM, 3000, true), s("Roof", "Slate", STN, 2600) }),
+	Basin_Kiln_Stack = kit({ 14, 42, 14 }, 1, true, { s("Brick", "Brick", AMBD, 5200, true) }), -- 19 Dec: the Qasr wind tower and flat house read wrong as kiln and shed (agy blind read); back on their placeholders
 	Basin_Obelisk = kit({ 5, 26, 5 }, 0.8, true, { s("Stone", "Sandstone", SND, 1800, true) }),
 	Salt_Crystal_Cluster = kit({ 9, 8, 9 }, 0.5, false, { s("Salt", "Salt", SLT, 3000) }),
 
@@ -564,9 +566,9 @@ BiomeDressing.Slots = { Ravine_Aqueduct_Arch = "Amber_Aqueduct_Hero", Basin_Gate
 	Ravine_Cliff_Stair_Steep = "Amber_Cliff_Stair_Steep", Ravine_Cliff_Stair_Gentle = "Amber_Cliff_Stair_Gentle", Ravine_Grotto_Landing = "Amber_Grotto_Landing", Ravine_Bell_Post = "Amber_Bell_Post", Ravine_Cairn = "Amber_Cairn",
 	Cave_Rib_Arch = "Amber_Cave_Rib", Cave_Roof_Slab = "Amber_Cave_Roof", Cave_Stair_Run = "Amber_Cave_Stair",
 	-- 18 Dec: the art-less dressing pieces on our uploaded kit art (no new uploads; the stair flights keep their tread placeholders)
-	Basin_Kiln_Stack = "Qasr_Wind_Tower", Basin_Clay_Heap = "Bazaar_Goods_Pile", Basin_Canyon_Gate = "Qasr_Caravan_Gate",
+	Basin_Clay_Heap = "Bazaar_Goods_Pile", Basin_Canyon_Gate = "Qasr_Caravan_Gate",
 	Basin_Caravan_Wreck = "Amber_Cart", Basin_Caravan_Post = "Amber_Rope_Post", Basin_Ruin_Wall = "Amber_Parapet",
-	Basin_Cistern_Pavilion = "Qasr_Arcade_Gallery", Basin_Kiln_Shed = "Qasr_Court_Flat_House", Salt_Cairn = "Amber_Cairn",
+	Basin_Cistern_Pavilion = "Qasr_Arcade_Gallery", Salt_Cairn = "Amber_Cairn",
 	Snow_Pass_Gate = "Ash_Gate_Broken", Snow_Refuge_Hut = "Frost_Fishing_Hut", Snow_Ruin_Wall = "Frost_Obs_Balustrade",
 	Snow_Windbreak = "Frost_Obs_Balustrade", Snow_Trail_Stake = "Amber_Rope_Post", Snow_Ice_Marker = "Amber_Banner_Pole",
 	Snow_Pass_Cairn = "Amber_Cairn", Mtn_Thousand_Steps_Gate = "Amber_Village_Gate", Mtn_Pass_Gate = "Ash_Gate_Broken",

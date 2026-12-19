@@ -413,6 +413,11 @@ local function makePiece(pl: any, baseY: number): Instance
 	if pl.Sign then
 		BiomeDressingService.carveSign(inst, pl.Sign)
 	end
+	if pl.Shelter then -- OverworldService builds the rest shelter astride or beside the road; its dressing must not shut the road (19 Dec walk test)
+		for _, d in (if inst:IsA("BasePart") then { inst } else inst:GetDescendants()) do
+			if d:IsA("BasePart") then d.CanCollide = false end
+		end
+	end
 	if real then inst:SetAttribute("BiomeReal", true) end
 	inst.Name = pl.Id
 	inst:SetAttribute("BiomePiece", pl.Piece)
