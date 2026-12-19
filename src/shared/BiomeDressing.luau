@@ -578,6 +578,12 @@ for slot, hero in BiomeDressing.Slots do
 	P[slot] = P[hero]
 	BiomeDressing.ImportYaw[slot] = BiomeDressing.ImportYaw[slot] or BiomeDressing.ImportYaw[hero] -- a Qasr or Bazaar stand-in faces as its own rows do
 end
+-- Road gates whose uploaded mesh keeps the Default collision hull: it fills the opening (19 Dec walk test: the Thousand Steps gate left a
+-- 3-stud gap, the broken pass gates' fallen beam closed half the road). Fidelity cannot be changed at runtime, so their meshes do not collide.
+BiomeDressing.WalkThrough = { Amber_Village_Gate = true, Ash_Gate_Broken = true } :: { [string]: boolean }
+for name in BiomeDressing.WalkThrough do
+	assert(P[name], "BiomeDressing.WalkThrough: " .. name)
+end
 BiomeDressing.Pieces = P
 
 -- Radius (footprint half-diagonal; crown radius for trees) and part / triangle counts, derived once (as SliceDressing).
@@ -1083,7 +1089,7 @@ local function basinHeroes(): { any }
 		at("KilnStack_2", "Basin_Kiln_Stack", -8535, -3350, 0),
 		at("ClayHeap_1", "Basin_Clay_Heap", -8470, -3270, 20),
 		at("ClayHeap_2", "Basin_Clay_Heap", -8540, -3265, 100),
-		at("CanyonGate_N", "Basin_Canyon_Gate", -8950, -3920, 90, { Road = true }),
+		at("CanyonGate_N", "Basin_Canyon_Gate", -8940, -3930, 51, { Road = true }), -- astride the road, turned along it (19 Dec walk test: at -8950,-3920 its wall closed half the road)
 		at("DuneObelisk", "Basin_Obelisk", -9470, -1370, 0),
 		at("CaravanWreck", "Basin_Caravan_Wreck", -9535, -1425, 35),
 	}

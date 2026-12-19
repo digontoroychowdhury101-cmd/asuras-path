@@ -1194,3 +1194,38 @@ The Orchestrator measured the section 30 picks and sent five fixes before the cr
 - **Universe.** Universe 10777041159 belongs to the uploading user, so no permission grant is needed. All 52 ids fetched with status Success in the Development place (Edit, ContentProvider:PreloadAsync).
 - **Verify.** Branch `sfx/dec17-ids-unverified`, not on mainline. The full verify_all run (03:03) failed in two suites. test_sfx_cues failed on the ledger rows, now fixed. test_slice_dressing failed on another session's staged SliceDressing edits. On a copy of HEAD plus these files, both suites pass (408/0 and 14811/0). verify_all stopped at the Lune step, so steps 11-14 did not run on this change.
 - **Not checked:** play in a combat take, which the next combat take covers. Skarn's nine ids wait for the Wyrm session (SfxCues.BossStep) and the Midnight Scythe four for Expansion.
+
+## 33. Opening cues, boss voices and the late-hit retakes (19 Dec 2026)
+
+Creator's yes of 19 Dec covered the opening cues, the boss voices and Skarn's roar. The late-hit retakes are a separate question. Flow `RTnDntd0q830iTCUX94B` (Starter); usage stayed inside the included characters, at about 2.9k of 35.9k, with no overage. agy-worker heard every set (its tool: `read_file`, native ogg).
+
+- **Opening cues and boss vocal SFX** (`--set dec19`, 15 keys × 3 takes). Picks, all rated 5/5 by agy:
+  - Opening_Cutscene a, Fall c, Thread a, Wake c.
+  - Cairn HitGroan a, WakingBreath a.
+  - Bulwark HelmSnort a, FurnaceOut c, ShieldBite b, ChainDrag a.
+  - Hester HitBreath a, HitHiss a.
+  - Skarn Rumble c, RainSteam b, StormFall b.
+  - Fails: Thread c (chime sparkles), FurnaceOut b and ShieldBite a (pitched ring).
+- **Skarn roar.** In a blind test the live `Skarn_Roar_a` (108733711007851) beat the redone `Skarn_Roar_b_edit` (5/5 against 4/5; the redo is deeper but muddier). The live roar stays; nothing is uploaded.
+- **Boss voices.** Five voices made with Voice Design (`eleven_ttv_v4`) and saved to the account library:
+  - AP Anselm (Fallen Abbot), `biOL2hnIjTLM6vtsxQPL`
+  - AP Marshal Voss, `XqiJTvAU68RLBLtydcef`
+  - AP Horned Bulwark, `zqPG0On1PeiUTsyJEvJp`
+  - AP Hester (Starless Oracle), `wv239rDntlmkBegvDaf9`
+  - AP Cairn (Unwoken Colossus), `xz4HvdPYhXZBMnoRegxK`
+- **Boss lines** (`--set dec19v`): 31 lines in `eleven_v4`, 3 takes each, levelled with the swell class. The text comes from canon BOSS_SHEETS.
+  - agy picked 30, rating each 4-5/5. The overall voice fit was Anselm, Bulwark and Cairn 5/5, Voss and Hester 4/5.
+  - Hester Phase needed a retake (d): takes a-c repeated "Still".
+  - Voss Hit has no pick. All six takes ("Hah." a-c, "Ngh." d-f) laugh, so it is left unvoiced.
+  - The Host (six-voice layer) was skipped as too complex for this pass.
+- **Late hits and blocks** (creator ruling 1, 19 Dec):
+  - 16 live dec17 impacts peak 60–264 ms after onset, and Hit_Odachi_Heavy peaks at 55 ms, so 17 keys need a retake.
+  - `scripts/retime_late.py` cuts each one 12 ms before its peak and matches the live loudness under -3 dBFS (`auditions/dec19late`).
+  - 13 keys were also regenerated with an instant-attack prompt (`--set dec19hit`, prompt_influence 0.7).
+  - agy, comparing against each live file (3/5): the offline cut won for 12 keys, and a new generation for CalamityBoneCleaver_Heavy, Catalyst, Jian_Heavy, TwinDaggers and Unarmed_Heavy. Every pick snaps and rates 4-5/5.
+  - Under the same ceiling, 9 picks are 3–10 LU quieter than live; compensating with Sound.Volume is proposed.
+  - Nothing is uploaded: these replace live ids, so they are a new creator question.
+- **Licence records.** The creator accepted AU-16 (ElevenLabs voice-library terms) and AU-17 (Roblox AI-voice rules) "for now" on 19 Dec.
+  - Flag: the shipped NPC voices are shared library voices whose per-voice terms were never recorded (`../asuras-path-development/audio.md` §8).
+  - The boss voices above are our own designed voices.
+- **Upload lists** with sha256 were posted to the STATUS_BOARD under elevenlabs-sfx at 16:20, 19 Dec. They await the Orchestrator's confirmation.

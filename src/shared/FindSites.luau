@@ -39,7 +39,11 @@ local Kit = {}
 -- Uploaded model asset ids for the finds (the Expansion chat builds the five props), keyed by site Id, e.g.
 -- RingedScale = "rbxassetid://123". A model's pivot is its foot centre, set on the site floor at the site's yaw. When one
 -- is set and loads, it stands in for the part build: the parts stay, invisible, as the prompt anchor and the collision.
-Kit.Models = {} :: { [string]: string }
+Kit.Models = {
+	WardenRopeWard = "rbxassetid://75370004120092",
+	ScrapedStarChart = "rbxassetid://102321468238536",
+	CompactBuyersTag = "rbxassetid://116740602039159",
+} :: { [string]: string }
 
 Kit.Tag = "AsuraFindSite" -- CollectionService tag on each built site model
 Kit.SiteAttribute = "AsuraFindId"
