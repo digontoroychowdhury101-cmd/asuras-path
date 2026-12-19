@@ -54,7 +54,10 @@ WyrmSounds.Cues = table.freeze({
 	-- 0.37 (the pitch-over), 1.10 and 1.53 (the dive).
 	WalkForward = { cue("Footfall", 0, 0.6), cue("Footfall", 0.3, 0.6), cue("Footfall", 0.567, 0.6), cue("Footfall", 0.833, 0.6) },
 	RunForward = { cue("LopeLand", 0, 0.9), cue("Footfall", 0.333, 0.6), cue("Footfall", 0.367, 0.45) },
-	Orbit = { cue("DiveBeat", 0.37, 0.8), cue("Skarn_DiveScream", 1.0, 0.9), cue("DiveBeat", 1.1, 0.8), cue("DiveBeat", 1.53, 0.7) },
+	-- The Orbit's dive lands at 2.267 s (19 Dec, the bake's on-ground edge; LandImpact's hind thump peaks 0.02 s in): the
+	-- fight lands through its attacks, not the gait's Land. StormVanish's touchdown is VanishArrive's.
+	Orbit = { cue("DiveBeat", 0.37, 0.8), cue("Skarn_DiveScream", 1.0, 0.9), cue("DiveBeat", 1.1, 0.8), cue("DiveBeat", 1.53, 0.7),
+		cue("Skarn_LandImpact", 2.25, 1.0) },
 	StormVanish = { cue("Skarn_TakeoffBeat", 0.26, 0.8), cue("WingBeat", 0.77, 0.8), cue("Skarn_VanishWrap", 1.45, 0.8),
 		cue("Skarn_VanishArrive", 2.68, 1.0) },
 	Strike = { cue("Skarn_Bite", 0.5, 0.8) },
