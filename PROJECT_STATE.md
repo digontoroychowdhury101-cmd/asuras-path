@@ -1,3 +1,4 @@
+Skarn 20 Dec: Orbit launch rises before it travels (filmed, agy 3->5/10); DoubleSided narrowed to his six wing chunks; jaw 0-40 clip check. Next: jaw job 3 (mouth seams, lower-lip fringe, tongue), then the bend layer.
 - 20 Dec (elevenlabs-sfx): Intro Shen b re-cut rc1 heard USE by agy; one-file ask beside the 29 Group B picks; nothing uploaded.
 - 20 Dec (elevenlabs-sfx): Group B trims heard: monk USE, Intro_Shen b trim REDO and dropped; 29 picks wait on the creator's yes.
 - 20 Dec (elevenlabs-sfx): Group B audition set built and ranked by agy (auditions/groupb20, 30 picks, SFX_AUDITIONS section 38); nothing uploaded, waits on the creator's yes on the exact files.

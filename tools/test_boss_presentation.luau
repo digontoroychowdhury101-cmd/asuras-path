@@ -443,6 +443,12 @@ local sides = { [true] = 0, [false] = 0 }
 if titanOk then for _, p in titan.AsuraBossSkin:GetChildren() do if p:IsA("MeshPart") then sides[p.DoubleSided] += 1 end end end
 check("Cairn's skin draws back faces; other skins stay one-sided", titanOk and sides[true] == #full and sides[false] == 0
 	and zhao.AsuraBossSkin:FindFirstChildWhichIsA("MeshPart").DoubleSided ~= true)
+template("AsuraBoss_AzureWyrm_P1", full)["Skin" .. full[1]].Name = "model.007" -- one of Skarn's six membrane chunks
+local wyrmSkin = actor("AzureWyrm", "AzureWyrm", 1)
+wyrmSkin:SetAttribute("AsuraBody", "WyrmSculpt") -- spawned with its sculpt body, as Cairn above
+local wyrmOk, wsides = Skin.attach(wyrmSkin), { [true] = 0, [false] = 0 }
+if wyrmOk then for _, p in wyrmSkin.AsuraBossSkin:GetChildren() do if p:IsA("MeshPart") then wsides[p.DoubleSided == true] += 1 end end end
+check("Skarn draws back faces on his wing chunks only", wyrmOk and wsides[true] == 1 and wsides[false] == #full - 1)
 local bound = 0
 for _, p in zhao.AsuraBossSkin:GetChildren() do if p:FindFirstChildOfClass("WeldConstraint") and not p.CanCollide and not p.CanQuery then bound += 1 end end
 check("skin meshes are welded, non-colliding and non-querying", bound == #full and #full == 15)

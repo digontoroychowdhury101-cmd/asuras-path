@@ -288,7 +288,12 @@ function Motion.step(id: number, now: number)
 		local radial = Vector3.new(math.cos(angle), 0, math.sin(angle))
 		local tangent = Vector3.new(-radial.Z, 0, radial.X)
 		local launch = math.clamp((elapsed - orbit.Hold) / (orbit.Launch - orbit.Hold), 0, 1)
-		point = if launch < 1 then flight.From:Lerp(flight.To, launch) else orbit.Center + radial * orbit.Radius
+		-- W41 (19 Dec): he rises before he travels. A straight lerp slid him across the floor at 78-111 studs/s while the
+		-- Takeoff clip still crouched (its paws leave at 0.5 s); the climb keeps its even rate, and the run across starts
+		-- from rest and meets the lap at its own pace (2u^2 - u^3: zero rate at the start, the mean rate at the end).
+		local across = flight.From:Lerp(flight.To, launch * launch * (2 - launch))
+		point = if launch < 1 then Vector3.new(across.X, flight.From.Y + (flight.To.Y - flight.From.Y) * launch, across.Z)
+			else orbit.Center + radial * orbit.Radius
 		-- w38: one eased yaw turn from his facing at the cue onto the lap, across the crouch and climb. The take showed a one-frame
 		-- 90-180 deg snap onto the launch line, and the climb's Y in that line froze the heading, then whipped it 44 deg a frame.
 		local from, to = math.atan2(orbit.Face.X, orbit.Face.Z), math.atan2(tangent.X, tangent.Z)
