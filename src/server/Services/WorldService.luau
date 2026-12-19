@@ -655,10 +655,31 @@ local function buildGate(gate: FogGate, parent: Folder)
 	wall:SetAttribute("Sealed", false)
 	wall:SetAttribute("Boss", gate.Boss)
 	if gate.Court then
-		-- A court's gate is a shut bronze door: solid for everyone, sealed or not. Only the server moves a player through it.
-		wall.Material, wall.Color, wall.Transparency = Enum.Material.Metal, Color3.fromRGB(122, 92, 54), 0
+		-- A court's gate is shut for everyone, sealed or not: an unseen wall that collides, with a faint grey veil drifting in its
+		-- plane until the arch art exists (the brown placeholder door read as a slab in every fight shot, 20 Dec). Only the
+		-- server moves a player through it.
+		wall.Transparency, wall.CastShadow = 1, false
 		wall.CanCollide, wall.CanQuery = true, true
 		wall:SetAttribute("Court", true)
+		local assets = require(Shared.Shared.PresentationAssets)
+		local veil = Instance.new("ParticleEmitter")
+		veil.Name = "CourtVeil"
+		veil.Texture = assets.Textures.Smoke
+		veil.Shape, veil.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
+		veil.Color = ColorSequence.new(Color3.fromRGB(128, 130, 132), Color3.fromRGB(186, 186, 182))
+		veil.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 0.88), NumberSequenceKeypoint.new(1, 1) })
+		veil.Size = NumberSequence.new(7, 12)
+		veil.Lifetime, veil.Rate, veil.Speed = NumberRange.new(7, 10), 3, NumberRange.new(0.2, 0.5)
+		veil.Acceleration, veil.Drag = Vector3.new(0, 0.12, 0), 0.4
+		veil.Rotation, veil.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-6, 6)
+		veil.LightEmission, veil.LightInfluence = 0, 1 -- lit by the scene: dim in dim light, never a glow
+		veil.Parent = wall
+		local hush = Instance.new("Sound")
+		hush.Name = "CourtVeilWind"
+		hush.SoundId, hush.Volume, hush.Looped = assets.Audio.Wind, 0.18, true -- shortcut: the shared wind loop, until sfx gives the veil its own
+		hush.RollOffMode, hush.RollOffMinDistance, hush.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 6, 40
+		hush.Parent = wall
+		hush:Play()
 	end
 	wall.Parent = parent
 	gateParts[gate.Id] = wall

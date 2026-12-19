@@ -367,6 +367,21 @@ do
 		and string.find(arenas, "p.CanCollide, p.CanQuery, p.CanTouch = piece.Solid, piece.Solid, false", 1, true) ~= nil)
 	check("kit parts come from the existing lobby kit", string.find(arenas, "\"AsuraLobbyKit\", piece.Kit", 1, true) ~= nil)
 	check("the court's walls stay shut whether sealed or not", string.find(arenas, "p.CanCollide = sealed or shut[gateId] == true", 1, true) ~= nil)
+	-- the court gate (20 Dec): an unseen solid wall with a faint veil; sealing it changes only its Sealed flag, never its collision
+	local ws = src("src/server/Services/WorldService.luau")
+	local b0, b1 = string.find(ws, "local function buildGate", 1, true), string.find(ws, "local function setGate", 1, true)
+	local build = string.sub(ws, b0 or 1, (b1 or 1) - 1)
+	local court = string.sub(build, string.find(build, "if gate.Court then", 1, true) or 1)
+	check("non-court gates (Shen's barrier) keep the ForceField wall", string.find(build, "wall.Material = Enum.Material.ForceField", 1, true) ~= nil
+		and (string.find(build, "wall.Material = Enum.Material.ForceField", 1, true) or 0) < (string.find(build, "if gate.Court then", 1, true) or 0))
+	check("the court gate is unseen but solid to bodies and queries", string.find(court, "wall.Transparency, wall.CastShadow = 1, false", 1, true) ~= nil
+		and string.find(court, "wall.CanCollide, wall.CanQuery = true, true", 1, true) ~= nil and string.find(court, "Metal", 1, true) == nil)
+	check("the veil is built only from uploaded kit assets", string.find(court, "assets.Textures.Smoke", 1, true) ~= nil
+		and string.find(court, "assets.Audio.Wind", 1, true) ~= nil and string.find(court, "rbxassetid", 1, true) == nil)
+	local s0 = string.find(ws, "local function setGate", 1, true) or 1
+	local setter = string.sub(ws, s0, (string.find(ws, "\nend\n", s0, true) or s0))
+	check("sealed or open, a court gate's collision never changes (only its Sealed flag)", string.find(setter,
+		"if wall:GetAttribute(\"Court\") then\n\t\twall:SetAttribute(\"Sealed\", sealed)\n\t\treturn\n\tend\n\twall.CanCollide = sealed", 1, true) ~= nil)
 	check("biome scatter keeps off the court's pads", has("src/shared/BiomeDressing.luau", "for _, court in Overworld.Courts or {} do"))
 end
 
