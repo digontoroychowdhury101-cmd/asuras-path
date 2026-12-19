@@ -527,7 +527,8 @@ local function scene(w, expect)
 	w.at(0.7, function() w.State.Entities[5] = nil end) -- dropped from the fight while its body stays
 	w.at(0.9, function() passer.Model.Parent = nil end)
 	w.at(1, function() w.Registered = true end)
-	w.at(1.5, function()
+	-- 1.2 s: the crosser still covers the lens-to-player line (it clears it near x 3.5, 1.37 s; Combat 19 Dec)
+	w.at(1.2, function()
 		lostHand = crosser.Model.LeftHand
 		lostHand.Parent = nil
 	end)

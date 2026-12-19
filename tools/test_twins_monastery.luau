@@ -80,6 +80,24 @@ do
 	check("Studio: Zhao beside the player (11.6 vs 11.6) stays solid", not Clearance.shouldFade(11.6, 11.6, 7, false))
 	check("the locked target never fades", not Clearance.shouldFade(4, 12, 8, true))
 	check("a far body behind the camera does not fade", not Clearance.shouldFade(4, 12, 40, false))
+	-- Combat 19 Dec: a body fades only while its box (measured from the model) covers the lens-to-player line.
+	local R = require("@lune/roblox")
+	local V, C = R.Vector3, R.CFrame
+	local lens, player = V.new(0, 9, 14), V.new(0, 3, 0)
+	local lo, hi = V.new(-4, -3, -4), V.new(4, 12, 4) -- a 15-stud boss, 8 wide
+	local function fades(at: any): boolean
+		local toBody, toPlayer = (at - lens).Magnitude, (player - lens).Magnitude
+		return Clearance.shouldFade(toBody, toPlayer, (at - player).Magnitude, false)
+			and Clearance.covers(C.new(at), lo, hi, lens, player, Clearance.Pad * toBody / toPlayer)
+	end
+	local beside = V.new(8, 6, 4)
+	check("a 15-stud boss 8 studs to the side passes the old root test", Clearance.shouldFade((beside - lens).Magnitude, (player - lens).Magnitude, 8.9, false))
+	check("but stays solid: it does not cover the player", not fades(beside))
+	check("the same boss across the line fades", fades(V.new(0, 6, 6)))
+	check("a flyer overhead that does not cover the player stays solid", not fades(V.new(0, 20, 9)))
+	local shoulder = C.new(V.new(1.5, 3.5, 7)) -- a player-sized foe half a stud off the line, hiding the player's shoulder
+	check("a foe hiding the player's shoulder fades", Clearance.covers(shoulder, V.new(-1, -2, -0.6), V.new(1, 2.5, 0.6), lens, player, Clearance.Pad * 0.5))
+	check("it would not on the bare line to the torso", not Clearance.covers(shoulder, V.new(-1, -2, -0.6), V.new(1, 2.5, 0.6), lens, player, 0))
 	check("camera feeds clearance every frame", has("src/client/Controllers/CameraController.luau", "Clearance.step(bodies, position + shake, root.Position)"))
 	check("clearance is mapped", has("default.project.json", "src/client/Controllers/CameraClearance.luau"))
 end
