@@ -171,27 +171,38 @@ local function stormcrowned(character: Model): Handle
 	-- Round 2 was additive white on a bright sky and vanished; the core now carries its own body (LightEmission 0.6), and
 	-- a soft dark falloff behind each arc (the kit's soft glow sprite, tinted soot; no edge, never an outline) holds it
 	-- against sky, while on a dark interior the core's own light carries it.
-	local R = 2.6
-	local ends: { { Attachment } } = {}
+	-- Round 3 (agy): five loose arcs read as scribbles and vanished at 40 studs. Ten arcs now close one ring whose points
+	-- alternate 0.3 studs up, so it reads as a crown, with a soft white-hot halo under each arc for body at range and a
+	-- short light that touches the brim. Neutral white throughout, never blue.
+	local R, N = 2.6, 10
+	local points: { Attachment } = {}
 	local arcs: { Beam } = {}
+	local halos: { Beam } = {}
 	local shades: { Beam } = {}
-	for i = 1, 5 do
-		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-		a.Name, b.Name = "CrownPoint", "CrownPoint"
-		a.Parent, b.Parent = head, head
-		ends[i] = { a, b }
-		shades[i] = beam(a, b, TEX.Glow, ColorSequence.new(SOOT), { Width0 = 2.0, Width1 = 1.6, CurveSize0 = 0.8, CurveSize1 = -0.8,
-			LightEmission = 0, Segments = 10, Name = "CrownShade" })
-		arcs[i] = beam(a, b, TEX.Bolt[1 + i % 3], ColorSequence.new(HOT, IRON), { Width0 = 0.7, Width1 = 0.5, CurveSize0 = 0.8,
-			CurveSize1 = -0.8, LightEmission = 0.6, Segments = 10, TextureSpeed = 0.35 + 0.1 * i, Name = "CrownArc" })
+	for i = 1, N do
+		local p = Instance.new("Attachment")
+		p.Name, p.Parent = "CrownPoint", head
+		points[i] = p
 	end
+	for i = 1, N do
+		local a, b = points[i], points[i % N + 1]
+		shades[i] = beam(a, b, TEX.Glow, ColorSequence.new(SOOT), { Width0 = 1.8, Width1 = 1.8, LightEmission = 0, Name = "CrownShade" })
+		halos[i] = beam(a, b, TEX.Glow, ColorSequence.new(HOT), { Width0 = 1.1, Width1 = 1.1, LightEmission = 1, Name = "CrownHalo" })
+		arcs[i] = beam(a, b, TEX.Bolt[1 + i % 3], ColorSequence.new(HOT, IRON), { Width0 = 0.45, Width1 = 0.45, LightEmission = 0.6,
+			TextureSpeed = 0.35 + 0.05 * (i % 4), Name = "CrownArc" })
+	end
+	local crownLight = Instance.new("PointLight")
+	crownLight.Name, crownLight.Color, crownLight.Range, crownLight.Shadows = "CrownLight", HOT, 5, false
+	local lightAt = Instance.new("Attachment")
+	lightAt.Name, lightAt.Parent = "CrownLightAt", head
+	crownLight.Parent = lightAt
 	local function place()
 		local y = headTop(character, head) + 0.9
-		for i, pair in ends do
-			local t0 = (i - 1) * 2 * math.pi / 5
-			pair[1].Position = Vector3.new(math.cos(t0) * R, y + 0.18 * (i % 2), math.sin(t0) * R)
-			pair[2].Position = Vector3.new(math.cos(t0 + 1.0) * R, y + 0.18 * ((i + 1) % 2), math.sin(t0 + 1.0) * R)
+		for i, p in points do
+			local t = (i - 1) * 2 * math.pi / N
+			p.Position = Vector3.new(math.cos(t) * R, y + 0.3 * (i % 2), math.sin(t) * R)
 		end
+		lightAt.Position = Vector3.new(0, y + 0.4, 0)
 	end
 	place()
 	local worn = character.ChildAdded:Connect(function() task.defer(place) end)
@@ -203,13 +214,14 @@ local function stormcrowned(character: Model): Handle
 		local k = smooth(level)
 		for i, b in arcs do
 			opacity(b, Comfort.flash(0.7 + 0.3 * k))
+			opacity(halos[i], Comfort.flash(0.3 + 0.15 * k))
 			opacity(shades[i], 0.3 + 0.15 * k)
 		end
+		crownLight.Brightness = Comfort.flash(0.8 + 0.5 * k)
 	end)
-	-- a white-hot filament over an iron sheet, both on a soft soot falloff so the sweep reads on a bright sky
+	-- a white-hot filament on a soft soot falloff so the sweep reads on a bright sky (round 3's iron band read as a flat card)
 	local trails = bladeTrails(character, {
-		{ texture = TEX.Glow, color = ColorSequence.new(SOOT), light = 0, alpha = 0.4, width = 0.7 },
-		{ texture = TEX.Band, color = ColorSequence.new(IRON), light = 0.3, alpha = 0.55, width = 0.6 },
+		{ texture = TEX.Glow, color = ColorSequence.new(SOOT), light = 0, alpha = 0.3, width = 0.7 },
 		{ texture = TEX.Bolt[2], color = ColorSequence.new(HOT, IRON), light = 0.6, alpha = 1, width = 0.4 },
 	})
 	return {
@@ -253,7 +265,9 @@ local function stormcrowned(character: Model): Handle
 			animate(2.4, function(age)
 				local rise = smooth(age / 0.22)
 				top.WorldPosition = at + UP * h * rise
-				opacity(column, Comfort.flash(0.35 * (if age < 0.3 then 1 else math.max(0, 1 - (age - 0.3) / 0.7))))
+				-- the lowest few studs fade in, so the column never ends on a flat cut at the floor (round 3, 40 studs)
+				local o = Comfort.flash(0.35 * (if age < 0.3 then 1 else math.max(0, 1 - (age - 0.3) / 0.7)))
+				column.Transparency = seq({ { 0, 1 }, { 0.06, 1 - o }, { 1, 1 - o } })
 				for _, segs in bolts do
 					for j, s in segs do
 						local on = age >= (j - 1) * 0.035
@@ -269,7 +283,8 @@ local function stormcrowned(character: Model): Handle
 			trails.destroy()
 			worn:Disconnect()
 			unworn:Disconnect()
-			for _, pair in ends do pair[1]:Destroy() pair[2]:Destroy() end
+			for _, p in points do p:Destroy() end
+			lightAt:Destroy()
 		end,
 	}
 end
@@ -306,7 +321,8 @@ local function ashpalm(character: Model): Handle
 		end
 	end
 	local trails = bladeTrails(character, {
-		{ texture = TEX.Streak, color = ColorSequence.new(EMBER, EMBER_DIM), light = 0.8, alpha = 0.9, width = 0.5 },
+		-- fainter and tapering: at 0.9 the streak read as a blocky golden card on slow frames (round 3); the grain carries it
+		{ texture = TEX.Streak, color = ColorSequence.new(EMBER, EMBER_DIM), light = 0.8, alpha = 0.55, width = 0.25 },
 	}, { Name = "AshpalmGrain", Texture = TEX.Spark, Color = ColorSequence.new(EMBER, EMBER_DIM), LightEmission = 1,
 		Brightness = Comfort.flash(2.5), Size = seq({ { 0, 0.22 }, { 1, 0.04 } }), Transparency = seq({ { 0, 0.05 }, { 1, 1 } }),
 		Lifetime = NumberRange.new(0.3, 0.4), Speed = NumberRange.new(0.5, 1.5), SpreadAngle = Vector2.new(180, 180),
