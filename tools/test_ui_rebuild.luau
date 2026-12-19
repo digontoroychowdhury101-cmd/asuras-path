@@ -26,6 +26,49 @@ check("gilt is reserved for focus (one accent)", Forge.Color.Gilt ~= Forge.Color
 check("the wheel seal is the rendered medallion", type(Forge.SealImage) == "string" and string.find(Forge.SealImage, "rbxassetid://", 1, true) == 1)
 check("names are set in Garamond", Forge.TitleFont == roblox.Enum.Font.Garamond)
 
+-- The Codex plate (orchestrator, 20 Dec 2026: the plain Ink button gets the HUD's forged treatment). Lune's
+-- instances carry no signals, so a table stands in for each one.
+do
+	local function signal()
+		local fns = {}
+		return { Connect = function(_, fn) table.insert(fns, fn) end, Fire = function() for _, fn in fns do fn() end end }
+	end
+	local function new(class: string): any
+		local o = { ClassName = class, Kids = {}, MouseEnter = signal(), MouseLeave = signal(), SelectionGained = signal(), SelectionLost = signal() }
+		return setmetatable(o, { __newindex = function(t, k, v) rawset(t, k, v); if k == "Parent" and v then table.insert(v.Kids, t) end end })
+	end
+	local function kid(o: any, name: string): any
+		for _, k in o.Kids do if k.Name == name or k.ClassName == name then return k end end
+		return nil
+	end
+	local F = luau.load(src(C .. "HudForge.luau"), { debugName = "HudForge", environment = {
+		Instance = { new = new }, Color3 = roblox.Color3, Enum = roblox.Enum, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2,
+		ColorSequence = roblox.ColorSequence, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+		utf8 = utf8, string = string, table = table, math = math,
+	} })()
+	local w, h = 120, 30
+	local plate = F.plate(new("ScreenGui"), "CodexButton", "Codex", w, h)
+	local label, tab, rim = kid(plate, "Label"), kid(plate, "KeyTab"), kid(plate, "UIStroke")
+	check("plate: lacquer TextButton with no engine tint or text", plate.ClassName == "TextButton" and plate.Text == "" and plate.AutoButtonColor == false
+		and plate.BackgroundColor3 == F.Color.Lacquer)
+	check("plate: the rendered wheel seal rides its left end", kid(plate, "Seal") and kid(plate, "Seal").Image == F.SealImage and kid(plate, "Seal").Position.X.Offset < h / 2)
+	check("plate: name in tracked Garamond, shrinking to fit", label and label.Text == F.tracked("Codex") and label.Font == roblox.Enum.Font.Garamond
+		and label.TextScaled and kid(label, "UITextSizeConstraint").MaxTextSize == 16)
+	check("plate: key tab and chisel end", tab and kid(tab, "Key") and tab.AnchorPoint.X == 1 and kid(plate, "Chisel"))
+	check("plate: the name box ends before the key tab", label.Position.X.Offset + w + label.Size.X.Offset <= w + tab.Position.X.Offset - tab.Size.X.Offset)
+	check("plate: bronze rim at rest", rim.Color == F.Color.Bronze)
+	plate.MouseEnter:Fire()
+	local hovered = rim.Color == F.Color.Gilt
+	plate.MouseLeave:Fire()
+	local rest = rim.Color == F.Color.Bronze
+	plate.SelectionGained:Fire()
+	check("plate: gilt only on hover or gamepad focus, with no default selection box", hovered and rest and rim.Color == F.Color.Gilt
+		and plate.SelectionImageObject and plate.SelectionImageObject.BackgroundTransparency == 1)
+	local dialogue = src(C .. "DialogueController.luau")
+	check("the Codex button is the forged plate in its HudLayout region", string.find(dialogue, 'Forge.plate(ui.Gui,"CodexButton","Codex",slot.Size[1],slot.Size[2])', 1, true) ~= nil
+		and not string.find(dialogue, "Kit.Palette.Ink", 1, true))
+end
+
 -- The title sky: every face credited by its current ID (a re-upload that missed the credits, or
 -- the credits that missed a re-upload, fails here), and no Part-built peaks in front of the
 -- rendered ranges.

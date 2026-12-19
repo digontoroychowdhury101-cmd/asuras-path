@@ -152,7 +152,7 @@ local function flare(slot: Slot)
 	TweenService:Create(slot.Rim, TweenInfo.new(0.25), { Color = C.Bronze }):Play()
 end
 
--- Look: "Ready", "Spell" (ready spell), "Cooling", "NoQi" or "Off" (winded, no flasks, empty spell slot).
+-- Look: "Ready", "Spell" (ready spell), "Cooling", "NoQi", "Off" (winded, no flasks, empty spell slot) or "Spent" (winded and short of Qi: Off, dimmer).
 -- `pressed` (pressed or held) lifts the slot and turns rim and pip gilt. Call every frame; work happens on change.
 function Hotbar.show(slot: Slot, look: string, pressed: boolean, remaining: number, total: number)
 	local cooling = look == "Cooling"
@@ -162,14 +162,14 @@ function Hotbar.show(slot: Slot, look: string, pressed: boolean, remaining: numb
 		if slot.Timer.Text ~= text then slot.Timer.Text = text end
 	end
 	if look == slot.Look and pressed == slot.Pressed then return end
-	local was, off = slot.Look, look == "Off"
+	local was, off = slot.Look, look == "Off" or look == "Spent"
 	slot.Look, slot.Pressed = look, pressed
 	slot.Shade.Visible, slot.Timer.Visible, slot.Pip.Visible = cooling, cooling, not off and slot.Sel == nil
 	local lift = pressed and not off
 	if slot.Sel and slot.Lock then slot.Sel.Visible, slot.Lock.Visible = lift, off end
 	Hotbar.pip(slot, if lift then C.Gilt else PIP[look] or C.Bone)
 	slot.Rim.Color = if lift then C.Gilt elseif off then C.Patina else C.Bronze
-	local dim = if off then (if slot.Lock then 0.7 elseif slot.Kind == "Heal" then 0.6 else 0.55) elseif look == "NoQi" then 0.5 else 0
+	local dim = if off then (if slot.Lock then 0.7 elseif slot.Kind == "Heal" then 0.6 else 0.55) + (if look == "Spent" then 0.12 else 0) elseif look == "NoQi" then 0.5 else 0
 	TweenService:Create(slot.Icon, FADE, { GroupTransparency = dim }):Play()
 	TweenService:Create(slot.Scale, if lift then PRESS_IN else PRESS_OUT, { Scale = if lift then 1 + Effects.motion(0.08) else 1 }):Play()
 	if (was == "Cooling" or was == "NoQi") and (look == "Ready" or look == "Spell") then flare(slot) end

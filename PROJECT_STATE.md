@@ -1,3 +1,4 @@
+20 Dec game-ui: Codex [J] button is a HudForge plate (wheel seal, tracked Garamond, key tab, gilt focus rim); winded spell slots fade with the bar, out of Qi dimmer. Play-checked at 1x. Next: restyle the Controls pill to match.
 20 Dec: court veil loop auditioned (CourtVeil_Hush_ab, agy 4.5/5), upload held for the creator. Next: Hester P2 sounds after Wu's stage 1 proof.
 20 Dec expansion: court gate placeholder slab replaced by an unseen solid wall with a faint grey veil (uploaded Smoke + Wind, no new assets); seal unchanged. Next: Play stills (approach, inside with Skarn, player stopped) and frame cost in film8y, then the slate/scale side-by-side.
 20 Dec Wyrm: Skarn's bend layer landed (WyrmLayer: breath, bend, look, bank on his own bones; head and tail follow ground turns, fades in contact windows). Next: W47 take (layer off/on strip, run, light A/B/C), tail floor batch of 15 clips held for upload.

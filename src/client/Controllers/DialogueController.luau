@@ -7,6 +7,7 @@ local Shared=game:GetService("ReplicatedStorage").AsurasPath
 local Audio=require(script.Parent.SpatialAudio)
 local View=require(script.Parent.DialogueView)
 local Kit=require(script.Parent.HudKit)
+local Forge,Layout=require(script.Parent.HudForge),require(script.Parent.HudLayout)
 local InputMap=require(Shared.Shared.InputMap)
 local Visibility=require(script.Parent.HudVisibility)
 local Portrait=require(script.Parent.PortraitCamera)
@@ -28,11 +29,10 @@ function Controller.new(camera: any,input: any,ui: any,state: any?): any
  self.View=View.new(Players.LocalPlayer:WaitForChild("PlayerGui"))
  self.View.Close.Activated:Connect(function() self:Close(true) end)
  self.View.Refocus=function() if UserInput.GamepadEnabled then GuiService.SelectedObject=self.View.Focus or self.View.Buttons[1] or self.View.Close end end
- local codex=Instance.new("TextButton");codex.Name="CodexButton";codex.Text="Codex";codex.Size=UDim2.fromOffset(92,30)
- codex.Position=UDim2.new(0,14,0.55,0);codex.BackgroundColor3=Kit.Palette.Ink;codex.TextColor3=Kit.Palette.Ivory
- codex.Parent=ui.Gui;self.Codex=codex;Visibility.register(codex,"Pointer")
+ local slot=Layout.Regions.Codex;local codex=Forge.plate(ui.Gui,"CodexButton","Codex",slot.Size[1],slot.Size[2]);codex.Position=UDim2.new(slot.At[1],slot.Offset[1],slot.At[2],slot.Offset[2]) -- the forged plate, as the vitals and boss bar (20 Dec 2026)
+ self.Codex=codex;Visibility.register(codex,"Pointer");local tab=codex:FindFirstChild("KeyTab") :: Frame
  local function caption()
-  local key=input:Label("Codex");codex.Text=if key~="" and key~="—" then "Codex ["..key.."]" else "Codex"
+  local key=input:Label("Codex");(tab:FindFirstChild("Key") :: TextLabel).Text=key;tab.Visible=key~="" and key~="—"
   View.hint(self.View,input.Device)
  end
  caption()

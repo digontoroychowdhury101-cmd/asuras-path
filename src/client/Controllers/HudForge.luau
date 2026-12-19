@@ -128,6 +128,34 @@ function Forge.wheel(parent: Instance, name: string, center: UDim2, size: number
 		Image = Forge.SealImage, ImageColor3 = tint, ScaleType = Enum.ScaleType.Fit }) :: ImageLabel
 end
 
+-- A forged command plate (the Codex button): lacquer with a bronze rim and a faded lip, the wheel seal riding the
+-- left end, the name in tracked Garamond, the key in a lacquer tab and a chisel-cut right end. Gilt rim on hover and
+-- gamepad focus only. Set the key with `plate.KeyTab.Key.Text`; hide the tab where the device has no key.
+function Forge.plate(parent: Instance, name: string, text: string, w: number, h: number): TextButton
+	local plate = make("TextButton", parent, { Name = name, Size = UDim2.fromOffset(w, h), Text = "", AutoButtonColor = false, Selectable = true,
+		BackgroundColor3 = C.Lacquer, BackgroundTransparency = 0.15, BorderSizePixel = 0 }) :: TextButton
+	local rim = Forge.rim(plate, C.Bronze, 0.3)
+	plate.SelectionImageObject = make("Frame", nil, { BackgroundTransparency = 1 }) :: Frame -- the gilt rim is the focus cue; the default blue box hid it
+	Forge.hairline(plate, "Lip", UDim2.fromOffset(h * 0.5, 2), UDim2.new(1, -h, 0, 1), C.Bronze)
+	Forge.wheel(plate, "Seal", UDim2.fromOffset(2, h / 2), h + 2, nil, 3)
+	local label = Forge.text(plate, Forge.tracked(text), 16, Forge.TitleFont, C.Ivory, { Name = "Label", Position = UDim2.fromOffset(h * 0.5 + 8, 0),
+		Size = UDim2.new(1, -(h * 0.5 + 42), 1, 0), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, ZIndex = 3 })
+	make("UITextSizeConstraint", label, { MinTextSize = 12, MaxTextSize = 16 }) -- shrinks before it reaches the key tab
+	local tab = make("Frame", plate, { Name = "KeyTab", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(18, 16),
+		AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = C.Trough, BorderSizePixel = 0, ZIndex = 3 }) :: Frame
+	Forge.rim(tab, C.Bronze, 0.45)
+	local key = Forge.text(tab, "", 11, Enum.Font.GothamBold, C.Ivory, { Name = "Key", Size = UDim2.fromOffset(18, 16), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 4 })
+	make("UIPadding", key, { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) })
+	Forge.chisel(plate, UDim2.new(1, 0, 0.5, 0), h * 0.5, 4)
+	local hover, focus = false, false
+	local function lit() rim.Color, rim.Transparency = if hover or focus then C.Gilt else C.Bronze, if hover or focus then 0 else 0.3 end
+	plate.MouseEnter:Connect(function() hover = true; lit() end)
+	plate.MouseLeave:Connect(function() hover = false; lit() end)
+	plate.SelectionGained:Connect(function() focus = true; lit() end)
+	plate.SelectionLost:Connect(function() focus = false; lit() end)
+	return plate
+end
+
 -- The flask gourd: two stacked bulbs and a stopper, `height` px tall.
 function Forge.gourd(parent: Instance, name: string, position: UDim2, height: number, color: Color3?): Frame
 	local tint = color or C.Cinnabar

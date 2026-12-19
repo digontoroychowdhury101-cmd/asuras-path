@@ -107,10 +107,12 @@ function Bar.update(view: View, snapshot: any?, input: any, _locked: boolean)
 			if not s then look = "Off"
 			else
 				remaining, total = math.max(0, (feed.Cooldowns[id] or 0) - feed.Now), s.Cooldown
-				look = if remaining > 0 then "Cooling" elseif feed.Qi < s.QiCost then "NoQi" else "Spell"
+				local short = feed.Qi < s.QiCost
+				-- Winded allows no action (MoveSchema), so spells fade with the bar; out of Qi stays the dimmer "Spent".
+				look = if winded then (if short then "Spent" else "Off") elseif remaining > 0 then "Cooling" elseif short then "NoQi" else "Spell"
 			end
 		elseif cell.Command == "Heal" then
-			look = if flasks > 0 then "Ready" else "Off"
+			look = if flasks > 0 and not winded then "Ready" else "Off"
 		end
 		Hotbar.show(cell.Ui, look, pressed, remaining, total)
 	end

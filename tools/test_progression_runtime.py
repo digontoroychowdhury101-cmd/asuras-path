@@ -129,6 +129,8 @@ local Kit={Palette={Ink=1,Gold=2,Ivory=3},BodyFont="Body",TitleFont="Title",Soun
 function Kit.make(kind,parent,props) local v=Instance.new(kind);for k,val in props do v[k]=val end;v.Parent=parent;return v end
 function Kit.label(parent,text,_,_,_,props) props.Text=text;return Kit.make("TextLabel",parent,props) end
 function Kit.panel(parent,name,props) props.Name=name;return Kit.make("Frame",parent,props) end
+local HudForge={plate=function(parent,name) local b=Kit.make("TextButton",parent,{Name=name});Kit.make("TextLabel",Kit.make("Frame",b,{Name="KeyTab"}),{Name="Key"});return b end}
+local HudLayout={Regions={Codex={At={0,0.55},Offset={14,0},Size={120,30}}}}
 local ui={Gui=Instance.new("ScreenGui"),Altar={Visible=false},Input={MenuOpen=false}}
 function ui.Input:SetMenu(open) self.MenuOpen=open end
 function ui.Input:Label(command) return if command=="Codex" then "J" else "?" end
@@ -212,7 +214,7 @@ source += module("Portrait", "src/client/Controllers/PortraitCamera.luau", {})
 source += module("Visibility", "src/client/Controllers/HudVisibility.luau", {})
 # Voiced lines are covered by test_dialogue_voice.luau. Here no clip is registered, so the typewriter keeps its old pace.
 source += "local SpatialAudio={stop=function() end,playDialogue=function() return nil end,characterDelay=function() return 0.022 end}\n"
-source += module("DialogueClient", "src/client/Controllers/DialogueController.luau", {"script.Parent.DialogueView": "View", "script.Parent.HudKit": "Kit", "Shared.Shared.InputMap": "InputMap", "script.Parent.HudVisibility": "Visibility", "script.Parent.PortraitCamera": "Portrait", "script.Parent.SpatialAudio": "SpatialAudio"})
+source += module("DialogueClient", "src/client/Controllers/DialogueController.luau", {"script.Parent.DialogueView": "View", "script.Parent.HudKit": "Kit", "Shared.Shared.InputMap": "InputMap", "script.Parent.HudVisibility": "Visibility", "script.Parent.PortraitCamera": "Portrait", "script.Parent.SpatialAudio": "SpatialAudio", "script.Parent.HudForge": "HudForge", "script.Parent.HudLayout": "HudLayout"})
 source += module("EndingClient", "src/client/Controllers/EndingController.luau", {
     "Shared.Shared.EndingRules": "EndingRules", "Shared.Shared.EndingCredits": "EndingCredits",
     "Shared.Shared.EffectsPreference": "Effects", "script.Parent.HudKit": "Kit"})
