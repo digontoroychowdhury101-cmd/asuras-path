@@ -1,11 +1,12 @@
 --!strict
-type AttackKind = "PerilousSweep" | "PerilousThrust" | "PerilousCut" | "PerilousGrab" | "Shockwave" | "Barrage" | "Gravity" | "Ritual" | "Leap" | "Breath" | "Tail" | "ShieldCharge" | "Hurl"
+type AttackKind = "PerilousSweep" | "PerilousThrust" | "PerilousCut" | "PerilousGrab" | "Shockwave" | "Barrage" | "Gravity" | "Ritual" | "Leap" | "Breath" | "Tail" | "ShieldCharge" | "Hurl" | "Pattern"
 type Motion = "Pillar" | "Aerial" | "Lunge" | "Teleport" | "Orbit"
 type BossAttack = {
 	Id: string, Kind: AttackKind, Windup: number, Radius: number, Damage: number, Posture: number,
 	Height: number?, Speed: number?, Repeats: number?, Interval: number?, Duration: number?,
 	Count: number?, Pulses: { number }?, Arc: number?, Motion: Motion?, Element: string?, Unblockable: boolean?, DisplayName: string?, Fan: boolean?, Rise: number?,
 	AerialHeight: number?, OrbitRadius: number?, OrbitHeight: number?, Laps: number?, HalfWidth: number?, Gust: number?,
+	Parts: { [number]: any }?, -- Pattern: its Spot and Lane parts (BossHazards)
 	Recovery: number?, -- seconds the boss stays open after the strike (Wyrm moves; default 1.35)
 	-- Seconds into the windup at which a Lunge's root leaves (the travel clip's feet leave the ground); until then it holds
 	-- still. Scaled with the windup when the impact is moved, as the client phase-locks the clip. Nil: it lerps from the start.

@@ -7,13 +7,14 @@ local hasScript = pcall(function() return script.Parent end)
 local Roster: any
 if hasScript then Roster = require(script.Parent.BossRoster) else Roster = require("./BossRoster") end
 
-type AttackKind = "PerilousSweep" | "PerilousThrust" | "PerilousCut" | "PerilousGrab" | "Shockwave" | "Barrage" | "Gravity" | "Ritual" | "Leap" | "Breath" | "Tail" | "ShieldCharge" | "Hurl"
+type AttackKind = "PerilousSweep" | "PerilousThrust" | "PerilousCut" | "PerilousGrab" | "Shockwave" | "Barrage" | "Gravity" | "Ritual" | "Leap" | "Breath" | "Tail" | "ShieldCharge" | "Hurl" | "Pattern"
 type Motion = "Pillar" | "Aerial" | "Lunge" | "Teleport"
 export type BossAttack = {
 	Id: string, Kind: AttackKind, Windup: number, Radius: number, Damage: number, Posture: number,
 	Height: number?, Speed: number?, Repeats: number?, Interval: number?, Duration: number?,
 	Count: number?, Motion: Motion?, Element: string?, Unblockable: boolean?,
 	Depart: number?, -- BossAttackCatalog: seconds into the windup a Lunge's root leaves
+	Parts: { [number]: any }?, -- Pattern: its Spot and Lane parts (BossHazards)
 }
 type GapCloser = { Range: number, Delay: number, Cooldown: number, Motion: Motion, Depart: number? }
 
@@ -164,6 +165,9 @@ export type BossPhase = {
 	AI: AIProfile,
 	Transition: { Duration: number, Reveal: number?, Shockwave: Shockwave, BodyColor: { number } }?,
 	Special: { IntervalMin: number, IntervalMax: number, Shockwave: Shockwave }?,
+	-- Once in this phase, at or below AtHP of max HP (and only once enraged, with Enraged), the boss opens with Move instead of
+	-- his rotation (BossTactics; Combat 19 Dec, for a desperation move). The phase change resets it.
+	Once: { AtHP: number, Move: BossAttack, Enraged: boolean? }?,
 }
 
 export type BossDef = {

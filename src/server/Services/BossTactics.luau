@@ -12,7 +12,7 @@ local Tactics = {}
 local PURSUIT = 1.2
 Tactics.PursuitWindup = PURSUIT
 type Schedule = { Next: number, Cursor: number, FarSince: number, NextClose: number, Extra: { Types.Attack }, Kneeling: boolean, StandHip: number?,
-	Busy: boolean?, Blink: { At: number, To: Vector3 }?, OutSince: number?, Taunted: number?, RestFrom: number? }
+	Busy: boolean?, Blink: { At: number, To: Vector3 }?, OutSince: number?, Taunted: number?, RestFrom: number?, Once: boolean? }
 -- Sovereign Wu's blink has two beats: she gathers where she stands for this long, then vanishes (the vanish frame of her
 -- TeleportGather clip; Wu session, 10 Dec 2026).
 local BLINK_GATHER = 0.5
@@ -162,6 +162,15 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 		return true
 	end
 	if now < schedule.Next then return false end
+	local once = p.Once
+	if once and not schedule.Once and e.Fighter.ActiveHP <= e.Fighter.MaxHP * once.AtHP
+		and (not once.Enraged or e.Model:GetAttribute("AsuraBossEnraged") == true) then
+		schedule.Once = true
+		schedule.Next = now + (p.AttackInterval or 3)
+		schedule.LastMove = once.Move.Id
+		Attacks.start(id, table.clone(once.Move) :: any, targetId, allowed, now)
+		return true
+	end
 	local order: { Types.Attack } = table.clone(p.Attacks or {})
 	for _, move in schedule.Extra do table.insert(order, move) end
 	local mix = p.MixUp

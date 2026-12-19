@@ -47,9 +47,10 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 			Transition = if index == 2 then { Duration = 2.8, BodyColor = { 80, 110, 160 },
 				Shockwave = { Windup = 1.8, Radius = 32, Damage = 24, Posture = 40, Unblockable = true } } else nil }
 	end
-	local function boss(id: string, name: string, title: string, region: string, x: number, z: number, hp: number, weapon: string, moves: any, archetype: string, scale: number, motion: string)
+	-- unboundMoves: a phase 2 of his own (Combat 19 Dec); nil keeps phase 1's list, as every boss has today.
+	local function boss(id: string, name: string, title: string, region: string, x: number, z: number, hp: number, weapon: string, moves: any, archetype: string, scale: number, motion: string, unboundMoves: any?)
 		local gateId = "Gate_" .. id
-		local unbound = phase(2, "Vow Unmade", "Unbound", weapon, hp, moves, motion)
+		local unbound = phase(2, "Vow Unmade", "Unbound", weapon, hp, unboundMoves or moves, motion)
 		unbound.Transition.Reveal = EncounterRules.PhaseReveal[id]
 		world.Bosses[id] = { Id = id, Name = name, Title = title, Region = region, Archetype = archetype, Scale = scale,
 			Arena = { Center = vec(x, 36, z), Size = vec(180, 100, 180) }, Spawn = at(x, z - 25), FogGate = gateId,

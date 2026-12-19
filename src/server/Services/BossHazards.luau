@@ -35,6 +35,24 @@ function Hazards.new(attack: Types.Attack, origin: Vector3, aim: Vector3, now: n
 	return { Attack = attack, Origin = origin, Aim = aim, Start = now, Previous = 0, Allowed = allowed,
 		Hits = {}, Projectiles = projectiles, LastTick = -1, Instance = instances, Zoned = {} }
 end
+-- Pattern (Combat 19 Dec): Spot parts burst at their Delay; a Lane part's front runs out from its Delay at Speed over Length,
+-- HalfWidth wide. Each part sits in its anchor's frame (Origin, or Aim with At = "Aim"), facing from origin to aim: Forward and
+-- Right in studs, Angle (degrees) turning a lane off that facing. One hit per player per cast, whichever part lands it.
+function Hazards.patternEnd(attack: Types.Attack): number
+	local last = 0
+	for _, part in attack.Parts or {} do
+		last = math.max(last, (part.Delay or 0) + (if part.Lane then (part.Length or 0) / (part.Speed or 36) else 0))
+	end
+	return last + 0.1
+end
+function Hazards.partFrame(h: Hazard, part: any): (Vector3, Vector3)
+	local flat = Vector3.new(h.Aim.X - h.Origin.X, 0, h.Aim.Z - h.Origin.Z)
+	local forward = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(0, 0, -1)
+	local right = Vector3.new(-forward.Z, 0, forward.X)
+	local anchor = if part.At == "Aim" then h.Aim else h.Origin
+	local turn = math.rad(part.Angle or 0)
+	return anchor + forward * (part.Forward or 0) + right * (part.Right or 0), forward * math.cos(turn) + right * math.sin(turn)
+end
 local function hit(id: number, hazard: Hazard, e: Entity, key: string, share: number?)
 	if hazard.Hits[key] then return end
 	hazard.Hits[key] = true
@@ -48,6 +66,7 @@ function Hazards.step(id: number, h: Hazard, now: number): boolean
 	local speed = a.Speed or 36
 	local sendProjectiles = math.floor(elapsed * 10) > h.LastTick
 	local duration = a.Duration or (if kind == "Barrage" then a.Radius / speed + 1 else a.Radius / speed)
+	if kind == "Pattern" and not a.Duration then duration = Hazards.patternEnd(a) end
 	local repeats, interval = a.Repeats or 1, a.Interval or 1
 	for _, e in Characters.Entities() do
 		if e.Kind ~= "Player" or not h.Allowed or not h.Allowed[e.Id] or e.Fighter.State == "KO" then continue end
@@ -66,6 +85,25 @@ function Hazards.step(id: number, h: Hazard, now: number): boolean
 					Characters.Cue("BossProjectile", id, { index = i, x = projectile.Position.X, y = projectile.Position.Y, z = projectile.Position.Z,
 						attack = h.Instance, move = a.Id, target = e.Id, state = if projectile.Hit then "hit" else "fly" })
 				end
+			end
+		elseif kind == "Pattern" then
+			local first = h.LastTick < 0
+			for _, part in a.Parts or {} do
+				local delay = part.Delay or 0
+				if elapsed < delay or altitude > height then continue end
+				local start, direction = Hazards.partFrame(h, part)
+				local landed = false
+				if part.Lane then
+					local speed, length = part.Speed or 36, part.Length or 0
+					local from = if first then 0 else math.clamp((h.Previous - delay) * speed, 0, length)
+					local to = math.clamp((elapsed - delay) * speed, 0, length)
+					local a0, b0 = start + direction * from, start + direction * to
+					landed = (to > from or first) and Rules.segmentHit(p.X, p.Z, a0.X, a0.Z, b0.X, b0.Z, part.HalfWidth or 2)
+				elseif first or h.Previous < delay then
+					local d = p - start
+					landed = Vector3.new(d.X, 0, d.Z).Magnitude <= (part.Radius or 4)
+				end
+				if landed then hit(id, h, e, "pattern:" .. e.Id); break end
 			end
 		elseif kind == "Gravity" or kind == "Ritual" or kind == "Breath" or (kind == "Leap" and a.Element == "Frost") then
 			local center = if kind == "Gravity" then h.Aim else h.Origin
