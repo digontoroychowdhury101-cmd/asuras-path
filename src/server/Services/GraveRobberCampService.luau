@@ -295,6 +295,9 @@ local function spadePart(spec: any, size: Vector3, offset: CFrame, hand: BasePar
 	local part = Instance.new("Part")
 	part.Name, part.Size = spec.Name, size
 	part.Color, part.Material = color(spec.Color), (Enum.Material :: any)[spec.Material]
+	if spec.Shape then
+		part.Shape = (Enum.PartType :: any)[spec.Shape]
+	end
 	part.CanCollide, part.CanQuery, part.CanTouch, part.Massless = false, false, false, true
 	part.CFrame = hand.CFrame * offset
 	local weld = Instance.new("WeldConstraint")
@@ -317,11 +320,18 @@ local function startDig(digger: Model, humanoid: Humanoid)
 	-- The spade along the haft axis (RightHand space): the haft past both hands, the blade past the right one.
 	local axis = Vector3.new(dig.Grip[1], dig.Grip[2], dig.Grip[3]).Unit
 	local frame = CFrame.fromMatrix(Vector3.zero, axis:Cross(Vector3.xAxis).Unit, axis)
+	local blade = dig.Blade
+	-- A cylinder's axis is its X, so the discs turn a quarter about the haft to lie flat in the blade.
+	local disc = (frame - axis * (dig.Below + blade.Length)) * CFrame.Angles(0, math.pi / 2, 0)
 	local spade = {
 		spadePart(dig.Haft, Vector3.new(dig.Haft.Width, dig.Above + dig.Below, dig.Haft.Width),
 			frame + axis * (dig.Above - dig.Below) / 2, hand),
-		spadePart(dig.Blade, Vector3.new(dig.Blade.Width, dig.Blade.Length, dig.Blade.Thick),
-			frame - axis * (dig.Below + dig.Blade.Length / 2), hand),
+		spadePart(dig.Socket, Vector3.new(dig.Socket.Width, dig.Socket.Length, dig.Socket.Width),
+			frame - axis * (dig.Below - dig.Socket.Length / 2), hand),
+		spadePart(blade, Vector3.new(blade.Width, blade.Length, blade.Thick), frame - axis * (dig.Below + blade.Length / 2), hand),
+		-- the rim is a full-width disc a hair thinner than the blade, so the blade and the tip cover all but its band
+		spadePart(dig.Edge, Vector3.new(blade.Thick - 0.01, blade.Width, blade.Width), disc, hand),
+		spadePart(dig.Tip, Vector3.new(blade.Thick, blade.Width - 2 * dig.Edge.Band, blade.Width - 2 * dig.Edge.Band), disc, hand),
 	}
 	local hidden: { [BasePart]: number } = {}
 	local weapon = digger:FindFirstChild("AsuraWeapon")

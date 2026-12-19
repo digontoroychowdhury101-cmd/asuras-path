@@ -66,6 +66,8 @@ Camp.Colors = table.freeze({
 	Wood = { 96, 72, 50 },
 	Plank = { 120, 92, 62 },
 	Iron = { 70, 68, 66 },
+	WornSteel = { 150, 146, 138 }, -- the digger's spade: light enough to read against his dark clothes
+	SteelEdge = { 196, 192, 182 }, -- its worn cutting edge
 	Sack = { 150, 128, 96 },
 	Salt = { 232, 230, 222 },
 	Clay = { 150, 88, 58 },
@@ -251,7 +253,12 @@ Camp.Dig = table.freeze({
 	Below = 1.85, -- haft length past the right hand toward the blade
 	Above = 2.0, -- haft length past the right hand toward the left
 	Haft = { Name = "SpadeHaft", Width = 0.16, Color = "Wood", Material = "Wood" },
-	Blade = { Name = "SpadeBlade", Width = 0.62, Length = 0.75, Thick = 0.07, Color = "Iron", Material = "Metal" },
+	-- A spade outline, not a plank: a socket narrower than the blade (its shoulders), a square-topped blade, and a
+	-- rounded cutting end (a disc as wide as the blade, centred on its lower edge) with a bright worn rim.
+	Blade = { Name = "SpadeBlade", Width = 0.8, Length = 0.45, Thick = 0.08, Color = "WornSteel", Material = "Metal" },
+	Socket = { Name = "SpadeSocket", Width = 0.22, Length = 0.24, Color = "WornSteel", Material = "Metal" },
+	Tip = { Name = "SpadeTip", Color = "WornSteel", Material = "Metal", Shape = "Cylinder" },
+	Edge = { Name = "SpadeEdge", Band = 0.06, Color = "SteelEdge", Material = "Metal", Shape = "Cylinder" },
 })
 
 -- Whether a camp digger should be digging now (the service also needs Dig.Clip set).
