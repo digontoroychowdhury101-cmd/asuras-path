@@ -35,6 +35,11 @@ local function sound(key: string, at: Vector3, volume: number?)
 	if Audio then Audio.at(key, at, volume) end
 end
 
+-- A looped bed that rides a part (silent until the key is uploaded and registered).
+local function bed(key: string, parent: Instance, volume: number): Sound?
+	return if Audio then Audio.play(key, parent, volume, true) else nil
+end
+
 local function smooth(x: number): number
 	local k = math.clamp(x, 0, 1)
 	return k * k * (3 - 2 * k)
@@ -330,6 +335,7 @@ local function ashpalm(character: Model): Handle
 			table.insert(idle, glow)
 		end
 	end
+	local smoulder = if hands[1] then bed("Bloodline_Ashpalm_Smoulder", hands[#hands], 0.25) else nil
 	local trails = bladeTrails(character, {
 		-- fainter and tapering: at 0.9 the streak read as a blocky golden card on slow frames (round 3); the grain carries it
 		{ texture = TEX.Streak, color = ColorSequence.new(EMBER, EMBER_DIM), light = 0.8, alpha = 0.5, width = 0.2, head = 0.55 },
@@ -358,6 +364,7 @@ local function ashpalm(character: Model): Handle
 		end,
 		destroy = function()
 			trails.destroy()
+			if Audio and smoulder then Audio.stop(smoulder) end
 			for hand, c in before do hand.Color = c end
 			for _, e in idle do e:Destroy() end
 		end,
