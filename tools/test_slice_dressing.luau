@@ -252,6 +252,67 @@ local function census(plan)
 end
 local current, _, outsideHash, currentShadows = census(R)
 do
+	-- Project onto the whole road so the ends of each verge band are square.
+	local function project(p, points, arc, first, last)
+		local best, along, offset = math.huge
+		for i = 2, #points do
+			local a, b = points[i - 1], points[i]
+			if first and (arc[i] < first or arc[i - 1] > last) then continue end
+			local len = arc[i] - arc[i - 1]
+			local ux, uz = (b[1] - a[1]) / len, (b[2] - a[2]) / len
+			local dx, dz = p.X - a[1], p.Z - a[2]
+			local s = math.clamp(dx * ux + dz * uz, math.max(0, (first or 0) - arc[i - 1]), math.min(len, (last or arc[i]) - arc[i - 1]))
+			local d = math.sqrt((dx - s * ux)^2 + (dz - s * uz)^2)
+			if d < best then
+				best, along = d, arc[i - 1] + s
+				offset = if ux * dz < uz * dx then -d else d
+			end
+		end
+		return along, offset
+	end
+	local hut
+	for _, lane in O.terrainData().lanes do
+		if lane.L.Road == "Altar_BellTerrace>F2_HermitHut" then hut = lane end
+	end
+	local cover = { Fern=true, Grass=true, Shrub=true, Mushroom=true, Deadwood=true, Rock=true, Outcrop=true, Scree=true, Flower=true }
+	local route = S.route()
+	local trees, stone, wood, logs = 0, 0, 0, 0
+	local bands = { A = {318, 440, 15}, B = {480, 620, 12} }
+	for _, band in bands do band.count, band.grass = 0, 0 end
+	for _, p in R.Placements do
+		local s, off = project(p, route.Points, route.Arc)
+		if s >= 560 and s <= 760 and off >= -60 and off <= -20 then
+			if p.Class == "Tree" then trees += 1 end
+			if p.Class == "Rock" or p.Class == "Outcrop" then stone += 1 end
+			if p.Class == "Deadwood" then wood += 1 end
+		end
+		if p.Piece:find("^Fallen_Log") then
+			local _, gap = project(p, route.Points, route.Arc, 560, 760)
+			if math.abs(gap) <= 30 then logs += 1 end
+		end
+		if cover[p.Class] then
+			local arc, side = project(p, hut.P, hut.cum)
+			for _, band in bands do
+				if arc >= band[1] and arc <= band[2] and math.abs(side) >= 8 and math.abs(side) <= 22 then
+					band.count += 1
+					if p.Class == "Grass" then band.grass += 1 end
+				end
+			end
+		end
+	end
+	-- Baseline at 71404a46, both verges combined. The left cut had no trees, stone or deadwood.
+	print("Eye C left cut", trees, "trees", stone, "rocks/outcrops", wood, "deadwood")
+	check("C screens the bluff and roots the bank", trees >= 4 and stone >= 4 and wood >= 1)
+	check("C has no hollow log within 30 studs (previously one)", logs == 0)
+	for eye, band in bands do
+		local per100 = 100 / (band[2] - band[1])
+		print(string.format("Eye %s cover per 100 studs %.1f -> %.1f, grass %d/%d (%.1f%%)",
+			eye, band[3] * per100, band.count * per100, band.grass, band.count, 100 * band.grass / band.count))
+		check(eye .. " verge cover", band.count >= band[3] + 10 and 3 * band.grass < band.count)
+	end
+	print("Tris / TrisLod / MeshParts / Placements", "8878042 / 5184978 / 3043 / 1564 ->", R.Tris, R.TrisLod, R.MeshParts, #R.Placements)
+end
+do
 	local ferns, moss, grass = 0, 0, 0
 	for _, p in R.Placements do
 		if O.laneDress(p.X, p.Z) <= 0 then continue end
@@ -278,7 +339,8 @@ check("start trees at least halved", current.Tree <= 124 / 2)
 -- 16 Dec 2026 (bank ferns and roots): outside the start zone, 62 removed and 38 added in lane bands (800 -> 776).
 -- Scatter ordinals changed too. Hash 1423610960 -> 1736347375 (+312736415).
 -- 17 Dec 2026: the 610..790 fade removed Tree_0239 and Grass_0130 outside the circle. None moved (776 -> 774).
-check("outside placements match the start fade", outsideHash == 2023744763)
+-- 19 Dec 2026: 0 moved. Add 24 Hut bank pieces and retire 3 grass tufts and 2 distant conifers (774 -> 793).
+check("outside placements match the start fade", outsideHash == 788915629)
 do
 	-- 18 Dec: the art-less Basin and Snowfields dressing pieces stand on uploaded kit art (BiomeDressing.Slots), so their sizes and cells move.
 	local expected = { GoldenRavine = 961427719, AridBasin = 28456190, Snowfields = 600578196, MountainAscent = 900747979 }

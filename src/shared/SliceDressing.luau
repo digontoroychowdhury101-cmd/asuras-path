@@ -1566,6 +1566,12 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 			table.insert(occ[key], { X = x, Z = z, R = radius, T = trunk, C = (piece.Crown or radius) * scale, Class = class })
 		end
 		if not refilling and replaceScatter(class, x, z) then return end
+		-- Retire two distant conifers and the Hut bank tufts after reserving their grid slots and IDs.
+		if id == "Tree_0212" or id == "Tree_0229" or id == "Grass_0020" or id == "Grass_0023" or id == "Grass_0024" then return end
+		if id == "Start_Deadwood_0004" then
+			pick, scale = "Exposed_Roots_B", 0.92
+			piece = P[pick]
+		end
 		table.insert(placements, { Id = id, Piece = pick, Class = class, Kind = "Scatter", Floor = floor, X = x, Z = z, GX = x, GZ = z, Y = h,
 			Tilt = if refilling and class == "Tree" then 10 * (rand(math.floor(x), math.floor(z), 926) - 0.5) else nil,
 			Yaw = yawR * 360 + (SliceDressing.ImportYaw[pick] or 0), Scale = scale, Sink = piece.Sink, Landmark = false, Cell = SliceDressing.cellOf(x, z) })
@@ -1843,6 +1849,66 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 			and h > 3 and channel < 0.05 and chasm < 0.01 and not hostile(x, z, class, list, otherSegs, lanes, rule.Tall == true)
 			and not blocksSight(x, z, h, piece, scale) and not crowded(x, z, class, radius, piece.Trunk * scale) then
 			accept(class, string.format("LaneEdge_%02d", i), pick, x, z, h, scale, yaw / 360, radius, piece.Trunk * scale, false)
+		end
+	end
+
+	-- The cut below the tower and the two Hermit Hut banks. Keep the seed sequence intact.
+	for _, item: any in {
+		{ "Bank_C01", "Tree", "Canopy_Tree_A", -2748.1, -1683.1, 1.15, 55 },
+		{ "Bank_C02", "Tree", "Canopy_Tree_B", -2729.0, -1724.8, 1.13, 145 },
+		{ "Bank_C03", "Tree", "Canopy_Tree_A", -2736.8, -1738.7, 1.23, 225 },
+		{ "Bank_C04", "Tree", "Canopy_Tree_B", -2754.4, -1744.2, 1.12, 91 },
+		{ "Bank_C05", "Outcrop", "Outcrop_Mossy", -2704.1, -1651.7, 1.38, 42 },
+		{ "Bank_C06", "Rock", "Boulder_Granite_B", -2720.1, -1662.3, 1.34, 72 },
+		{ "Bank_C07", "Outcrop", "Outcrop_Mossy", -2730.1, -1689.0, 1.05, 66 },
+		{ "Bank_C08", "Rock", "Boulder_Granite_D", -2742.6, -1742.5, 1.14, 39 },
+		{ "Bank_C09", "Deadwood", "Exposed_Roots_A", -2735.9, -1730.0, 0.78, 115 },
+		{ "Bank_C10", "Fern", "Fern_Bracken", -2724.9, -1717.8, 1.1, 33 },
+		{ "Bank_C11", "Fern", "Fern_Bracken", -2742.2, -1721.5, 0.82, 170 },
+		{ "Bank_C12", "Fern", "Fern_Bracken", -2659.9, -1693.2, 0.96, 94 },
+		{ "Bank_C13", "Deadwood", "Exposed_Roots_B", -2666.8, -1702.1, 0.92, 284 },
+		{ "Bank_C14", "Fern", "Fern_Bracken", -2641.0, -1670.7, 0.69, 175 },
+		{ "Bank_C15", "Fern", "Fern_Bracken", -2655.8, -1700.9, 0.74, 45 },
+		{ "Bank_C16", "Fern", "Fern_Clump", -2672.3, -1710.6, 0.83, 148 },
+		{ "Bank_C17", "Fern", "Fern_Bracken", -2686.6, -1738.9, 0.85, 38 },
+		{ "Bank_C18", "Fern", "Fern_Clump", -2684.6, -1747.7, 1.12, 172 },
+		{ "Bank_C19", "Fern", "Fern_Bracken", -2725.4, -1641.1, 1.1, 49 },
+		{ "Bank_C20", "Fern", "Fern_Bracken", -2726.5, -1670.5, 0.92, 131 },
+		{ "Bank_B01", "Fern", "Fern_Bracken", -3286.2, -2316.6, 0.74, 51 },
+		{ "Bank_B02", "Fern", "Fern_Bracken", -3264.5, -2342.9, 0.66, 173 },
+		{ "Bank_B03", "Rock", "Boulder_Granite_B", -3297.9, -2339.5, 0.88, 25 },
+		{ "Bank_B04", "Fern", "Fern_Bracken", -3294.9, -2348.1, 0.8, 115 },
+		{ "Bank_B05", "Fern", "Fern_Bracken", -3301.5, -2375.4, 0.88, 16 },
+		{ "Bank_B06", "Fern", "Fern_Clump", -3293.1, -2380.3, 0.65, 47 },
+		{ "Bank_B07", "Fern", "Fern_Bracken", -3293.3, -2411.5, 0.73, 24 },
+		{ "Bank_B08", "Fern", "Fern_Clump", -3265.0, -2412.1, 0.62, 91 },
+		{ "Bank_B09", "Deadwood", "Exposed_Roots_B", -3292.5, -2421.6, 0.62, 184 },
+		{ "Bank_B10", "Fern", "Fern_Bracken", -3289.2, -2435.0, 0.72, 28 },
+		{ "Bank_B11", "Fern", "Fern_Bracken", -3290.2, -2451.8, 0.92, 256 },
+		{ "Bank_B12", "Rock", "Boulder_Granite_D", -3317.0, -2383.1, 1.15, 83 },
+		{ "Bank_B13", "Deadwood", "Exposed_Roots_B", -3318.5, -2407.8, 0.83, 116 },
+		{ "Bank_A01", "Fern", "Fern_Bracken", -3147.4, -2223.6, 0.55, 71 },
+		{ "Bank_A02", "Fern", "Fern_Clump", -3167.8, -2232.1, 0.65, 265 },
+		{ "Bank_A03", "Fern", "Fern_Bracken", -3163.2, -2257.5, 0.62, 117 },
+		{ "Bank_A04", "Rock", "Boulder_Granite_B", -3174.9, -2229.3, 0.58, 68 },
+		{ "Bank_A05", "Deadwood", "Exposed_Roots_B", -3178.5, -2265.5, 0.58, 125 },
+		{ "Bank_A06", "Fern", "Fern_Clump", -3192.7, -2269.2, 0.71, 15 },
+		{ "Bank_A07", "Rock", "Boulder_Granite_D", -3195.5, -2275.1, 0.62, 154 },
+		{ "Bank_A08", "Fern", "Fern_Bracken", -3232.0, -2254.2, 0.68, 42 },
+		{ "Bank_A09", "Deadwood", "Exposed_Roots_B", -3244.4, -2263.5, 0.61, 212 },
+		{ "Bank_A10", "Fern", "Fern_Clump", -3228.1, -2286.4, 0.67, 61 },
+		{ "Bank_A11", "Scree", "Scree_Patch_A", -3220.6, -2291.5, 0.46, 22 },
+	} do
+		local id, class, pick, x, z, scale, yaw = table.unpack(item)
+		local piece, rule = P[pick], (SliceDressing.Scatter :: any)[class]
+		local radius, trunk = piece.Radius * scale, piece.Trunk * scale
+		local h, paint, channel, chasm = Overworld.sampleAt(x, z)
+		local slope = math.sqrt((Overworld.heightAt(x + 4, z) - h)^2 + (Overworld.heightAt(x, z + 4) - h)^2) / 4
+		if paint < 0.5 and h > 3 and channel < 0.05 and chasm < 0.01 and slope < rule.MaxSlope
+			and rule.Material[Overworld.materialAt(x, z, h, slope, paint, channel, chasm)]
+			and gladeWeight(x, z) == 0 and not hostile(x, z, class, list, roadSegs, lanes, rule.Tall == true)
+			and not blocksSight(x, z, h, piece, scale) and not crowded(x, z, class, radius, trunk) then
+			accept(class, id, pick, x, z, h, scale, yaw / 360, radius, trunk, false)
 		end
 	end
 
