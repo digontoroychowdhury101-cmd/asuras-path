@@ -1,3 +1,4 @@
+Skarn: wyrm_export now refuses bakes older than wyrm_clips.py (test in verify_all). Jaw job 4 passed the orchestrator; upload of 1 glb + 3 maps held for the creator's yes, no clip upload needed. Next: W43 bend-layer take, then land the bend layer.
 20 Dec: stinger player landed: 22 Stinger_* keys fire on existing boss and player signals (Music bus, ducked by voice); Shen intro + phase heard in Play, agy KEEP 0.7. Next: Cairn's four markers after Titan's bake.
 20 Dec: hostile camera fade now eases in/out over 0.15 s (film 10 pop); next: Shen readability retake (Combat).
 20 Dec (game-ui): desktop boss bar moved to top centre under the compass (film 10 ruling), checked at 1x on Drust near/far/phase 2; painted hotbar icons pass in combat (cooldown, no-Qi, winded). Next: Codex [J] button owner.

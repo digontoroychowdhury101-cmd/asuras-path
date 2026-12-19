@@ -92,6 +92,7 @@ python3 tools/test_shen_integration.py
 python3 tools/test_gait_start.py # Baize: a gait clip starts from a stand where its planted paws match the idle stance (16 Dec)
 python3 tools/test_wu_clip_motion.py # Hester: no clip may hold her hips or free arm frozen (census, 11 Dec)
 python3 tools/test_export_upload_guard.py # boss export: faceless leftovers stripped, an unweighted face vertex refused (11 Dec)
+python3 tools/test_wyrm_export_guard.py # Skarn: wyrm_export refuses bakes older than wyrm_clips.py (20 Dec)
 python3 tools/test_grave_robber_dig.py # M1-03: the diggers' dig clip loops, bites once on its Dig marker, moves joints only
 "$LUAU" tools/test_boss_mixup.luau
 python3 tools/test_cloth_sim.py

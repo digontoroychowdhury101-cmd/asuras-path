@@ -169,7 +169,16 @@ def contract_drift(clips):
     return problems
 
 
+def stale_bakes(bake):
+    """Bakes older than wyrm_clips.py: exporting them would write old motion over committed clips (20 Dec: 14 Dec bakes)."""
+    src = (HERE / "wyrm_clips.py").stat().st_mtime
+    return [p.stem for p in sorted(bake.glob("*.json")) if p.stat().st_mtime < src]
+
+
 def main():
+    stale = stale_bakes(BAKE)
+    if stale:
+        raise SystemExit("bakes older than wyrm_clips.py, run 'wyrm_clips.py bake' first: " + ", ".join(stale))
     layout = json.loads((HERE / "data" / "layout.json").read_text())
     clips = {}
     for path in sorted(BAKE.glob("*.json")):
