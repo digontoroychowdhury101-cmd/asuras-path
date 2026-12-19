@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mask_shape import FRET  # noqa: E402  (5x5 key-fret cell, "1" = solid)
 
 OPT = os.environ.get("WU_CROWN", "1")
+LOD = os.environ.get("WU_LOD", "proof")   # game: the upload mesh; its rim carving bakes to the maps from a proof build
 AXIS = 0.0556                                       # the face and strand centre line
 X0, X1, Z0, Z1 = -0.115, 0.226, -0.065, 0.200       # the old crown's footprint, measured on the cut skin
 CX0, CX1 = -0.083, 0.195                          # the old front board's width (the footprint above includes its brackets); the new crown is built to it
@@ -186,16 +187,13 @@ def plain(name, col, rough, **extra):
 GILT = gilt()
 BLACK = lacquer("MAT_Regalia_BlackLacquer", (0.010, 0.009, 0.010))
 CINN = lacquer("MAT_Regalia_CarvedCinnabar", (0.12, 0.004, 0.005), rough=0.22, carved=True, aged=True)   # mask A's cinnabar, aged to match (20 Dec)
-# the board top faces the sky and the key: dark glossy lacquer there read as white haze from above, even at rough 0.5 (r3b);
-# sun-faded cinnabar, lighter and duller, with a weak specular, so the red carries
-CINN_TOP = lacquer("MAT_Regalia_CinnabarTop", (0.24, 0.02, 0.015), rough=0.22, aged=True)
-# r3d: rough 0.6 spread the key into fog on glass. A tighter, dimmer highlight broken by sunk craquelure reads as old
-# lacquer under the key and leaves the flat look as it was (orchestrator, 20 Dec); the bump bakes to the normal map.
-# r4: rough 0.32, specular 0.15 and bump 0.35 still read as frosted glass (every tilted cell caught the key): the specular
-# is dimmer again, the bump shallower, and the cracks read in the colour as dark lines instead
-_n, _l = CINN_TOP.node_tree.nodes, CINN_TOP.node_tree.links
+# the board top: aged black lacquer, red kept on the frieze and rim (orchestrator, 20 Dec). Red lacquer facing the sky never
+# left pink under a high sun at any base, roughness or metalness on the baked sheet (Roblox has no specular level); black
+# takes the sky as a soft grey sheen. The crackle and wear stay; the cracks show the warmer ground as faint lines.
+TOP = lacquer("MAT_Regalia_BlackTop", (0.020, 0.014, 0.011), rough=0.40, aged=True)
+# r3d-r4 (red top): rough 0.6 spread the key into fog, rough 0.32 with a deep bump read as frosted glass; the bump stays shallow
+_n, _l = TOP.node_tree.nodes, TOP.node_tree.links
 _b = next(x for x in _n if x.type == "BSDF_PRINCIPLED")
-_b.inputs["Specular IOR Level"].default_value = 0.08
 _cv = _n.new("ShaderNodeTexVoronoi")
 _cv.feature, _cv.inputs["Scale"].default_value = "DISTANCE_TO_EDGE", 120.0   # cells ~8 mm: visible from the high camera
 _l.new(next(x for x in _n if x.type == "TEX_COORD").outputs["Object"], _cv.inputs["Vector"])
@@ -206,9 +204,9 @@ _bp = _n.new("ShaderNodeBump")
 _bp.inputs["Strength"].default_value, _bp.inputs["Distance"].default_value = 0.15, 0.0003
 _l.new(_cr.outputs["Result"], _bp.inputs["Height"])
 _l.new(_bp.outputs["Normal"], _b.inputs["Normal"])
-_cc = _n.new("ShaderNodeMix"); _cc.data_type = "RGBA"                  # crack lines darken the colour
+_cc = _n.new("ShaderNodeMix"); _cc.data_type = "RGBA"                  # crack lines show the ground
 _l.new(_b.inputs["Base Color"].links[0].from_socket, _cc.inputs[7]) if _b.inputs["Base Color"].links else None
-_cc.inputs[6].default_value = (0.113, 0.011, 0.008, 1)   # r4b's 0.05 leaned to dried mud: eased a third toward the lacquer
+_cc.inputs[6].default_value = (0.034, 0.025, 0.019, 1)   # a warm grey-brown ground, faint against the black
 _l.new(_cr.outputs["Result"], _cc.inputs["Factor"]); _l.new(_cc.outputs[2], _b.inputs["Base Color"])
 UNDER = lacquer("MAT_Regalia_DarkLacquer", (0.018, 0.012, 0.022), rough=0.30)
 SILK = silk((0.045, 0.030, 0.110))
@@ -271,8 +269,12 @@ def rim_face(name, origin, au, an, L, kind):
     gilt rails (a height field). 'openwork': a pierced gilt key-fret 1.5 mm thick, standing proud of the dark core."""
     H, rail = YT - 0.007 - YB, 2
     cell = 0.0008 if kind == "relief" else 0.0022   # the scroll lines are ~1.8 mm wide: 2.2 mm cells smeared them (19 Dec proof)
+    if LOD == "game" and kind == "relief":
+        cell = 0.0024                               # game grid: the rails stay geometry, the scrolls come from the bake
     rail = rail if kind != "relief" else round(rail * 0.0022 / cell)
     nu, nv = max(2, round(L / cell)), max(2 * rail + 5, round(H / cell))
+    if LOD == "game" and kind == "relief":
+        nu = max(2, round(L / 0.02))                # the rails run the length unchanged: long columns, the bake draws the scrolls
     o, au, av, an = Vector(origin), Vector(au), Vector((0, 1, 0)), Vector(an)
     bm = bmesh.new()
 
@@ -283,6 +285,8 @@ def rim_face(name, origin, au, an, L, kind):
         def height(i, j):
             if j < rail or j > nv - rail:
                 return 0.0018                                  # the gilt rails stand proud
+            if LOD == "game":
+                return 0.0
             k = 0.026                                          # one scroll per 2.6 cm
             cu, cv = (L * i / nu) % k - k / 2, H * j / nv - H / 2
             r, a = math.hypot(cu, cv * 1.25), math.atan2(cv, cu)
@@ -310,10 +314,10 @@ crown = []
 core_top = YT - 0.007
 crown.append(box("SM_Crown_Core", (CX0 + 0.001, YB, Z0 + 0.001), (CX1 - 0.001, core_top, Z1 - 0.001), UNDER))
 crown.append(box("SM_Crown_Board", (CX0 - 0.004, core_top, Z0 - 0.004), (CX1 + 0.004, YT + 0.001, Z1 + 0.004), BLACK, 0.0012))
-# the board's top face (20 Dec ruling: storyboard frames 4-5 showed a bare black slab): an aged cinnabar panel inset in the
-# black, ringed by a gilt line; the outer gilt edge is the binding below
+# the board's top face (20 Dec: a bare black slab read flat in storyboard frames 4-5): an aged warm-black lacquer panel inset
+# in the board, ringed by a gilt line so the top keeps an edge; the outer gilt edge is the binding below
 TI, TL = 0.012, 0.007                                           # panel inset from the board edge; gilt line inset
-crown.append(box("SM_Crown_TopPanel", (CX0 + TI, YT + 0.001, Z0 + TI), (CX1 - TI, YT + 0.0022, Z1 - TI), CINN_TOP, 0.0006))
+crown.append(box("SM_Crown_TopPanel", (CX0 + TI, YT + 0.001, Z0 + TI), (CX1 - TI, YT + 0.0022, Z1 - TI), TOP, 0.0006))
 crown.append(tube("SM_Crown_TopLine", [(CX0 + TL, YT + 0.0018, Z0 + TL), (CX1 - TL, YT + 0.0018, Z0 + TL),
                                        (CX1 - TL, YT + 0.0018, Z1 - TL), (CX0 + TL, YT + 0.0018, Z1 - TL)], 0.0011, GILT, closed=True))
 kind = "relief" if OPT == "1" else "openwork"

@@ -8,6 +8,7 @@ P2's face shows only a red mouth in the parted hair (y 0.63-0.66), higher on the
 remnant (brow and eyes) on its own shell, raised to that face and proud of the hair, broken off above the mouth.
 u, v run -1..1 across the mask's half-width and half-height."""
 import math
+import os
 
 FITS = {  # centre, half-sizes, and the ellipsoid shell (front at AXIS_Z + RZ on the centre line)
     "p1": dict(FACE_X=0.055, CY=0.645, HALF_W=0.050, HALF_H=0.072, AXIS_Z=0.0992, RX=0.062, RY=0.115, RZ=0.056),
@@ -36,6 +37,8 @@ RINGS, SPOKES = 70, 240          # polar grid for the design renders (the shippe
 DESIGNS = ("A", "B", "C")
 DETAIL = ("A2",)                 # A's detail pass (orchestrator, 11 Dec: the picks read as smooth ovals close up)
 RES = {"A": (140, 480), "A2": (140, 480)}   # finer grid: the 1 mm crack seam and A2's fret strokes need about two samples each
+if os.environ.get("WU_LOD") == "game":     # the upload mesh: the proof grid's relief bakes onto this coarser one
+    RES = {k: (32, 120) for k in RES}   # 32 x 120 keeps the mask, both faces, under one 17.5k sub-mesh
 
 
 def g(x, s):

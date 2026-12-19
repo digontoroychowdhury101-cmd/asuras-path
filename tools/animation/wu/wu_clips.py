@@ -253,27 +253,45 @@ def ritual_tracks():
 
 
 def broken_idle_tracks():
-    """Phase 2 idle (stage 1, 20 Dec): her composure is broken, not serene. Real 2-5 degree bends down the joint chain (head
-    tipped toward her right shoulder, chest sunk, the free arm hanging forward), an uneven breath, and one hitch at 2.6 s where
-    the head jerks a little and settles. Every track closes on its first key, so the 4 s loop has no seam."""
+    """Phase 2 idle (stage 1, 20 Dec; pushed after the follow-camera strip): her composure is broken, and this idle is the
+    look of the whole phase. 8-12 degree bends down the joint chain, asymmetric: her weight leans onto the staff (spine and
+    hips rolled to her right), the head hangs to that side and forward, the free shoulder drops and the free arm hangs
+    forward. An uneven breath, and one hitch at 2.6 s large enough for fight distance: the head jerks up, then falls past
+    its hang and settles. Every track closes on its first key, so the 4 s loop has no seam."""
     L = 4.0
     return {
-        "Hips": T((0, 1, 0, -3), (1.6, 2, 0, -1), (2.6, 1, 0, -2), (L, 1, 0, -3)),
-        "Spine1": T((0, 3, 0, 2), (1.6, 1.5, 0, 3), (2.6, 3.5, 0, 2), (L, 3, 0, 2)),
-        "Spine2": T((0, 4, 0, 1), (1.6, 2, 0, 2), (2.6, 5, 0, 1), (2.75, 3.5, 0, 1.5), (L, 4, 0, 1)),
-        "Neck": T((0, 3, 2, 0), (1.6, 2, 3, 0), (2.6, 4, 2, 0), (L, 3, 2, 0)),
-        "Head": T((0, 4, 6, -3), (1.6, 2.5, 7, -2), (2.6, 5, 5, -4), (2.68, 1, 8, -1, "o"), (2.95, 4.5, 6, -3), (L, 4, 6, -3)),
-        "L_UpperArm": T((0, -4, -2, 0), (1.6, -5, -3, 1), (L, -4, -2, 0)),
-        "L_Forearm": T((0, -6, 0, 0), (1.7, -8, 0, 0), (2.6, -5, 0, 0), (2.7, -9, 0, 0, "o"), (L, -6, 0, 0)),
-        "L_Hand": T((0, 5, 0, 2), (1.8, 3, 0, 4), (2.65, 8, 0, 0, "o"), (L, 5, 0, 2)),
-        "R_UpperArm": T((0, -2, 2, 0), (1.6, -3, 3, 0), (L, -2, 2, 0)),
-        "R_Hand": T((0, 2, 0, 0), (2.0, 3, 0, 1), (L, 2, 0, 0)),
-        "HaloRoot": T((0, 4, 0, -3), (2.0, 5, 0, -4), (L, 4, 0, -3)),
+        "Hips": T((0, 2, 4, -4), (1.6, 3, 5, -3), (2.6, 2, 4, -4), (2.7, 0, 2, -5, "o"), (3.0, 3, 5, -4), (L, 2, 4, -4)),
+        "Spine1": T((0, 5, 4, 3), (1.6, 3.5, 5, 4), (2.6, 6, 4, 3), (2.7, 1, 2, 3, "o"), (3.0, 6.5, 5, 3), (L, 5, 4, 3)),
+        "Spine2": T((0, 8, 5, 2), (1.6, 6, 6, 3), (2.6, 9, 5, 2), (2.72, 2, 2, 2, "o"), (3.0, 10, 6, 2), (L, 8, 5, 2)),
+        "Neck": T((0, 6, 4, 0), (1.6, 5, 5, 0), (2.6, 7, 4, 0), (2.7, -2, 1, 0, "o"), (3.0, 8, 5, 0), (L, 6, 4, 0)),
+        "Head": T((0, 10, 12, -6), (1.6, 8, 13, -5), (2.6, 11, 12, -7), (2.68, -2, 4, -2, "o"), (2.95, 13, 14, -7, "i"),
+                  (3.3, 10, 12, -6), (L, 10, 12, -6)),
+        "L_Clavicle": T((0, 0, 10, 0), (1.6, 0, 9, 0), (2.68, 0, 4, 0, "o"), (3.0, 0, 11, 0), (L, 0, 10, 0)),
+        "L_UpperArm": T((0, -8, 4, 0), (1.6, -9, 5, 1), (2.7, -4, 2, 0, "o"), (3.1, -9, 5, 0), (L, -8, 4, 0)),
+        "L_Forearm": T((0, -10, 0, 0), (1.7, -12, 0, 0), (2.6, -9, 0, 0), (2.7, -16, 0, 0, "o"), (L, -10, 0, 0)),
+        "L_Hand": T((0, 6, 0, 3), (1.8, 4, 0, 5), (2.65, 10, 0, 0, "o"), (L, 6, 0, 3)),
+        "R_Clavicle": T((0, 0, 4, 0), (1.6, 0, 5, 0), (L, 0, 4, 0)),
+        "R_UpperArm": T((0, -3, 5, 0), (1.6, -4, 6, 0), (2.7, -2, 3, 0, "o"), (L, -3, 5, 0)),
+        "R_Hand": T((0, 3, 0, 0), (2.0, 4, 0, 1), (L, 3, 0, 0)),
+        "HaloRoot": T((0, 6, 6, -6), (2.0, 7, 7, -7), (2.7, 2, 2, -3, "o"), (3.1, 7, 7, -6), (L, 6, 6, -6)),
         "RobeFront1": T((0, 1, 0, 0), (1.8, -1.5, 0, 0), (L, 1, 0, 0)),
         "RobeBack1": T((0, -1, 0, 0), (1.8, 1.5, 0, 0), (L, -1, 0, 0)),
-        "RobeLeft1": T((0, 0, 1.5, 0), (1.8, 0, -1, 0), (L, 0, 1.5, 0)),
-        "RobeRight1": T((0, 0, -1.5, 0), (1.8, 0, 1, 0), (L, 0, -1.5, 0)),
+        "RobeLeft1": T((0, 0, 1.5, 0), (1.8, 0, -1, 0), (2.75, 0, 3, 0, "o"), (L, 0, 1.5, 0)),
+        "RobeRight1": T((0, 0, -1.5, 0), (1.8, 0, 1, 0), (2.75, 0, -3, 0, "o"), (L, 0, -1.5, 0)),
     }
+
+
+def shudder(out, start=0.70, step=0.05):
+    """Vow Unmade's crack travels up through her once the new body is revealed (orchestrator, 20 Dec: 0.15-0.65 s of the P2
+    clip was one held picture): a small alternating jolt, hips to head, one link every `step`. Keys are added on top of the
+    sampled track, so the beat underneath is unchanged."""
+    for i, (b, (x, y)) in enumerate((("Hips", (2, 1.5)), ("Spine1", (-3, -2)), ("Spine2", (3, 2)), ("Neck", (-3, -1.5)), ("Head", (4, 2.5)))):
+        tr, t0 = out[b], start + i * step
+        end = tr[-1][0]
+        add = [(t0, (x, y, 0), "o"), (t0 + 0.07, (-x / 2, -y / 2, 0), "io"), (t0 + 0.15, (0, 0, 0), "io")]
+        keys = [(t, tuple(float(v) for v in sample(tr, t, end, False) + np.array(o)), e) for t, o, e in add]
+        out[b] = sorted([k for k in tr if all(abs(k[0] - t) > 1e-6 for t, _, _ in add)] + keys, key=lambda k: k[0])
+    return out
 
 
 def transform_tracks(idle0, end_pose):
@@ -311,7 +329,7 @@ def transform_tracks(idle0, end_pose):
     # the robe hangs through the break (it has not caught up), swings back on the second beat, flares with the release
     for bone, v in {"RobeLeft1": (0, -12, 0), "RobeRight1": (0, 12, 0), "RobeFront1": (-8, 0, 0), "RobeBack1": (14, 0, 0)}.items():
         out[bone] = k(bone, (1.6, *Z3), (2.1, *v, "o"), (2.45, *[x * 1.15 for x in v], "i"))
-    return out
+    return shudder(out)
 
 
 # ------------------------------------------------------------------------------------------------ travel (10 Dec)
