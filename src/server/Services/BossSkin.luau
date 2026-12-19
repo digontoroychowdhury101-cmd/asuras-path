@@ -88,7 +88,8 @@ end
 local STAGED = "AsuraBossSkinStaged"
 -- (11 Dec) Cairn's raised arm opens see-through gaps in his back; drawn double-sided they read as dark stone (Play probe:
 -- frame time 16.67 ms off, 16.68 ms on)
-local DOUBLE_SIDED = { AsuraBoss_SlumberingTitan_P1 = true }
+-- (19 Dec) Skarn's wing membranes are single sheets: from behind or below the near wing vanished (W41 probe, pair_fill)
+local DOUBLE_SIDED = { AsuraBoss_SlumberingTitan_P1 = true, AsuraBoss_AzureWyrm_P1 = true }
 
 -- A clone of the template, scaled to the actor and bound to its limbs; nil and the reason if a piece cannot be bound.
 local function bindClone(actor: Model, template: Model): (Model?, string?, boolean, boolean)

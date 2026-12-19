@@ -63,6 +63,18 @@ def load():
         if o.type == "EMPTY":
             bpy.data.objects.remove(o)
     obj.name = "SM_%s" % STEM
+    # ASURA_WELD (glTF units, opt-in; Skarn 19 Dec): weld the importer's UV-seam duplicates before decimating. Unwelded, each
+    # side of a seam collapsed on its own and the seams cracked open (Skarn: 16k shells, 238k open edges; his sculpt has none).
+    weld = float(os.environ.get("ASURA_WELD") or 0)
+    if weld > 0:
+        import bmesh
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        n = len(bm.verts)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=weld)
+        bm.to_mesh(obj.data)
+        bm.free()
+        print("WELD %d -> %d verts at %g" % (n, len(obj.data.vertices), weld))
     before = tris(obj)
     mod = obj.modifiers.new("dec", "DECIMATE")
     mod.decimate_type = "COLLAPSE"
@@ -94,6 +106,143 @@ def pieces(co, faces):
                 par[ra] = rb
     root = np.array([find(i) for i in range(len(par))])
     return root[weld], weld
+
+
+def jaw_cut(obj, bones):
+    """ASURA_JAW_CUT (opt-in; Skarn 19 Dec): a real lower jaw on a fused sculpt. Head and Jaw are told apart by geodesic
+    distance over the surface from two seed sets (the snout above the mouth plane, the jaw's underside below it), so a fang
+    follows the gum it grows from. Where the two halves touch in front (fused tooth and lip contacts, every ring of the
+    label boundary lying wholly CUT_ALONG ahead of the hinge), the surface is cut and each side capped, so the jaw opens
+    without dragging the upper teeth or stretching faces across the gap. The label is stored as the point attribute
+    asura_jaw (1 = Jaw), which weights() reads instead of jaw_region. Toward the hinge (the cavity's back wall, the mouth
+    corners, the cheeks) nothing is cut; weights() blends there."""
+    import bmesh
+    import heapq
+    CUT_ALONG = float(os.environ.get("ASURA_JAW_CUT_ALONG") or 0.07)
+    by = {b["name"]: b for b in bones}
+    hinge, chin, mouth = (np.array(by["Jaw"][k]) for k in ("head", "tail", "mouth"))
+    f = (mouth - hinge) / np.linalg.norm(mouth - hinge)
+    lat = np.cross(f, [0.0, 1.0, 0.0]); lat /= np.linalg.norm(lat)
+    up = np.cross(lat, f)
+    if up[1] < 0:
+        up = -up
+    reach = np.linalg.norm(chin - hinge) + 0.06
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+    co = np.array([v.co[:] for v in bm.verts])
+    g = np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1)
+    rel = g - hinge
+    above, along, side = rel @ up, rel @ f, rel @ lat
+    zone = (along > -0.08) & (along < reach) & (np.abs(side) < 0.2)
+    nrm = np.array([v.normal[:] for v in bm.verts]); nrm = np.stack([nrm[:, 0], nrm[:, 2], -nrm[:, 1]], 1)
+    head_seed = zone & (above > 0.035) & (nrm @ up > 0.3)
+    jaw_seed = zone & (above < -0.07) & (nrm @ up < -0.3) & (along > 0.0)
+    n = len(co)
+    dist = {0: np.full(n, np.inf), 1: np.full(n, np.inf)}
+    for lab, seed in ((0, head_seed), (1, jaw_seed)):
+        d = dist[lab]
+        heap = [(0.0, int(i)) for i in np.nonzero(seed)[0]]
+        for _, i in heap:
+            d[i] = 0.0
+        heapq.heapify(heap)
+        while heap:
+            du, u = heapq.heappop(heap)
+            if du > d[u]:
+                continue
+            for e in bm.verts[u].link_edges:
+                w = e.other_vert(bm.verts[u]).index
+                if not zone[w]:
+                    continue
+                nd = du + e.calc_length()
+                if nd < d[w]:
+                    d[w] = nd
+                    heapq.heappush(heap, (nd, w))
+    label = (dist[1] < dist[0]) & zone
+    # the label boundary's rings: cut those wholly in front
+    bound = [e for e in bm.edges if label[e.verts[0].index] != label[e.verts[1].index]]
+    # boundary as faces: a face is Jaw when most of its corners are; the cut runs between Jaw and Head faces
+    flab = np.array([sum(label[v.index] for v in fc.verts) * 2 > len(fc.verts) for fc in bm.faces])
+    # islands: a jaw-side patch reached only through a fused contact (the beak's underside) belongs to the head, and the
+    # reverse; each side keeps the face-connected piece that holds its seeds
+    for side, seed in ((1, jaw_seed), (0, head_seed)):
+        comp = np.full(len(bm.faces), -1)
+        sizes, keep = [], set()
+        for fc in bm.faces:
+            if flab[fc.index] != side or comp[fc.index] >= 0:
+                continue
+            k = len(sizes); comp[fc.index] = k; stack = [fc]; n_f = 0; seeded = False
+            while stack:
+                x = stack.pop(); n_f += 1
+                seeded = seeded or any(seed[v.index] for v in x.verts)
+                for e in x.edges:
+                    for y in e.link_faces:
+                        if flab[y.index] == side and comp[y.index] < 0:
+                            comp[y.index] = k; stack.append(y)
+            sizes.append(n_f)
+            if seeded:
+                keep.add(k)
+        flip = (comp >= 0) & ~np.isin(comp, list(keep))
+        flab[flip] = not side
+        print("JAWSIDE %s pieces %d kept %d flipped %d faces" % ("jaw" if side else "head", len(sizes), len(keep), int(flip.sum())))
+    jf = bm.faces.layers.int.new("asura_jf")
+    for fc in bm.faces:
+        fc[jf] = int(flab[fc.index])
+    cut_edges = [e for e in bm.edges if len(e.link_faces) == 2 and flab[e.link_faces[0].index] != flab[e.link_faces[1].index]]
+    adj = {}
+    for e in cut_edges:
+        for v in e.verts:
+            adj.setdefault(v.index, []).append(e)
+    seen, rings = set(), []
+    for e in cut_edges:
+        if e.index in seen:
+            continue
+        comp, stack = [], [e]
+        seen.add(e.index)
+        while stack:
+            x = stack.pop(); comp.append(x)
+            for v in x.verts:
+                for y in adj[v.index]:
+                    if y.index not in seen:
+                        seen.add(y.index); stack.append(y)
+        rings.append(comp)
+    chosen = []
+    for comp in rings:
+        al = np.array([along[v.index] for e in comp for v in e.verts])
+        closed = all(len(adj[v.index]) % 2 == 0 for e in comp for v in e.verts)
+        if al.min() > CUT_ALONG and closed:
+            chosen += comp
+        print("JAWRING edges %d along %.3f..%.3f closed %s %s" % (len(comp), al.min(), al.max(), closed,
+              "CUT" if (al.min() > CUT_ALONG and closed) else "blend"))
+    # cut, then cap each side on its own
+    uv = bm.loops.layers.uv.active
+    bmesh.ops.split_edges(bm, edges=chosen)
+    holes = [e for e in bm.edges if e.is_boundary]
+    made = bmesh.ops.holes_fill(bm, edges=holes, sides=0)["faces"]
+    tri = bmesh.ops.triangulate(bm, faces=made)["faces"]
+    capset = set(tri)
+    for fc in tri:
+        for lp in fc.loops:
+            other = next((l for l in lp.vert.link_loops if l.face not in capset), None)
+            if other is not None and uv is not None:
+                lp[uv].uv = other[uv].uv
+            if other is not None:
+                fc.material_index = other.face.material_index
+    bm.verts.ensure_lookup_table()
+    # each vertex takes its faces' side (the cut's duplicates each keep their own side; caps carry none)
+    caps = set(tri)
+    bm.verts.index_update()
+    lab_out = np.zeros(len(bm.verts))
+    for v in bm.verts:
+        js = [fc[jf] for fc in v.link_faces if fc not in caps]
+        lab_out[v.index] = 1.0 if (js and sum(js) * 2 > len(js)) else 0.0
+    bm.to_mesh(obj.data)
+    bm.free()
+    a = obj.data.attributes.get("asura_jaw") or obj.data.attributes.new("asura_jaw", "FLOAT", "POINT")
+    a.data.foreach_set("value", lab_out)
+    print("JAWCUT seeds head %d jaw %d, jaw label %d verts, cut %d edges in %d of %d rings, caps %d tris" %
+          (int(head_seed.sum()), int(jaw_seed.sum()), int(label.sum()), len(chosen),
+           sum(1 for c in rings if c[0] in chosen), len(rings), len(tri)))
 
 
 def seg_dist(p, a, b):
@@ -235,7 +384,26 @@ def weights(obj, bones):
                 allow[:, j] &= ~on_wing
         print("WING %s %d verts" % (side, int(on_wing.sum())))
     edges = welded_edges(weld, faces)
-    jw = jaw_region(g, weld, edges, H["Jaw"], T["Jaw"], np.array(by["Jaw"]["mouth"]), on_tail)
+    cut = obj.data.attributes.get("asura_jaw")
+    if cut is not None:
+        # jaw_cut's label: hard ahead of the hinge, blended toward it over the welded surface (the front stays fixed)
+        lab = np.empty(n); cut.data.foreach_get("value", lab)
+        m = weld.max() + 1
+        jw_w = np.zeros(m); jw_w[weld] = lab
+        # hard only ahead of the mouth corners (every cut ring lies past 0.13 along the mouth line), so the corners and the
+        # cheek wall take a long gradient and their stretch spreads over many faces
+        f_m = np.array(by["Jaw"]["mouth"]) - H["Jaw"]
+        fixed = np.zeros(m, bool); fixed[weld] = ((g - H["Jaw"]) @ (f_m / np.linalg.norm(f_m))) > 0.125
+        keep_w = jw_w.copy()
+        u = np.concatenate([edges[:, 0], edges[:, 1]]); v = np.concatenate([edges[:, 1], edges[:, 0]])
+        deg = np.maximum(np.bincount(u, minlength=m), 1)
+        for _ in range(JAW_SOFTEN * 4):
+            jw_w = 0.5 * jw_w + 0.5 * np.bincount(u, weights=jw_w[v], minlength=m) / deg
+            jw_w[fixed] = keep_w[fixed]
+        jw = jw_w[weld] * ~on_tail
+        jw = np.where(np.isin(weld, np.nonzero(fixed)[0]), lab, jw)
+    else:
+        jw = jaw_region(g, weld, edges, H["Jaw"], T["Jaw"], np.array(by["Jaw"]["mouth"]), on_tail)
     jaw = names.index("Jaw")
     allow[:, jaw] = False
     W = np.where(allow, 1.0 / np.maximum(D, 0.01) ** POWER, 0.0)
@@ -402,6 +570,8 @@ def pose(arm, spec):
 def main():
     bones = json.load(open(SKEL))["bones"]
     obj = load()
+    if os.environ.get("ASURA_JAW_CUT"):
+        jaw_cut(obj, bones)
     on_tail = weights(obj, bones)
     arm = armature(bones)
     chunks = split(obj, on_tail)

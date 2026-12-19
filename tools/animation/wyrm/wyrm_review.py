@@ -56,7 +56,7 @@ def render_all(only):
         sc.render.engine = "BLENDER_EEVEE"
     except TypeError:
         sc.render.engine = "BLENDER_EEVEE_NEXT"
-    sc.render.resolution_x = sc.render.resolution_y = 384
+    sc.render.resolution_x = sc.render.resolution_y = int(os.environ.get("WYRM_REVIEW_RES", "384"))
     w = bpy.data.worlds.new("w")
     w.use_nodes = True
     bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND")
@@ -91,7 +91,8 @@ def render_all(only):
     sc.collection.objects.link(co)
     sc.camera = co
     views = {"q1": Vector((0.7, -0.7, 0.35)).normalized(), "rear": Vector((-0.25, 0.8, 0.65)).normalized(),
-             "side": Vector((1.0, 0.0, 0.12)).normalized()}  # side: a downstroke under the body shows
+             "side": Vector((1.0, 0.0, 0.12)).normalized(),  # side: a downstroke under the body shows
+             "top": Vector((0.0, 0.001, 1.0)).normalized()}  # top: the spine's sideways bend; a hair of Y keeps the up axis defined
     views = {k: v for k, v in views.items() if k in os.environ.get("WYRM_REVIEW_VIEWS", "q1,rear").split(",")}
     for pb in arm.pose.bones:
         pb.rotation_mode = "QUATERNION"
@@ -110,9 +111,11 @@ def render_all(only):
                 pb.location = (0, 0, 0)
             arm.pose.bones["Root"].location = [x / STUDS for x in f["root"]]
             bpy.context.view_layer.update()
+            focus = os.environ.get("WYRM_REVIEW_FOCUS")  # a bone to centre on (e.g. Head for jaw renders), framed WYRM_REVIEW_SPAN wide
+            at = arm.matrix_world @ arm.pose.bones[focus].head if focus else cen
             for view, d in views.items():
-                co.data.ortho_scale = full * float(os.environ.get("WYRM_REVIEW_ZOOM", "1"))  # below 1 frames closer
-                co.location = cen + d * 8
+                co.data.ortho_scale = float(os.environ["WYRM_REVIEW_SPAN"]) if focus else full * float(os.environ.get("WYRM_REVIEW_ZOOM", "1"))  # zoom below 1 frames closer
+                co.location = at + d * 8
                 co.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
                 sc.render.filepath = os.path.join(OUT, "%s_%s_%.2f.png" % (name, view, t))
                 bpy.ops.render.render(write_still=True)
