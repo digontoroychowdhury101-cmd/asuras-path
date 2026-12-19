@@ -32,3 +32,22 @@ Brief (orchestrator, 18 Dec): one small hero prop per story find, readable from 
 | RingedScale | 2.64, 2.24, 3.45 (3.0, 2.3, 3.1) | 6030 | Scale 3776 | 4 |
 
 Not checked: a Studio import, the prompt points against the mesh, and the Snowfields MeshParts budget. FindSites.luau says Snowfields stands at its budget, and OssuaryLookout is 5 sub-meshes.
+
+## 20 Dec: slate r19 and scale r11, held for the creator
+
+`story_finds.py` now rebuilds both GLBs (gitignored under `assets/source/finds/upload/`): run it with AMBER_ONLY=Find_OssuaryLookout for the slate.
+
+| Find | Build | Size (target) | Tris, max sub-mesh | sha256 | Blind read |
+|---|---|---|---|---|---|
+| RingedScale | r11 | as passed | as passed | 2e7405186e75644e6292a633420eb85cd4ed2d63cf07d1c8d9e8d26f6e324e60 | passed (READY) |
+| OssuaryLookout | r19 + rime | 3.65, 2.44, 3.61 (4.3, 2.7, 3.3) | 14002, 13558 | 2d5e61483908a37833853ed0df4e5b11dd7c8abc752e046ee2bc566d11c2a8ef | 5/10 |
+
+- Slate r19 is the fallback: no in-world rock lies within 14 studs of its site, so it keeps its own boulders.
+- Last pass (orchestrator, 20 Dec) was texture only: rime packed into the six tally grooves, and a frost line on the top edge and the lee side.
+- agy's remaining faults:
+  - six ungrouped bars read as a rune or a fence motif as easily as a count;
+  - the strokes look uniform and chalky;
+  - the line of writing under them pulls it toward a sign.
+- Per the ruling, it goes on the held list as it is, with its score, and slate work ends.
+- The three frozen finds still match finds3_asked_2026-12-18.sha256.
+- Nothing is uploaded.

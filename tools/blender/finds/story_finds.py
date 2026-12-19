@@ -105,39 +105,27 @@ def tex_mats():
     col = np.array([0.20, 0.10, 0.07]) * (0.8 + 0.15 * g[..., None]) + np.array([0.08, 0.02, 0.0]) * np.clip(s[..., None], 0, 2)
     material("Find_Ore", save("Find_Ore_Color", col), save("Find_Ore_Roughness", 0.55 + 0.2 * g, True),
              save("Find_Ore_Normal", nmap(0.5 + 0.12 * g + 0.04 * s, 5.0), True), save("Find_Ore_Metal", np.clip(0.3 + 0.2 * s, 0, 0.6), True))
-    scale_mat()
-
-
-# The shed scale: its outline and growth lines in normalised (x, y), x across in [-1, 1], y root (-1) to free edge (+1).
-def scale_d(x, y):
-    """0 at the centre, 1 on the outline: rounded at the root, drawn to a point at the free edge (build 1's oval read as a bowl)."""
-    w = 1.0 - 0.72 * np.clip(y, 0, 1) ** 1.25
-    return ((np.abs(x) / w) ** 2.3 + np.abs(y) ** 2.3) ** (1 / 2.3)
-
-
-def scale_mat(n=1024):
-    v, u = np.mgrid[0:n, 0:n] / (n - 1)
-    x, y = u * 2 - 1, v * 2 - 1
-    d = scale_d(x, y)
-    g = np.sqrt(x ** 2 * 0.8 + (y + 1.05) ** 2) / 2.05  # distance from the root: growth lines run round it
-    growth = np.sin(g * TAU * 15 + 0.6 * field(n, 1.5, 541))
-    stri = field(n, 0.5, 542, 0.08)  # fine striations fanning from the root
-    rim = np.clip((d - 0.80) / 0.14, 0, 1)
-    keel = np.exp(-(x / 0.16) ** 2) * np.clip(1 - g, 0, 1)
-    base = np.array([0.20, 0.46, 0.70]) * (1 - 0.35 * g[..., None]) + np.array([0.10, 0.26, 0.44]) * (0.35 * g[..., None])
-    base = base * (0.9 + 0.06 * growth[..., None] + 0.03 * stri[..., None]) * (1 - 0.18 * keel[..., None])
-    pale = np.array([0.80, 0.85, 0.82]) * (0.93 + 0.05 * stri[..., None])
-    col = base * (1 - rim[..., None]) + pale * rim[..., None]
-    h = 0.5 + 0.05 * growth + 0.02 * stri + 0.03 * keel - 0.04 * rim
-    material("Find_Scale", save("Find_Scale_Color", col), save("Find_Scale_Roughness", 0.22 + 0.1 * rim + 0.04 * stri, True),
-             save("Find_Scale_Normal", nmap(h, 6.0), True))
 
 
 # ------------------------------------------------------------------------------------------ geometry helpers
+def fresh(n):
+    """n empty bmeshes with every layer the builders use made first: a layer added after geometry left earlier vert lists
+    stale in Blender 5.3 (ReferenceError, finds rounds 4 and 5)."""
+    out = []
+    for _ in range(n):
+        bm = bmesh.new()
+        bm.loops.layers.uv.verify()
+        bm.verts.layers.int.new("old")
+        out.append(bm)
+    return out
+
+
 def grab(bm, fn):
     """Run fn (which adds geometry to bm) and return the verts it added. A set of BMVert wrappers did not survive the bmesh ops
     (build 1: earlier pieces were moved again), so old verts are marked in an int layer; new ones come in as 0."""
-    lay = bm.verts.layers.int.get("old") or bm.verts.layers.int.new("old")
+    lay = bm.verts.layers.int.get("old")
+    if lay is None:  # not `or`: a layer item can test false, and each new layer left earlier vert lists stale
+        lay = bm.verts.layers.int.new("old")
     for v in bm.verts:
         v[lay] = 1
     fn()
@@ -254,17 +242,20 @@ def mound(bm, cx, cy, rx, ry, h, rr, n=12, seg=20, z0=0.0, sink=0.12, skew=(0.0,
     box_uv(bm, fs)
 
 
-def slab(bm, w, h, t, rr, chip=0.07, seg=7, layers=2):
+def slab(bm, w, h, t, rr, chip=0.07, seg=7, layers=2, wave=0):
     """A cleaved sheet in its local frame: x across (w), y up (h), z its thickness (face at +z); a ragged, chipped outline, the edge
     stepped in layers so it reads as split stone or worn board."""
-    base = []
+    base, ph = [], rr.uniform(0, math.tau) if wave else 0.0
     for side in range(4):
         for i in range(seg):
             f = i / seg
             x, y = ((-1 + 2 * f, -1), (1, -1 + 2 * f), (1 - 2 * f, 1), (-1, 1 - 2 * f))[side]
             p = Vector((x * w / 2, y * h / 2, 0))
             inward = Vector((0, 1, 0)) if side == 0 else Vector((-1, 0, 0)) if side == 1 else Vector((0, -1, 0)) if side == 2 else Vector((1, 0, 0))
-            p += inward * rr.uniform(0, chip)
+            if wave:  # long shallow bites with small jitter: independent chips per vertex read as sawtooth (agy r14)
+                p += inward * chip * (0.5 + 0.4 * math.sin((side * seg + i) / (4 * seg) * math.tau * wave + ph) + 0.1 * rr.random())
+            else:
+                p += inward * rr.uniform(0, chip)
             if i == 0:  # a corner: knock it off
                 p += Vector((-x, -y, 0)).normalized() * rr.uniform(0.04, chip * 2.2)
             base.append(p)
@@ -322,33 +313,167 @@ def strokes(bm, M, rows, rr, w=0.03, proud=0.012, L=(0.06, 0.14)):
 
 
 # ------------------------------------------------------------------------------------------ the five props
+def seg_dist(X, Y, x0, y0, x1, y1):
+    """Distance from each (X, Y) to the segment (x0, y0)-(x1, y1), and the position t (0..1) along it."""
+    dx, dy = x1 - x0, y1 - y0
+    t = np.clip(((X - x0) * dx + (Y - y0) * dy) / (dx * dx + dy * dy), 0, 1)
+    return np.hypot(X - x0 - t * dx, Y - y0 - t * dy), t
+
+
+def ossuary_mats(rr, W, H, tallies, words, n=1024):
+    """Two materials. Find_OssuaryAtlas: 2x2 atlas of n px tiles (frost stone | stone dusted with snow / snow | rime). Find_OssuarySlate:
+    the slate face, UV 0..1 over W x H studs, with the six tallies and the cut words scratched INTO it: a V groove in the height
+    (normal) map, pale dust in the groove, scuffed lighter lips."""
+    f1, f2, pit = field(n, 1.4, 601), field(n, 0.8, 602), field(n, 0.4, 603)
+    stone = np.array([0.47, 0.50, 0.53]) * (0.84 + 0.10 * f1[..., None] + 0.05 * f2[..., None]) * np.where(pit[..., None] > 1.7, 0.6, 1.0)
+    hs = 0.5 + 0.12 * f1 + 0.05 * f2 - 0.12 * np.clip(pit - 1.5, 0, 2)
+    g, sg = field(n, 1.6, 611), field(n, 0.6, 612)
+    snow = np.array([0.80, 0.84, 0.89]) * (0.9 + 0.1 * g[..., None])  # greyer, with grain: flat white read synthetic (agy r17)
+    hn = 0.5 + 0.06 * g + 0.02 * sg
+    mask = np.clip((field(n, 1.5, 621) + 0.2) * 0.9, 0, 1)[..., None]  # snow lying in the stone's hollows
+    dust, hd = stone * (1 - mask * 0.8) + snow * mask * 0.8, hs * 0.6 + hn * 0.4
+    g = field(n, 0.9, 631)
+    rime = np.array([0.74, 0.83, 0.90]) * (0.94 + 0.05 * g[..., None])
+    hr = 0.5 + 0.05 * g
+    col = np.concatenate([np.concatenate([stone, dust], 1), np.concatenate([snow, rime], 1)], 0)  # rows: v; quadrant (qu, qv)
+    hgt = np.concatenate([np.concatenate([hs, hd], 1), np.concatenate([hn, hr], 1)], 0)
+    rough = np.concatenate([np.concatenate([0.86 + 0.05 * f2, 0.84 + 0.0 * f2], 1), np.concatenate([0.82 + 0.0 * f2, 0.4 + 0.1 * g], 1)], 0)
+    material("Find_OssuaryAtlas", save("Find_OssuaryAtlas_Color", np.clip(col, 0, 1)), save("Find_OssuaryAtlas_Roughness", np.clip(rough, 0, 1), True),
+             save("Find_OssuaryAtlas_Normal", nmap(hgt, 4.0), True))
+    nf = n * 3 // 4  # the face fills v 0.25..1; the strip below holds the knife (blade left, leather grip right)
+    v, u = np.mgrid[0:nf, 0:n] / np.array([nf - 1, n - 1])[:, None, None]
+    X, Y = (u - 0.5) * W, (v - 0.5) * H  # slate-face studs
+    cleave = np.sin(Y * 90 + 1.2 * field(n, 1.1, 641)[:nf])
+    g = field(n, 1.3, 642)[:nf]
+    col = np.array([0.15, 0.16, 0.19]) * (0.88 + 0.06 * cleave[..., None] + 0.08 * g[..., None])
+    h = 0.5 + 0.02 * cleave + 0.04 * g
+    groove, lip, shade = np.zeros((nf, n)), np.zeros((nf, n)), np.zeros((nf, n))
+    ragged = field(n, 0.7, 643)[:nf]
+    for (x0, y0, x1, y1, w0) in tallies + words:
+        d, t = seg_dist(X, Y, x0, y0, x1, y1)
+        hw = w0 * (1.0 - 0.25 * t) * (1 + 0.15 * ragged)  # near-even width: a long taper read as icicles (agy r18)  # tapering: the knife bit in at the top and ran out below
+        groove = np.maximum(groove, np.clip((1 - d / hw) * 2.5, 0, 1))
+        lip = np.maximum(lip, np.clip(1 - np.abs(d - hw * 1.25) / (hw * 0.6), 0, 1))
+        ds, _ = seg_dist(X - hw * 0.9, Y + hw * 0.5, x0, y0, x1, y1)  # the same cut shifted: its edge is the wall in shadow
+        shade = np.maximum(shade, np.clip((1 - ds / hw) * 2.5, 0, 1))
+    dustc = np.array([0.66, 0.72, 0.78])  # frost settled in the cuts * (0.9 + 0.08 * g[..., None])
+    cut = np.array([0.21, 0.22, 0.25]) * (1 + 0.1 * g[..., None])  # fresh-cut slate, paler than the weathered face
+    col = col * (1 - groove[..., None]) + cut * groove[..., None]
+    col = col * (1 - 0.95 * np.clip(shade - groove * 0.6, 0, 1)[..., None]) * (1 + 0.12 * lip[..., None])  # the cut's shadowed wall: cut in, not painted on
+    # rime packed into the cuts, grainy and thinning at the edges of each groove, so the count is the lightest thing on the slab
+    # (orchestrator 20 Dec: dark grooves on dark slate read as "a tablet", not as a tally kept)
+    rimec = np.array([0.76, 0.84, 0.91]) * (0.86 + 0.1 * g[..., None] + 0.06 * ragged[..., None])
+    col = col + (rimec - col) * (0.88 * groove ** 1.5)[..., None]
+    # a thin frost line along the top edge and the lee (right) side, dimmer than the cuts
+    edge = np.maximum(np.clip(1 - (H / 2 - Y) / (0.05 * (1 + 0.5 * ragged)), 0, 1), np.clip(1 - (W / 2 - X) / (0.04 * (1 + 0.5 * ragged)), 0, 1))
+    col = col + (rimec * 0.9 - col) * (0.6 * edge)[..., None]
+    h = h - 0.9 * groove + 0.05 * lip
+    rough = 0.66 + 0.06 * g + 0.2 * groove - 0.15 * edge
+    ns = n - nf
+    f1, f2 = field(n, 1.2, 651)[:ns], field(n, 0.4, 652)[:ns]
+    left = (np.arange(n) < n // 2)[None, :, None]
+    steel = np.array([0.20, 0.21, 0.23]) * (0.85 + 0.1 * f2[..., None]) + np.array([0.18, 0.07, 0.02]) * np.clip(f1[..., None], 0, 1)
+    wrap = np.array([0.22, 0.13, 0.07]) * (0.8 + 0.15 * np.sin(np.arange(n)[None, :, None] * 0.35) + 0.08 * f2[..., None])
+    col = np.concatenate([np.where(left, steel, wrap), col], 0)
+    h = np.concatenate([0.5 + 0.04 * f2 + 0.03 * np.where(left[..., 0], 0, np.sin(np.arange(n)[None, :] * 0.35)), h], 0)
+    rough = np.concatenate([np.where(left[..., 0], 0.45 + 0.3 * np.clip(f1, 0, 1), 0.8), rough], 0)
+    material("Find_OssuarySlate", save("Find_OssuarySlate_Color", np.clip(col, 0, 1)), save("Find_OssuarySlate_Roughness", np.clip(rough, 0, 1), True),
+             save("Find_OssuarySlate_Normal", nmap(h, 20.0), True))
+
+
+def atlas_faces(bm, faces, quad, lo, S):
+    """UVs for faces into 2x2 atlas quadrant quad (qu, qv), box-projected over S studs from lo (never tiled across quadrants)."""
+    uvl, pad = bm.loops.layers.uv.verify(), 0.02
+    qu, qv = quad
+    for f in faces:
+        n = f.normal
+        ua, va = ((1, 2), (0, 2), (0, 1))[max(range(3), key=lambda i: abs(n[i]))]
+        for l in f.loops:
+            co = l.vert.co
+            fu, fv = (co[ua] - lo[ua]) / S, (co[va] - lo[va]) / S
+            l[uvl].uv = ((qu + pad + fu * (1 - 2 * pad)) * 0.5, (qv + pad + fv * (1 - 2 * pad)) * 0.5)
+
+
 def ossuary():
-    """The Chapter watcher's slate, frozen to a basalt rock on the lookout ledge: six tally cuts, one per night, each beside a cut
-    word; rime at its foot, snow on the rock."""
+    """The Chapter watcher's slate, frozen to a frost-grey rock on the lookout ledge: six tallies scratched into it, one per night,
+    each beside the word cut small; rime at its foot, snow lying on the rock. Two sub-meshes (Snowfields stands at its MeshParts
+    budget): the rock with its snow and rime on one atlas, and the slate."""
     rr, name = random.Random(4440), "Find_OssuaryLookout"
-    Rk, Sn, Ri, Sl, Sc = (bmesh.new() for _ in range(5))
-    rv = lump(Rk, (0.0, -0.25, 0.92), (1.6, 1.25, 1.2), rr, sub=5, planes=5, lumpy=0.18, bottom=-0.25, rz=math.radians(-12))
-    cap(Sn, rv, up=0.5, off=0.16, skirt=0.2)
-    sv = lump(Rk, (1.45, 0.45, 0.3), (0.6, 0.5, 0.42), rr, sub=3, planes=4, bottom=-0.2, rz=math.radians(20))  # the spall
-    cap(Sn, sv, up=0.6, off=0.1, skirt=0.12)
+    W, H = 2.0, 1.5
+    tallies, words = [], []
+    for x in (-0.7, -0.46, -0.2, 0.05, 0.33, 0.6):  # six nights, cut by hand: uneven length, lean and width
+        x += rr.uniform(-0.04, 0.04)
+        ln, lean, y0 = rr.uniform(0.34, 0.5), math.radians(rr.uniform(-13, 11)), rr.uniform(0.42, 0.52)
+        tallies.append((x, y0, x + math.sin(lean) * ln, y0 - math.cos(lean) * ln, rr.uniform(0.042, 0.052)))
+        wx = x - 0.09
+        for _ in range(5):  # 'silent', cut small below it
+            ln2, a = rr.uniform(0.03, 0.06), rr.uniform(-1.2, 1.2)
+            words.append((wx, -0.13, wx + math.cos(a) * ln2, -0.13 + math.sin(a) * ln2, 0.014))  # wider: 0.009 vanished at 15 studs (agy r16)
+            wx += rr.uniform(0.035, 0.05)
+    ossuary_mats(rr, W, H, tallies, words)
+    # No vert or face lists are held across bmesh calls here (they went stale in Blender 5.3 three builds running):
+    # every piece is tagged in an int layer made before any geometry, and gathered again by tag where it is used.
+    Rk, Sl = fresh(2)
+    tagR, tagS, wl = Rk.verts.layers.int.new("tag"), Sl.verts.layers.int.new("tag"), Rk.verts.layers.float.new("wt")
+
+    def mark(bm, lay, n, fn):
+        for v in grab(bm, fn):
+            v[lay] = n
+
+    def tagged(bm, lay, n):
+        return [v for v in bm.verts if v[lay] == n]
+
+    lump(Rk, (0.0, -0.25, 0.92), (1.6, 1.25, 1.2), rr, sub=5, planes=2, lumpy=0.16, bottom=-0.25, rz=math.radians(-12))  # one cleave only: three read as low-poly facets (agy r11)
+    lump(Rk, (1.45, 0.45, 0.3), (0.6, 0.5, 0.42), rr, sub=4, planes=2, bottom=-0.2, rz=math.radians(20))  # the spall
+    Rk.normal_update()
+
+    def snow_w(v):  # snow lies where the rock faces up, in a soft noisy band
+        w = min(1.0, max(0.0, (v.normal.z + 0.18 * fbm(v.co * 0.55, 2) - 0.5) / 0.3))  # crown only: wide caps read harsh (agy r17)  # broad blobs: face-sized noise made the edge jagged (r15)
+        return w * w * (3 - 2 * w)
+    # the atlas quadrant is chosen per face, so the snow edge steps along the facets (r14): cut the faces finer in that band only
+    edge_band = [e for e in Rk.edges if any(0.1 < snow_w(v) < 0.95 for v in e.verts)]
+    bmesh.ops.subdivide_edges(Rk, edges=edge_band, cuts=1, use_grid_fill=True, smooth=0.5)
+    Rk.normal_update()
+    for v in Rk.verts:  # it thickens the rock there, no separate cap
+        v[wl] = snow_w(v)
+    for v in Rk.verts:
+        v.co += v.normal * 0.07 * v[wl]
+    for _ in range(4):  # the snow's offset edge left spikes on the facets (agy r11: low-poly faceting): relax them
+        bmesh.ops.smooth_vert(Rk, verts=list(Rk.verts), factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    # the atlas tile is chosen per face, so a face-by-face snow border steps (agy r14-r16): cut the mesh along the w = 0.5 contour
+    # itself, then every face lies wholly on one side and the snow edge follows the smooth line
+    iso = []
+    for e in [e for e in Rk.edges if (e.verts[0][wl] - 0.5) * (e.verts[1][wl] - 0.5) < 0]:
+        a, b = e.verts
+        fa = (0.5 - a[wl]) / (b[wl] - a[wl])
+        _, nv = bmesh.utils.edge_split(e, a, fa)
+        nv[wl] = 0.5
+        iso.append(nv)
+    bmesh.ops.connect_verts(Rk, verts=iso)
+    Rk.normal_update()
+    lo, S = Vector((-2.2, -2.2, -0.3)), 4.4
+    q = {"stone": (0, 0), "dust": (1, 0), "snow": (0, 1), "rime": (1, 1)}
     Ms, _ = site_m((-0.05, 0.95, -1.4), (18, 0, 0))  # top back against the rock
     F = Ms @ FACE
-    place(Sl, grab(Sl, lambda: slab(Sl, 2.0, 1.5, 0.18, rr, chip=0.09)), F)
-    face = F @ Matrix.Translation((0, 0, 0.09))
-    for i, x in enumerate((-0.7, -0.47, -0.19, 0.06, 0.35, 0.6)):  # six nights, cut by hand: uneven length, lean and depth
-        ln, ww = rr.uniform(0.34, 0.5), rr.uniform(0.045, 0.065)
-        vs = grab(Sc, lambda: (bx(Sc, 0, 0, -0.02, ww, ln, 0.035, bev=0.0), bx(Sc, 0, ln * 0.3, -0.02, ww * 0.6, ln * 0.4, 0.035, bev=0.0)))
-        place(Sc, vs, face @ Matrix.Translation((x + rr.uniform(-0.04, 0.04), 0.22 + rr.uniform(-0.04, 0.05), 0))
-              @ Matrix.Rotation(math.radians(rr.uniform(-13, 11)), 4, "Z"))
-        strokes(Sc, face, [(-0.14, x - 0.1, x + 0.1)], rr, w=0.025, L=(0.04, 0.08))  # the word beside it
-    mound(Ri, -0.05, 1.6, 1.25, 0.45, 0.42, rr, z0=0.0)  # rime frozen round the slate's foot
-    for k in (-1, 1):  # and up its edges
-        place(Ri, grab(Ri, lambda: lump(Ri, (0, 0, 0), (0.12, 0.45, 0.13), rr, sub=2, lumpy=0.3)), F @ Matrix.Translation((k * 0.98, -0.25, 0)))
-    obj(name, "Rock", Rk, MATS["Find_FrostStone"], smooth=True)
-    obj(name, "Snow", Sn, MATS["Find_Snow"], smooth=True)
-    obj(name, "Rime", Ri, MATS["Find_Rime"], smooth=True)
-    obj(name, "Slate", Sl, MATS["Find_Slate"])
-    obj(name, "Cuts", Sc, MATS["Find_Scratch"])
+    mark(Rk, tagR, 1, lambda: mound(Rk, -0.05, 1.4, 1.6, 0.55, 0.68, rr, z0=0.0, skew=(0.0, -0.35)))  # banked up the slate's foot  # rime drifted round the slate's foot (agy r16: too small, isolated)
+    groups = {k: [] for k in q}
+    for f in Rk.faces:
+        if any(v[tagR] for v in f.verts):
+            groups["rime"].append(f)
+        else:
+            m = sum(v[wl] for v in f.verts) / len(f.verts)
+            groups["snow" if min(v[wl] for v in f.verts) > 0.5 - 1e-6 else "dust" if m > 0.2 else "stone"].append(f)
+    for k, fs in groups.items():
+        atlas_faces(Rk, fs, q[k], lo, S)
+    mark(Sl, tagS, 1, lambda: slab(Sl, W, H, 0.45, rr, chip=0.16, seg=14, layers=3, wave=3))  # thicker, with smooth bites (agy r14: paper-thin, sawtooth)
+    uvl = Sl.loops.layers.uv.verify()
+    for f in Sl.faces:  # the face's own map, 0..1 over the slate
+        for l in f.loops:
+            l[uvl].uv = (l.vert.co.x / W + 0.5, 0.25 + 0.75 * (l.vert.co.y / H + 0.5))
+    place(Sl, tagged(Sl, tagS, 1), F)
+    # no knife: at 15 studs it read as a stray peg (agy r16, r18)
+    obj(name, "Rock", Rk, MATS["Find_OssuaryAtlas"], smooth=True)
+    obj(name, "Slate", Sl, MATS["Find_OssuarySlate"])
 
 
 def ward():
@@ -494,71 +619,145 @@ def crate():
     obj(name, "Ore", Or, MATS["Find_Ore"])
 
 
-def scale_mesh(bm, L, Wd, nr=18, na=48, t0=0.16, t1=0.025, dome=0.2, keel=0.13):
-    """A shed wyrm scale in its local frame: x across (Wd), y root (-L/2) to free edge (+L/2), z out of its outer face. Domed, keeled
-    down the middle, thick at the root and thinning to a pale edge. UVs: the outline's box mapped to 0..1 (Find_Scale's map)."""
+SC_L, SC_W = 2.2, 1.7  # the hero scale: length root to tip, width (studs)
+RING = (0.30, 0.20, 0.17, 0.034)  # ring centre x (studs), v (0..1 up the scale), radius, wire radius
+
+
+def sc_shape(x, v, seed=0):
+    """The shed scale's outline and big form, shared by the mesh and its maps. x studs across, v 0 (root) .. 1 (tip).
+    Returns (inside, height in studs, groove mask for the maps). Shield-broad low, drawn to a blunt point, chipped rim,
+    broken root, a keel up the middle, growth ridges round the root, and scale grown over the ring's upper arc."""
+    hw = SC_W / 2 * (1 - np.clip((v - 0.32) / 0.68, 0, 1) ** 1.7) ** 0.75 * (0.86 + 0.14 * np.clip(v / 0.32, 0, 1))
+    k = np.abs(x) / np.maximum(hw, 1e-3)
+    chips = 0.07 * np.clip(np.sin(v * 41 + seed) * np.sin(v * 17 + 2.1 + seed), 0, 1) ** 3
+    root = 0.035 + 0.05 * np.abs(np.sin(x * 9.0 + 1.3 + seed)) ** 2 + 0.03 * np.clip(np.sin(x * 23 + seed), 0, 1)  # broken where it tore loose
+    inside = (k < 1 - chips) & (v > root) & (v < 1)
+    g = np.sqrt((x / (SC_W * 0.62)) ** 2 + ((v + 0.12) / 1.12) ** 2)  # growth rings centre below the root
+    fan = np.arctan2(v + 0.12, x)  # striations fan from the root to the tip, like a reptile's keeled scale (rings read as a clam)
+    ridge = 0.003 * np.clip(np.sin(g * 2 * np.pi * 6.5), 0, 1) ** 2 + 0.006 * np.clip(np.sin(fan * 14), 0, 1) ** 2 * np.clip(v * 2, 0, 1)
+    h = 0.13 * (1 - np.clip(k, 0, 1) ** 2) * (0.6 + 0.4 * np.sin(np.pi * np.clip(v, 0, 1)))  # domed across, highest mid-length
+    h = h + 0.11 * np.exp(-(x / 0.13) ** 2) * np.clip(v, 0, 1) ** 0.7 + ridge  # the keel runs out to the tip
+    rx, rv, R, r = RING
+    dx, dy = x - rx, (v - rv) * SC_L
+    dr = np.hypot(dx, dy)
+    over = np.exp(-((dr - R) / (2.6 * r)) ** 2) * np.clip(np.cos(np.arctan2(dy, dx) - 2.1) * 1.6, 0, 1)  # the arc toward the keel
+    h = h + 0.075 * over
+    edge = np.clip((k - 0.82) / 0.18, 0, 1)
+    h = h - 0.05 * edge ** 2  # the rim thins and turns down
+    groove = np.clip(1 - np.sin(fan * 14) * 2, 0, 1) * 0.3 * np.clip(v * 2, 0, 1)
+    return inside, h, groove
+
+
+def sc_thick(v):
+    return 0.2 * (1 - v) + 0.06 * v
+
+
+def scale_mat2(n=1024):
+    """Skarn's own palette: near-black charcoal with a cold steel-blue on the ridges, pale ash in every groove and settled
+    toward the root, the chipped rim worn grey (never white), matte. UV: u across (0..1 over SC_W), v root to tip."""
+    vv, uu = np.mgrid[0:n, 0:n] / (n - 1)
+    x, v = (uu - 0.5) * SC_W, vv
+    inside, h, groove = sc_shape(x, v)
+    g = np.sqrt((x / (SC_W * 0.62)) ** 2 + ((v + 0.12) / 1.12) ** 2)
+    fine = np.sin(np.arctan2(v + 0.12, x) * 150 + 0.8 * field(n, 1.4, 551))  # fine striations between the ridges
+    ang = np.arctan2(v + 0.12, x)
+    stri = np.sin(ang * 260 + 3 * field(n, 1.2, 552)) * np.clip(g, 0, 1)  # striations fanning from the root
+    pits, dust = field(n, 0.45, 553), field(n, 1.6, 554)
+    hmap = h * 6 + 0.015 * fine + 0.01 * stri - 0.05 * np.clip(pits - 1.6, 0, 2)
+    crest = np.clip(nmap(hmap, 30.0)[..., 1] - 0.5, 0, 1)  # faces turned toward the tip catch the cold light
+    base = np.array([0.05, 0.14, 0.30]) * (0.85 + 0.15 * field(n, 1.1, 555)[..., None])
+    steel = np.array([0.30, 0.55, 0.80])
+    col = base + (steel - base) * np.clip(crest * 3 + 0.25 * np.clip(fine, 0, 1), 0, 0.8)[..., None]
+    ash = np.array([0.40, 0.42, 0.44]) * (0.9 + 0.08 * dust[..., None])
+    hw = SC_W / 2 * (1 - np.clip((v - 0.32) / 0.68, 0, 1) ** 1.7) ** 0.75 * (0.86 + 0.14 * np.clip(v / 0.32, 0, 1))
+    k = np.abs(x) / np.maximum(hw, 1e-3)
+    amt = np.clip(0.55 * groove * np.clip(1 - fine, 0, 1) + 0.5 * np.clip(0.3 - v, 0, 1) + 0.15 * np.clip(dust - 0.6, 0, 1), 0, 0.6)
+    col = col * (1 - amt[..., None]) + ash * amt[..., None]
+    worn = np.maximum(np.clip((k - 0.80) / 0.14, 0, 1) * 0.8, 0.55 * np.exp(-(x / 0.09) ** 2) * np.clip(v * 1.4, 0, 1))  # rim and keel worn pale
+    col = col * (1 - worn[..., None]) + np.array([0.62, 0.70, 0.76]) * worn[..., None]
+    rough = 0.55 - 0.25 * np.clip(crest * 3, 0, 1) + 0.25 * amt  # a horn plate's sheen on the crest
+    material("Find_Scale", save("Find_Scale_Color", np.clip(col, 0, 1)), save("Find_Scale_Roughness", np.clip(rough, 0, 1), True),
+             save("Find_Scale_Normal", nmap(hmap, 10.0), True))
+    f1, f2 = field(512, 1.3, 561), field(512, 0.5, 562)
+    rust = np.array([0.30, 0.13, 0.06]) * (0.8 + 0.2 * f2[..., None])
+    iron = np.array([0.10, 0.10, 0.11])
+    m = np.clip(0.55 + 0.35 * f1, 0, 1)[..., None]
+    material("Find_RustIron", save("Find_RustIron_Color", np.clip(iron * (1 - m) + rust * m, 0, 1)),
+             save("Find_RustIron_Roughness", np.clip(0.62 + 0.25 * m[..., 0], 0, 1), True), save("Find_RustIron_Normal", nmap(0.5 + 0.1 * f2, 6.0), True),
+             metal=save("Find_RustIron_Metal", np.clip(0.7 - 0.6 * m[..., 0], 0, 1), True))
+
+
+def sc_mesh(bm, s=1.0, seed=0, nu=56, nv=72, v_cut=1.0):
+    """The scale as a solid shell from sc_shape: a domed top grid, the same grid pushed down by the thickness, walls round
+    its chipped outline. s scales it; v_cut < 1 keeps only the part below v_cut (a broken fragment). Local frame: x across,
+    y up its length (root at y=0), z out of its face. Returns its verts."""
     uvl = bm.loops.layers.uv.verify()
-
-    def rb(a):  # the outline's radius along direction a, by bisection on scale_d
-        lo, hi = 0.0, 1.5
-        for _ in range(30):
-            m = (lo + hi) / 2
-            lo, hi = (m, hi) if scale_d(np.array(m * math.cos(a)), np.array(m * math.sin(a))) < 1 else (lo, m)
-        return lo
-    R = [rb(TAU * k / na) for k in range(na)]
-
-    def zt(x, y, s):
-        ridge = 0.022 * max(0.0, math.sin(s * math.pi * 7)) * s  # growth ridges stepping out toward the edge
-        return dome * (1 - s * s) + keel * math.exp(-(x / 0.13) ** 2) * (1 - 0.6 * (y + 1) / 2) * (1 - s ** 2) + ridge
-
-    def th(s):
-        return t1 + (t0 - t1) * (1 - s) ** 0.7
-    top, bot = [], []
-    for i in range(1, nr + 1):
-        s = i / nr
-        rt, rbm = [], []
-        for k in range(na):
-            a = TAU * k / na
-            x, y = math.cos(a) * R[k] * s, math.sin(a) * R[k] * s
-            p = Vector((x * Wd / 2, y * L / 2, zt(x, y, s)))
-            rt.append((bm.verts.new(p), (x, y)))
-            rbm.append((bm.verts.new(p - Vector((0, 0, th(s)))), (x, y)))
-        top.append(rt)
-        bot.append(rbm)
-    ct, cb = bm.verts.new((0, 0, zt(0, 0, 0))), bm.verts.new((0, 0, zt(0, 0, 0) - t0))
-
-    def face(vs, uvs_):
-        f = bm.faces.new(vs)
-        for l, (x, y) in zip(f.loops, uvs_):
-            l[uvl].uv = ((x + 1) / 2, (y + 1) / 2)
-    for k in range(na):
-        k2 = (k + 1) % na
-        face((ct, top[0][k][0], top[0][k2][0]), ((0, 0), top[0][k][1], top[0][k2][1]))
-        face((cb, bot[0][k2][0], bot[0][k][0]), ((0, 0), bot[0][k2][1], bot[0][k][1]))
-        for i in range(nr - 1):
-            face((top[i][k][0], top[i + 1][k][0], top[i + 1][k2][0], top[i][k2][0]), (top[i][k][1], top[i + 1][k][1], top[i + 1][k2][1], top[i][k2][1]))
-            face((bot[i][k2][0], bot[i + 1][k2][0], bot[i + 1][k][0], bot[i][k][0]), (bot[i][k2][1], bot[i + 1][k2][1], bot[i + 1][k][1], bot[i][k][1]))
-        face((top[-1][k][0], bot[-1][k][0], bot[-1][k2][0], top[-1][k2][0]), (top[-1][k][1], bot[-1][k][1], bot[-1][k2][1], top[-1][k2][1]))
-    bm.normal_update()
+    xs = np.linspace(-SC_W / 2, SC_W / 2, nu + 1)
+    vs = np.linspace(0, 1, nv + 1)
+    X, V = np.meshgrid(xs, vs)
+    inside, H, _ = sc_shape(X, V, seed)
+    inside &= V <= v_cut + 1e-6
+    # The outline follows the cells unless the rim verts move onto it: each inside vert with an outside neighbour slides
+    # toward that neighbour to where inside ends (bisection), so the edge is the shape's own curve, not a staircase.
+    PX, PV = X.copy(), V.copy()
+    for j in range(nv + 1):
+        for i in range(nu + 1):
+            if not inside[j, i]:
+                continue
+            out = [(jj, ii) for jj, ii in ((j, i - 1), (j, i + 1), (j - 1, i), (j + 1, i))
+                   if 0 <= jj <= nv and 0 <= ii <= nu and not inside[jj, ii]]
+            if not out:
+                continue
+            dx = sum(X[jj, ii] - X[j, i] for jj, ii in out) / len(out)
+            dv = sum(V[jj, ii] - V[j, i] for jj, ii in out) / len(out)
+            lo_, hi_ = 0.0, 0.9
+            for _ in range(7):
+                mid = (lo_ + hi_) / 2
+                ok_ = sc_shape(np.array(X[j, i] + dx * mid), np.array(V[j, i] + dv * mid), seed)[0]
+                ok_ = bool(ok_) and V[j, i] + dv * mid <= v_cut + 1e-6
+                lo_, hi_ = (mid, hi_) if ok_ else (lo_, mid)
+            PX[j, i], PV[j, i] = X[j, i] + dx * lo_, V[j, i] + dv * lo_
+    H = sc_shape(PX, PV, seed)[1]
+    grid = {}
+    for j in range(nv + 1):
+        for i in range(nu + 1):
+            grid[j, i] = bm.verts.new((PX[j, i] * s, PV[j, i] * SC_L * s, H[j, i] * s))
+    top = []
+    for j in range(nv):
+        for i in range(nu):
+            if inside[j, i] and inside[j, i + 1] and inside[j + 1, i] and inside[j + 1, i + 1]:
+                f = bm.faces.new((grid[j, i], grid[j, i + 1], grid[j + 1, i + 1], grid[j + 1, i]))
+                for l, (jj, ii) in zip(f.loops, ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))):
+                    l[uvl].uv = (ii / nu, jj / nv)
+                top.append(f)
+    for v in [v for v in grid.values() if not v.link_faces]:
+        bm.verts.remove(v)
+    ex = bmesh.ops.extrude_face_region(bm, geom=top)
+    for v in [e for e in ex["geom"] if isinstance(e, bmesh.types.BMVert)]:
+        v.co.z -= sc_thick(v.co.y / (SC_L * s)) * s
+    bmesh.ops.reverse_faces(bm, faces=top)
+    return [v for v in bm.verts]
 
 
 def scale():
-    """A shed Azure Wyrm scale leaning on a basalt rock, grown round a man's iron ring; ash at its foot, in the shelter's shade.
-    No glow: its pale rim and its shape against the dark rock carry it."""
+    """A shed scale of Skarn, the Azure Wyrm, leaning on the basalt in the pilgrims' shelter, its foot in the
+    ash. Azure, a horn plate with a pale worn keel and rim (charcoal vanished on the black basalt); it grew round a man's
+    iron ring, which shows rusted on one side and vanishes under the scale on the other. No glow."""
     rr, name = random.Random(6556), "Find_RingedScale"
-    Rk, As, Sc, Ir = (bmesh.new() for _ in range(4))
-    lump(Rk, (0.0, -0.4, 0.62), (1.5, 1.2, 0.95), rr, planes=6, lumpy=0.16, bottom=-0.25, rz=math.radians(-20))
-    mound(As, 0.0, 1.0, 1.25, 0.6, 0.16, rr, z0=-0.03)
+    scale_mat2()
+    Rk, As, Sc, Ir = fresh(4)
+    lump(Rk, (0.05, -0.45, 0.66), (1.45, 1.1, 1.0), rr, sub=5, planes=6, lumpy=0.16, bottom=-0.25, rz=math.radians(-20))
+    mound(As, 0.0, 0.9, 1.3, 0.7, 0.17, rr, z0=-0.03)
     Ms, _ = site_m((0, 0.95, -1.0), (16, 0, 8))
-    F = Ms @ FACE  # scale local y up its length, z out of its face toward the reader
-    place(Sc, grab(Sc, lambda: scale_mesh(Sc, 2.1, 1.75)), F @ Matrix.Translation((0, 0.04, 0)))
-    # the ring flat on its face low down, its lower half grown over by a boss of scale
-    place(Sc, grab(Sc, lambda: lump(Sc, (0, 0, 0), (0.36, 0.17, 0.09), rr, sub=3, lumpy=0.1)), F @ Matrix.Translation((0.0, -0.55, 0.1)))
-    torus(Ir, F @ Matrix.Translation((0.0, -0.42, 0.15)), 0.3, 0.065, sides=10)
+    F = Ms @ FACE @ Matrix.Translation((0, -0.45 * SC_L, 0))  # the prompt point sits mid-scale; root down in the ash
+    place(Sc, grab(Sc, lambda: sc_mesh(Sc)), F)
+    rx, rv, R, r = RING
+    _, hr, _ = sc_shape(np.array(rx), np.array(rv))
+    torus(Ir, F @ Matrix.Translation((rx, rv * SC_L, float(hr) - 0.045)) @ Matrix.Rotation(0.12, 4, "X"), R, r, n=28, sides=10)
     obj(name, "Rock", Rk, MATS["Find_Basalt"], smooth=True)
     obj(name, "Ash", As, MATS["Find_Ash"], smooth=True)
     obj(name, "Scale", Sc, MATS["Find_Scale"], smooth=True)
-    obj(name, "Ring", Ir, MATS["Find_RingIron"], smooth=True)
+    obj(name, "Ring", Ir, MATS["Find_RustIron"], smooth=True)
 
 
 BUILD = [("Find_OssuaryLookout", ossuary), ("Find_WardenRopeWard", ward), ("Find_ScrapedStarChart", chart),
@@ -616,7 +815,7 @@ LOOK = {  # ground colour, sky colour, sun energy, world strength
     "Find_WardenRopeWard": ((0.10, 0.15, 0.06), (0.50, 0.58, 0.55), 2.4, 0.8),
     "Find_ScrapedStarChart": ((0.52, 0.33, 0.17), (0.86, 0.66, 0.50), 2.6, 0.9),
     "Find_CompactBuyersTag": ((0.68, 0.54, 0.37), (0.86, 0.74, 0.60), 2.8, 0.9),
-    "Find_RingedScale": ((0.09, 0.09, 0.10), (0.30, 0.32, 0.36), 0.35, 0.45),  # in the shelter's shade
+    "Find_RingedScale": ((0.12, 0.12, 0.13), (0.42, 0.46, 0.52), 1.1, 0.6),  # the shelter's basalt, light as the in-game still
 }
 
 
