@@ -1243,3 +1243,20 @@ Creator's yes of 19 Dec covered the opening cues, the boss voices and Skarn's ro
 - **Boss vocal sounds** (22): `Bulwark_ChainDrag_a` 84715228195784; `Bulwark_FurnaceOut_c` 92471473963879; `Bulwark_HelmSnort_a` 99666184891544; `Bulwark_ShieldBite_b` 124821902847270; `Cairn_HitGroan_a` 124050568572179; `Cairn_WakingBreath_a` 82498005142920; `Hester_HitBreath_a` 107268623454769; `Hester_HitHiss_a` 87913432828029; `Skarn_RainSteam_b` 112696894621078; `Skarn_Rumble_c` 120087721595324; `Skarn_StormFall_b` 98479246074753; `Drust_Breath_ab_loop` 132144417574091; `Drust_Call_a` 122114104841199; `Drust_Click_b` 111255332037070; `Drust_Hiss_b` 107675620185862; `Drust_Huff_b` 86258885478461; `Drust_RoarCrimson_b` 121273682210071; `Drust_RoarWake_a` 91113753509488; `Drust_Rumble_a` 105342693432499; `Skarn_HitGrunt_a` 122347887535229; `Skarn_HitGrunt_b` 82611334849026; `Skarn_HitGrunt_c` 134502938639647.
 - **Skarn arrival (WyrmEffects)** (2): `Skarn_BoltStrike_b` 118518405704228; `Skarn_GroundImpact_a` 96399514653831.
 - **Late-hit retakes (replace live ids)** (17): `Hit_CalamityBoneCleaver_Heavy_c` 94605457156457 (was 83574995910783); `Hit_Catalyst_a` 127608282166907 (was 72042722943934); `Hit_Jian_Heavy_b` 88159522763815 (was 121923808957774); `Hit_TwinDaggers_c` 77634546057229 (was 95511522037726); `Hit_Unarmed_Heavy_c` 121267215231649 (was 72906557041045); `Block_ChainScythe_a` 104137824823164 (was 130846407314432); `Block_Dao_c` 136230725962260 (was 105593748979646); `Block_PrayerOfTheDefiled_b` 118736900880463 (was 103170337413742); `Hit_ChainScythe_Heavy_a` 120177589397754 (was 117431399757629); `Hit_ChainScythe_b` 131826344744777 (was 131155326545331); `Hit_Dao_b` 101417118576496 (was 125154508358404); `Hit_Guandao_c` 100420658087533 (was 102959640020067); `Hit_Jian_a` 119610002957909 (was 104150068634694); `Hit_Odachi_Heavy_a` 112641780059398 (was 90517523034003); `Hit_Odachi_a` 70410962932289 (was 99043813833575); `Hit_PrayerOfTheDefiled_a` 90093114623156 (was 135331893052024); `Hit_TwinDaggers_Heavy_b` 72919982490621 (was 84099848278800).
+
+## 35. Hester's blink regenerated (19 Dec 2026)
+
+- **Why:** WuEffects already plays WuTeleportGather, WuVanish and WuArrive, with _P2 versions in phase 2, but none of the six keys had an id. The 10 Dec takes (section 18) were never uploaded, and agy had called the old WuVanish a cartoonish "bloop". Requested by Wu's chat (7915fa1b) with the Orchestrator's go.
+- **Generation:** flow `RTnDntd0q830iTCUX94B`, `eleven_text_to_sound_v3`, prompt influence 0.6, three takes per sound, 18 credits, all inside the included characters. Prompts and generation ids are in `scripts/process_auditions.py` (`DEC19WU`). Raw files are in `raw/dec19wu/`; levelled files and the index are in `auditions/dec19wu/` (`--set dec19wu`, wublink classes: gather -18 LUFS, the rest as hits).
+- **agy's ranking:** it compared all 18 new takes against the 12 from 10 Dec, and every pick is new, scored 5/5. Every old take scored 1 or 2; old WuVanish a and b were flagged as cartoonish.
+
+| Key | Pick | Length | Why |
+|---|---|---|---|
+| WuTeleportGather | b | 0.77 s | soft rising starlight hum with a taut silk pull; no impact |
+| WuVanish | b | 0.48 s | void inhale, clearest faint tick, clean cut |
+| WuArrive | b | 0.48 s | grounded low thump, brief shimmer, cloth settle, no dead tail (a and c fall silent early) |
+| WuTeleportGather_P2 | b | 0.79 s | darker build with clear ember crackle |
+| WuVanish_P2 | a | 0.47 s | dark inhale ending on a wet torn edge |
+| WuArrive_P2 | b | 0.68 s | heavy thump with a crisp short burning hiss |
+
+- **Hashes:** `auditions/dec19wu/final_picks.sha256`. Nothing is uploaded; the upload waits for the creator's yes.

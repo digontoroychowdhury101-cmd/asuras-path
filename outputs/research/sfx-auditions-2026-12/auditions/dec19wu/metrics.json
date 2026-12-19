@@ -1,0 +1,1291 @@
+{
+ "flow": "RTnDntd0q830iTCUX94B",
+ "rules": {
+  "swell": [
+   -24.0,
+   -6.0,
+   "I"
+  ],
+  "hit": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "tele": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "steps": [
+   -24.0,
+   -3.0,
+   "M"
+  ],
+  "bed": [
+   -28.0,
+   -6.0,
+   "I"
+  ]
+ },
+ "max_limiter_db": 3.0,
+ "loop_crossfade_s": 1.0,
+ "sheet_gap_s": 0.25,
+ "footstep_level": -24.0,
+ "highpass": {
+  "oneshot": [
+   30.0,
+   2
+  ],
+  "steps": [
+   80.0,
+   4
+  ]
+ },
+ "sounds": {
+  "WuTeleportGather": {
+   "set": "dec19wu",
+   "cls": "tele",
+   "label": "WuTeleportGather",
+   "secs": 0.8,
+   "infl": 0.6,
+   "loop": false,
+   "prompt": "Soft magical gather before a sorceress teleports: a quiet rising shimmer of starlight hum, airy and volumetric, with a thin hiss of silk being pulled taut. Builds gently in volume, no impact, no whoosh hit, no music, dry, close.",
+   "takes": {
+    "a": "WoFARw9Gw0ESelYRIiA5",
+    "b": "XFW1i5no0SV0coS8HMN7",
+    "c": "Ak1kkFlU8fi1522Ze9ze"
+   }
+  },
+  "WuVanish": {
+   "set": "dec19wu",
+   "cls": "hit",
+   "label": "WuVanish",
+   "secs": 0.5,
+   "infl": 0.6,
+   "loop": false,
+   "prompt": "A figure vanishes into the void: a short sharp inhale of air sucked into a vacuum that cuts off cleanly, like a candle flame snuffed, with a faint dry lacquer tick at the end. Soft, dark, not cartoonish, no music, close.",
+   "takes": {
+    "a": "9wRS4WSW25mCeTrQuWJC",
+    "b": "MVP6ZQMqNnLG5l121AHi",
+    "c": "w5BI8pvBvrjl8K4uN0X4"
+   }
+  },
+  "WuArrive": {
+   "set": "dec19wu",
+   "cls": "hit",
+   "label": "WuArrive",
+   "secs": 0.6,
+   "infl": 0.6,
+   "loop": false,
+   "prompt": "A sorceress reappears out of thin air: an immediate low soft thump of displaced air pushing outward, a brief starlight shimmer, then silk robes settling. Clear and readable, volumetric, not cartoonish, no music, close.",
+   "takes": {
+    "a": "dh5jvaxKEGFiCeByxdlX",
+    "b": "pbdFQ9Iu5L2vRVwYXKAO",
+    "c": "3alg2A8ZOS8iMFCbFP6A"
+   }
+  },
+  "WuTeleportGather_P2": {
+   "set": "dec19wu",
+   "cls": "tele",
+   "label": "WuTeleportGather_P2",
+   "secs": 0.8,
+   "infl": 0.6,
+   "loop": false,
+   "prompt": "Dark crimson magical gather before a demon sorceress teleports: a low rising ominous hum with small ember crackles and a strained hiss of silk pulled taut. Harsh, building, no impact, no music, dry, close.",
+   "takes": {
+    "a": "R7yrHokte1WlIKdhIod7",
+    "b": "gD7sICHMH8416wHCGQUD",
+    "c": "Twe9qle26oUEyM7A09lF"
+   }
+  },
+  "WuVanish_P2": {
+   "set": "dec19wu",
+   "cls": "hit",
+   "label": "WuVanish_P2",
+   "secs": 0.5,
+   "infl": 0.6,
+   "loop": false,
+   "prompt": "A demonic figure vanishes into the void: a short harsh inhale sucked into vacuum with a wet torn ripping edge, cutting off abruptly. Dark, visceral but restrained, not cartoonish, no music, close.",
+   "takes": {
+    "a": "YeX9R6m6KAS3K5h2Chow",
+    "b": "gr3c6kMsGgiok5q7Wx8L",
+    "c": "E0WPKPBgdPCEymZoX0zx"
+   }
+  },
+  "WuArrive_P2": {
+   "set": "dec19wu",
+   "cls": "hit",
+   "label": "WuArrive_P2",
+   "secs": 0.7,
+   "infl": 0.6,
+   "loop": false,
+   "prompt": "A demonic sorceress reappears out of thin air: an immediate heavy low thump of air pushed outward, then a short burning hiss like embers on silk. Dark, weighty, volumetric, not cartoonish, no music, close.",
+   "takes": {
+    "a": "hQLZtDg82kFexYiujZSx",
+    "b": "ru3EH2q219PKzvnXe2c0",
+    "c": "pgdlLpdyB2ijiV7rdPJL"
+   }
+  }
+ },
+ "footstep_takes": {},
+ "files": [
+  {
+   "file": "WuTeleportGather_a.ogg",
+   "sound": "WuTeleportGather",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "tele",
+   "label": "WuTeleportGather",
+   "generation_id": "WoFARw9Gw0ESelYRIiA5",
+   "source": "WuTeleportGather_a.mp3",
+   "source_sha256": "135fc918b8cd25bd596aa987b1db9c01006af650f7d487172c57f4eb9c8eec14",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -30.087334389599565,
+    "mmax": -28.449427553728846,
+    "tp": -18.2909822343194,
+    "dc": 2.8033986522685358e-05,
+    "clipped": 0,
+    "lr_corr": -0.19451402746113353,
+    "mono_loss_db": -3.94662109305334
+   },
+   "out": {
+    "seconds": 0.7755555555555556,
+    "channels": 1,
+    "lufs_i": -18.285590268900343,
+    "lufs_padded": false,
+    "mmax": -16.298807773794543,
+    "tp": -3.435184048090814,
+    "lufs_small": -18.2868101506379,
+    "lufs_phone": -20.720348424202843
+   },
+   "level": {
+    "gain_db": 15.132423745059,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "right",
+   "cut": {
+    "onset_ms": 29.4,
+    "cut_ms": [
+     24.4,
+     800.0
+    ],
+    "tail_floor_db": -51.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 233
+   },
+   "attacks": [],
+   "centroid": 7792.792995038529,
+   "bands": {
+    "sub": 8.44101962976659e-05,
+    "low": 0.0006566580731743747,
+    "lowmid": 0.0007780805467369177,
+    "mid": 0.00528219907946613,
+    "high": 0.9286292161672227,
+    "air": 0.0645694359371022
+   },
+   "gapless": true,
+   "sha256": "ac51949f3b8502fa68253e8559fc3f72a465e7efef4fa22e8622060051cc729d"
+  },
+  {
+   "file": "WuTeleportGather_b.ogg",
+   "sound": "WuTeleportGather",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "tele",
+   "label": "WuTeleportGather",
+   "generation_id": "XFW1i5no0SV0coS8HMN7",
+   "source": "WuTeleportGather_b.mp3",
+   "source_sha256": "20c1507c7a3ac157d41c8be53885d6abc1092099bbab178c46f931ae94a82e34",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -33.072001046386056,
+    "mmax": -31.516063697783096,
+    "tp": -23.59368129411321,
+    "dc": 5.085272148178356e-05,
+    "clipped": 0,
+    "lr_corr": 0.6698823430333294,
+    "mono_loss_db": -0.785562175223813
+   },
+   "out": {
+    "seconds": 0.7686167800453515,
+    "channels": 1,
+    "lufs_i": -18.234611126260454,
+    "lufs_padded": false,
+    "mmax": -16.38525101742316,
+    "tp": -5.286087191040501,
+    "lufs_small": -18.236378828916475,
+    "lufs_phone": -20.37928041204326
+   },
+   "level": {
+    "gain_db": 19.142809654240587,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 36.4,
+    "cut_ms": [
+     31.4,
+     800.0
+    ],
+    "tail_floor_db": -46.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 231
+   },
+   "attacks": [],
+   "centroid": 7595.314816959028,
+   "bands": {
+    "sub": 0.00010388117628110102,
+    "low": 0.0009549778732087463,
+    "lowmid": 0.0007346398767369988,
+    "mid": 0.009889503968473157,
+    "high": 0.8013097185431558,
+    "air": 0.18700727856214422
+   },
+   "gapless": true,
+   "sha256": "ea83132709ed5abf7f3ee53a2c5883595a195e8383527d00111178c05f48d61d"
+  },
+  {
+   "file": "WuTeleportGather_c.ogg",
+   "sound": "WuTeleportGather",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "tele",
+   "label": "WuTeleportGather",
+   "generation_id": "Ak1kkFlU8fi1522Ze9ze",
+   "source": "WuTeleportGather_c.mp3",
+   "source_sha256": "e31fd55abc5d8aa5316da7c5ca5f3de461e56b7edd04c7f87c63e19f0de01166",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -28.113344157336975,
+    "mmax": -26.426518993905585,
+    "tp": -16.723180585742064,
+    "dc": 8.043762635988594e-05,
+    "clipped": 0,
+    "lr_corr": 0.822704567611331,
+    "mono_loss_db": -0.4032024890756446
+   },
+   "out": {
+    "seconds": 0.7363265306122448,
+    "channels": 1,
+    "lufs_i": -18.1227641039955,
+    "lufs_padded": false,
+    "mmax": -16.63513480554252,
+    "tp": -4.40053005722799,
+    "lufs_small": -18.123806616991743,
+    "lufs_phone": -19.626436663306063
+   },
+   "level": {
+    "gain_db": 13.326268418838172,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 68.7,
+    "cut_ms": [
+     63.7,
+     800.0
+    ],
+    "tail_floor_db": -47.9,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 221
+   },
+   "attacks": [],
+   "centroid": 7826.42762808517,
+   "bands": {
+    "sub": 0.0001311720817669784,
+    "low": 0.0005808355151050199,
+    "lowmid": 0.0005294939144239962,
+    "mid": 0.0008552251986303558,
+    "high": 0.8125314715978186,
+    "air": 0.18537180169225514
+   },
+   "gapless": true,
+   "sha256": "f493273881d8f873b46c6250100adb3046ccdc674ec4f41e44a254c119af1d7e"
+  },
+  {
+   "file": "WuVanish_a.ogg",
+   "sound": "WuVanish",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "WuVanish",
+   "generation_id": "9wRS4WSW25mCeTrQuWJC",
+   "source": "WuVanish_a.mp3",
+   "source_sha256": "09bd7cd2d3a4abf52164c6bcab59a2a5972e8ebc8795fbafe478fcd078c4cf7b",
+   "raw": {
+    "seconds": 0.48,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -15.462836242237103,
+    "mmax": -14.587318481560219,
+    "tp": -1.5916373143303684,
+    "dc": 0.0005823474024776508,
+    "clipped": 0,
+    "lr_corr": 0.06621815703187049,
+    "mono_loss_db": -2.7325088263026993
+   },
+   "out": {
+    "seconds": 0.48,
+    "channels": 1,
+    "lufs_i": -18.29441130946008,
+    "lufs_padded": false,
+    "mmax": -18.138962490959443,
+    "tp": -6.233230448349341,
+    "lufs_small": -18.30171319757902,
+    "lufs_phone": -18.84583156963182
+   },
+   "level": {
+    "gain_db": 1.555207641583408,
+    "limiter_db": 0.0,
+    "shortfall_lu": 3.552713678800501e-15
+   },
+   "downmix": "right",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     480.0
+    ],
+    "tail_floor_db": -4.9,
+    "tail_flat": true,
+    "tail_cut_db": 1.1,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 144
+   },
+   "attacks": [],
+   "centroid": 5271.582552892992,
+   "bands": {
+    "sub": 0.00012512402172471174,
+    "low": 0.0017954000857319727,
+    "lowmid": 0.029585161143151566,
+    "mid": 0.19759923683801112,
+    "high": 0.7607182500771439,
+    "air": 0.010176827834236851
+   },
+   "gapless": true,
+   "sha256": "a17002c82a1624e3c02015b34b46a6e8cb6106dec337695445fac2acc0ebb98f"
+  },
+  {
+   "file": "WuVanish_b.ogg",
+   "sound": "WuVanish",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "WuVanish",
+   "generation_id": "MVP6ZQMqNnLG5l121AHi",
+   "source": "WuVanish_b.mp3",
+   "source_sha256": "25eb70e5ba5d574c62d971ce6be050c5950993c65f82974ec6d6df1a954b52d6",
+   "raw": {
+    "seconds": 0.48,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -22.402698545117968,
+    "mmax": -20.846038093667058,
+    "tp": -1.5710039604024395,
+    "dc": 0.00010510783056524375,
+    "clipped": 0,
+    "lr_corr": 0.21393895524512627,
+    "mono_loss_db": -2.1698177434328016
+   },
+   "out": {
+    "seconds": 0.48,
+    "channels": 1,
+    "lufs_i": -18.200860966813877,
+    "lufs_padded": false,
+    "mmax": -17.903777200447546,
+    "tp": -8.463772419088954,
+    "lufs_small": -18.2054700140362,
+    "lufs_phone": -18.725657115202722
+   },
+   "level": {
+    "gain_db": 10.608691706683793,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "left",
+   "cut": {
+    "onset_ms": 0.5,
+    "cut_ms": [
+     0.0,
+     480.0
+    ],
+    "tail_floor_db": -11.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 144
+   },
+   "attacks": [
+    26
+   ],
+   "centroid": 5549.950111733461,
+   "bands": {
+    "sub": 7.510075388196759e-05,
+    "low": 0.0011845762234964103,
+    "lowmid": 0.026823146950238432,
+    "mid": 0.16055643222156957,
+    "high": 0.7939213611867073,
+    "air": 0.017439382664106266
+   },
+   "gapless": true,
+   "sha256": "a94220510cdf05733357586c876bfd06bf53e17d3b7558ec5ff88c97ca1a5520"
+  },
+  {
+   "file": "WuVanish_c.ogg",
+   "sound": "WuVanish",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "WuVanish",
+   "generation_id": "w5BI8pvBvrjl8K4uN0X4",
+   "source": "WuVanish_c.mp3",
+   "source_sha256": "996f969a55b7c8e73c86febf72c55d468bf2a33ef5cce53f20bae617a227ff14",
+   "raw": {
+    "seconds": 0.48,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -17.660543567108274,
+    "mmax": -16.57658619256439,
+    "tp": -0.5924740970126189,
+    "dc": 0.0010087545618345265,
+    "clipped": 0,
+    "lr_corr": 0.11119822934673522,
+    "mono_loss_db": -2.552185072791095
+   },
+   "out": {
+    "seconds": 0.48,
+    "channels": 1,
+    "lufs_i": -18.30060433415989,
+    "lufs_padded": false,
+    "mmax": -18.105995394074622,
+    "tp": -6.945212948877653,
+    "lufs_small": -18.308908607782524,
+    "lufs_phone": -19.36069545091024
+   },
+   "level": {
+    "gain_db": 4.392210524295887,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "left",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     480.0
+    ],
+    "tail_floor_db": -6.5,
+    "tail_flat": true,
+    "tail_cut_db": -0.5,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 144
+   },
+   "attacks": [],
+   "centroid": 5015.583266548282,
+   "bands": {
+    "sub": 0.00017904337533697514,
+    "low": 0.0025175888304458595,
+    "lowmid": 0.0443916425321726,
+    "mid": 0.3334930404657397,
+    "high": 0.5844789551542009,
+    "air": 0.03493972964210392
+   },
+   "gapless": true,
+   "sha256": "e9a4cf32d110fbf317861bc6bb50fc10d440c01145294942543fe73b18d1af74"
+  },
+  {
+   "file": "WuArrive_a.ogg",
+   "sound": "WuArrive",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "WuArrive",
+   "generation_id": "dh5jvaxKEGFiCeByxdlX",
+   "source": "WuArrive_a.mp3",
+   "source_sha256": "2201dbbc6fe6f435b1f0537b7a1f06ce90b65a178cdf5a0dcac325e2170b156f",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -19.008482637445017,
+    "mmax": -19.008482637444978,
+    "tp": -1.2380310563821888,
+    "dc": 0.0014677673100303744,
+    "clipped": 0,
+    "lr_corr": 0.9969148734461486,
+    "mono_loss_db": -0.008037363913544017
+   },
+   "out": {
+    "seconds": 0.4070748299319728,
+    "channels": 1,
+    "lufs_i": -24.225654180771027,
+    "lufs_padded": false,
+    "mmax": -24.22565418077104,
+    "tp": -3.15775606842297,
+    "lufs_small": -41.54407407752677,
+    "lufs_phone": -41.54491403332502
+   },
+   "level": {
+    "gain_db": 0.719090179201409,
+    "limiter_db": 3.1944726249689297,
+    "shortfall_lu": 6.271303222665512
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 5.0,
+    "cut_ms": [
+     0.0,
+     407.1
+    ],
+    "tail_floor_db": -80.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    26
+   ],
+   "centroid": 149.54249961729172,
+   "bands": {
+    "sub": 0.09101516992920368,
+    "low": 0.8981682554469597,
+    "lowmid": 0.01074962495805535,
+    "mid": 4.6102684022756825e-05,
+    "high": 2.0582235675654292e-05,
+    "air": 2.6474608274340753e-07
+   },
+   "gapless": true,
+   "sha256": "9006565c30b43ba2dfa0da6bbed321c2484729169d182613365a2f3f8c518c95"
+  },
+  {
+   "file": "WuArrive_b.ogg",
+   "sound": "WuArrive",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "WuArrive",
+   "generation_id": "pbdFQ9Iu5L2vRVwYXKAO",
+   "source": "WuArrive_b.mp3",
+   "source_sha256": "d6e7ddd22abdda6921c78d0acffc9ef8069f1483d34111570880901c0d94d9bc",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -18.15338287315347,
+    "mmax": -18.150995312183607,
+    "tp": -1.4334682765106066,
+    "dc": 0.0057818369998117545,
+    "clipped": 0,
+    "lr_corr": 0.9992007342039303,
+    "mono_loss_db": -0.002614049695337695
+   },
+   "out": {
+    "seconds": 0.48387755102040814,
+    "channels": 1,
+    "lufs_i": -26.542934437851223,
+    "lufs_padded": false,
+    "mmax": -24.40987476450675,
+    "tp": -3.288327549556697,
+    "lufs_small": -35.040797692295754,
+    "lufs_phone": -35.04963324653575
+   },
+   "level": {
+    "gain_db": -0.1943566957662501,
+    "limiter_db": 3.1944726249689297,
+    "shortfall_lu": 8.549279652013588
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 39.4,
+    "cut_ms": [
+     34.4,
+     518.3
+    ],
+    "tail_floor_db": -80.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    87
+   ],
+   "centroid": 149.61282862535495,
+   "bands": {
+    "sub": 0.15406361498687512,
+    "low": 0.6646144840026851,
+    "lowmid": 0.18071408731045507,
+    "mid": 0.000337783551111058,
+    "high": 0.00024987588658451624,
+    "air": 2.0154262289294868e-05
+   },
+   "gapless": true,
+   "sha256": "82a18daf8d4aaf42f80980e8289f4f60a6b7778720dd2188b3d8d2a4d7c17e71"
+  },
+  {
+   "file": "WuArrive_c.ogg",
+   "sound": "WuArrive",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "WuArrive",
+   "generation_id": "3alg2A8ZOS8iMFCbFP6A",
+   "source": "WuArrive_c.mp3",
+   "source_sha256": "edeeaabe5f812054dbdee04837e13036d8a71f661e2e07164a13d763af4e29c6",
+   "raw": {
+    "seconds": 0.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -17.27543352062635,
+    "mmax": -17.27543352062636,
+    "tp": -0.9981640978230459,
+    "dc": 0.00016020027807523996,
+    "clipped": 0,
+    "lr_corr": 0.9341905242766683,
+    "mono_loss_db": -0.15091078880045883
+   },
+   "out": {
+    "seconds": 0.4443310657596372,
+    "channels": 1,
+    "lufs_i": -22.649390528918914,
+    "lufs_padded": false,
+    "mmax": -22.649390528918914,
+    "tp": -3.1550842799488725,
+    "lufs_small": -35.63743721434123,
+    "lufs_phone": -35.63799713703118
+   },
+   "level": {
+    "gain_db": 0.7663258768198595,
+    "limiter_db": 3.194472624969075,
+    "shortfall_lu": 4.639438382259097
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 11.8,
+    "cut_ms": [
+     6.8,
+     451.1
+    ],
+    "tail_floor_db": -80.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    21
+   ],
+   "centroid": 155.51706034169482,
+   "bands": {
+    "sub": 0.1685470286051468,
+    "low": 0.7105641928942986,
+    "lowmid": 0.12082215968441377,
+    "mid": 4.559366981265496e-05,
+    "high": 2.100665731043789e-05,
+    "air": 1.8489017833184405e-08
+   },
+   "gapless": true,
+   "sha256": "dfc95974a41354045e710fb21d1864ae78894f4ed64034c08ab7cbfcd1bc7ace"
+  },
+  {
+   "file": "WuTeleportGather_P2_a.ogg",
+   "sound": "WuTeleportGather_P2",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "tele",
+   "label": "WuTeleportGather_P2",
+   "generation_id": "R7yrHokte1WlIKdhIod7",
+   "source": "WuTeleportGather_P2_a.mp3",
+   "source_sha256": "ae93a47cc88e11f995bd2b114ff12b4a83b7786f83801f5a44d8f6df195352d5",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -20.23258298943485,
+    "mmax": -17.769080873039247,
+    "tp": -7.4232090452119515,
+    "dc": 0.00020177584697514414,
+    "clipped": 0,
+    "lr_corr": 0.6806683712381032,
+    "mono_loss_db": -0.755922477072654
+   },
+   "out": {
+    "seconds": 0.8,
+    "channels": 1,
+    "lufs_i": -18.33925730812113,
+    "lufs_padded": false,
+    "mmax": -16.16075950662093,
+    "tp": -3.282096537604011,
+    "lufs_small": -23.836488635374337,
+    "lufs_phone": -24.70676574600879
+   },
+   "level": {
+    "gain_db": 5.947159254777748,
+    "limiter_db": 1.0949117566744169,
+    "shortfall_lu": 0.27829911434716337
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 2.4,
+    "cut_ms": [
+     0.0,
+     800.0
+    ],
+    "tail_floor_db": -53.9,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 240
+   },
+   "attacks": [
+    54,
+    176,
+    314
+   ],
+   "centroid": 476.8871596763581,
+   "bands": {
+    "sub": 0.12644028032579196,
+    "low": 0.679132293498476,
+    "lowmid": 0.14434432475023293,
+    "mid": 0.021041534447093793,
+    "high": 0.019324645226012065,
+    "air": 0.009716921752393247
+   },
+   "gapless": true,
+   "sha256": "35a8c24f91e4da6995d465ca8a8bf1637f1bb7586593e8eb887e38a57be31c14"
+  },
+  {
+   "file": "WuTeleportGather_P2_b.ogg",
+   "sound": "WuTeleportGather_P2",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "tele",
+   "label": "WuTeleportGather_P2",
+   "generation_id": "gD7sICHMH8416wHCGQUD",
+   "source": "WuTeleportGather_P2_b.mp3",
+   "source_sha256": "73bd5ca80a17914d25aac8987a58250c108ae860b37f0079836c01ecc2b3c1a3",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -18.460373100503627,
+    "mmax": -14.857194845047202,
+    "tp": -4.638615384910426,
+    "dc": 0.0006533823054456463,
+    "clipped": 0,
+    "lr_corr": 0.984580865638851,
+    "mono_loss_db": -0.03363599041193364
+   },
+   "out": {
+    "seconds": 0.7943764172335601,
+    "channels": 1,
+    "lufs_i": -19.291682376486193,
+    "lufs_padded": false,
+    "mmax": -15.686938948405583,
+    "tp": -2.9746381166636517,
+    "lufs_small": -23.15619521150832,
+    "lufs_phone": -23.508628906785393
+   },
+   "level": {
+    "gain_db": 2.8728930672484765,
+    "limiter_db": 1.0960854893165957,
+    "shortfall_lu": 1.2410101979110628
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 10.6,
+    "cut_ms": [
+     5.6,
+     800.0
+    ],
+    "tail_floor_db": -49.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 238
+   },
+   "attacks": [
+    30
+   ],
+   "centroid": 420.0065772248812,
+   "bands": {
+    "sub": 0.32270454732797305,
+    "low": 0.44359938060641835,
+    "lowmid": 0.16780136622928551,
+    "mid": 0.04258693127728418,
+    "high": 0.018011761316447075,
+    "air": 0.005296013242591625
+   },
+   "gapless": true,
+   "sha256": "3047697e929d5d0cbe8f9eb0787bb08929f89edf0ce6268136c53f7d99299d67"
+  },
+  {
+   "file": "WuTeleportGather_P2_c.ogg",
+   "sound": "WuTeleportGather_P2",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "tele",
+   "label": "WuTeleportGather_P2",
+   "generation_id": "Twe9qle26oUEyM7A09lF",
+   "source": "WuTeleportGather_P2_c.mp3",
+   "source_sha256": "dbd29724fd8b1d108dd149d35648c4c9441668274fb7fee4206c9c315a967f58",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -26.570456307152213,
+    "mmax": -23.207963398275588,
+    "tp": -9.64741955090471,
+    "dc": 0.0004226266557110688,
+    "clipped": 0,
+    "lr_corr": 0.496078777729584,
+    "mono_loss_db": -1.3112890154461334
+   },
+   "out": {
+    "seconds": 0.7612244897959184,
+    "channels": 1,
+    "lufs_i": -21.280078772423895,
+    "lufs_padded": false,
+    "mmax": -17.09559660077389,
+    "tp": -3.26688715261783,
+    "lufs_small": -24.318573477158065,
+    "lufs_phone": -24.85114901833546
+   },
+   "level": {
+    "gain_db": 12.645024149681468,
+    "limiter_db": 3.381135010615794,
+    "shortfall_lu": 3.179870883486501
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     761.2
+    ],
+    "tail_floor_db": -63.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    56,
+    140
+   ],
+   "centroid": 758.2771906202905,
+   "bands": {
+    "sub": 0.11479540792100386,
+    "low": 0.5111065632498291,
+    "lowmid": 0.2747817487845337,
+    "mid": 0.04992483852762119,
+    "high": 0.029742281367515208,
+    "air": 0.019649160149496917
+   },
+   "gapless": true,
+   "sha256": "ccbf4804889b3c07cbff330491df63c32bd09e72aec11a66fea79e7b4b18d404"
+  },
+  {
+   "file": "WuVanish_P2_a.ogg",
+   "sound": "WuVanish_P2",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "WuVanish_P2",
+   "generation_id": "YeX9R6m6KAS3K5h2Chow",
+   "source": "WuVanish_P2_a.mp3",
+   "source_sha256": "0c9bbc907c2016efe4772a9bafc38e758ccbd2b819b56605d18dfa8b7e1299c1",
+   "raw": {
+    "seconds": 0.48,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -15.978281315009793,
+    "mmax": -14.857196549302921,
+    "tp": -0.7076955046652135,
+    "dc": 0.0010872941578377278,
+    "clipped": 0,
+    "lr_corr": 0.9818119768045487,
+    "mono_loss_db": -0.03974554935738622
+   },
+   "out": {
+    "seconds": 0.46764172335600906,
+    "channels": 1,
+    "lufs_i": -18.263502778192183,
+    "lufs_padded": false,
+    "mmax": -18.115700802653826,
+    "tp": -5.570172345006014,
+    "lufs_small": -18.26958141293506,
+    "lufs_phone": -18.859474625817835
+   },
+   "level": {
+    "gain_db": 2.809151411921249,
+    "limiter_db": 0.0,
+    "shortfall_lu": 3.552713678800501e-15
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 17.3,
+    "cut_ms": [
+     12.4,
+     480.0
+    ],
+    "tail_floor_db": -4.5,
+    "tail_flat": true,
+    "tail_cut_db": 1.5,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 140
+   },
+   "attacks": [],
+   "centroid": 4770.140966055654,
+   "bands": {
+    "sub": 8.673876154353012e-05,
+    "low": 0.000744602564247376,
+    "lowmid": 0.08472637089909359,
+    "mid": 0.3082216085132886,
+    "high": 0.5664945810160086,
+    "air": 0.03972609824581838
+   },
+   "gapless": true,
+   "sha256": "cd923f7279121714dca4f845c5013ebbacdda0a9b3118cb32349287b91b79404"
+  },
+  {
+   "file": "WuVanish_P2_b.ogg",
+   "sound": "WuVanish_P2",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "WuVanish_P2",
+   "generation_id": "gr3c6kMsGgiok5q7Wx8L",
+   "source": "WuVanish_P2_b.mp3",
+   "source_sha256": "9d2eb42825b3cf2609e859bc1116ab262f9322bbef0fa268b0286391a7b58ab6",
+   "raw": {
+    "seconds": 0.48,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -19.256825782022627,
+    "mmax": -18.01622428481231,
+    "tp": -1.1997796211407914,
+    "dc": 0.0007639592967272291,
+    "clipped": 0,
+    "lr_corr": 0.14242458607783495,
+    "mono_loss_db": -2.431755388384819
+   },
+   "out": {
+    "seconds": 0.37183673469387757,
+    "channels": 1,
+    "lufs_i": -18.290761058858337,
+    "lufs_padded": true,
+    "mmax": -18.290761058858358,
+    "tp": -4.1617274195298455,
+    "lufs_small": -18.304553546849665,
+    "lufs_phone": -18.680281875739535
+   },
+   "level": {
+    "gain_db": 5.3610832443837495,
+    "limiter_db": 0.0,
+    "shortfall_lu": 3.552713678800501e-15
+   },
+   "downmix": "left",
+   "cut": {
+    "onset_ms": 113.2,
+    "cut_ms": [
+     108.2,
+     480.0
+    ],
+    "tail_floor_db": -3.5,
+    "tail_flat": true,
+    "tail_cut_db": 2.5,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 112
+   },
+   "attacks": [
+    124
+   ],
+   "centroid": 4400.5078724218465,
+   "bands": {
+    "sub": 0.00016110025686380782,
+    "low": 0.0033658590831253015,
+    "lowmid": 0.05862780273844198,
+    "mid": 0.3451498870713211,
+    "high": 0.5724086360455349,
+    "air": 0.020286714804712672
+   },
+   "gapless": true,
+   "sha256": "f3127241a7e93ffb2aa13822ba74d712aeab2b7c6edcbf1a438be504bd7630ec"
+  },
+  {
+   "file": "WuVanish_P2_c.ogg",
+   "sound": "WuVanish_P2",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "WuVanish_P2",
+   "generation_id": "E0WPKPBgdPCEymZoX0zx",
+   "source": "WuVanish_P2_c.mp3",
+   "source_sha256": "fd26b4b99b075921467a0ce4487f853ced70be36dcb6c5228f3881156d843bda",
+   "raw": {
+    "seconds": 0.48,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -12.842544375813764,
+    "mmax": -11.768713398247904,
+    "tp": -0.67002941273161,
+    "dc": 0.0014915659578574269,
+    "clipped": 0,
+    "lr_corr": 0.9081699114765587,
+    "mono_loss_db": -0.20417363570937497
+   },
+   "out": {
+    "seconds": 0.43453514739229027,
+    "channels": 1,
+    "lufs_i": -18.255574077283704,
+    "lufs_padded": false,
+    "mmax": -18.248655802295286,
+    "tp": -7.393547003203889,
+    "lufs_small": -18.26265217779066,
+    "lufs_phone": -18.82840685625364
+   },
+   "level": {
+    "gain_db": -0.4016298414156836,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 50.5,
+    "cut_ms": [
+     45.5,
+     480.0
+    ],
+    "tail_floor_db": -3.9,
+    "tail_flat": true,
+    "tail_cut_db": 2.1,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 130
+   },
+   "attacks": [],
+   "centroid": 5202.398282885952,
+   "bands": {
+    "sub": 5.080464851127177e-05,
+    "low": 0.00164881298301835,
+    "lowmid": 0.030747056450488548,
+    "mid": 0.2755103602609278,
+    "high": 0.6766102601842177,
+    "air": 0.01543270547283624
+   },
+   "gapless": true,
+   "sha256": "d380dd636a3e67239ac9938d17b49bf71deb455264c30c886fcfae8f50f792d1"
+  },
+  {
+   "file": "WuArrive_P2_a.ogg",
+   "sound": "WuArrive_P2",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "WuArrive_P2",
+   "generation_id": "hQLZtDg82kFexYiujZSx",
+   "source": "WuArrive_P2_a.mp3",
+   "source_sha256": "56b09973a3f0d11066697c1962096d93b17552a864509dd2ee640be28a0d3d24",
+   "raw": {
+    "seconds": 0.6802494331065759,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -14.845318835426086,
+    "mmax": -13.28201026213921,
+    "tp": -0.5020426190459444,
+    "dc": 0.0002258146330063471,
+    "clipped": 0,
+    "lr_corr": 0.97639989652612,
+    "mono_loss_db": -0.058363012313560746
+   },
+   "out": {
+    "seconds": 0.627437641723356,
+    "channels": 1,
+    "lufs_i": -20.181467947795543,
+    "lufs_padded": false,
+    "mmax": -18.826636761722202,
+    "tp": -3.1678207350691028,
+    "lufs_small": -29.043448297935804,
+    "lufs_phone": -30.667086091144636
+   },
+   "level": {
+    "gain_db": -0.011448629973443758,
+    "limiter_db": 3.1434137581054267,
+    "shortfall_lu": 2.164610923575708
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 1.6,
+    "cut_ms": [
+     0.0,
+     627.4
+    ],
+    "tail_floor_db": -71.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    39,
+    145
+   ],
+   "centroid": 250.8172922246514,
+   "bands": {
+    "sub": 0.18552499634042963,
+    "low": 0.7583308626190036,
+    "lowmid": 0.03629401949354975,
+    "mid": 0.004979212869650611,
+    "high": 0.009679780773858856,
+    "air": 0.005191127903507671
+   },
+   "gapless": true,
+   "sha256": "8806ab73098a81b77a250669528d975822e1419cd889a10b67294af1104b3053"
+  },
+  {
+   "file": "WuArrive_P2_b.ogg",
+   "sound": "WuArrive_P2",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "WuArrive_P2",
+   "generation_id": "ru3EH2q219PKzvnXe2c0",
+   "source": "WuArrive_P2_b.mp3",
+   "source_sha256": "2bfe1496dac44de5144e48046e535e029e96ff698598f47592beb460637830b8",
+   "raw": {
+    "seconds": 0.6802494331065759,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -16.142412120858314,
+    "mmax": -14.176022289826115,
+    "tp": -3.838826997097506,
+    "dc": 0.0002604859474370817,
+    "clipped": 0,
+    "lr_corr": 0.9526504919262305,
+    "mono_loss_db": -0.10451159805547053
+   },
+   "out": {
+    "seconds": 0.6770748299319728,
+    "channels": 1,
+    "lufs_i": -18.34047767719568,
+    "lufs_padded": false,
+    "mmax": -16.305443931234137,
+    "tp": -3.793929394968012,
+    "lufs_small": -18.423631726518405,
+    "lufs_phone": -19.530403552064023
+   },
+   "level": {
+    "gain_db": 1.3262733953163277,
+    "limiter_db": 0.34800585537187756,
+    "shortfall_lu": 0.07733968214627751
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 8.2,
+    "cut_ms": [
+     3.2,
+     680.2
+    ],
+    "tail_floor_db": -53.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 203
+   },
+   "attacks": [
+    29
+   ],
+   "centroid": 5429.437592972184,
+   "bands": {
+    "sub": 0.00030071236903990564,
+    "low": 0.03314895915591844,
+    "lowmid": 0.023921488213774104,
+    "mid": 0.3180339357767324,
+    "high": 0.5466315867215621,
+    "air": 0.07796331776297308
+   },
+   "gapless": true,
+   "sha256": "720c488d0416647f570c66986af55f16b020b51b215099c2d25df8fe97c31345"
+  },
+  {
+   "file": "WuArrive_P2_c.ogg",
+   "sound": "WuArrive_P2",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "WuArrive_P2",
+   "generation_id": "pgdlLpdyB2ijiV7rdPJL",
+   "source": "WuArrive_P2_c.mp3",
+   "source_sha256": "4faf4acfc8ad3b5d24146c53bbded8a1224964bff9208a0666570b60e7f96aa7",
+   "raw": {
+    "seconds": 0.6802494331065759,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -20.2126863448223,
+    "mmax": -18.88271032334945,
+    "tp": -7.95206517251149,
+    "dc": 0.00037359819185476693,
+    "clipped": 0,
+    "lr_corr": 0.9749914819975771,
+    "mono_loss_db": -0.05489981191695377
+   },
+   "out": {
+    "seconds": 0.6553968253968254,
+    "channels": 1,
+    "lufs_i": -18.297320819282337,
+    "lufs_padded": false,
+    "mmax": -16.507690784505463,
+    "tp": -3.6477107791705787,
+    "lufs_small": -18.34220316874947,
+    "lufs_phone": -21.225851281958953
+   },
+   "level": {
+    "gain_db": 5.7364495195790575,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 29.8,
+    "cut_ms": [
+     24.9,
+     680.2
+    ],
+    "tail_floor_db": -59.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 197
+   },
+   "attacks": [],
+   "centroid": 7042.76596029623,
+   "bands": {
+    "sub": 0.003480066658356494,
+    "low": 0.0060999794982018254,
+    "lowmid": 0.09735100452269754,
+    "mid": 0.12957219291832378,
+    "high": 0.5748815361728687,
+    "air": 0.18861522022955168
+   },
+   "gapless": true,
+   "sha256": "8dd5ed1799fcb8a1076fa1ecc9da7c85419d0c627aa7dc0ff50c64c689508bb8"
+  }
+ ]
+}

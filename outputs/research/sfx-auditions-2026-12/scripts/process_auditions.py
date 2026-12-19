@@ -28,7 +28,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--libs", required=True)
 ap.add_argument("--raw", required=True)
 ap.add_argument("--out", required=True)
-ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon", "skarnfx", "drustpaw", "groundsteps", "actions", "dec17", "dec19", "dec19v", "dec19hit"),
+ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon", "skarnfx", "drustpaw", "groundsteps", "actions", "dec17", "dec19", "dec19v", "dec19hit", "dec19wu"),
                 help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/); "
                      "skarn2: the 10 Dec Skarn_<Cue> set for the Wyrm chat's v2 clips (raw: raw/skarn_v2/, out: auditions/skarn2/); "
                      "wublink: Hester's (SovereignWu) blink, 10 Dec (raw: raw/wu_blink/, out: auditions/wublink/); "
@@ -75,7 +75,7 @@ elif args.set == "actions":
     FLOW = "9kTjwlueu9uFfmlcwNsQ"  # generated 12 Dec 2026, 09:48 UTC (nodes copied from the section 21 swipe nodes for their short durations)
 elif args.set == "dec17":
     FLOW = "7VAKuqokHXCaDSwnlj2C"  # generated 17 Dec 2026, 12:25-12:40 UTC
-elif args.set in ("dec19", "dec19v", "dec19hit"):
+elif args.set in ("dec19", "dec19v", "dec19hit", "dec19wu"):
     FLOW = "RTnDntd0q830iTCUX94B"  # generated 19 Dec 2026, 04:51 UTC
 SOUNDS = {
     "deflect": dict(cls="hit", label="Deflect pool", secs=1.0, infl=0.5, loop=False,
@@ -746,6 +746,30 @@ SOUNDS = {
         prompt='Instant impact, loudest in the very first instant with no build-up or lead-in: a palm strike driving into a chest, deep cloth thud with a short exhale of air from the body. Close and short. No voice, no music.',
         takes={'a': '8DrFkLY9XpPW3NUvB3St', 'b': 'XsGRVy5yOt3MYV5YqW0B', 'c': 'QINWYHJyVIkIHruogPMX'}),
 }
+# Same names as the 10 Dec wublink takes, so they replace them only when this set runs
+DEC19WU = {
+    # dec19wu: Hester's blink regenerated 19 Dec (Wu chat 7915fa1b, orchestrator's go), 3 takes each, flow RTnDntd0q830iTCUX94B
+    "WuTeleportGather": dict(set="dec19wu", cls="tele", label="WuTeleportGather", secs=0.8, infl=0.6, loop=False,
+        prompt='Soft magical gather before a sorceress teleports: a quiet rising shimmer of starlight hum, airy and volumetric, with a thin hiss of silk being pulled taut. Builds gently in volume, no impact, no whoosh hit, no music, dry, close.',
+        takes={"a": "WoFARw9Gw0ESelYRIiA5", "b": "XFW1i5no0SV0coS8HMN7", "c": "Ak1kkFlU8fi1522Ze9ze"}),
+    "WuVanish": dict(set="dec19wu", cls="hit", label="WuVanish", secs=0.5, infl=0.6, loop=False,
+        prompt='A figure vanishes into the void: a short sharp inhale of air sucked into a vacuum that cuts off cleanly, like a candle flame snuffed, with a faint dry lacquer tick at the end. Soft, dark, not cartoonish, no music, close.',
+        takes={"a": "9wRS4WSW25mCeTrQuWJC", "b": "MVP6ZQMqNnLG5l121AHi", "c": "w5BI8pvBvrjl8K4uN0X4"}),
+    "WuArrive": dict(set="dec19wu", cls="hit", label="WuArrive", secs=0.6, infl=0.6, loop=False,
+        prompt='A sorceress reappears out of thin air: an immediate low soft thump of displaced air pushing outward, a brief starlight shimmer, then silk robes settling. Clear and readable, volumetric, not cartoonish, no music, close.',
+        takes={"a": "dh5jvaxKEGFiCeByxdlX", "b": "pbdFQ9Iu5L2vRVwYXKAO", "c": "3alg2A8ZOS8iMFCbFP6A"}),
+    "WuTeleportGather_P2": dict(set="dec19wu", cls="tele", label="WuTeleportGather_P2", secs=0.8, infl=0.6, loop=False,
+        prompt='Dark crimson magical gather before a demon sorceress teleports: a low rising ominous hum with small ember crackles and a strained hiss of silk pulled taut. Harsh, building, no impact, no music, dry, close.',
+        takes={"a": "R7yrHokte1WlIKdhIod7", "b": "gD7sICHMH8416wHCGQUD", "c": "Twe9qle26oUEyM7A09lF"}),
+    "WuVanish_P2": dict(set="dec19wu", cls="hit", label="WuVanish_P2", secs=0.5, infl=0.6, loop=False,
+        prompt='A demonic figure vanishes into the void: a short harsh inhale sucked into vacuum with a wet torn ripping edge, cutting off abruptly. Dark, visceral but restrained, not cartoonish, no music, close.',
+        takes={"a": "YeX9R6m6KAS3K5h2Chow", "b": "gr3c6kMsGgiok5q7Wx8L", "c": "E0WPKPBgdPCEymZoX0zx"}),
+    "WuArrive_P2": dict(set="dec19wu", cls="hit", label="WuArrive_P2", secs=0.7, infl=0.6, loop=False,
+        prompt='A demonic sorceress reappears out of thin air: an immediate heavy low thump of air pushed outward, then a short burning hiss like embers on silk. Dark, weighty, volumetric, not cartoonish, no music, close.',
+        takes={"a": "hQLZtDg82kFexYiujZSx", "b": "ru3EH2q219PKzvnXe2c0", "c": "pgdlLpdyB2ijiV7rdPJL"}),
+}
+if args.set == "dec19wu":
+    SOUNDS.update(DEC19WU)
 SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
 RULES = {"swell": (-24.0, -6.0, "I"), "hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}
 MAX_GR = 3.0  # dB the limiter may take off the peaks
