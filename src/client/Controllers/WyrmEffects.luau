@@ -1252,13 +1252,12 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		-- film J (16 Dec): textured, the bolt reads, but the moment was gone in half a second. The thunder's aftermath:
 		-- a glowing crack that cools to a scar and ash lifting off it for two seconds, the stone keeping a low glow
 		-- film L (agy): his 55-stud body hid the one 22-stud crack. Five seared cracks run out from under him to 36 studs
+		-- film M (agy, 19 Dec): the glowing burn strips read as straight ground seams, so only the dark scars stay
 		local a0 = (at.X * 7 + at.Z) % (2 * math.pi)
-		local burns, scars = {}, {}
+		local scars = {}
 		for i = 1, 5 do
 			local d = ray(Vector3.zAxis, a0 + i * 2 * math.pi / 5 + (i * 0.37) % 0.6 - 0.3)
-			burns[i] = strip(root, "ArrivalBurn", TEX.CrackGlow, HOT, { FaceCamera = false, Brightness = 3 })
 			scars[i] = strip(root, "ArrivalScar", TEX.Crack, SCORCH, { FaceCamera = false, LightEmission = 0, LightInfluence = 1 })
-			flat(burns[i], at + UP * 0.05 + d * 4, at + UP * 0.05 + d * 36, 10, 4)
 			flat(scars[i], at + UP * 0.04 + d * 3, at + UP * 0.04 + d * 37, 14, 6)
 		end
 		-- low smoke lying over the scorch and thinning out over the three seconds
@@ -1287,7 +1286,6 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			ground(age)
 			-- film K: the scar was gone in a second; it glows and cools over three
 			for i = 1, 5 do
-				opacity(burns[i], Comfort.flash(0.7 * smooth(1 - age / 3.2) * (0.55 + 0.45 * smooth(1 - age / 0.4))))
 				opacity(scars[i], 0.85 * math.min(1, age / 0.15) * math.max(0, 1 - math.max(age - 2.8, 0) / 0.6))
 			end
 			haze.Rate = if age > 0.3 and age < 2.6 then count(14 * (1 - smooth((age - 0.3) / 2.3))) else 0
