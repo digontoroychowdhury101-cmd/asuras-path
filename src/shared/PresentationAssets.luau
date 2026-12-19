@@ -98,6 +98,11 @@ Assets.Audio = {
 	Voice_Opening_2 = "rbxassetid://73913776420918",
 	Voice_Opening_3 = "rbxassetid://98789531685352",
 	Voice_Opening_4 = "rbxassetid://100419246892003",
+	-- One cue per beat of the new opening (OpeningController; none for the Duel). assets/SFX_DEC19_UPLOADED.json, Approved 19 Dec.
+	Opening_Cutscene = "rbxassetid://96506326438359",
+	Opening_Fall = "rbxassetid://71915460459948",
+	Opening_Thread = "rbxassetid://80212112557581",
+	Opening_Wake = "rbxassetid://75588907880110",
 	-- ElevenLabs sound effects (outputs/research/sfx-auditions-2026-12/SFX_AUDITIONS.md). Ids come from
 	-- assets/SFX_AUDITIONS_UPLOADED.json; the footstep slices are listed in SfxCues.
 	Deathblow = "rbxassetid://128601330262161",
