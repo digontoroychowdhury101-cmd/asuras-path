@@ -1345,3 +1345,12 @@ Gains are not baked into the files. I propose setting them as `Assets.AudioGain`
 **The two trims, heard as cut (20 Dec, on the Orchestrator's rule).** agy compared each against its original (`agy/2026-12-20_groupb20_trims.md`):
 - `Monk_Sighted_tagged_trim.ogg`: **USE**. No click, "Leave" intact, the exhale and the tail intact. The 200 ms removed was not silence (it peaks at -25 dB), but agy hears nothing lost.
 - `12_Stinger_Intro_Shen_b_trim.ogg`: **REDO**. The cut lands mid-swell (-22 dB at the cut, measured), and the 8 ms fade-in makes the bowed drone enter abruptly. Ending is intact, with no click. It **drops out of the batch**, leaving 29 files: the yes does not cover a re-cut. The fix is a smaller head cut or a 40-80 ms fade-in, as a new file for its own ask. The untrimmed `12_Stinger_Intro_Shen_b.mp3` is the fallback agy heard (USE WITH EDIT).
+
+**Intro Shen re-cut (option b, Orchestrator 20 Dec).** Two new files in `groupb20`, each cut at the quietest point of the drone (on a zero crossing), so no heard file was overwritten. agy heard both (`agy/2026-12-20_groupb20_shen_recut.md`):
+
+| File | Cut | Fade-in | Onset / peak (ms) | Length | agy |
+|---|---|---|---|---|---|
+| `12_Stinger_Intro_Shen_b_rc1.ogg` | 0.171 s, drone -41 dB | 60 ms | 627 / 862 | 2.229 s | **USE, preferred**: a natural bow-in, no audible cut |
+| `12_Stinger_Intro_Shen_b_rc2.ogg` | 0.301 s, drone -32 dB | 80 ms | 497 / 732 | 2.099 s | USE, second: the fade-in brings up a note already sounding |
+
+The pick is **rc1**, sha256 `27ab14971d0f91b89ff07db1dbb3a123910aa436acf928894482e3aced665a79`. It goes to the creator as its own one-file ask and is not in `final_picks.sha256`. Stingers sync by lead time, so its lead at wiring is the original's minus 0.171 s.
