@@ -33,7 +33,7 @@ from rig import unit  # noqa: E402
 
 OUT = ROOT / "assets/animations/signature"
 STRIPS = ROOT / "outputs/signature-weapons-2026-12/clips"
-CARRY_MODE = "drag"
+CARRY_MODE = "upright"  # creator 19 Dec: "Fix the carry pose"; the drag behind the heel is retired
 AX = C.AXIS_Y
 # hand-local points along the haft: pommel end, lead-hand reach, the clapper's far end (pivot z 3.3, 1.35, -4.45)
 POINTS = [(0, AX, 0.95), (0, AX, -1.0), (0, AX, -6.8)]
@@ -151,15 +151,23 @@ def clips(f, T):
     out = []
     for c in F.stock_clips(f):
         if c.name.endswith("_Equip"):
-            # draw from the drag carry
+            # draw from the upright carry: the bell tips forward off the plumb and falls, the fist sinking under its weight
             carry = F.pose(f, **F.SQUARE)
             carry.update(f.carry)
-            # the bell is lifted off the ground behind and swings under, past the right hip, to the front
             keys = [(0, carry, "linear"),
-                    (0.2, dict(grip=(1.3, -0.7, -0.55), relb=(1, -0.6, 0.4), **aim(f, 172, -8)), "out"),
-                    (0.42, dict(grip=(0.6, -0.35, -0.6), hold=0.3, **aim(f, 95, -10)), "inout"),
-                    (0.7, F.pose(f), "settle")]
-            c = F.FamilyClip(f, c.name, 0.7, keys, priority="Action", slot=c.slot, notes="Draw from the drag carry into the ready stance.")
+                    (0.16, dict(grip=(1.25, 0.05, -1.1), **aim(f, 100, 55)), "in"),  # forward of the shoulder, clear of the brim (agy: haft cut the shoulder)
+                    (0.38, dict(grip=(0.95, -0.25, -1.05), hold=0.2, **aim(f, 95, 34)), "out"),
+                    (0.55, dict(grip=(0.5, -0.35, -0.95), hold=0.5, **aim(f, 90, 22)), "inout"),  # the head held off the ground, in front of the hip
+                    (0.75, F.pose(f), "settle")]
+            c = F.FamilyClip(f, c.name, 0.75, keys, priority="Action", slot=c.slot, notes="Draw from the upright carry: the bell tips forward and falls into the ready stance.")
+        elif c.name.endswith("_Move"):
+            # the bell's weight on the walk (follow-through): the fist sags a beat after each plant and settles in ~0.4 s (agy: frozen, floaty carry)
+            carry = F.pose(f, **F.SQUARE)
+            carry.update(f.carry)
+            g = carry["grip"]
+            dip = lambda dy, dz: {"grip": (g[0], g[1] + dy, g[2] + dz)}
+            keys = [(0, carry, "inout"), (0.22, dip(-0.09, 0.02), "inout"), (0.4, dip(0.02, 0.0), "inout"), (0.62, dip(-0.09, -0.02), "inout")]
+            c = F.FamilyClip(f, c.name, 0.8, keys, loop=True, priority="Movement", mask=J.ARMS, slot=c.slot, notes="Upright carry over the walk: the bell sags after each step.")
         out.append(c)
     return [fit(c) for c in out + F.attacks(f, T)]
 

@@ -41,7 +41,7 @@
    ],
    "RightWrist": [
     61.72,
-    -67.15,
+    -67.14,
     80.62
    ]
   },
@@ -52,7 +52,7 @@
     1.918
    ],
    "angles_deg": [
-    -170.73,
+    -170.74,
     2.24,
     179.63
    ]
@@ -79,6 +79,80 @@
    "right_arm_head": 0.401,
    "right_arm_hat": 0.64,
    "elbow_in_torso": 0.341
+  }
+ },
+ "upright": {
+  "grip_root_space": [
+   1.4,
+   -0.1,
+   -0.9
+  ],
+  "bell_rest_root_space": [
+   2.453,
+   4.852,
+   -1.596
+  ],
+  "direction_root_space": [
+   0.206,
+   0.969,
+   -0.1362
+  ],
+  "right_elbow_pole": [
+   0.9,
+   -1.0,
+   0.3
+  ],
+  "right_arm_transforms_deg_CFrameAngles": {
+   "RightShoulder": [
+    -14.33,
+    21.37,
+    5.36
+   ],
+   "RightElbow": [
+    93.37,
+    -22.5,
+    -3.21
+   ],
+   "RightWrist": [
+    6.44,
+    8.67,
+    78.67
+   ]
+  },
+  "pivot_in_UpperTorso_space": {
+   "pos": [
+    1.884,
+    1.928,
+    -1.22
+   ],
+   "angles_deg": [
+    82.0,
+    -11.89,
+    55.69
+   ]
+  },
+  "checks": {
+   "right_reach_margin": 0.563,
+   "left_reach_margin": -0.698,
+   "left_reach_one_fist_up (info)": -0.777,
+   "hat": 0.41,
+   "hat_1.75": 0.18,
+   "head": 0.993,
+   "upper_torso": 0.236,
+   "lower_torso": 0.134,
+   "legs": 0.146,
+   "bell_above_ground": 2.12,
+   "right_upper_arm": 0.41,
+   "left_arm_hanging": 1.995,
+   "bell_centre": [
+    2.46,
+    4.85,
+    -1.59
+   ],
+   "bell_angle_from_back_deg": 179.804,
+   "right_arm_head": 0.247,
+   "right_arm_hat": 0.475,
+   "elbow_in_torso": 0.531
   }
  }
 }

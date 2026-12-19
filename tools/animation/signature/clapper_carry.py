@@ -138,6 +138,38 @@ def ok(c):
             and c["right_arm_head"] >= 0.03 and c["right_arm_hat"] >= 0.03)
 
 
+def ok_upright(c):
+    """Held upright at the right side, the bell high and outside the brim (creator 19 Dec: no drag); same body and hat rules."""
+    return (c["bell_above_ground"] >= 0.5 and c["right_reach_margin"] >= 0.05 and c["hat"] >= 0.15 and c["hat_1.75"] >= 0.08
+            and c["head"] >= 0.12 and c["upper_torso"] >= 0.05 and c["lower_torso"] >= 0.1 and c["legs"] >= 0.1
+            and c["left_arm_hanging"] >= 0.05 and c["elbow_in_torso"] >= 0.05 and c["right_arm_head"] >= 0.03 and c["right_arm_hat"] >= 0.03
+            and c["right_upper_arm"] >= 0.05)
+
+
+def search_upright():
+    """Fist at the right side about elbow height, haft near vertical with the bell up; nearest the body that clears the brim."""
+    reach = abs(GRIP_Z) + 2.76
+    best = None
+    for gx in np.arange(1.4, 2.11, 0.1):
+        for gy in np.arange(-0.5, 0.31, 0.2):
+            for gz in np.arange(-0.9, 0.11, 0.2):
+                for out in (0, 6, 12):
+                    for back in (-8, 0, 8):
+                        G = np.array([gx, gy, gz])
+                        d = unit(np.array([math.tan(math.radians(out)), 1.0, math.tan(math.radians(back))]))
+                        B = G + d * reach
+                        for pole in POLES:
+                            c, _ = checks(G, B, pole)
+                            if not ok_upright(c):
+                                continue
+                            # close to the body and near plumb first, then room round the hat
+                            score = -0.6 * (gx - 1.3) - 0.01 * (out + abs(back)) + 0.5 * min(c["hat_1.75"], 0.3) + 0.2 * min(c["upper_torso"], 0.3) - 0.2 * abs(gy + 0.1)
+                            if best is None or score > best[0]:
+                                best = (score, G, B, pole)
+    assert best, "no upright pose passes"
+    return best[1:]
+
+
 def euler_xyz(R):
     y = math.asin(max(-1, min(1, R[0, 2])))
     return [round(math.degrees(a), 2) for a in (math.atan2(-R[1, 2], R[2, 2]), y, math.atan2(-R[0, 1], R[0, 0]))]
@@ -231,13 +263,21 @@ def describe(G, S, pole):
 
 
 def main():
-    G, B, pole = search()
+    old = json.loads((OUT / "SeventhClapper-carry.json").read_text()) if (OUT / "SeventhClapper-carry.json").exists() else {}
+    if "drag" in old:  # the drag search is slow and settled (16 Dec): reuse its answer
+        G, B, pole = (np.array(old["drag"][k]) for k in ("grip_root_space", "bell_rest_root_space", "right_elbow_pole"))
+        pole = tuple(pole)
+    else:
+        G, B, pole = search()
     out = {"weld_RightHand": "CFrame.new(0, -0.158, -2.35)  -- weapon pivot in RightHand space, reach along hand -Z", "hat_assumed": HAT}
     out["drag"], pose = describe(G, B, pole)
     assert ok(checks(G, B, pole)[0])
+    Gu, Bu, pole_u = search_upright()
+    out["upright"], pose_u = describe(Gu, Bu, pole_u)
+    assert ok_upright(checks(Gu, Bu, pole_u)[0])
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "SeventhClapper-carry.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
-    draw({"drag": pose}, OUT / "SeventhClapper-carry.png")
+    draw({"drag": pose, "upright": pose_u}, OUT / "SeventhClapper-carry.png")
     print(json.dumps(out, indent=1))
 
 

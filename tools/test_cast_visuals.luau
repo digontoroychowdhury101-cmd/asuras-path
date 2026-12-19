@@ -121,9 +121,12 @@ Fighter.Apply(player, links)
 check("re-applying an intact outfit does not rebuild it", player.AsuraAttire == rebuilt and #links <= 1 and #deferred == again)
 
 -- 5. Normal enemies: brawler and swordsman read apart; the training phantom is unmistakable.
-local Enemy = Scene.load("src/server/EnemyAppearance.luau", { script = { Parent = { WaitForChild = function() return Fighter end } } })
+local NoKit = { place = function() return nil end } -- no Bellwood kit in Lune: the captain's lantern falls back to parts
+local Enemy = Scene.load("src/server/EnemyAppearance.luau", { script = { Parent = { WaitForChild = function(_, name)
+	return if name == "SanctuaryKit" then NoKit else Fighter
+end } } })
 local looks = {}
-for _, id in { "CorruptWanderingMonk", "CursedSwordsman", "SparringPhantom" } do
+for _, id in { "CorruptWanderingMonk", "CursedSwordsman", "SparringPhantom", "GraveRobberDigger", "GraveRobberCaptain" } do
 	local rig = Scene.rig(id)
 	check(id .. " has an authored look", Enemy.Apply(rig, id))
 	local outfit, hits = rig.AsuraAttire, 0
@@ -137,6 +140,19 @@ check("brawler: iron-knuckled fists on both hands", #(function()
 	return list
 end)() == 2)
 check("swordsman: a scabbard at the hip and a kasa", looks.CursedSwordsman.AsuraAttire:FindFirstChild("Scabbard") and looks.CursedSwordsman.AsuraAttire:FindFirstChild("BlackKasa"))
+local function lights(rig)
+	local n, cheap = 0, true
+	for _, d in rig.AsuraAttire:GetDescendants() do
+		if d.ClassName == "PointLight" then n += 1; cheap = cheap and not d.Shadows and d.Range <= 8 end
+	end
+	return n == 1 and cheap
+end
+local dig, cap = looks.GraveRobberDigger.AsuraAttire, looks.GraveRobberCaptain.AsuraAttire
+check("digger: wrapped head over a pale face cloth, satchel and oil lamp", dig:FindFirstChild("HeadWrap") and dig:FindFirstChild("FaceCloth")
+	and dig.FaceCloth.Color.R > dig.HeadWrap.Color.R + 0.4 and dig:FindFirstChild("Satchel") and dig:FindFirstChild("OilLamp"))
+check("captain: darker coat, Compact sash, ledger case and a lantern", cap:FindFirstChild("WoolCoat") and cap:FindFirstChild("CompactSash")
+	and cap:FindFirstChild("LedgerCase") and cap:FindFirstChild("Lantern") and cap.WoolCoat.Color.R < dig.LinenTunic.Color.R)
+check("grave robbers carry one small shadowless light each", lights(looks.GraveRobberDigger) and lights(looks.GraveRobberCaptain))
 check("phantom: translucent jade body with a training sash", looks.SparringPhantom.UpperTorso.Transparency > 0.2 and looks.SparringPhantom.AsuraAttire:FindFirstChild("TrainingSash"))
 
 -- 6. Stock weapons gain fittings without changing the blade (trail anchor and reach read).

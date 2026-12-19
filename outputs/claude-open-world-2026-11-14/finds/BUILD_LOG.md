@@ -32,3 +32,7 @@ Brief (orchestrator, 18 Dec): one small hero prop per story find, readable from 
 | RingedScale | 2.64, 2.24, 3.45 (3.0, 2.3, 3.1) | 6030 | Scale 3776 | 4 |
 
 Not checked: a Studio import, the prompt points against the mesh, and the Snowfields MeshParts budget. FindSites.luau says Snowfields stands at its budget, and OssuaryLookout is 5 sub-meshes.
+- CHECKPOINT story_finds: 2 pieces (Find_OssuaryLookout, Find_RingedScale); largest sub-mesh Find_RingedScale__Scale = 12972 tris
+- CHECKPOINT story_finds: 2 pieces (Find_OssuaryLookout, Find_RingedScale); largest sub-mesh Find_RingedScale__Scale = 12972 tris
+- CHECKPOINT story_finds: 2 pieces (Find_OssuaryLookout, Find_RingedScale); largest sub-mesh Find_RingedScale__Scale = 13020 tris
+- CHECKPOINT story_finds: 2 pieces (Find_OssuaryLookout, Find_RingedScale); largest sub-mesh Find_RingedScale__Scale = 13020 tris

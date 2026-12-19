@@ -36,15 +36,15 @@
    "length": 0.8,
    "loop": true,
    "priority": "Movement",
-   "keyframes": 7,
-   "notes": "Arms-only carry over the walk or run.",
+   "keyframes": 24,
+   "notes": "Upright carry over the walk: the bell sags after each step.",
    "contacts": [],
    "problems": [],
    "weapon": {
-    "hat": 2.105,
-    "head": 1.861,
-    "lower_body": 0.418,
-    "below_ground": 0.226
+    "hat": 0.401,
+    "head": 1.006,
+    "lower_body": 0.138,
+    "below_ground": 2.03
    },
    "validation": {
     "right_reach": 0.0,
@@ -58,38 +58,38 @@
     "hand_jerk": 0.0,
     "loop_seam_deg": 0.0
    },
-   "content_hash": "ce552e118d16ce498b2ce06966254147b254a8b04b0d30be38a7f550ad44c7ec",
-   "sha256": "80b4ab32928a407405f6f82fdfa7d570d77b19743537a7693812ad94cc07a3ac"
+   "content_hash": "31322a1dd8c70abecc36bfdefcedb42d3ea27a06feabf9f050768a8dedc8dd70",
+   "sha256": "a8b8b27ae7652bf31d41398cde5487454c33c7242df4a389638aa3fcf1dc2080"
   },
   "SeventhClapper_Equip": {
    "slot": "SeventhClapper.Equip",
-   "length": 0.7,
+   "length": 0.75,
    "loop": false,
    "priority": "Action",
    "keyframes": 40,
-   "notes": "Draw from the drag carry into the ready stance.",
+   "notes": "Draw from the upright carry: the bell tips forward and falls into the ready stance.",
    "contacts": [],
    "problems": [],
    "weapon": {
-    "hat": 1.317,
-    "head": 0.72,
-    "lower_body": 0.163,
-    "below_ground": 0.166
+    "hat": 0.405,
+    "head": 0.872,
+    "lower_body": 0.101,
+    "below_ground": 0.403
    },
    "validation": {
     "right_reach": 0.0,
-    "right_pull": 0.1001,
-    "left_reach": 0.0,
+    "right_pull": 0.0,
+    "left_reach": 0.011,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
-    "planted_slide": 0.0139,
+    "planted_slide": 0.0182,
     "blade_in_body": 0.0,
     "blade_below_ground": 0.0,
-    "hand_jerk": 0.0,
+    "hand_jerk": 0.0553,
     "loop_seam_deg": 0.0
    },
-   "content_hash": "03bf510b51fc09bb3ae474b626265c6268ea12a52c4a77d78adeda93387e374e",
-   "sha256": "1bf9284a87bac8cd398327784e620279a4ea1ebd8ae624c8742661f1061680f7"
+   "content_hash": "9697da0e27c3a9d38cfba78dc76ea7734cd241776ca6bed21a61d90bfa44c1aa",
+   "sha256": "7587d22f3fff4ca64992d51993edd07a42f89827f23b6f6a4b96e9b64447595f"
   },
   "SeventhClapper_Guard": {
    "slot": "SeventhClapper.Guard",
