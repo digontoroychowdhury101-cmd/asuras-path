@@ -90,6 +90,8 @@ check("a boss with no hit row says nothing and keeps no clock", #VoiceCues.hit(b
 -- Anselm's "No." plays on a posture break in phase 1 only, past the hit gap, and restarts it (sfx 19 Dec)
 check("Anselm says \"No.\" when his posture breaks", same(VoiceCues.hit(body({ AsuraEncounter = "GrandmasterShen", AsuraBossPhase = 1 }), 908, 5, "Break"), { "Voice_Anselm_Hit" }))
 check("the break is heard inside the hit gap", same(VoiceCues.hit(body({ AsuraEncounter = "GrandmasterShen", AsuraBossPhase = 1 }), 908, 5.1, "Break"), { "Voice_Anselm_Hit" }))
+check("Drust hisses with crystal in phase 2", same(VoiceCues.hit(body({ AsuraEncounter = "VenerableBaize", AsuraBossPhase = 2 }), 909, 50), { "Drust_HitHissP2" }))
+check("Drust keeps his phase-1 hiss", same(VoiceCues.hit(body({ AsuraEncounter = "VenerableBaize", AsuraBossPhase = 1 }), 910, 50), { "Drust_Hiss" }))
 check("the Host (phase 2) is silent on a break", #VoiceCues.hit(body({ AsuraEncounter = "GrandmasterShen", AsuraBossPhase = 2 }), 909, 5, "Break") == 0)
 check("a plain hit on Anselm stays silent", #VoiceCues.hit(body({ AsuraEncounter = "GrandmasterShen", AsuraBossPhase = 1 }), 910, 5) == 0)
 check("a boss with no break row says nothing on a break", #VoiceCues.hit(drust, 911, 5, "Break") == 0)

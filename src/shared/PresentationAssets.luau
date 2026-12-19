@@ -135,9 +135,15 @@ Assets.Audio = {
 	Voice_Voss_Oath = "rbxassetid://122734234773244", Voice_Voss_Taunt1 = "rbxassetid://113585262819582", Voice_Voss_Taunt2 = "rbxassetid://103214624806898",
 	Voice_Voss_Taunt3 = "rbxassetid://118157207294575", Voice_Voss_Victory = "rbxassetid://101042471984502", Drust_Breath = "rbxassetid://132144417574091",
 	Drust_Call = "rbxassetid://122114104841199", Drust_Click = "rbxassetid://111255332037070", Drust_Hiss = "rbxassetid://107675620185862",
+	-- Drust's attack sounds (GameFeel Swing_<Actor>_<Move>, b398ab2f) and phase-2 hiss; creator's yes 19 Dec, ledger assets/SFX_DRUST19_UPLOADED.json
+	Swing_VenerableBaize_MeteorPounce = "rbxassetid://101423138854409", Swing_VenerableBaize_FeralClaws = "rbxassetid://96296948195883", Swing_VenerableBaize_RidgeMaw = "rbxassetid://110619763184629", Drust_HitHissP2 = "rbxassetid://77024837227374",
 	Drust_Huff = "rbxassetid://86258885478461", Drust_RoarCrimson = "rbxassetid://121273682210071", Drust_RoarWake = "rbxassetid://91113753509488",
 	Drust_Rumble = "rbxassetid://105342693432499", Skarn_HitGruntA = "rbxassetid://122347887535229", Skarn_HitGruntB = "rbxassetid://82611334849026",
 	Skarn_HitGruntC = "rbxassetid://134502938639647", Skarn_BoltStrike = "rbxassetid://118518405704228", Skarn_GroundImpact = "rbxassetid://96399514653831",
+	-- Hester's blink (WuEffects; _P2 in phase 2): uploaded 19 Dec 2026 on the creator's yes; ledger
+	-- assets/SFX_WUBLINK19_UPLOADED.json, SFX_AUDITIONS section 35.
+	WuArrive_P2 = "rbxassetid://101929218779627", WuArrive = "rbxassetid://139976064631247", WuTeleportGather_P2 = "rbxassetid://129008448088152",
+	WuTeleportGather = "rbxassetid://99751467102691", WuVanish_P2 = "rbxassetid://105871222985666", WuVanish = "rbxassetid://71853710961268",
 	-- Boss footfalls (SfxCues.BossStep keys): one step each, plays from 0; ledger assets/BOSS_STEP_SFX_UPLOADED.json.
 	DrustPaw = "rbxassetid://98580104323164",
 	CairnFootfall = "rbxassetid://118350916034375",

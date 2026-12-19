@@ -51,6 +51,7 @@ local Cues: { [string]: { [string]: Cue } } = {
 		Phase = { "Drust_RoarCrimson" },
 		Taunt = { "Drust_Huff", "Drust_Rumble", "Drust_Click" },
 		Hit = { "Drust_Hiss" },
+		["Hit:2"] = { "Drust_HitHissP2" }, -- phase 2: the crystal-crackle hiss (creator's yes, 19 Dec)
 		Defeat = { "Drust_Call" },
 		Victory = { "Drust_Breath" },
 	},

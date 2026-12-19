@@ -1,0 +1,62 @@
+{
+ "dec19wu/WuArrive_P2_b.ogg": {
+  "assetId": "101929218779627",
+  "creatorYes": "the 6 sounds are fine",
+  "moderationChecked": "2026-12-19 18:42",
+  "moderationState": "Approved",
+  "operationId": "b9e9345f-fe68-43d9-9265-7e5386c3d7e7",
+  "sha256": "720c488d0416647f570c66986af55f16b020b51b215099c2d25df8fe97c31345",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19wu/WuArrive_P2_b.ogg",
+  "uploaded": "2026-12-19 18:34"
+ },
+ "dec19wu/WuArrive_b.ogg": {
+  "assetId": "139976064631247",
+  "creatorYes": "the 6 sounds are fine",
+  "moderationChecked": "2026-12-19 18:42",
+  "moderationState": "Approved",
+  "operationId": "b6a16efe-fa57-4173-a164-48a6449257ed",
+  "sha256": "82a18daf8d4aaf42f80980e8289f4f60a6b7778720dd2188b3d8d2a4d7c17e71",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19wu/WuArrive_b.ogg",
+  "uploaded": "2026-12-19 18:33"
+ },
+ "dec19wu/WuTeleportGather_P2_b.ogg": {
+  "assetId": "129008448088152",
+  "creatorYes": "the 6 sounds are fine",
+  "moderationChecked": "2026-12-19 18:42",
+  "moderationState": "Approved",
+  "operationId": "4b0890e3-0267-4e27-9d0b-b229c55854c4",
+  "sha256": "3047697e929d5d0cbe8f9eb0787bb08929f89edf0ce6268136c53f7d99299d67",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19wu/WuTeleportGather_P2_b.ogg",
+  "uploaded": "2026-12-19 18:33"
+ },
+ "dec19wu/WuTeleportGather_b.ogg": {
+  "assetId": "99751467102691",
+  "creatorYes": "the 6 sounds are fine",
+  "moderationChecked": "2026-12-19 18:42",
+  "moderationState": "Approved",
+  "operationId": "1bb53ac2-15e9-49ad-aca8-8719ce24ab60",
+  "sha256": "ea83132709ed5abf7f3ee53a2c5883595a195e8383527d00111178c05f48d61d",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19wu/WuTeleportGather_b.ogg",
+  "uploaded": "2026-12-19 18:32"
+ },
+ "dec19wu/WuVanish_P2_a.ogg": {
+  "assetId": "105871222985666",
+  "creatorYes": "the 6 sounds are fine",
+  "moderationChecked": "2026-12-19 18:42",
+  "moderationState": "Approved",
+  "operationId": "8ea4ffbf-d550-4576-bfaf-bd8fb4991b17",
+  "sha256": "cd923f7279121714dca4f845c5013ebbacdda0a9b3118cb32349287b91b79404",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19wu/WuVanish_P2_a.ogg",
+  "uploaded": "2026-12-19 18:34"
+ },
+ "dec19wu/WuVanish_b.ogg": {
+  "assetId": "71853710961268",
+  "creatorYes": "the 6 sounds are fine",
+  "moderationChecked": "2026-12-19 18:42",
+  "moderationState": "Approved",
+  "operationId": "c5c3cf30-3937-4b56-812c-007d3a5e6827",
+  "sha256": "a94220510cdf05733357586c876bfd06bf53e17d3b7558ec5ff88c97ca1a5520",
+  "source": "outputs/research/sfx-auditions-2026-12/auditions/dec19wu/WuVanish_b.ogg",
+  "uploaded": "2026-12-19 18:33"
+ }
+}
