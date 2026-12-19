@@ -213,7 +213,10 @@ local function watchSwings(self: GameFeel)
    self.Strikes[model]=raw
    local strike=Strike.decode(raw)
    if strike and strike.Move and not AUTHORED[strike.Move] and entity.Root and (entity.Root.Position-own.Root.Position).Magnitude<=BARK_RANGE then
-    local chain=Names.chain("Swing",actorOf(entity),moveKind(strike))
+    local actor=actorOf(entity)
+    local chain=Names.chain("Swing",actor,moveKind(strike))
+    -- Swing_<Actor>_<Move> first: a boss move has no weapon kind, so this is how each one gets its own sound
+    if actor and actor~="" then table.insert(chain,1,"Swing_"..actor.."_"..strike.Move) end
     local wait=strike.Start-workspace:GetServerTimeNow()
     if wait>-strike.Active and Names.first(chain,function(key) return Audio.id(key)~="" or Names.Effects[key]~=nil end) then
      task.delay(math.max(0,wait),function()
