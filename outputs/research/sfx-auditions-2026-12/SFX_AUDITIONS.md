@@ -1446,3 +1446,879 @@ The pick is **rc1**, sha256 `27ab14971d0f91b89ff07db1dbb3a123910aa436acf92889448
 
 - **Pick:** `CourtVeil_Hush_ab_loop.ogg`. It is 14.0 s, stereo, -28.1 LUFS, with a true peak of -13.8 dBTP. Its hash is in `auditions/courtveil20/final_picks.sha256`.
 - **Not done:** no upload; that waits for the creator. Once uploaded, it replaces the Wind stand-in on `CourtVeilWind`, keeping Looped and the 6-40 stud rolloff. Its level against a boss fight has not been heard in Play.
+
+## 43. Gap batch 1: overworld enemies, swing, hit, hurt and death (20 Dec 2026)
+
+- **Why:** findings 1-4 of `work/orch_v/swarm_20dec/sound-effect-gaps.json`. All 10 enemy types swing silently, land the stock hit, have no hurt sound and share `EnemyDefeat`. Creator's yes relayed by the orchestrator on 20 Dec ("yes for the rest"), generation only.
+- **Keys (40):** `Swing_`, `Hit_`, `Hurt_` and `Death_<Definition>` for CorruptWanderingMonk, CursedSwordsman, HollowBellWarden, GraveRobberCaptain, GraveRobberDigger, TollCaptain, SaltRoadBandit, DeserterQuartermaster, StairDeserter and SparringPhantom (`WorldDefinitions.luau`). The hit uses the bare `Hit_<Definition>`: `CombatCueNames.chain` tries `Hit_<Definition>_<kind>` and then `Hit_<Definition>`, so the bare key serves every move kind with one take set. The swing is bare `Swing_<Definition>` for the same reason. Prompts follow PROMPT_SHEETS A2.
+- **Generation:** flow `qmRKNv9YqFOBtZaamp4i`, `eleven_text_to_sound_v3`, 3 takes each, influence 0.6; swings and hits 0.7 s, hurts 0.6 s, deaths 1.4 s. Prompts and generation ids are in `scripts/process_auditions.py` (`GAP1`).
+- **Credits:** counter 3,082 before, 3,232 after: **150 spent** (estimate_only priced it at 510; the real charge ran well under). 32,662 left of 35,894.
+- **Levelled** with the hit rule (-18 LUFS, -3 dBTP) into `auditions/gap1/`. Onset below is the first sample at or above 25 % of the file's max; peak is the loudest sample.
+
+| Key | Take | Length (s) | Onset (ms) | Peak (ms) | Peak dBFS | LUFS |
+|---|---|---|---|---|---|---|
+| Death_CorruptWanderingMonk | a | 1.36 | 1 | 9 | -3.1 | -23.3 |
+| Death_CorruptWanderingMonk | b | 1.36 | 35 | 151 | -3.2 | -19.4 |
+| Death_CorruptWanderingMonk | c | 1.36 | 1 | 8 | -3.1 | -19.9 |
+| Death_CursedSwordsman | a | 1.35 | 10 | 846 | -3.2 | -19.5 |
+| Death_CursedSwordsman | b | 1.32 | 36 | 126 | -3.1 | -21.9 |
+| Death_CursedSwordsman | c | 1.34 | 4 | 929 | -3.2 | -24.6 |
+| Death_DeserterQuartermaster | a | 0.76 | 18 | 22 | -3.5 | -22.8 |
+| Death_DeserterQuartermaster | b | 0.87 | 29 | 29 | -3.2 | -31.0 |
+| Death_DeserterQuartermaster | c | 0.91 | 26 | 28 | -3.2 | -27.4 |
+| Death_GraveRobberCaptain | a | 1.31 | 12 | 336 | -3.3 | -23.7 |
+| Death_GraveRobberCaptain | b | 1.36 | 19 | 484 | -3.4 | -18.3 |
+| Death_GraveRobberCaptain | c | 1.36 | 6 | 467 | -3.2 | -25.5 |
+| Death_GraveRobberDigger | a | 1.16 | 2 | 275 | -5.0 | -18.2 |
+| Death_GraveRobberDigger | b | 1.23 | 81 | 463 | -7.0 | -18.3 |
+| Death_GraveRobberDigger | c | 1.11 | 11 | 192 | -4.3 | -18.2 |
+| Death_HollowBellWarden | a | 1.30 | 1 | 4 | -3.3 | -18.0 |
+| Death_HollowBellWarden | b | 1.31 | 82 | 308 | -3.3 | -18.0 |
+| Death_HollowBellWarden | c | 1.36 | 19 | 83 | -3.1 | -18.2 |
+| Death_SaltRoadBandit | a | 0.78 | 65 | 446 | -4.5 | -18.0 |
+| Death_SaltRoadBandit | b | 0.63 | 71 | 347 | -5.8 | -18.0 |
+| Death_SaltRoadBandit | c | 0.79 | 65 | 438 | -4.7 | -18.0 |
+| Death_SparringPhantom | a | 1.36 | 75 | 415 | -5.3 | -18.3 |
+| Death_SparringPhantom | b | 1.36 | 2 | 302 | -3.4 | -18.1 |
+| Death_SparringPhantom | c | 1.35 | 223 | 608 | -3.3 | -18.0 |
+| Death_StairDeserter | a | 1.36 | 7 | 139 | -3.0 | -17.6 |
+| Death_StairDeserter | b | 1.36 | 1 | 115 | -3.2 | -18.1 |
+| Death_StairDeserter | c | 1.36 | 2 | 11 | -3.4 | -18.3 |
+| Death_TollCaptain | a | 1.13 | 40 | 66 | -3.2 | -23.4 |
+| Death_TollCaptain | b | 1.09 | 21 | 54 | -3.2 | -21.2 |
+| Death_TollCaptain | c | 1.04 | 29 | 78 | -3.4 | -20.2 |
+| Hit_CorruptWanderingMonk | a | 0.50 | 35 | 37 | -3.2 | -27.1 |
+| Hit_CorruptWanderingMonk | b | 0.44 | 29 | 32 | -3.2 | -27.1 |
+| Hit_CorruptWanderingMonk | c | 0.36 | 36 | 39 | -3.1 | -25.5 |
+| Hit_CursedSwordsman | a | 0.68 | 16 | 48 | -3.2 | -19.4 |
+| Hit_CursedSwordsman | b | 0.67 | 40 | 121 | -4.0 | -18.3 |
+| Hit_CursedSwordsman | c | 0.63 | 68 | 188 | -5.2 | -18.2 |
+| Hit_DeserterQuartermaster | a | 0.59 | 46 | 75 | -3.3 | -24.7 |
+| Hit_DeserterQuartermaster | b | 0.61 | 17 | 45 | -3.2 | -20.8 |
+| Hit_DeserterQuartermaster | c | 0.61 | 37 | 83 | -3.5 | -20.6 |
+| Hit_GraveRobberCaptain | a | 0.61 | 25 | 30 | -3.4 | -24.3 |
+| Hit_GraveRobberCaptain | b | 0.64 | 1 | 20 | -3.3 | -24.0 |
+| Hit_GraveRobberCaptain | c | 0.64 | 18 | 26 | -3.4 | -27.6 |
+| Hit_GraveRobberDigger | a | 0.60 | 2 | 8 | -3.3 | -20.6 |
+| Hit_GraveRobberDigger | b | 0.62 | 27 | 30 | -3.4 | -20.5 |
+| Hit_GraveRobberDigger | c | 0.64 | 27 | 29 | -3.8 | -22.2 |
+| Hit_HollowBellWarden | a | 0.55 | 38 | 93 | -3.3 | -23.9 |
+| Hit_HollowBellWarden | b | 0.57 | 50 | 117 | -3.3 | -19.7 |
+| Hit_HollowBellWarden | c | 0.68 | 31 | 149 | -3.3 | -18.7 |
+| Hit_SaltRoadBandit | a | 0.56 | 28 | 63 | -3.3 | -19.3 |
+| Hit_SaltRoadBandit | b | 0.61 | 53 | 82 | -3.3 | -20.5 |
+| Hit_SaltRoadBandit | c | 0.52 | 30 | 33 | -3.2 | -22.7 |
+| Hit_SparringPhantom | a | 0.45 | 177 | 179 | -3.2 | -25.6 |
+| Hit_SparringPhantom | b | 0.57 | 129 | 136 | -3.1 | -23.0 |
+| Hit_SparringPhantom | c | 0.53 | 56 | 71 | -3.2 | -23.9 |
+| Hit_StairDeserter | a | 0.65 | 23 | 69 | -3.3 | -18.4 |
+| Hit_StairDeserter | b | 0.56 | 26 | 55 | -3.3 | -20.5 |
+| Hit_StairDeserter | c | 0.67 | 27 | 28 | -3.5 | -26.2 |
+| Hit_TollCaptain | a | 0.57 | 27 | 34 | -3.3 | -26.5 |
+| Hit_TollCaptain | b | 0.59 | 31 | 33 | -3.3 | -27.6 |
+| Hit_TollCaptain | c | 0.58 | 21 | 26 | -3.1 | -28.9 |
+| Hurt_CorruptWanderingMonk | a | 0.60 | 7 | 65 | -3.3 | -18.1 |
+| Hurt_CorruptWanderingMonk | b | 0.60 | 1 | 60 | -3.2 | -20.4 |
+| Hurt_CorruptWanderingMonk | c | 0.60 | 1 | 46 | -3.0 | -18.0 |
+| Hurt_CursedSwordsman | a | 0.60 | 24 | 84 | -3.8 | -18.2 |
+| Hurt_CursedSwordsman | b | 0.60 | 28 | 77 | -3.2 | -19.6 |
+| Hurt_CursedSwordsman | c | 0.59 | 29 | 115 | -3.4 | -18.5 |
+| Hurt_DeserterQuartermaster | a | 0.60 | 1 | 9 | -3.8 | -19.1 |
+| Hurt_DeserterQuartermaster | b | 0.35 | 0 | 48 | -4.0 | -18.1 |
+| Hurt_DeserterQuartermaster | c | 0.60 | 1 | 131 | -6.0 | -18.3 |
+| Hurt_GraveRobberCaptain | a | 0.60 | 0 | 121 | -3.1 | -18.5 |
+| Hurt_GraveRobberCaptain | b | 0.57 | 25 | 117 | -5.7 | -18.1 |
+| Hurt_GraveRobberCaptain | c | 0.56 | 17 | 91 | -4.8 | -18.0 |
+| Hurt_GraveRobberDigger | a | 0.43 | 19 | 60 | -4.5 | -18.0 |
+| Hurt_GraveRobberDigger | b | 0.56 | 13 | 35 | -5.0 | -18.0 |
+| Hurt_GraveRobberDigger | c | 0.48 | 28 | 74 | -3.1 | -18.4 |
+| Hurt_HollowBellWarden | a | 0.53 | 22 | 69 | -3.1 | -18.8 |
+| Hurt_HollowBellWarden | b | 0.57 | 23 | 92 | -3.1 | -19.4 |
+| Hurt_HollowBellWarden | c | 0.54 | 21 | 95 | -3.4 | -18.6 |
+| Hurt_SaltRoadBandit | a | 0.50 | 32 | 80 | -3.2 | -18.5 |
+| Hurt_SaltRoadBandit | b | 0.59 | 38 | 148 | -3.3 | -18.2 |
+| Hurt_SaltRoadBandit | c | 0.59 | 0 | 109 | -3.2 | -18.0 |
+| Hurt_SparringPhantom | a | 0.60 | 2 | 30 | -3.1 | -18.0 |
+| Hurt_SparringPhantom | b | 0.60 | 2 | 24 | -3.1 | -18.6 |
+| Hurt_SparringPhantom | c | 0.60 | 1 | 4 | -3.1 | -18.2 |
+| Hurt_StairDeserter | a | 0.60 | 1 | 4 | -3.1 | -20.9 |
+| Hurt_StairDeserter | b | 0.54 | 3 | 128 | -3.6 | -18.0 |
+| Hurt_StairDeserter | c | 0.60 | 35 | 70 | -3.2 | -19.1 |
+| Hurt_TollCaptain | a | 0.55 | 15 | 49 | -3.2 | -19.7 |
+| Hurt_TollCaptain | b | 0.60 | 1 | 163 | -3.2 | -19.7 |
+| Hurt_TollCaptain | c | 0.49 | 44 | 90 | -3.1 | -19.0 |
+| Swing_CorruptWanderingMonk | a | 0.56 | 62 | 69 | -3.1 | -25.7 |
+| Swing_CorruptWanderingMonk | b | 0.55 | 57 | 57 | -3.2 | -25.0 |
+| Swing_CorruptWanderingMonk | c | 0.47 | 43 | 69 | -3.1 | -25.3 |
+| Swing_CursedSwordsman | a | 0.67 | 96 | 176 | -4.1 | -18.2 |
+| Swing_CursedSwordsman | b | 0.65 | 88 | 177 | -5.1 | -18.2 |
+| Swing_CursedSwordsman | c | 0.63 | 111 | 260 | -3.9 | -18.2 |
+| Swing_DeserterQuartermaster | a | 0.61 | 64 | 144 | -4.1 | -19.7 |
+| Swing_DeserterQuartermaster | b | 0.62 | 62 | 118 | -3.8 | -21.0 |
+| Swing_DeserterQuartermaster | c | 0.66 | 40 | 103 | -3.8 | -20.0 |
+| Swing_GraveRobberCaptain | a | 0.52 | 58 | 113 | -3.3 | -22.2 |
+| Swing_GraveRobberCaptain | b | 0.59 | 51 | 128 | -3.3 | -19.4 |
+| Swing_GraveRobberCaptain | c | 0.59 | 72 | 134 | -3.1 | -19.6 |
+| Swing_GraveRobberDigger | a | 0.36 | 24 | 69 | -3.2 | -22.8 |
+| Swing_GraveRobberDigger | b | 0.42 | 36 | 70 | -3.3 | -22.9 |
+| Swing_GraveRobberDigger | c | 0.46 | 27 | 48 | -3.2 | -21.8 |
+| Swing_HollowBellWarden | a | 0.48 | 53 | 132 | -3.2 | -20.4 |
+| Swing_HollowBellWarden | b | 0.47 | 93 | 151 | -3.2 | -19.5 |
+| Swing_HollowBellWarden | c | 0.51 | 56 | 117 | -3.1 | -20.9 |
+| Swing_SaltRoadBandit | a | 0.66 | 235 | 375 | -3.1 | -18.0 |
+| Swing_SaltRoadBandit | b | 0.62 | 136 | 318 | -5.6 | -18.0 |
+| Swing_SaltRoadBandit | c | 0.65 | 157 | 317 | -5.2 | -18.0 |
+| Swing_SparringPhantom | a | 0.62 | 120 | 184 | -3.4 | -18.4 |
+| Swing_SparringPhantom | b | 0.58 | 48 | 136 | -3.1 | -20.6 |
+| Swing_SparringPhantom | c | 0.59 | 93 | 163 | -3.5 | -19.8 |
+| Swing_StairDeserter | a | 0.67 | 120 | 292 | -5.3 | -18.0 |
+| Swing_StairDeserter | b | 0.67 | 117 | 279 | -6.4 | -18.0 |
+| Swing_StairDeserter | c | 0.67 | 93 | 216 | -5.2 | -18.0 |
+| Swing_TollCaptain | a | 0.50 | 41 | 131 | -3.2 | -19.9 |
+| Swing_TollCaptain | b | 0.52 | 39 | 91 | -3.1 | -23.2 |
+| Swing_TollCaptain | c | 0.51 | 38 | 85 | -3.1 | -22.6 |
+
+- **Flags (attack onset over 50 ms):** Hit_CursedSwordsman_c onset 68 ms; Hit_SaltRoadBandit_b onset 53 ms; Hit_SparringPhantom_a onset 177 ms; Hit_SparringPhantom_b onset 129 ms; Hit_SparringPhantom_c onset 56 ms; Swing_CorruptWanderingMonk_a onset 62 ms; Swing_CorruptWanderingMonk_b onset 57 ms; Swing_CursedSwordsman_a onset 96 ms; Swing_CursedSwordsman_b onset 88 ms; Swing_CursedSwordsman_c onset 111 ms; Swing_DeserterQuartermaster_a onset 64 ms; Swing_DeserterQuartermaster_b onset 62 ms; Swing_GraveRobberCaptain_a onset 58 ms; Swing_GraveRobberCaptain_b onset 51 ms; Swing_GraveRobberCaptain_c onset 72 ms; Swing_HollowBellWarden_a onset 53 ms; Swing_HollowBellWarden_b onset 93 ms; Swing_HollowBellWarden_c onset 56 ms; Swing_SaltRoadBandit_a onset 235 ms; Swing_SaltRoadBandit_b onset 136 ms; Swing_SaltRoadBandit_c onset 157 ms; Swing_SparringPhantom_a onset 120 ms; Swing_SparringPhantom_c onset 93 ms; Swing_StairDeserter_a onset 120 ms; Swing_StairDeserter_b onset 117 ms; Swing_StairDeserter_c onset 93 ms
+- **Read on the flags:** 21 of the 30 swings have a rising whoosh whose 25 % point lands after 50 ms; SaltRoadBandit's takes (135-235 ms) and StairDeserter's (93-120 ms) are the slowest. The SparringPhantom hits a and b (177 and 129 ms) also start soft. Several Hit takes fall short of -18 LUFS because the 3 dB limiter cap stopped the gain (the shortfall is in `manifest.csv`). Hurt and death takes are voice and body sounds, not attacks, so they are not flagged.
+- **Not done:** no ranking (agy ranks next), no upload (needs the creator's second yes), no Play check.
+
+## 44. Gap batch 2: spell casts and impacts, and the Mend masters (20 Dec 2026)
+
+- **Why:** findings 5 and 28. 12 of the 15 spells play no sound (`SkillAudio.luau` scores only Nova, Sun and Sutra), and the Sutra of Mending pitches Shen's sounds for `MendClick`, `MendHum`, `MendBloom` and `MendPulse`.
+- **Keys (28):** `<SpellId>Cast` and `<SpellId>Impact` for ThunderclapPalm, HeavenlyLightningSpear, DragonsMaw, EmberCataclysm, BlackflameSurge, GraveTendrils, JadeAegis, GaleStep, AbbotDirge, FissureSlam, Thunderfall and WindSlash, plus the four Mend keys. **No code calls the spell keys yet:** `SkillAudio` has no CUES or SCORES row for these spells, so the names follow its own pattern (`NovaCharge`, `SunBlast`). The wiring owner adds a startup (Cast) and release (Impact) beat per spell. The Mend keys are the ones `SkillAudio` and `SutraShow.luau:152` already call. Prompts follow PROMPT_SHEETS C5 and C7.
+- **Generation:** flow `n2mn9XW2EoZZMMGoQfCR`, `eleven_text_to_sound_v3`, 3 takes each, influence 0.6. Casts 0.6 s (ThunderclapPalm, GaleStep, WindSlash: startups of 6 frames or a fan snap) or 1.0 s; impacts 1.2 s (AbbotDirge 1.5 s); MendClick 0.5, MendHum 2.0, MendBloom 1.5, MendPulse 1.0 s. Prompts and ids: `GAP2` in `scripts/process_auditions.py`.
+- **Credits:** counter 3,232 before, 3,391 after: **159 spent**. 32,503 left.
+- **Levelled** with the hit rule into `auditions/gap2/`.
+
+| Key | Take | Length (s) | Onset (ms) | Peak (ms) | Peak dBFS | LUFS |
+|---|---|---|---|---|---|---|
+| AbbotDirgeCast | a | 0.92 | 224 | 684 | -4.7 | -19.2 |
+| AbbotDirgeCast | b | 1.00 | 313 | 664 | -4.7 | -20.2 |
+| AbbotDirgeCast | c | 0.87 | 441 | 532 | -3.4 | -18.3 |
+| AbbotDirgeImpact | a | 1.30 | 206 | 420 | -3.1 | -19.5 |
+| AbbotDirgeImpact | b | 1.39 | 69 | 137 | -3.2 | -21.5 |
+| AbbotDirgeImpact | c | 1.38 | 402 | 446 | -3.5 | -19.0 |
+| BlackflameSurgeCast | a | 0.96 | 30 | 36 | -3.2 | -21.3 |
+| BlackflameSurgeCast | b | 0.93 | 50 | 136 | -3.1 | -18.5 |
+| BlackflameSurgeCast | c | 0.87 | 50 | 89 | -3.2 | -19.3 |
+| BlackflameSurgeImpact | a | 1.16 | 27 | 124 | -3.1 | -23.3 |
+| BlackflameSurgeImpact | b | 1.12 | 38 | 70 | -3.2 | -23.1 |
+| BlackflameSurgeImpact | c | 1.08 | 42 | 207 | -3.2 | -18.6 |
+| DragonsMawCast | a | 0.91 | 57 | 221 | -3.2 | -18.4 |
+| DragonsMawCast | b | 1.00 | 14 | 172 | -3.1 | -19.2 |
+| DragonsMawCast | c | 0.91 | 6 | 6 | -3.1 | -23.6 |
+| DragonsMawImpact | a | 1.12 | 57 | 206 | -3.1 | -18.5 |
+| DragonsMawImpact | b | 1.12 | 76 | 277 | -3.1 | -18.1 |
+| DragonsMawImpact | c | 1.17 | 52 | 163 | -3.2 | -18.5 |
+| EmberCataclysmCast | a | 1.00 | 156 | 532 | -4.8 | -18.1 |
+| EmberCataclysmCast | b | 1.00 | 54 | 402 | -4.7 | -18.2 |
+| EmberCataclysmCast | c | 0.94 | 243 | 431 | -4.4 | -18.2 |
+| EmberCataclysmImpact | a | 1.14 | 1 | 19 | -3.2 | -24.5 |
+| EmberCataclysmImpact | b | 1.12 | 44 | 49 | -3.4 | -26.5 |
+| EmberCataclysmImpact | c | 1.14 | 44 | 70 | -3.2 | -21.8 |
+| FissureSlamCast | a | 1.00 | 41 | 218 | -4.4 | -18.0 |
+| FissureSlamCast | b | 1.00 | 10 | 135 | -3.5 | -18.0 |
+| FissureSlamCast | c | 0.97 | 2 | 234 | -3.8 | -18.0 |
+| FissureSlamImpact | a | 1.14 | 54 | 144 | -3.2 | -18.9 |
+| FissureSlamImpact | b | 1.17 | 22 | 33 | -3.1 | -20.1 |
+| FissureSlamImpact | c | 1.07 | 21 | 54 | -3.1 | -20.3 |
+| GaleStepCast | a | 0.55 | 114 | 139 | -3.2 | -26.9 |
+| GaleStepCast | b | 0.57 | 180 | 193 | -3.1 | -21.8 |
+| GaleStepCast | c | 0.50 | 41 | 128 | -3.0 | -22.4 |
+| GaleStepImpact | a | 1.03 | 276 | 450 | -3.3 | -19.8 |
+| GaleStepImpact | b | 0.80 | 216 | 327 | -3.4 | -18.3 |
+| GaleStepImpact | c | 1.15 | 696 | 845 | -3.1 | -18.3 |
+| GraveTendrilsCast | a | 1.00 | 73 | 78 | -3.3 | -21.6 |
+| GraveTendrilsCast | b | 1.00 | 17 | 85 | -3.2 | -25.4 |
+| GraveTendrilsCast | c | 1.00 | 100 | 201 | -3.3 | -25.6 |
+| GraveTendrilsImpact | a | 1.10 | 238 | 306 | -3.1 | -21.4 |
+| GraveTendrilsImpact | b | 1.09 | 106 | 159 | -3.1 | -24.5 |
+| GraveTendrilsImpact | c | 1.10 | 208 | 217 | -3.4 | -21.9 |
+| HeavenlyLightningSpearCast | a | 1.00 | 1 | 120 | -3.9 | -18.2 |
+| HeavenlyLightningSpearCast | b | 1.00 | 1 | 194 | -3.1 | -18.6 |
+| HeavenlyLightningSpearCast | c | 1.00 | 4 | 257 | -3.9 | -18.2 |
+| HeavenlyLightningSpearImpact | a | 0.90 | 147 | 256 | -3.7 | -18.9 |
+| HeavenlyLightningSpearImpact | b | 0.80 | 186 | 341 | -3.3 | -19.1 |
+| HeavenlyLightningSpearImpact | c | 0.92 | 93 | 249 | -3.4 | -19.8 |
+| JadeAegisCast | a | 0.16 | 91 | 104 | -3.1 | -21.9 |
+| JadeAegisCast | b | 1.00 | 1 | 808 | -3.7 | -30.2 |
+| JadeAegisCast | c | 1.00 | 123 | 866 | -4.3 | -20.7 |
+| JadeAegisImpact | a | 1.01 | 11 | 20 | -3.1 | -25.8 |
+| JadeAegisImpact | b | 1.05 | 29 | 32 | -3.2 | -24.5 |
+| JadeAegisImpact | c | 1.03 | 14 | 21 | -3.0 | -25.1 |
+| MendBloom | a | 1.45 | 244 | 511 | -5.0 | -17.9 |
+| MendBloom | b | 1.33 | 11 | 31 | -5.2 | -17.9 |
+| MendBloom | c | 1.44 | 74 | 185 | -6.3 | -17.9 |
+| MendClick | a | 0.48 | 25 | 238 | -3.2 | -28.0 |
+| MendClick | b | 0.48 | 36 | 278 | -3.4 | -24.0 |
+| MendClick | c | 0.39 | 30 | 75 | -3.7 | -28.6 |
+| MendHum | a | 1.88 | 140 | 518 | -8.1 | -17.9 |
+| MendHum | b | 1.88 | 125 | 386 | -9.5 | -17.9 |
+| MendHum | c | 1.90 | 119 | 371 | -6.5 | -17.9 |
+| MendPulse | a | 0.89 | 84 | 353 | -5.4 | -18.2 |
+| MendPulse | b | 0.93 | 65 | 222 | -4.5 | -18.2 |
+| MendPulse | c | 0.91 | 71 | 313 | -5.5 | -18.1 |
+| ThunderclapPalmCast | a | 0.59 | 138 | 474 | -3.4 | -18.3 |
+| ThunderclapPalmCast | b | 0.60 | 39 | 42 | -3.2 | -18.4 |
+| ThunderclapPalmCast | c | 0.57 | 41 | 198 | -3.4 | -18.2 |
+| ThunderclapPalmImpact | a | 1.16 | 23 | 69 | -3.5 | -22.1 |
+| ThunderclapPalmImpact | b | 1.12 | 51 | 109 | -3.2 | -22.2 |
+| ThunderclapPalmImpact | c | 1.13 | 26 | 87 | -3.1 | -18.9 |
+| ThunderfallCast | a | 0.80 | 377 | 500 | -6.8 | -18.3 |
+| ThunderfallCast | b | 1.00 | 143 | 331 | -5.6 | -18.3 |
+| ThunderfallCast | c | 0.76 | 149 | 594 | -3.6 | -18.3 |
+| ThunderfallImpact | a | 1.17 | 18 | 64 | -3.5 | -18.7 |
+| ThunderfallImpact | b | 1.17 | 14 | 244 | -3.1 | -18.6 |
+| ThunderfallImpact | c | 1.18 | 24 | 26 | -3.1 | -18.8 |
+| WindSlashCast | a | 0.59 | 79 | 120 | -3.6 | -23.9 |
+| WindSlashCast | b | 0.60 | 19 | 62 | -3.5 | -24.9 |
+| WindSlashCast | c | 0.42 | 74 | 109 | -3.6 | -26.1 |
+| WindSlashImpact | a | 0.94 | 118 | 287 | -5.7 | -18.3 |
+| WindSlashImpact | b | 0.84 | 61 | 168 | -4.5 | -19.1 |
+| WindSlashImpact | c | 0.85 | 192 | 387 | -3.5 | -18.3 |
+
+- **Flags (onset over 50 ms on Cast, Impact and MendClick):** AbbotDirgeCast_a onset 224 ms; AbbotDirgeCast_b onset 313 ms; AbbotDirgeCast_c onset 441 ms; AbbotDirgeImpact_a onset 206 ms; AbbotDirgeImpact_b onset 69 ms; AbbotDirgeImpact_c onset 402 ms; BlackflameSurgeCast_c onset 50 ms; DragonsMawCast_a onset 57 ms; DragonsMawImpact_a onset 57 ms; DragonsMawImpact_b onset 76 ms; DragonsMawImpact_c onset 52 ms; EmberCataclysmCast_a onset 156 ms; EmberCataclysmCast_b onset 54 ms; EmberCataclysmCast_c onset 243 ms; FissureSlamImpact_a onset 54 ms; GaleStepCast_a onset 114 ms; GaleStepCast_b onset 180 ms; GaleStepImpact_a onset 276 ms; GaleStepImpact_b onset 216 ms; GaleStepImpact_c onset 696 ms; GraveTendrilsCast_a onset 73 ms; GraveTendrilsCast_c onset 100 ms; GraveTendrilsImpact_a onset 238 ms; GraveTendrilsImpact_b onset 106 ms; GraveTendrilsImpact_c onset 208 ms; HeavenlyLightningSpearImpact_a onset 147 ms; HeavenlyLightningSpearImpact_b onset 186 ms; HeavenlyLightningSpearImpact_c onset 93 ms; JadeAegisCast_a onset 91 ms; JadeAegisCast_c onset 123 ms; ThunderclapPalmCast_a onset 138 ms; ThunderclapPalmImpact_b onset 51 ms; ThunderfallCast_a onset 377 ms; ThunderfallCast_b onset 143 ms; ThunderfallCast_c onset 149 ms; WindSlashCast_a onset 79 ms; WindSlashCast_c onset 74 ms; WindSlashImpact_a onset 118 ms; WindSlashImpact_b onset 61 ms; WindSlashImpact_c onset 192 ms
+- **Read on the flags:** a cast is a wind-up, so a slow 25 % point on a Cast is often the riser doing its job; the impacts are what must land at once. The impacts that start late are GaleStep (all three, 216-696 ms), GraveTendrils (106-238 ms), HeavenlyLightningSpear (93-186 ms), AbbotDirge a and c (206 and 402 ms) and WindSlash a and c (118 and 192 ms). Each has a take under 100 ms except GaleStep and GraveTendrils, which may need a trim or a redo.
+- **Not done:** no ranking, no upload, no SkillAudio rows (wiring belongs to the spell owner).
+
+## 45. Gap batch 3: boss move sounds and boss footfalls (20 Dec 2026)
+
+- **Why:** findings 15-20, 22, 23 and 25.
+- **Skarn (findings 15-18): nothing generated.** Every Skarn key the gap list names (`Skarn_TailWhip`, `_WingBeatCruise`, `_LandImpact`, `_TakeoffCrouch`, `_TakeoffBeat`, `_LandFlare`, `_VanishWrap`, `_VanishArrive`, `_Bite`, `_BreathInhale`, `_IdleBreath`, and `WingBeat` B/C and `HitGrunt` D) already has takes in `auditions/skarn2/` (11 Dec). agy marked every one usable (`agy/2026-12-11_bossB_skarn.md`); `Skarn_WingBeat_b/c/d` and `Skarn_HitGrunt_d` serve as the missing variants. They need a pick and an upload only, so no credits were spent on them. `Skarn_IdleBreath` a and b are one-shot breaths, not loops; `WyrmSounds` plays it as a cue (not a `bed`), so a loop is not needed.
+- **Keys (17):** the move sound is `Swing_<boss>_<Move>`, the first name in GameFeel's swing chain (`GameFeelController.luau:219`), the same route `Swing_VenerableBaize_*` takes. Wu: `Swing_SovereignWu_SoulSpears`, `_StarlessSingularity`, `_BloodflameRitual`. Titan: `Swing_SlumberingTitan_WorldTremor`, `_CryptHand`, `_MagmaWake`. Twins (both bodies carry Definition `TwinSentinels`, `AIService.luau:1775`): `Swing_TwinSentinels_LightningSpear`, `_ThunderQuickstep`, `_IronCharge`, `_ColossalHammer`. Shen: `Swing_GrandmasterShen_HesitantMoon`, `_WheelOfHeaven`, `_RendingArc`, `_PhantomDrift`. Footfalls for new `SfxCues.BossStep` rows, named like `CairnFootfall` and `DrustPaw`: `AnselmFootfall` (GrandmasterShen), `HesterFootfall` (SovereignWu), `SentinelFootfall` (TwinSentinels, one row for both bodies).
+- **Wiring notes:** Shen's four cuts already layer `FlowingJian_Thrust` and `_Contact` (`ShenPresentation.luau:372`), so the Swing keys add to that unless Shen's owner swaps them. The footfalls need BossStep rows and Footfall clip markers.
+- **Generation:** flow `XVdlrj5en9gtR2xgTO1G`, 3 takes each, influence 0.6, 0.5-2.0 s. Prompts and ids: `GAP3`. Only WorldTremor and ColossalHammer ask for a sub boom (boss slams).
+- **Credits:** counter 3,391 before, 3,499 after: **108 spent**. 32,395 left.
+- **Levelled** with the hit rule into `auditions/gap3/`.
+
+| Key | Take | Length (s) | Onset (ms) | Peak (ms) | Peak dBFS | LUFS |
+|---|---|---|---|---|---|---|
+| AnselmFootfall | a | 0.45 | 37 | 45 | -3.2 | -21.8 |
+| AnselmFootfall | b | 0.45 | 58 | 68 | -3.1 | -20.2 |
+| AnselmFootfall | c | 0.41 | 14 | 135 | -3.1 | -20.6 |
+| HesterFootfall | a | 0.28 | 28 | 29 | -3.2 | -31.0 |
+| HesterFootfall | b | 0.45 | 19 | 20 | -3.1 | -30.0 |
+| HesterFootfall | c | 0.48 | 24 | 25 | -3.2 | -26.8 |
+| SentinelFootfall | a | 0.43 | 16 | 19 | -3.2 | -20.0 |
+| SentinelFootfall | b | 0.47 | 18 | 21 | -3.1 | -23.2 |
+| SentinelFootfall | c | 0.44 | 0 | 73 | -3.1 | -19.8 |
+| Swing_GrandmasterShen_HesitantMoon | a | 1.20 | 237 | 390 | -3.1 | -19.1 |
+| Swing_GrandmasterShen_HesitantMoon | b | 1.13 | 84 | 145 | -3.1 | -23.0 |
+| Swing_GrandmasterShen_HesitantMoon | c | 1.07 | 208 | 328 | -3.1 | -18.4 |
+| Swing_GrandmasterShen_PhantomDrift | a | 1.17 | 209 | 609 | -3.2 | -20.2 |
+| Swing_GrandmasterShen_PhantomDrift | b | 1.08 | 142 | 344 | -3.3 | -18.5 |
+| Swing_GrandmasterShen_PhantomDrift | c | 1.20 | 8 | 109 | -3.2 | -18.8 |
+| Swing_GrandmasterShen_RendingArc | a | 0.72 | 188 | 384 | -4.4 | -18.3 |
+| Swing_GrandmasterShen_RendingArc | b | 0.94 | 63 | 422 | -3.7 | -18.6 |
+| Swing_GrandmasterShen_RendingArc | c | 0.91 | 169 | 306 | -4.2 | -18.3 |
+| Swing_GrandmasterShen_WheelOfHeaven | a | 1.01 | 1 | 46 | -3.7 | -21.5 |
+| Swing_GrandmasterShen_WheelOfHeaven | b | 1.20 | 7 | 195 | -3.2 | -18.9 |
+| Swing_GrandmasterShen_WheelOfHeaven | c | 1.20 | 0 | 76 | -3.3 | -23.7 |
+| Swing_SlumberingTitan_CryptHand | a | 1.45 | 11 | 913 | -3.2 | -19.1 |
+| Swing_SlumberingTitan_CryptHand | b | 1.43 | 0 | 149 | -3.1 | -18.8 |
+| Swing_SlumberingTitan_CryptHand | c | 1.48 | 471 | 1081 | -3.2 | -18.8 |
+| Swing_SlumberingTitan_MagmaWake | a | 2.00 | 143 | 162 | -3.2 | -18.9 |
+| Swing_SlumberingTitan_MagmaWake | b | 2.00 | 0 | 60 | -3.1 | -18.9 |
+| Swing_SlumberingTitan_MagmaWake | c | 1.90 | 93 | 308 | -3.2 | -18.3 |
+| Swing_SlumberingTitan_WorldTremor | a | 1.81 | 107 | 125 | -3.2 | -21.8 |
+| Swing_SlumberingTitan_WorldTremor | b | 1.89 | 0 | 108 | -3.2 | -21.7 |
+| Swing_SlumberingTitan_WorldTremor | c | 1.95 | 18 | 486 | -3.2 | -19.9 |
+| Swing_SovereignWu_BloodflameRitual | a | 1.90 | 100 | 178 | -3.1 | -24.5 |
+| Swing_SovereignWu_BloodflameRitual | b | 1.82 | 54 | 169 | -3.1 | -22.6 |
+| Swing_SovereignWu_BloodflameRitual | c | 1.89 | 62 | 492 | -3.0 | -18.6 |
+| Swing_SovereignWu_SoulSpears | a | 1.48 | 1 | 269 | -3.5 | -18.5 |
+| Swing_SovereignWu_SoulSpears | b | 1.47 | 52 | 230 | -3.5 | -18.3 |
+| Swing_SovereignWu_SoulSpears | c | 1.48 | 1 | 4 | -3.0 | -23.3 |
+| Swing_SovereignWu_StarlessSingularity | a | 1.93 | 110 | 578 | -6.8 | -18.3 |
+| Swing_SovereignWu_StarlessSingularity | b | 1.90 | 78 | 365 | -4.9 | -18.7 |
+| Swing_SovereignWu_StarlessSingularity | c | 1.99 | 131 | 336 | -6.7 | -18.3 |
+| Swing_TwinSentinels_ColossalHammer | a | 1.72 | 1 | 22 | -3.1 | -20.6 |
+| Swing_TwinSentinels_ColossalHammer | b | 1.79 | 0 | 5 | -3.2 | -24.9 |
+| Swing_TwinSentinels_ColossalHammer | c | 1.67 | 1 | 89 | -3.1 | -22.5 |
+| Swing_TwinSentinels_IronCharge | a | 1.36 | 10 | 51 | -3.6 | -18.1 |
+| Swing_TwinSentinels_IronCharge | b | 1.14 | 10 | 135 | -3.3 | -18.1 |
+| Swing_TwinSentinels_IronCharge | c | 1.29 | 12 | 58 | -3.9 | -19.9 |
+| Swing_TwinSentinels_LightningSpear | a | 0.91 | 0 | 136 | -3.4 | -19.8 |
+| Swing_TwinSentinels_LightningSpear | b | 0.93 | 0 | 1 | -3.5 | -18.5 |
+| Swing_TwinSentinels_LightningSpear | c | 0.96 | 3 | 30 | -3.1 | -18.3 |
+| Swing_TwinSentinels_ThunderQuickstep | a | 0.92 | 240 | 527 | -3.2 | -22.4 |
+| Swing_TwinSentinels_ThunderQuickstep | b | 0.76 | 115 | 194 | -3.2 | -25.6 |
+| Swing_TwinSentinels_ThunderQuickstep | c | 0.87 | 414 | 419 | -3.2 | -24.3 |
+
+- **Flags (Swing onset over 50 ms):** Swing_GrandmasterShen_HesitantMoon_a onset 237 ms; Swing_GrandmasterShen_HesitantMoon_b onset 84 ms; Swing_GrandmasterShen_HesitantMoon_c onset 208 ms; Swing_GrandmasterShen_PhantomDrift_a onset 209 ms; Swing_GrandmasterShen_PhantomDrift_b onset 142 ms; Swing_GrandmasterShen_RendingArc_a onset 188 ms; Swing_GrandmasterShen_RendingArc_b onset 63 ms; Swing_GrandmasterShen_RendingArc_c onset 169 ms; Swing_SlumberingTitan_CryptHand_c onset 471 ms; Swing_SlumberingTitan_MagmaWake_a onset 143 ms; Swing_SlumberingTitan_MagmaWake_c onset 93 ms; Swing_SlumberingTitan_WorldTremor_a onset 107 ms; Swing_SovereignWu_BloodflameRitual_a onset 100 ms; Swing_SovereignWu_BloodflameRitual_b onset 54 ms; Swing_SovereignWu_BloodflameRitual_c onset 62 ms; Swing_SovereignWu_SoulSpears_b onset 52 ms; Swing_SovereignWu_StarlessSingularity_a onset 110 ms; Swing_SovereignWu_StarlessSingularity_b onset 78 ms; Swing_SovereignWu_StarlessSingularity_c onset 131 ms; Swing_TwinSentinels_ThunderQuickstep_a onset 240 ms; Swing_TwinSentinels_ThunderQuickstep_b onset 115 ms; Swing_TwinSentinels_ThunderQuickstep_c onset 414 ms
+- **Read on the flags:** ThunderQuickstep (115-414 ms) and Shen's HesitantMoon, RendingArc and PhantomDrift (most takes 140-240 ms) start soft: the long glaive whooshes build. Each has one take under 150 ms. CryptHand c (471 ms) is the worst single take.
+- **Not done:** no ranking, no upload, no BossStep rows or markers.
+
+- **Correction (orchestrator, 20 Dec):** Hester floats and has no ground contacts, so `HesterFootfall` is dropped. It is out of the upload ask and gets no BossStep row. Her travel sound becomes a robe glide loop instead (reset card, not generated).
+
+## 46. Gap batch 4: per-weapon move swings and hits, deflects and deathblows (20 Dec 2026)
+
+- **Why:** findings 7, 8, 9, 11 and 12. Each weapon plays one swing for every move, one hit for Light, RunningAttack and WeaponArt, and the generic Deflect and Deathblow; the Cleaver and the Heaven-Piercing Guandao reuse the Odachi's and the Guandao's swing ids.
+- **Keys (72):** for each of the 10 base weapons (Unarmed, Jian, Dao, Guandao, Odachi, TwinDaggers, ChainScythe, WarFan, Catalyst, PrayerOfTheDefiled): `Swing_<w>_Heavy`, `Swing_<w>_RunningAttack`, `Swing_<w>_WeaponArt` (GameFeel's `Swing_<actor>_<kind>` link, `GameFeelController.luau:217`), `Hit_<w>_RunningAttack`, `Hit_<w>_WeaponArt` (`Hit_<actor>_<kind>`, line 309), `Deflect_<w>` (line 290) and `Deathblow_<w>` (line 309). Plus `Swing_CalamityBoneCleaver` and `Swing_HeavenPiercingGuandao`. The two signature weapons get only their own base swing: findings 7 and 8 count 10 weapons, and the Cleaver and Guandao's Heavy, RunningAttack and WeaponArt fall through to their base keys.
+- **Generation:** flow `Cn13B3UjSxbrX6u53hCG`, 3 takes each, influence 0.6. Heavy swing 0.9 s, running 0.7, weapon art 1.0; running hit 0.7, weapon-art hit 0.9; deflect 0.8; deathblow 1.4; own swings 0.8. Prompts follow PROMPT_SHEETS A1 materials. Ids: `GAP4`.
+- **Credits:** counter 3,499 before, 3,835 after: **336 spent** (estimate_only priced it at 984). 32,059 left.
+- **Levelled** with the hit rule into `auditions/gap4/`.
+
+| Key | Take | Length (s) | Onset (ms) | Peak (ms) | Peak dBFS | LUFS |
+|---|---|---|---|---|---|---|
+| Deathblow_Catalyst | a | 1.33 | 0 | 2 | -3.5 | -21.0 |
+| Deathblow_Catalyst | b | 1.32 | 26 | 33 | -3.2 | -23.9 |
+| Deathblow_Catalyst | c | 1.24 | 1 | 11 | -3.1 | -25.3 |
+| Deathblow_ChainScythe | a | 1.36 | 204 | 379 | -3.2 | -18.1 |
+| Deathblow_ChainScythe | b | 1.34 | 85 | 353 | -3.2 | -19.3 |
+| Deathblow_ChainScythe | c | 1.31 | 46 | 195 | -3.3 | -18.9 |
+| Deathblow_Dao | a | 0.54 | 277 | 388 | -5.8 | -18.3 |
+| Deathblow_Dao | b | 1.36 | 1 | 729 | -6.5 | -18.0 |
+| Deathblow_Dao | c | 1.36 | 1 | 29 | -3.2 | -18.1 |
+| Deathblow_Guandao | a | 1.36 | 1 | 266 | -3.1 | -19.4 |
+| Deathblow_Guandao | b | 1.13 | 69 | 88 | -3.3 | -20.4 |
+| Deathblow_Guandao | c | 1.12 | 334 | 385 | -3.1 | -19.8 |
+| Deathblow_Jian | a | 1.36 | 54 | 147 | -3.6 | -19.4 |
+| Deathblow_Jian | b | 1.26 | 145 | 306 | -4.1 | -18.8 |
+| Deathblow_Jian | c | 1.33 | 33 | 85 | -3.0 | -19.3 |
+| Deathblow_Odachi | a | 0.98 | 25 | 38 | -3.2 | -21.8 |
+| Deathblow_Odachi | b | 1.01 | 15 | 37 | -3.7 | -18.4 |
+| Deathblow_Odachi | c | 1.16 | 54 | 125 | -3.5 | -19.3 |
+| Deathblow_PrayerOfTheDefiled | a | 1.13 | 3 | 212 | -3.1 | -18.3 |
+| Deathblow_PrayerOfTheDefiled | b | 1.36 | 1 | 143 | -3.1 | -18.3 |
+| Deathblow_PrayerOfTheDefiled | c | 0.85 | 1 | 27 | -4.2 | -18.0 |
+| Deathblow_TwinDaggers | a | 1.18 | 1 | 36 | -4.2 | -20.7 |
+| Deathblow_TwinDaggers | b | 1.07 | 1 | 2 | -3.1 | -21.0 |
+| Deathblow_TwinDaggers | c | 1.29 | 6 | 219 | -3.8 | -20.9 |
+| Deathblow_Unarmed | a | 1.15 | 27 | 30 | -3.2 | -27.0 |
+| Deathblow_Unarmed | b | 1.08 | 1 | 21 | -3.2 | -23.9 |
+| Deathblow_Unarmed | c | 1.03 | 13 | 24 | -3.2 | -28.8 |
+| Deathblow_WarFan | a | 1.03 | 27 | 143 | -3.7 | -22.0 |
+| Deathblow_WarFan | b | 1.24 | 1 | 55 | -3.4 | -23.6 |
+| Deathblow_WarFan | c | 1.25 | 34 | 303 | -3.1 | -21.4 |
+| Deflect_Catalyst | a | 0.77 | 3 | 6 | -3.4 | -26.7 |
+| Deflect_Catalyst | b | 0.77 | 24 | 26 | -3.2 | -29.4 |
+| Deflect_Catalyst | c | 0.77 | 1 | 7 | -3.0 | -26.7 |
+| Deflect_ChainScythe | a | 0.75 | 53 | 469 | -4.1 | -18.5 |
+| Deflect_ChainScythe | b | 0.78 | 155 | 386 | -5.2 | -18.2 |
+| Deflect_ChainScythe | c | 0.76 | 138 | 522 | -3.4 | -18.4 |
+| Deflect_Dao | a | 0.73 | 13 | 14 | -3.3 | -18.3 |
+| Deflect_Dao | b | 0.74 | 11 | 20 | -3.2 | -19.6 |
+| Deflect_Dao | c | 0.79 | 1 | 14 | -3.6 | -18.9 |
+| Deflect_Guandao | a | 0.62 | 23 | 25 | -3.2 | -28.2 |
+| Deflect_Guandao | b | 0.45 | 1 | 11 | -3.2 | -22.0 |
+| Deflect_Guandao | c | 0.66 | 1 | 16 | -3.2 | -22.2 |
+| Deflect_Jian | a | 0.71 | 56 | 151 | -4.9 | -18.9 |
+| Deflect_Jian | b | 0.80 | 73 | 119 | -3.6 | -19.7 |
+| Deflect_Jian | c | 0.79 | 26 | 154 | -4.3 | -20.5 |
+| Deflect_Odachi | a | 0.80 | 232 | 334 | -3.7 | -18.4 |
+| Deflect_Odachi | b | 0.80 | 180 | 266 | -3.0 | -18.5 |
+| Deflect_Odachi | c | 0.65 | 113 | 174 | -3.6 | -20.6 |
+| Deflect_PrayerOfTheDefiled | a | 0.71 | 107 | 408 | -4.6 | -18.2 |
+| Deflect_PrayerOfTheDefiled | b | 0.78 | 95 | 390 | -5.8 | -18.3 |
+| Deflect_PrayerOfTheDefiled | c | 0.78 | 25 | 388 | -5.5 | -18.2 |
+| Deflect_TwinDaggers | a | 0.74 | 34 | 138 | -4.0 | -25.5 |
+| Deflect_TwinDaggers | b | 0.75 | 5 | 54 | -4.1 | -23.7 |
+| Deflect_TwinDaggers | c | 0.80 | 4 | 88 | -4.3 | -21.2 |
+| Deflect_Unarmed | a | 0.29 | 23 | 25 | -3.1 | -28.1 |
+| Deflect_Unarmed | b | 0.33 | 70 | 74 | -3.9 | -26.4 |
+| Deflect_Unarmed | c | 0.28 | 31 | 37 | -3.2 | -24.6 |
+| Deflect_WarFan | a | 0.47 | 82 | 127 | -3.6 | -21.6 |
+| Deflect_WarFan | b | 0.60 | 25 | 87 | -3.6 | -25.5 |
+| Deflect_WarFan | c | 0.63 | 81 | 110 | -3.2 | -21.9 |
+| Hit_Catalyst_RunningAttack | a | 0.57 | 23 | 26 | -3.2 | -24.3 |
+| Hit_Catalyst_RunningAttack | b | 0.59 | 27 | 29 | -3.1 | -23.4 |
+| Hit_Catalyst_RunningAttack | c | 0.61 | 28 | 30 | -3.2 | -27.1 |
+| Hit_Catalyst_WeaponArt | a | 0.86 | 28 | 35 | -3.3 | -27.4 |
+| Hit_Catalyst_WeaponArt | b | 0.79 | 27 | 291 | -3.1 | -25.0 |
+| Hit_Catalyst_WeaponArt | c | 0.83 | 1 | 1 | -3.2 | -23.2 |
+| Hit_ChainScythe_RunningAttack | a | 0.55 | 121 | 223 | -3.3 | -18.7 |
+| Hit_ChainScythe_RunningAttack | b | 0.54 | 123 | 212 | -3.0 | -18.8 |
+| Hit_ChainScythe_RunningAttack | c | 0.54 | 108 | 178 | -3.5 | -18.6 |
+| Hit_ChainScythe_WeaponArt | a | 0.72 | 120 | 228 | -3.5 | -19.1 |
+| Hit_ChainScythe_WeaponArt | b | 0.77 | 149 | 259 | -3.1 | -18.3 |
+| Hit_ChainScythe_WeaponArt | c | 0.70 | 122 | 225 | -4.0 | -19.5 |
+| Hit_Dao_RunningAttack | a | 0.55 | 20 | 307 | -5.8 | -18.2 |
+| Hit_Dao_RunningAttack | b | 0.65 | 37 | 365 | -6.8 | -18.3 |
+| Hit_Dao_RunningAttack | c | 0.68 | 55 | 133 | -4.6 | -18.2 |
+| Hit_Dao_WeaponArt | a | 0.58 | 41 | 67 | -3.1 | -18.6 |
+| Hit_Dao_WeaponArt | b | 0.78 | 48 | 70 | -3.4 | -18.2 |
+| Hit_Dao_WeaponArt | c | 0.72 | 49 | 85 | -3.2 | -18.4 |
+| Hit_Guandao_RunningAttack | a | 0.51 | 16 | 40 | -3.2 | -22.4 |
+| Hit_Guandao_RunningAttack | b | 0.54 | 17 | 21 | -3.2 | -20.8 |
+| Hit_Guandao_RunningAttack | c | 0.48 | 19 | 22 | -3.2 | -22.3 |
+| Hit_Guandao_WeaponArt | a | 0.73 | 82 | 119 | -3.2 | -19.9 |
+| Hit_Guandao_WeaponArt | b | 0.77 | 57 | 110 | -3.1 | -21.5 |
+| Hit_Guandao_WeaponArt | c | 0.61 | 73 | 118 | -3.1 | -19.8 |
+| Hit_Jian_RunningAttack | a | 0.61 | 49 | 92 | -3.4 | -19.1 |
+| Hit_Jian_RunningAttack | b | 0.54 | 63 | 92 | -3.1 | -22.8 |
+| Hit_Jian_RunningAttack | c | 0.59 | 54 | 80 | -3.2 | -23.4 |
+| Hit_Jian_WeaponArt | a | 0.79 | 149 | 368 | -4.1 | -19.2 |
+| Hit_Jian_WeaponArt | b | 0.81 | 88 | 157 | -4.6 | -18.9 |
+| Hit_Jian_WeaponArt | c | 0.77 | 132 | 212 | -3.0 | -19.5 |
+| Hit_Odachi_RunningAttack | a | 0.68 | 8 | 216 | -3.0 | -19.0 |
+| Hit_Odachi_RunningAttack | b | 0.68 | 160 | 292 | -3.7 | -19.1 |
+| Hit_Odachi_RunningAttack | c | 0.68 | 120 | 263 | -3.6 | -18.6 |
+| Hit_Odachi_WeaponArt | a | 0.78 | 167 | 264 | -3.1 | -19.4 |
+| Hit_Odachi_WeaponArt | b | 0.88 | 288 | 373 | -4.8 | -18.8 |
+| Hit_Odachi_WeaponArt | c | 0.81 | 184 | 343 | -4.2 | -19.3 |
+| Hit_PrayerOfTheDefiled_RunningAttack | a | 0.62 | 29 | 140 | -3.2 | -20.5 |
+| Hit_PrayerOfTheDefiled_RunningAttack | b | 0.67 | 1 | 37 | -3.3 | -22.7 |
+| Hit_PrayerOfTheDefiled_RunningAttack | c | 0.65 | 1 | 6 | -3.2 | -25.8 |
+| Hit_PrayerOfTheDefiled_WeaponArt | a | 0.84 | 11 | 89 | -3.1 | -18.8 |
+| Hit_PrayerOfTheDefiled_WeaponArt | b | 0.87 | 27 | 33 | -3.2 | -18.1 |
+| Hit_PrayerOfTheDefiled_WeaponArt | c | 0.86 | 15 | 258 | -4.8 | -18.0 |
+| Hit_TwinDaggers_RunningAttack | a | 0.52 | 25 | 49 | -3.4 | -23.0 |
+| Hit_TwinDaggers_RunningAttack | b | 0.58 | 26 | 42 | -3.6 | -22.4 |
+| Hit_TwinDaggers_RunningAttack | c | 0.50 | 22 | 60 | -3.3 | -21.6 |
+| Hit_TwinDaggers_WeaponArt | a | 0.66 | 18 | 52 | -3.4 | -20.3 |
+| Hit_TwinDaggers_WeaponArt | b | 0.68 | 27 | 46 | -3.4 | -23.9 |
+| Hit_TwinDaggers_WeaponArt | c | 0.71 | 6 | 44 | -3.9 | -20.0 |
+| Hit_Unarmed_RunningAttack | a | 0.68 | 113 | 137 | -3.2 | -26.6 |
+| Hit_Unarmed_RunningAttack | b | 0.62 | 109 | 144 | -3.2 | -23.9 |
+| Hit_Unarmed_RunningAttack | c | 0.61 | 100 | 200 | -3.1 | -25.2 |
+| Hit_Unarmed_WeaponArt | a | 0.67 | 23 | 24 | -3.1 | -28.8 |
+| Hit_Unarmed_WeaponArt | b | 0.84 | 20 | 542 | -3.2 | -26.2 |
+| Hit_Unarmed_WeaponArt | c | 0.65 | 24 | 397 | -3.1 | -28.2 |
+| Hit_WarFan_RunningAttack | a | 0.55 | 51 | 82 | -3.5 | -21.5 |
+| Hit_WarFan_RunningAttack | b | 0.60 | 41 | 58 | -3.2 | -26.1 |
+| Hit_WarFan_RunningAttack | c | 0.55 | 66 | 78 | -3.2 | -26.0 |
+| Hit_WarFan_WeaponArt | a | 0.88 | 208 | 499 | -3.3 | -18.8 |
+| Hit_WarFan_WeaponArt | b | 0.84 | 151 | 471 | -3.3 | -21.4 |
+| Hit_WarFan_WeaponArt | c | 0.84 | 74 | 193 | -3.4 | -22.0 |
+| Swing_CalamityBoneCleaver | a | 0.50 | 57 | 84 | -3.2 | -21.6 |
+| Swing_CalamityBoneCleaver | b | 0.37 | 82 | 120 | -3.3 | -22.2 |
+| Swing_CalamityBoneCleaver | c | 0.66 | 191 | 239 | -3.4 | -22.1 |
+| Swing_Catalyst_Heavy | a | 0.77 | 134 | 214 | -3.3 | -19.2 |
+| Swing_Catalyst_Heavy | b | 0.64 | 137 | 202 | -3.1 | -19.4 |
+| Swing_Catalyst_Heavy | c | 0.71 | 124 | 230 | -3.1 | -19.7 |
+| Swing_Catalyst_RunningAttack | a | 0.66 | 19 | 30 | -3.1 | -20.2 |
+| Swing_Catalyst_RunningAttack | b | 0.67 | 11 | 28 | -3.2 | -22.5 |
+| Swing_Catalyst_RunningAttack | c | 0.67 | 20 | 37 | -3.1 | -20.7 |
+| Swing_Catalyst_WeaponArt | a | 0.86 | 191 | 244 | -3.2 | -22.8 |
+| Swing_Catalyst_WeaponArt | b | 0.89 | 300 | 388 | -3.1 | -20.5 |
+| Swing_Catalyst_WeaponArt | c | 0.90 | 317 | 394 | -3.1 | -19.2 |
+| Swing_ChainScythe_Heavy | a | 0.75 | 181 | 290 | -3.4 | -18.6 |
+| Swing_ChainScythe_Heavy | b | 0.76 | 125 | 239 | -3.2 | -19.3 |
+| Swing_ChainScythe_Heavy | c | 0.72 | 183 | 247 | -3.6 | -19.0 |
+| Swing_ChainScythe_RunningAttack | a | 0.59 | 118 | 178 | -3.2 | -19.3 |
+| Swing_ChainScythe_RunningAttack | b | 0.59 | 112 | 190 | -3.1 | -19.5 |
+| Swing_ChainScythe_RunningAttack | c | 0.58 | 74 | 163 | -3.2 | -19.2 |
+| Swing_ChainScythe_WeaponArt | a | 0.89 | 182 | 259 | -3.3 | -19.3 |
+| Swing_ChainScythe_WeaponArt | b | 0.82 | 201 | 284 | -3.0 | -19.7 |
+| Swing_ChainScythe_WeaponArt | c | 0.81 | 187 | 295 | -3.0 | -18.8 |
+| Swing_Dao_Heavy | a | 0.86 | 49 | 235 | -3.6 | -18.0 |
+| Swing_Dao_Heavy | b | 0.86 | 130 | 344 | -3.2 | -18.1 |
+| Swing_Dao_Heavy | c | 0.86 | 77 | 318 | -3.6 | -18.0 |
+| Swing_Dao_RunningAttack | a | 0.67 | 103 | 344 | -6.0 | -18.0 |
+| Swing_Dao_RunningAttack | b | 0.66 | 109 | 285 | -3.3 | -18.0 |
+| Swing_Dao_RunningAttack | c | 0.66 | 148 | 323 | -3.9 | -18.0 |
+| Swing_Dao_WeaponArt | a | 0.99 | 169 | 334 | -4.1 | -18.0 |
+| Swing_Dao_WeaponArt | b | 0.97 | 160 | 347 | -3.4 | -18.2 |
+| Swing_Dao_WeaponArt | c | 0.59 | 32 | 204 | -6.0 | -18.0 |
+| Swing_Guandao_Heavy | a | 0.60 | 92 | 125 | -3.1 | -22.4 |
+| Swing_Guandao_Heavy | b | 0.73 | 195 | 274 | -3.1 | -21.7 |
+| Swing_Guandao_Heavy | c | 0.69 | 198 | 289 | -3.2 | -20.1 |
+| Swing_Guandao_RunningAttack | a | 0.47 | 102 | 138 | -3.1 | -22.2 |
+| Swing_Guandao_RunningAttack | b | 0.43 | 89 | 110 | -3.3 | -24.2 |
+| Swing_Guandao_RunningAttack | c | 0.47 | 174 | 225 | -3.2 | -23.0 |
+| Swing_Guandao_WeaponArt | a | 0.87 | 90 | 167 | -3.3 | -20.9 |
+| Swing_Guandao_WeaponArt | b | 0.94 | 218 | 334 | -3.3 | -21.9 |
+| Swing_Guandao_WeaponArt | c | 0.86 | 166 | 386 | -3.2 | -19.9 |
+| Swing_HeavenPiercingGuandao | a | 0.80 | 49 | 136 | -5.8 | -18.2 |
+| Swing_HeavenPiercingGuandao | b | 0.71 | 71 | 178 | -3.3 | -19.2 |
+| Swing_HeavenPiercingGuandao | c | 0.76 | 73 | 134 | -3.9 | -22.3 |
+| Swing_Jian_Heavy | a | 0.62 | 40 | 92 | -3.3 | -23.4 |
+| Swing_Jian_Heavy | b | 0.56 | 98 | 162 | -3.1 | -18.4 |
+| Swing_Jian_Heavy | c | 0.83 | 90 | 167 | -3.8 | -19.9 |
+| Swing_Jian_RunningAttack | a | 0.51 | 16 | 33 | -3.0 | -24.2 |
+| Swing_Jian_RunningAttack | b | 0.53 | 40 | 72 | -3.3 | -23.3 |
+| Swing_Jian_RunningAttack | c | 0.60 | 26 | 110 | -3.1 | -19.0 |
+| Swing_Jian_WeaponArt | a | 0.94 | 129 | 205 | -3.9 | -19.3 |
+| Swing_Jian_WeaponArt | b | 0.80 | 526 | 601 | -4.1 | -19.1 |
+| Swing_Jian_WeaponArt | c | 0.83 | 265 | 406 | -3.9 | -18.2 |
+| Swing_Odachi_Heavy | a | 0.62 | 70 | 119 | -3.1 | -18.3 |
+| Swing_Odachi_Heavy | b | 0.55 | 34 | 67 | -3.4 | -19.8 |
+| Swing_Odachi_Heavy | c | 0.29 | 36 | 68 | -3.3 | -20.8 |
+| Swing_Odachi_RunningAttack | a | 0.68 | 170 | 263 | -4.2 | -19.3 |
+| Swing_Odachi_RunningAttack | b | 0.63 | 126 | 229 | -4.2 | -21.9 |
+| Swing_Odachi_RunningAttack | c | 0.68 | 131 | 226 | -4.0 | -21.4 |
+| Swing_Odachi_WeaponArt | a | 0.93 | 232 | 489 | -4.4 | -18.5 |
+| Swing_Odachi_WeaponArt | b | 0.88 | 252 | 341 | -3.6 | -20.7 |
+| Swing_Odachi_WeaponArt | c | 0.83 | 271 | 398 | -3.9 | -19.7 |
+| Swing_PrayerOfTheDefiled_Heavy | a | 0.75 | 161 | 230 | -3.1 | -18.2 |
+| Swing_PrayerOfTheDefiled_Heavy | b | 0.84 | 129 | 221 | -3.4 | -19.0 |
+| Swing_PrayerOfTheDefiled_Heavy | c | 0.84 | 176 | 382 | -3.2 | -18.2 |
+| Swing_PrayerOfTheDefiled_RunningAttack | a | 0.61 | 173 | 264 | -3.9 | -19.1 |
+| Swing_PrayerOfTheDefiled_RunningAttack | b | 0.60 | 164 | 207 | -4.0 | -20.0 |
+| Swing_PrayerOfTheDefiled_RunningAttack | c | 0.56 | 146 | 216 | -3.3 | -19.3 |
+| Swing_PrayerOfTheDefiled_WeaponArt | a | 0.93 | 85 | 641 | -5.5 | -18.0 |
+| Swing_PrayerOfTheDefiled_WeaponArt | b | 0.96 | 53 | 339 | -4.1 | -18.1 |
+| Swing_PrayerOfTheDefiled_WeaponArt | c | 0.92 | 233 | 441 | -3.2 | -18.3 |
+| Swing_TwinDaggers_Heavy | a | 0.86 | 1 | 155 | -3.2 | -21.7 |
+| Swing_TwinDaggers_Heavy | b | 0.69 | 56 | 107 | -4.3 | -21.9 |
+| Swing_TwinDaggers_Heavy | c | 0.68 | 48 | 77 | -3.7 | -19.7 |
+| Swing_TwinDaggers_RunningAttack | a | 0.68 | 4 | 374 | -4.2 | -23.6 |
+| Swing_TwinDaggers_RunningAttack | b | 0.68 | 3 | 12 | -3.7 | -20.3 |
+| Swing_TwinDaggers_RunningAttack | c | 0.68 | 92 | 338 | -4.1 | -22.4 |
+| Swing_TwinDaggers_WeaponArt | a | 0.89 | 114 | 152 | -4.3 | -23.2 |
+| Swing_TwinDaggers_WeaponArt | b | 0.85 | 57 | 237 | -5.3 | -20.7 |
+| Swing_TwinDaggers_WeaponArt | c | 0.89 | 75 | 206 | -3.1 | -18.7 |
+| Swing_Unarmed_Heavy | a | 0.68 | 70 | 139 | -3.2 | -20.7 |
+| Swing_Unarmed_Heavy | b | 0.67 | 75 | 111 | -3.1 | -22.8 |
+| Swing_Unarmed_Heavy | c | 0.67 | 102 | 159 | -3.2 | -22.6 |
+| Swing_Unarmed_RunningAttack | a | 0.50 | 101 | 169 | -3.3 | -19.8 |
+| Swing_Unarmed_RunningAttack | b | 0.38 | 47 | 75 | -3.4 | -23.6 |
+| Swing_Unarmed_RunningAttack | c | 0.45 | 95 | 153 | -3.4 | -20.7 |
+| Swing_Unarmed_WeaponArt | a | 0.86 | 34 | 614 | -3.4 | -23.8 |
+| Swing_Unarmed_WeaponArt | b | 0.92 | 21 | 591 | -3.1 | -25.4 |
+| Swing_Unarmed_WeaponArt | c | 0.65 | 32 | 44 | -3.3 | -22.6 |
+| Swing_WarFan_Heavy | a | 0.46 | 40 | 73 | -3.1 | -25.5 |
+| Swing_WarFan_Heavy | b | 0.54 | 64 | 105 | -3.2 | -22.3 |
+| Swing_WarFan_Heavy | c | 0.40 | 38 | 71 | -3.2 | -21.5 |
+| Swing_WarFan_RunningAttack | a | 0.54 | 121 | 150 | -3.4 | -22.2 |
+| Swing_WarFan_RunningAttack | b | 0.46 | 150 | 172 | -3.1 | -21.8 |
+| Swing_WarFan_RunningAttack | c | 0.44 | 48 | 67 | -4.1 | -21.4 |
+| Swing_WarFan_WeaponArt | a | 0.88 | 52 | 82 | -3.1 | -20.8 |
+| Swing_WarFan_WeaponArt | b | 0.88 | 70 | 124 | -3.3 | -23.3 |
+| Swing_WarFan_WeaponArt | c | 0.85 | 72 | 148 | -3.1 | -19.6 |
+
+- **Flags (onset over 50 ms), by kind:** swings 72 of 96 takes (Heavy 22, RunningAttack 20, WeaponArt 26, own 4). Hits 28 of 60 (RunningAttack 13, WeaponArt 15). Deflects 13 of 30, deathblows 8 of 30. Full list: Deathblow_ChainScythe_a onset 204 ms; Deathblow_ChainScythe_b onset 85 ms; Deathblow_Dao_a onset 277 ms; Deathblow_Guandao_b onset 69 ms; Deathblow_Guandao_c onset 334 ms; Deathblow_Jian_a onset 54 ms; Deathblow_Jian_b onset 145 ms; Deathblow_Odachi_c onset 54 ms; Deflect_ChainScythe_a onset 53 ms; Deflect_ChainScythe_b onset 155 ms; Deflect_ChainScythe_c onset 138 ms; Deflect_Jian_a onset 56 ms; Deflect_Jian_b onset 73 ms; Deflect_Odachi_a onset 232 ms; Deflect_Odachi_b onset 180 ms; Deflect_Odachi_c onset 113 ms; Deflect_PrayerOfTheDefiled_a onset 107 ms; Deflect_PrayerOfTheDefiled_b onset 95 ms; Deflect_Unarmed_b onset 70 ms; Deflect_WarFan_a onset 82 ms; Deflect_WarFan_c onset 81 ms; Hit_ChainScythe_RunningAttack_a onset 121 ms; Hit_ChainScythe_RunningAttack_b onset 123 ms; Hit_ChainScythe_RunningAttack_c onset 108 ms; Hit_ChainScythe_WeaponArt_a onset 120 ms; Hit_ChainScythe_WeaponArt_b onset 149 ms; Hit_ChainScythe_WeaponArt_c onset 122 ms; Hit_Dao_RunningAttack_c onset 55 ms; Hit_Guandao_WeaponArt_a onset 82 ms; Hit_Guandao_WeaponArt_b onset 57 ms; Hit_Guandao_WeaponArt_c onset 73 ms; Hit_Jian_RunningAttack_b onset 63 ms; Hit_Jian_RunningAttack_c onset 54 ms; Hit_Jian_WeaponArt_a onset 149 ms; Hit_Jian_WeaponArt_b onset 88 ms; Hit_Jian_WeaponArt_c onset 132 ms; Hit_Odachi_RunningAttack_b onset 160 ms; Hit_Odachi_RunningAttack_c onset 120 ms; Hit_Odachi_WeaponArt_a onset 167 ms; Hit_Odachi_WeaponArt_b onset 288 ms; Hit_Odachi_WeaponArt_c onset 184 ms; Hit_Unarmed_RunningAttack_a onset 113 ms; Hit_Unarmed_RunningAttack_b onset 109 ms; Hit_Unarmed_RunningAttack_c onset 100 ms; Hit_WarFan_RunningAttack_a onset 51 ms; Hit_WarFan_RunningAttack_c onset 66 ms; Hit_WarFan_WeaponArt_a onset 208 ms; Hit_WarFan_WeaponArt_b onset 151 ms; Hit_WarFan_WeaponArt_c onset 74 ms; Swing_CalamityBoneCleaver_a onset 57 ms; Swing_CalamityBoneCleaver_b onset 82 ms; Swing_CalamityBoneCleaver_c onset 191 ms; Swing_Catalyst_Heavy_a onset 134 ms; Swing_Catalyst_Heavy_b onset 137 ms; Swing_Catalyst_Heavy_c onset 124 ms; Swing_Catalyst_WeaponArt_a onset 191 ms; Swing_Catalyst_WeaponArt_b onset 300 ms; Swing_Catalyst_WeaponArt_c onset 317 ms; Swing_ChainScythe_Heavy_a onset 181 ms; Swing_ChainScythe_Heavy_b onset 125 ms; Swing_ChainScythe_Heavy_c onset 183 ms; Swing_ChainScythe_RunningAttack_a onset 118 ms; Swing_ChainScythe_RunningAttack_b onset 112 ms; Swing_ChainScythe_RunningAttack_c onset 74 ms; Swing_ChainScythe_WeaponArt_a onset 182 ms; Swing_ChainScythe_WeaponArt_b onset 201 ms; Swing_ChainScythe_WeaponArt_c onset 187 ms; Swing_Dao_Heavy_b onset 130 ms; Swing_Dao_Heavy_c onset 77 ms; Swing_Dao_RunningAttack_a onset 103 ms; Swing_Dao_RunningAttack_b onset 109 ms; Swing_Dao_RunningAttack_c onset 148 ms; Swing_Dao_WeaponArt_a onset 169 ms; Swing_Dao_WeaponArt_b onset 160 ms; Swing_Guandao_Heavy_a onset 92 ms; Swing_Guandao_Heavy_b onset 195 ms; Swing_Guandao_Heavy_c onset 198 ms; Swing_Guandao_RunningAttack_a onset 102 ms; Swing_Guandao_RunningAttack_b onset 89 ms; Swing_Guandao_RunningAttack_c onset 174 ms; Swing_Guandao_WeaponArt_a onset 90 ms; Swing_Guandao_WeaponArt_b onset 218 ms; Swing_Guandao_WeaponArt_c onset 166 ms; Swing_HeavenPiercingGuandao_b onset 71 ms; Swing_HeavenPiercingGuandao_c onset 73 ms; Swing_Jian_Heavy_b onset 98 ms; Swing_Jian_Heavy_c onset 90 ms; Swing_Jian_WeaponArt_a onset 129 ms; Swing_Jian_WeaponArt_b onset 526 ms; Swing_Jian_WeaponArt_c onset 265 ms; Swing_Odachi_Heavy_a onset 70 ms; Swing_Odachi_RunningAttack_a onset 170 ms; Swing_Odachi_RunningAttack_b onset 126 ms; Swing_Odachi_RunningAttack_c onset 131 ms; Swing_Odachi_WeaponArt_a onset 232 ms; Swing_Odachi_WeaponArt_b onset 252 ms; Swing_Odachi_WeaponArt_c onset 271 ms; Swing_PrayerOfTheDefiled_Heavy_a onset 161 ms; Swing_PrayerOfTheDefiled_Heavy_b onset 129 ms; Swing_PrayerOfTheDefiled_Heavy_c onset 176 ms; Swing_PrayerOfTheDefiled_RunningAttack_a onset 173 ms; Swing_PrayerOfTheDefiled_RunningAttack_b onset 164 ms; Swing_PrayerOfTheDefiled_RunningAttack_c onset 146 ms; Swing_PrayerOfTheDefiled_WeaponArt_a onset 85 ms; Swing_PrayerOfTheDefiled_WeaponArt_b onset 53 ms; Swing_PrayerOfTheDefiled_WeaponArt_c onset 233 ms; Swing_TwinDaggers_Heavy_b onset 56 ms; Swing_TwinDaggers_RunningAttack_c onset 92 ms; Swing_TwinDaggers_WeaponArt_a onset 114 ms; Swing_TwinDaggers_WeaponArt_b onset 57 ms; Swing_TwinDaggers_WeaponArt_c onset 75 ms; Swing_Unarmed_Heavy_a onset 70 ms; Swing_Unarmed_Heavy_b onset 75 ms; Swing_Unarmed_Heavy_c onset 102 ms; Swing_Unarmed_RunningAttack_a onset 101 ms; Swing_Unarmed_RunningAttack_c onset 95 ms; Swing_WarFan_Heavy_b onset 64 ms; Swing_WarFan_RunningAttack_a onset 121 ms; Swing_WarFan_RunningAttack_b onset 150 ms; Swing_WarFan_WeaponArt_a onset 52 ms; Swing_WarFan_WeaponArt_b onset 70 ms; Swing_WarFan_WeaponArt_c onset 72 ms. Keys with **no** take under 50 ms, which need a trim or a redo before they can serve as hits: `Hit_ChainScythe_RunningAttack` (108-123 ms), `Hit_ChainScythe_WeaponArt` (120-149), `Hit_Odachi_WeaponArt` (167-288), `Hit_Unarmed_RunningAttack` (100-113), `Hit_Jian_WeaponArt` (88-149), `Hit_Guandao_WeaponArt` (57-82), `Deflect_ChainScythe` (53-155) and `Deflect_Odachi` (113-232). The swing flags are mostly the long weapons' natural build (ChainScythe, Odachi, Catalyst, PrayerOfTheDefiled WeaponArt 150-320 ms; `Swing_Jian_WeaponArt_b` 526 ms is the worst).
+- **Not done:** no ranking, no upload, no Play check of the WeaponArt multi-strike takes against the clips' contact times.
+
+- **Trims (elevenlabs-sfx, 20 Dec):** all 24 takes of the eight late keys are cut as new files in `auditions/gap4_trim/` (`trims.csv` holds the measurements and hashes). The source takes are untouched. Rule: the onset is the first 5 ms window within 20 dB of the envelope peak. Each take is cut 10 ms before its onset, with a 3 ms fade in. After the cut, every onset sits at 8 to 12 ms. The peak still comes late on most takes, because these sounds swell to their loudest:
+  - Under 120 ms: Unarmed RunningAttack a and b (46 and 68 ms), all three Guandao WeaponArt takes (66 to 74 ms), Jian WeaponArt b (120 ms) and Deflect_Odachi c (115 ms).
+  - 300 to 432 ms: `Deflect_ChainScythe` a to c. This key needs a redo, not a trim.
+
+## 47. Gap batch 5: enemy block and dodge, guard and stance breaks, floor and body footsteps (20 Dec 2026)
+
+- **Why:** findings 10, 14, 29 and 30.
+- **Keys (42):**
+  - `Block_<Definition>` and `Dodge_<Definition>` for the 10 enemies (20 keys; GameFeel chains at `GameFeelController.luau:299` and `:329`).
+  - GuardBreak and StanceBreak per body class (8 keys): `GuardBreak_ClassLight`, `_ClassArmoured`, `_ClassHeavy`, `_ClassBeast` and the same four `StanceBreak_Class*`. **No code calls these names:** today every `GuardBreak_<actor>` and `StanceBreak_<actor>` in `PresentationAssets.luau:189-202` points at one id. The upload maps each actor key to its class's id. Suggested classes: Light (Unarmed, Catalyst, WarFan, CorruptWanderingMonk, SparringPhantom), Armoured (the blade and polearm weapons and the soldier, robber and bandit enemies, Shen, Wu, Voss), Heavy (Odachi, CalamityBoneCleaver, HollowBellWarden, the Titan, the Bulwark), Beast (Baize, Skarn).
+  - Floor step sheets (9 keys, 2 takes): `StepsIce`, `StepsPebble`, `StepsMetal`, `StepsCorrodedMetal`, `StepsDiamondPlate`, `StepsFabric`, `StepsGlass`, `StepsPlastic`, `StepsCrackedLava`, for the materials `SfxCues.luau:21-28` leaves on Roblox's default. Wiring: SURFACE rows and `StepRegions`.
+  - Body step sheets (5 keys, 2 takes): `Steps_GraveRobber`, `Steps_Monk`, `Steps_Soldier`, `Steps_Bandit`, `Steps_Phantom`. No per-creature step code exists (`Footsteps.luau:50` picks by surface only), so these wait for that wiring and the creator's call on finding 30.
+- **Generation:** flow `htWrDBzFtgrhLqp1Ljbn`. One-shots: 3 takes, influence 0.6, blocks 0.6 s, dodges 0.5 s, breaks 1.2 s. Step sheets: 2 takes, 4.0 s, influence 0.3, six steps asked for (the groundsteps pattern). Ids: `GAP5`.
+- **Credits:** counter 3,835 before, 4,139 after: **304 spent**. 31,755 left.
+- **Levelled:** one-shots with the hit rule; sheets with the steps rule (80 Hz high-pass, one shared gain). Every footstep set in this run shares -31.1 LUFS momentary max. Steps kept per sheet (kept of found): StepsIce a 1/9, b 3/9; StepsPebble 6/6, 6/6; StepsMetal 5/5, 5/6; StepsCorrodedMetal 5/6, 5/7; StepsDiamondPlate 6/6, 3/3; StepsFabric 8/8, 7/8; StepsGlass 4/7, 5/8; StepsPlastic 8/8, 6/8; StepsCrackedLava 4/6, 7/7; Steps_GraveRobber 7/10, 4/7; Steps_Monk 4/7, 5/10; Steps_Soldier 4/8, 8/8; Steps_Bandit 4/8, 4/7; Steps_Phantom 3/6, 4/8. Kept regions are in `manifest.csv` (`regions_s`).
+
+| Key | Take | Length (s) | Onset (ms) | Peak (ms) | Peak dBFS | LUFS |
+|---|---|---|---|---|---|---|
+| Block_CorruptWanderingMonk | a | 0.45 | 1 | 1 | -3.2 | -30.2 |
+| Block_CorruptWanderingMonk | b | 0.36 | 35 | 49 | -3.2 | -24.4 |
+| Block_CorruptWanderingMonk | c | 0.31 | 5 | 9 | -3.3 | -28.2 |
+| Block_CursedSwordsman | a | 0.59 | 30 | 66 | -3.7 | -18.5 |
+| Block_CursedSwordsman | b | 0.44 | 18 | 20 | -3.2 | -20.9 |
+| Block_CursedSwordsman | c | 0.49 | 21 | 21 | -3.2 | -19.2 |
+| Block_DeserterQuartermaster | a | 0.60 | 25 | 38 | -3.4 | -22.4 |
+| Block_DeserterQuartermaster | b | 0.60 | 29 | 30 | -3.2 | -26.3 |
+| Block_DeserterQuartermaster | c | 0.60 | 15 | 19 | -3.1 | -21.0 |
+| Block_GraveRobberCaptain | a | 0.60 | 1 | 1 | -3.2 | -21.3 |
+| Block_GraveRobberCaptain | b | 0.59 | 1 | 9 | -3.1 | -27.6 |
+| Block_GraveRobberCaptain | c | 0.60 | 2 | 4 | -3.2 | -27.8 |
+| Block_GraveRobberDigger | a | 0.58 | 1 | 31 | -3.2 | -20.6 |
+| Block_GraveRobberDigger | b | 0.56 | 2 | 17 | -3.3 | -20.5 |
+| Block_GraveRobberDigger | c | 0.56 | 28 | 34 | -3.2 | -23.4 |
+| Block_HollowBellWarden | a | 0.50 | 29 | 31 | -3.2 | -23.9 |
+| Block_HollowBellWarden | b | 0.43 | 18 | 18 | -3.2 | -25.8 |
+| Block_HollowBellWarden | c | 0.42 | 17 | 18 | -3.2 | -26.7 |
+| Block_SaltRoadBandit | a | 0.43 | 39 | 163 | -5.3 | -18.2 |
+| Block_SaltRoadBandit | b | 0.45 | 19 | 143 | -5.8 | -18.3 |
+| Block_SaltRoadBandit | c | 0.45 | 29 | 176 | -5.7 | -18.3 |
+| Block_SparringPhantom | a | 0.43 | 129 | 138 | -3.2 | -25.1 |
+| Block_SparringPhantom | b | 0.35 | 10 | 20 | -3.2 | -25.5 |
+| Block_SparringPhantom | c | 0.32 | 10 | 14 | -3.2 | -26.5 |
+| Block_StairDeserter | a | 0.58 | 0 | 4 | -3.2 | -23.5 |
+| Block_StairDeserter | b | 0.60 | 31 | 61 | -3.2 | -21.1 |
+| Block_StairDeserter | c | 0.60 | 24 | 123 | -3.8 | -18.3 |
+| Block_TollCaptain | a | 0.56 | 26 | 31 | -3.3 | -27.3 |
+| Block_TollCaptain | b | 0.53 | 0 | 10 | -3.2 | -25.0 |
+| Block_TollCaptain | c | 0.51 | 31 | 31 | -3.2 | -28.9 |
+| Dodge_CorruptWanderingMonk | a | 0.38 | 115 | 136 | -3.1 | -20.4 |
+| Dodge_CorruptWanderingMonk | b | 0.42 | 72 | 90 | -3.4 | -22.2 |
+| Dodge_CorruptWanderingMonk | c | 0.45 | 64 | 70 | -3.0 | -19.5 |
+| Dodge_CursedSwordsman | a | 0.48 | 2 | 9 | -3.7 | -23.8 |
+| Dodge_CursedSwordsman | b | 0.46 | 3 | 10 | -3.4 | -24.6 |
+| Dodge_CursedSwordsman | c | 0.48 | 1 | 2 | -3.2 | -23.1 |
+| Dodge_DeserterQuartermaster | a | 0.41 | 17 | 19 | -3.3 | -25.4 |
+| Dodge_DeserterQuartermaster | b | 0.40 | 17 | 22 | -3.1 | -23.4 |
+| Dodge_DeserterQuartermaster | c | 0.43 | 12 | 15 | -3.2 | -24.1 |
+| Dodge_GraveRobberCaptain | a | 0.48 | 84 | 188 | -3.3 | -18.9 |
+| Dodge_GraveRobberCaptain | b | 0.43 | 78 | 303 | -3.4 | -19.1 |
+| Dodge_GraveRobberCaptain | c | 0.43 | 146 | 186 | -3.3 | -18.9 |
+| Dodge_GraveRobberDigger | a | 0.46 | 60 | 213 | -3.4 | -20.1 |
+| Dodge_GraveRobberDigger | b | 0.46 | 36 | 179 | -3.2 | -19.4 |
+| Dodge_GraveRobberDigger | c | 0.43 | 50 | 189 | -3.3 | -19.3 |
+| Dodge_HollowBellWarden | a | 0.46 | 62 | 75 | -3.1 | -23.6 |
+| Dodge_HollowBellWarden | b | 0.42 | 96 | 119 | -3.3 | -20.5 |
+| Dodge_HollowBellWarden | c | 0.48 | 164 | 213 | -3.1 | -20.9 |
+| Dodge_SaltRoadBandit | a | 0.39 | 80 | 189 | -3.2 | -22.9 |
+| Dodge_SaltRoadBandit | b | 0.39 | 12 | 143 | -3.2 | -18.9 |
+| Dodge_SaltRoadBandit | c | 0.41 | 126 | 127 | -3.4 | -24.0 |
+| Dodge_SparringPhantom | a | 0.45 | 37 | 143 | -3.9 | -18.2 |
+| Dodge_SparringPhantom | b | 0.48 | 15 | 138 | -5.6 | -18.2 |
+| Dodge_SparringPhantom | c | 0.47 | 70 | 163 | -3.7 | -19.3 |
+| Dodge_StairDeserter | a | 0.48 | 1 | 161 | -3.6 | -18.6 |
+| Dodge_StairDeserter | b | 0.48 | 51 | 160 | -3.1 | -18.6 |
+| Dodge_StairDeserter | c | 0.48 | 17 | 130 | -3.1 | -20.4 |
+| Dodge_TollCaptain | a | 0.39 | 16 | 23 | -3.1 | -24.3 |
+| Dodge_TollCaptain | b | 0.44 | 1 | 8 | -3.2 | -23.4 |
+| Dodge_TollCaptain | c | 0.46 | 1 | 9 | -3.2 | -23.8 |
+| GuardBreak_ClassArmoured | a | 0.98 | 0 | 57 | -3.0 | -18.7 |
+| GuardBreak_ClassArmoured | b | 0.91 | 0 | 100 | -3.6 | -21.1 |
+| GuardBreak_ClassArmoured | c | 0.92 | 1 | 3 | -3.2 | -20.0 |
+| GuardBreak_ClassBeast | a | 1.20 | 16 | 131 | -3.0 | -19.8 |
+| GuardBreak_ClassBeast | b | 1.10 | 17 | 117 | -3.2 | -19.5 |
+| GuardBreak_ClassBeast | c | 1.12 | 68 | 271 | -3.2 | -18.8 |
+| GuardBreak_ClassHeavy | a | 1.01 | 23 | 25 | -4.4 | -18.2 |
+| GuardBreak_ClassHeavy | b | 1.09 | 2 | 27 | -3.2 | -22.3 |
+| GuardBreak_ClassHeavy | c | 1.00 | 46 | 53 | -3.1 | -18.7 |
+| GuardBreak_ClassLight | a | 1.16 | 23 | 545 | -3.2 | -28.9 |
+| GuardBreak_ClassLight | b | 1.15 | 0 | 1 | -3.2 | -26.2 |
+| GuardBreak_ClassLight | c | 1.16 | 22 | 28 | -3.3 | -26.8 |
+| StanceBreak_ClassArmoured | a | 1.13 | 28 | 56 | -3.9 | -18.7 |
+| StanceBreak_ClassArmoured | b | 1.12 | 55 | 161 | -3.6 | -18.7 |
+| StanceBreak_ClassArmoured | c | 1.09 | 145 | 169 | -3.6 | -19.0 |
+| StanceBreak_ClassBeast | a | 1.17 | 101 | 416 | -3.2 | -23.2 |
+| StanceBreak_ClassBeast | b | 1.08 | 66 | 788 | -3.2 | -21.5 |
+| StanceBreak_ClassBeast | c | 1.09 | 79 | 608 | -3.2 | -18.9 |
+| StanceBreak_ClassHeavy | a | 1.05 | 32 | 43 | -3.7 | -23.9 |
+| StanceBreak_ClassHeavy | b | 1.16 | 19 | 86 | -3.2 | -19.5 |
+| StanceBreak_ClassHeavy | c | 1.16 | 21 | 25 | -3.1 | -21.3 |
+| StanceBreak_ClassLight | a | 1.03 | 17 | 466 | -3.0 | -23.8 |
+| StanceBreak_ClassLight | b | 1.07 | 14 | 254 | -3.1 | -26.3 |
+| StanceBreak_ClassLight | c | 1.20 | 163 | 640 | -3.2 | -25.6 |
+| StepsCorrodedMetal_a | sheet | 3.92 | 13 | 2491 | -10.2 | -32.0 |
+| StepsCorrodedMetal_b | sheet | 3.35 | 110 | 2200 | -6.0 | -32.1 |
+| StepsCrackedLava_a | sheet | 3.46 | 50 | 2149 | -9.6 | -33.2 |
+| StepsCrackedLava_b | sheet | 4.92 | 24 | 26 | -3.7 | -32.6 |
+| StepsDiamondPlate_a | sheet | 4.03 | 20 | 1577 | -6.2 | -32.3 |
+| StepsDiamondPlate_b | sheet | 3.01 | 22 | 2138 | -9.2 | -33.4 |
+| StepsFabric_a | sheet | 4.97 | 17 | 3924 | -6.9 | -31.2 |
+| StepsFabric_b | sheet | 4.75 | 9 | 3590 | -8.5 | -31.7 |
+| StepsGlass_a | sheet | 2.91 | 66 | 868 | -8.0 | -32.5 |
+| StepsGlass_b | sheet | 3.54 | 25 | 2296 | -4.7 | -31.8 |
+| StepsIce_a | sheet | 0.70 | 191 | 276 | -7.9 | -32.3 |
+| StepsIce_b | sheet | 2.31 | 37 | 1034 | -7.3 | -32.2 |
+| StepsMetal_a | sheet | 4.67 | 23 | 4245 | -7.0 | -32.2 |
+| StepsMetal_b | sheet | 3.76 | 13 | 2546 | -5.0 | -31.9 |
+| StepsPebble_a | sheet | 4.87 | 179 | 182 | -6.7 | -32.7 |
+| StepsPebble_b | sheet | 4.45 | 201 | 2464 | -7.4 | -32.6 |
+| StepsPlastic_a | sheet | 4.67 | 30 | 33 | -4.7 | -31.6 |
+| StepsPlastic_b | sheet | 3.27 | 29 | 1364 | -3.1 | -31.2 |
+| Steps_Bandit_a | sheet | 2.60 | 182 | 2208 | -8.0 | -32.2 |
+| Steps_Bandit_b | sheet | 3.06 | 32 | 852 | -8.6 | -33.8 |
+| Steps_GraveRobber_a | sheet | 4.32 | 95 | 2740 | -8.3 | -32.0 |
+| Steps_GraveRobber_b | sheet | 2.77 | 86 | 1760 | -10.1 | -32.9 |
+| Steps_Monk_a | sheet | 2.66 | 77 | 123 | -10.7 | -32.0 |
+| Steps_Monk_b | sheet | 2.83 | 19 | 1851 | -11.7 | -32.2 |
+| Steps_Phantom_a | sheet | 1.82 | 34 | 36 | -5.9 | -32.7 |
+| Steps_Phantom_b | sheet | 2.53 | 104 | 105 | -4.8 | -32.2 |
+| Steps_Soldier_a | sheet | 2.53 | 147 | 1458 | -5.7 | -32.4 |
+| Steps_Soldier_b | sheet | 4.79 | 92 | 3282 | -7.2 | -32.2 |
+| steps/StepsCorrodedMetal_a | s1 | 0.44 | 13 | 87 | -12.4 | -31.1 |
+| steps/StepsCorrodedMetal_a | s2 | 0.54 | 10 | 14 | -10.7 | -31.1 |
+| steps/StepsCorrodedMetal_a | s3 | 0.75 | 158 | 235 | -10.9 | -31.9 |
+| steps/StepsCorrodedMetal_a | s4 | 0.68 | 10 | 15 | -10.1 | -33.6 |
+| steps/StepsCorrodedMetal_a | s5 | 0.52 | 11 | 92 | -11.2 | -33.6 |
+| steps/StepsCorrodedMetal_b | s1 | 0.45 | 110 | 112 | -8.7 | -31.0 |
+| steps/StepsCorrodedMetal_b | s2 | 0.47 | 12 | 14 | -7.4 | -33.8 |
+| steps/StepsCorrodedMetal_b | s3 | 0.52 | 64 | 67 | -9.9 | -32.8 |
+| steps/StepsCorrodedMetal_b | s4 | 0.41 | 12 | 13 | -6.0 | -31.1 |
+| steps/StepsCorrodedMetal_b | s5 | 0.50 | 9 | 10 | -7.2 | -31.0 |
+| steps/StepsCrackedLava_a | s1 | 0.71 | 50 | 280 | -11.9 | -33.8 |
+| steps/StepsCrackedLava_a | s2 | 0.88 | 114 | 360 | -10.7 | -32.5 |
+| steps/StepsCrackedLava_a | s3 | 0.38 | 51 | 52 | -9.6 | -31.0 |
+| steps/StepsCrackedLava_a | s4 | 0.73 | 315 | 323 | -12.9 | -31.7 |
+| steps/StepsCrackedLava_b | s1 | 0.34 | 24 | 26 | -3.7 | -31.0 |
+| steps/StepsCrackedLava_b | s2 | 0.57 | 24 | 155 | -10.9 | -33.8 |
+| steps/StepsCrackedLava_b | s3 | 0.64 | 22 | 33 | -14.9 | -34.7 |
+| steps/StepsCrackedLava_b | s4 | 0.60 | 18 | 146 | -12.9 | -34.6 |
+| steps/StepsCrackedLava_b | s5 | 0.54 | 10 | 88 | -5.3 | -33.6 |
+| steps/StepsCrackedLava_b | s6 | 0.56 | 10 | 14 | -10.7 | -35.2 |
+| steps/StepsCrackedLava_b | s7 | 0.17 | 26 | 72 | -8.3 | -31.1 |
+| steps/StepsDiamondPlate_a | s1 | 0.45 | 20 | 21 | -8.3 | -33.6 |
+| steps/StepsDiamondPlate_a | s2 | 0.48 | 17 | 19 | -8.7 | -33.5 |
+| steps/StepsDiamondPlate_a | s3 | 0.59 | 140 | 140 | -6.2 | -32.4 |
+| steps/StepsDiamondPlate_a | s4 | 0.46 | 113 | 118 | -8.2 | -31.1 |
+| steps/StepsDiamondPlate_a | s5 | 0.37 | 69 | 70 | -9.6 | -31.1 |
+| steps/StepsDiamondPlate_a | s6 | 0.42 | 35 | 37 | -9.2 | -31.0 |
+| steps/StepsDiamondPlate_b | s1 | 1.87 | 21 | 36 | -11.7 | -38.8 |
+| steps/StepsDiamondPlate_b | s2 | 0.19 | 20 | 22 | -9.2 | -31.1 |
+| steps/StepsDiamondPlate_b | s3 | 0.45 | 178 | 180 | -10.6 | -31.1 |
+| steps/StepsFabric_a | s1 | 0.41 | 17 | 20 | -8.8 | -31.1 |
+| steps/StepsFabric_a | s2 | 0.38 | 18 | 22 | -9.0 | -31.0 |
+| steps/StepsFabric_a | s3 | 0.38 | 10 | 14 | -8.5 | -31.1 |
+| steps/StepsFabric_a | s4 | 0.44 | 11 | 13 | -10.4 | -31.0 |
+| steps/StepsFabric_a | s5 | 0.41 | 10 | 14 | -8.2 | -31.1 |
+| steps/StepsFabric_a | s6 | 0.39 | 11 | 19 | -10.8 | -31.1 |
+| steps/StepsFabric_a | s7 | 0.38 | 10 | 12 | -7.0 | -31.1 |
+| steps/StepsFabric_a | s8 | 0.43 | 16 | 18 | -10.3 | -31.0 |
+| steps/StepsFabric_b | s1 | 0.40 | 9 | 12 | -10.3 | -31.0 |
+| steps/StepsFabric_b | s2 | 0.45 | 9 | 11 | -11.9 | -31.0 |
+| steps/StepsFabric_b | s3 | 0.47 | 16 | 22 | -10.4 | -31.0 |
+| steps/StepsFabric_b | s4 | 0.48 | 14 | 16 | -9.4 | -33.8 |
+| steps/StepsFabric_b | s5 | 0.52 | 10 | 12 | -10.0 | -31.0 |
+| steps/StepsFabric_b | s6 | 0.42 | 13 | 15 | -8.5 | -31.0 |
+| steps/StepsFabric_b | s7 | 0.50 | 10 | 11 | -10.6 | -31.1 |
+| steps/StepsGlass_a | s1 | 0.60 | 66 | 69 | -8.3 | -33.4 |
+| steps/StepsGlass_a | s2 | 0.51 | 15 | 20 | -8.1 | -33.7 |
+| steps/StepsGlass_a | s3 | 0.51 | 75 | 78 | -10.6 | -33.2 |
+| steps/StepsGlass_a | s4 | 0.54 | 111 | 182 | -8.3 | -31.1 |
+| steps/StepsGlass_b | s1 | 0.54 | 25 | 26 | -6.4 | -31.1 |
+| steps/StepsGlass_b | s2 | 0.45 | 25 | 28 | -5.0 | -31.1 |
+| steps/StepsGlass_b | s3 | 0.49 | 11 | 13 | -6.4 | -33.8 |
+| steps/StepsGlass_b | s4 | 0.58 | 61 | 63 | -4.7 | -33.6 |
+| steps/StepsGlass_b | s5 | 0.48 | 10 | 11 | -4.9 | -31.0 |
+| steps/StepsIce_a | s1 | 0.70 | 191 | 276 | -7.9 | -32.3 |
+| steps/StepsIce_b | s1 | 0.34 | 36 | 98 | -8.4 | -31.1 |
+| steps/StepsIce_b | s2 | 1.06 | 366 | 447 | -7.5 | -32.1 |
+| steps/StepsIce_b | s3 | 0.41 | 82 | 87 | -7.6 | -31.1 |
+| steps/StepsMetal_a | s1 | 0.84 | 23 | 23 | -8.0 | -31.0 |
+| steps/StepsMetal_a | s2 | 0.88 | 11 | 14 | -9.7 | -35.3 |
+| steps/StepsMetal_a | s3 | 0.76 | 28 | 33 | -8.3 | -33.8 |
+| steps/StepsMetal_a | s4 | 0.75 | 11 | 12 | -7.5 | -33.7 |
+| steps/StepsMetal_a | s5 | 0.46 | 27 | 28 | -7.1 | -31.0 |
+| steps/StepsMetal_b | s1 | 0.64 | 10 | 27 | -9.6 | -33.7 |
+| steps/StepsMetal_b | s2 | 0.55 | 10 | 12 | -8.3 | -33.8 |
+| steps/StepsMetal_b | s3 | 0.58 | 12 | 13 | -7.2 | -33.9 |
+| steps/StepsMetal_b | s4 | 0.46 | 23 | 24 | -5.0 | -33.6 |
+| steps/StepsMetal_b | s5 | 0.52 | 17 | 19 | -5.8 | -31.1 |
+| steps/StepsPebble_a | s1 | 0.58 | 179 | 182 | -6.7 | -32.2 |
+| steps/StepsPebble_a | s2 | 0.73 | 208 | 213 | -11.5 | -32.3 |
+| steps/StepsPebble_a | s3 | 0.51 | 71 | 96 | -10.8 | -33.1 |
+| steps/StepsPebble_a | s4 | 0.43 | 154 | 160 | -9.3 | -31.1 |
+| steps/StepsPebble_a | s5 | 0.65 | 311 | 317 | -11.4 | -31.2 |
+| steps/StepsPebble_a | s6 | 0.71 | 228 | 250 | -9.1 | -32.3 |
+| steps/StepsPebble_b | s1 | 0.61 | 201 | 210 | -11.5 | -31.2 |
+| steps/StepsPebble_b | s2 | 0.36 | 198 | 210 | -10.6 | -31.1 |
+| steps/StepsPebble_b | s3 | 0.67 | 135 | 298 | -14.5 | -31.7 |
+| steps/StepsPebble_b | s4 | 0.32 | 66 | 78 | -7.4 | -31.1 |
+| steps/StepsPebble_b | s5 | 0.97 | 123 | 421 | -13.7 | -33.4 |
+| steps/StepsPebble_b | s6 | 0.27 | 29 | 43 | -8.5 | -31.1 |
+| steps/StepsPlastic_a | s1 | 0.44 | 30 | 33 | -4.7 | -31.0 |
+| steps/StepsPlastic_a | s2 | 0.37 | 130 | 132 | -9.5 | -31.1 |
+| steps/StepsPlastic_a | s3 | 0.28 | 31 | 32 | -5.1 | -31.0 |
+| steps/StepsPlastic_a | s4 | 0.28 | 55 | 58 | -8.2 | -31.1 |
+| steps/StepsPlastic_a | s5 | 0.53 | 63 | 66 | -6.2 | -33.7 |
+| steps/StepsPlastic_a | s6 | 0.24 | 25 | 26 | -6.5 | -31.1 |
+| steps/StepsPlastic_a | s7 | 0.27 | 82 | 84 | -5.7 | -31.1 |
+| steps/StepsPlastic_a | s8 | 0.51 | 56 | 58 | -4.9 | -33.8 |
+| steps/StepsPlastic_b | s1 | 0.44 | 29 | 31 | -6.4 | -31.0 |
+| steps/StepsPlastic_b | s2 | 0.40 | 46 | 46 | -6.1 | -31.0 |
+| steps/StepsPlastic_b | s3 | 0.25 | 16 | 17 | -3.1 | -31.1 |
+| steps/StepsPlastic_b | s4 | 0.32 | 14 | 15 | -4.0 | -31.0 |
+| steps/StepsPlastic_b | s5 | 0.32 | 29 | 29 | -3.3 | -31.1 |
+| steps/StepsPlastic_b | s6 | 0.29 | 17 | 17 | -3.6 | -31.0 |
+| steps/Steps_Bandit_a | s1 | 0.61 | 182 | 183 | -9.6 | -32.0 |
+| steps/Steps_Bandit_a | s2 | 0.33 | 54 | 87 | -11.3 | -31.2 |
+| steps/Steps_Bandit_a | s3 | 0.30 | 28 | 29 | -10.2 | -31.1 |
+| steps/Steps_Bandit_a | s4 | 0.61 | 197 | 220 | -8.2 | -31.5 |
+| steps/Steps_Bandit_b | s1 | 0.55 | 31 | 61 | -11.8 | -33.5 |
+| steps/Steps_Bandit_b | s2 | 0.55 | 47 | 54 | -8.6 | -34.4 |
+| steps/Steps_Bandit_b | s3 | 0.57 | 29 | 48 | -8.6 | -33.8 |
+| steps/Steps_Bandit_b | s4 | 0.64 | 39 | 47 | -8.8 | -34.1 |
+| steps/Steps_GraveRobber_a | s1 | 0.45 | 86 | 122 | -15.2 | -31.4 |
+| steps/Steps_GraveRobber_a | s2 | 0.35 | 77 | 101 | -11.8 | -31.1 |
+| steps/Steps_GraveRobber_a | s3 | 0.40 | 165 | 189 | -13.6 | -31.1 |
+| steps/Steps_GraveRobber_a | s4 | 0.47 | 123 | 216 | -14.2 | -31.2 |
+| steps/Steps_GraveRobber_a | s5 | 0.38 | 54 | 59 | -8.5 | -31.2 |
+| steps/Steps_GraveRobber_a | s6 | 0.30 | 44 | 48 | -10.0 | -31.1 |
+| steps/Steps_GraveRobber_a | s7 | 0.45 | 148 | 152 | -9.1 | -31.1 |
+| steps/Steps_GraveRobber_b | s1 | 0.61 | 84 | 90 | -11.9 | -33.2 |
+| steps/Steps_GraveRobber_b | s2 | 0.52 | 73 | 78 | -11.6 | -32.6 |
+| steps/Steps_GraveRobber_b | s3 | 0.26 | 114 | 123 | -10.0 | -31.1 |
+| steps/Steps_GraveRobber_b | s4 | 0.62 | 117 | 147 | -14.1 | -32.6 |
+| steps/Steps_Monk_a | s1 | 0.34 | 77 | 123 | -10.7 | -31.1 |
+| steps/Steps_Monk_a | s2 | 0.55 | 159 | 162 | -11.7 | -32.6 |
+| steps/Steps_Monk_a | s3 | 0.43 | 128 | 196 | -14.5 | -31.1 |
+| steps/Steps_Monk_a | s4 | 0.59 | 154 | 160 | -14.0 | -32.5 |
+| steps/Steps_Monk_b | s1 | 0.61 | 17 | 340 | -14.6 | -31.8 |
+| steps/Steps_Monk_b | s2 | 0.19 | 18 | 81 | -12.1 | -31.1 |
+| steps/Steps_Monk_b | s3 | 0.24 | 56 | 130 | -12.9 | -31.1 |
+| steps/Steps_Monk_b | s4 | 0.24 | 56 | 61 | -11.7 | -31.1 |
+| steps/Steps_Monk_b | s5 | 0.55 | 39 | 46 | -14.0 | -32.5 |
+| steps/Steps_Phantom_a | s1 | 0.37 | 34 | 36 | -5.9 | -31.0 |
+| steps/Steps_Phantom_a | s2 | 0.52 | 121 | 123 | -11.4 | -31.1 |
+| steps/Steps_Phantom_a | s3 | 0.43 | 22 | 28 | -9.5 | -31.1 |
+| steps/Steps_Phantom_b | s1 | 0.47 | 104 | 105 | -4.8 | -31.1 |
+| steps/Steps_Phantom_b | s2 | 0.52 | 32 | 32 | -6.4 | -33.7 |
+| steps/Steps_Phantom_b | s3 | 0.34 | 37 | 40 | -9.0 | -31.1 |
+| steps/Steps_Phantom_b | s4 | 0.45 | 96 | 96 | -5.0 | -31.1 |
+| steps/Steps_Soldier_a | s1 | 0.48 | 147 | 159 | -9.8 | -31.2 |
+| steps/Steps_Soldier_a | s2 | 0.35 | 58 | 61 | -7.5 | -31.1 |
+| steps/Steps_Soldier_a | s3 | 0.39 | 123 | 124 | -5.7 | -31.1 |
+| steps/Steps_Soldier_a | s4 | 0.56 | 66 | 67 | -6.1 | -34.6 |
+| steps/Steps_Soldier_b | s1 | 0.27 | 91 | 93 | -11.4 | -31.1 |
+| steps/Steps_Soldier_b | s2 | 0.43 | 222 | 223 | -8.2 | -31.1 |
+| steps/Steps_Soldier_b | s3 | 0.40 | 98 | 101 | -9.1 | -31.1 |
+| steps/Steps_Soldier_b | s4 | 0.33 | 66 | 68 | -9.1 | -31.1 |
+| steps/Steps_Soldier_b | s5 | 0.47 | 75 | 78 | -9.8 | -32.5 |
+| steps/Steps_Soldier_b | s6 | 0.41 | 120 | 123 | -7.3 | -31.1 |
+| steps/Steps_Soldier_b | s7 | 0.35 | 67 | 68 | -9.4 | -31.1 |
+| steps/Steps_Soldier_b | s8 | 0.37 | 121 | 122 | -8.6 | -31.0 |
+
+- **Flags (onset over 50 ms on Block, GuardBreak and StanceBreak):** Block_SparringPhantom_a onset 129 ms; GuardBreak_ClassBeast_c onset 68 ms; StanceBreak_ClassArmoured_b onset 55 ms; StanceBreak_ClassArmoured_c onset 145 ms; StanceBreak_ClassBeast_a onset 101 ms; StanceBreak_ClassBeast_b onset 66 ms; StanceBreak_ClassBeast_c onset 79 ms; StanceBreak_ClassLight_c onset 163 ms
+- **Read:** StepsIce kept only 1 and 3 steps (the processor dropped the rest on level and centroid outliers), so ice is the weakest sheet; StepsDiamondPlate b found only 3 steps. Dodges are body movement, not attacks, so they are not flagged.
+- **Not done:** no ranking, no upload, no SURFACE, StepRegions or class mapping.
+
+## 48. Gap batch 6: Voss and Anselm hit lines, two Host taunts (20 Dec 2026)
+
+- **Why:** findings 26 and 27. Lines from `docs/canon/BOSS_SHEETS.md` section 1 and the Twins sheet.
+- **Voices:** the 19 Dec designed voices (section 33): AP Marshal Voss `XqiJTvAU68RLBLtydcef`, AP Anselm `biOL2hnIjTLM6vtsxQPL`. Model `eleven_v4`, 3 takes, flow `jDRKpaHH6FmaVIJEvUCg`. No character was skipped.
+- **Keys and text:**
+  - `Voice_Voss_Hit`: "[pained grunt] Hngh!" The 19 Dec plain "Hah." and "Ngh." takes all laughed, so this one carries a v4 audio tag.
+  - `Anselm_HitBreath` (for a new `GrandmasterShen` `Hit` row, named like `Hester_HitBreath`): "[sharp breath out through the nose, in pain] Hmph." The sheet asks for a held breath through the nose, never a cry.
+  - `Voice_Host_Taunt1` "There is a bowl for you." and `Voice_Host_Taunt2` "One more mouth." (for a `Taunt:2` row). These are Anselm's voice alone. **The Host's six-voice layer (Anselm plus five voices, ragged by a few tenths of a second) is not done**; that is post work before an upload.
+- **Credits:** counter 4,139 before, 4,304 after: **165 spent** (estimate 144; 15% over, inside the 25% rule). 31,590 left.
+- **Levelled** into `auditions/gap6/` at about -24 LUFS, the dec19v level.
+
+| Key | Take | Length (s) | Onset (ms) | Peak (ms) | Peak dBFS | LUFS |
+|---|---|---|---|---|---|---|
+| Anselm_HitBreath | a | 2.60 | 93 | 1524 | -6.6 | -24.1 |
+| Anselm_HitBreath | b | 1.96 | 75 | 1583 | -6.3 | -23.8 |
+| Anselm_HitBreath | c | 2.59 | 97 | 1516 | -6.2 | -24.9 |
+| Voice_Host_Taunt1 | a | 1.56 | 106 | 143 | -8.9 | -24.0 |
+| Voice_Host_Taunt1 | b | 1.55 | 98 | 142 | -9.6 | -24.0 |
+| Voice_Host_Taunt1 | c | 1.58 | 80 | 126 | -9.3 | -24.0 |
+| Voice_Host_Taunt2 | a | 1.45 | 97 | 183 | -7.6 | -24.0 |
+| Voice_Host_Taunt2 | b | 1.51 | 133 | 185 | -7.1 | -24.0 |
+| Voice_Host_Taunt2 | c | 1.48 | 77 | 148 | -9.0 | -24.0 |
+| Voice_Voss_Hit | a | 1.36 | 50 | 96 | -7.9 | -24.1 |
+| Voice_Voss_Hit | b | 1.40 | 28 | 1006 | -8.9 | -23.6 |
+| Voice_Voss_Hit | c | 1.36 | 32 | 952 | -9.4 | -24.1 |
+
+- **Flags:** none (voice lines are not attacks). Watch for: `Anselm_HitBreath` a-c run 2.0-2.6 s and peak at about 1.5 s, and `Voice_Voss_Hit` b and c peak at about 1.0 s. That is long and late for a hit reaction; the tag may be read aloud or padded. agy should check that no take speaks the bracketed tag, and that Voss does not laugh.
+- **Not done:** no ranking, no upload, no BossVoiceCues rows, no Host layer.
+
+## 49. Redos, builds and the ranking method for batches 1 to 3 (20 Dec 2026)
+
+Batches 1 to 3 are frozen in nine pinned folders. The 85 files to upload, one per key, are listed in `work/sfx_v/final_list_2026-12-20.tsv`, and the upload manifest is `work/orch_v/sound_upload_85.sha256`. Nothing in this section has been uploaded.
+
+### How the ranking works now
+
+- **The hearing check.** The old check put beeps across a 3 s file. agy reads audio in 1-second slices, so a beep crossing a slice boundary was counted twice. Four runs failed this way, each with one extra beep. The current check, `00_hearing_check_v3.ogg`, has one beep centred in each whole second (L H L). agy reports one letter per second. Every run since has passed it.
+- **Repeatability.** agy repeated only 3 of 6 earlier picks when they were relabelled and reshuffled. It separates good takes from bad, but between near-equals it is a coin toss.
+- **The rules this led to:**
+  - A key is ready when one take scores 4 or more in two independent passes, each with its own shuffled labels and grid check.
+  - Measurement decides between ready takes only when the difference is material: onset more than 20 ms apart after trimming, or a hit's peak more than 50 ms apart. Otherwise the higher summed score wins.
+  - Every set gets a floor pass on the files as frozen before it is called ready.
+- **Trims.** A hit, impact, deflect or footfall must start within 50 ms and is trimmed to a 10 ms onset with a 3 ms fade. A swing's lead-in is part of the swing: it is never trimmed by more than about 30 ms. Trimming 150 ms off ThunderQuickstep and HesitantMoon dropped them to 2 and 3 in the floor pass ("chopped start"). A swing that peaks late is instead fired early by its `lead_ms` (its measured peak), so the peak lands on the active frame.
+
+### Redos (all inside the coverage yes)
+
+| Set | Keys | What the prompt put first |
+|---|---|---|
+| redo20 | 10 batch 1 keys | Deaths as a body in the enemy's own material. |
+| redo20b | Death_GraveRobberDigger, Death_StairDeserter, Hit_GraveRobberDigger; AbbotDirgeCast, AbbotDirgeImpact, MendPulse; HeavenlyLightningSpearImpact | The breath first, with no metal ring. A thud with no tool named. A toll with a body. A crack at the first millisecond. |
+| redo20c | Death_DeserterQuartermaster, AbbotDirgeCast, MendHum, ThunderclapPalmCast | Breath first. No human voice: a bronze bowl swell, a tonal shimmer. A weighty rising charge. |
+| redo20d | BlackflameSurgeImpact | A hard whoomph, then the low body. |
+| redo20e | Death_CursedSwordsman | A soft breath that fades in, then the fall. |
+| redo20f | Swing_TwinSentinels_IronCharge | The body's mass first. Plate as texture, not a clang. |
+
+### Builds from parts (no credits)
+
+| Key | Build | Result |
+|---|---|---|
+| HeavenlyLightningSpearImpact | ThunderclapPalm's crack, pitched up 9 semitones, high-passed at 1.8 kHz with an 18 ms decay, over the frozen spear tail. | Peak at 15 ms. agy picked out the palm blind and could tell them apart. Frozen in freeze_gap2b. |
+| Three batch 1 deaths | The enemy's own Hurt, pitched down 1 semitone, then its own frozen death. | Lost to the frozen take or to a redo. |
+| DragonsMawImpact | Skarn_Bite_b's first 80 ms, pitched up 3 semitones, over the frozen roar. | Scored 2 ("whoosh before hit"). Take b plus a 0.26 s lead is used instead. |
+
+### Still wanted
+
+- StarlessSingularity b: "passable, a heavier take wanted". A redo is carded for after the reset.

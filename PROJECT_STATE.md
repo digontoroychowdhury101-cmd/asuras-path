@@ -1,3 +1,4 @@
+SFX batches 1-3 frozen (85 files, ask held for the creator); section 49 records the method. Next: batches 4-6 under the same rules.
 - 2026-12-20 canon-world: the flashback plays VesperBellDistant once, 2D, at 0.35 (elevenlabs-sfx pick). Next: the rf7 take and an agy read.
 20 Dec game-ui: Controls pill is now the forged plate, in one 150 px column with the Codex plate (seals and key tabs aligned). Next: Play 1x check and Save, then the eleven flat widgets after the weekly reset.
 20 Dec: Skarn's court lip paints Rock (card 1, w49b). Next: ridge/court Rock value take (card 2), Bellwood stone colour re-bake (card 3, uploads held).
