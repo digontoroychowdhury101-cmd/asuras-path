@@ -333,24 +333,26 @@ local function ashpalm(character: Model): Handle
 				Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-20, 20), Rate = 4 }))
 			-- the palm's own soft glow: a warm sprite on the hand, and a short light that warms the forearm, not the floor
 			table.insert(idle, emitter(grip, { Name = "AshpalmHalo", Texture = TEX.Glow, Color = ColorSequence.new(EMBER),
-				LightEmission = 1, Brightness = Comfort.flash(1.2), Size = NumberSequence.new(1.5), LockedToPart = true,
-				Transparency = seq({ { 0, 1 }, { 0.3, 0.68 }, { 1, 1 } }), Lifetime = NumberRange.new(0.8, 1.1), Speed = NumberRange.new(0),
+				LightEmission = 1, Brightness = Comfort.flash(0.8), Size = NumberSequence.new(1.2), LockedToPart = true,
+				Transparency = seq({ { 0, 1 }, { 0.3, 0.8 }, { 1, 1 } }), Lifetime = NumberRange.new(0.8, 1.1), Speed = NumberRange.new(0),
 				Rotation = NumberRange.new(0, 360), Rate = 6 }))
 			local glow = Instance.new("PointLight")
 			glow.Name, glow.Color, glow.Range, glow.Shadows = "AshpalmGlow", EMBER, 3, false
-			glow.Brightness = Comfort.flash(1.0)
+			glow.Brightness = Comfort.flash(0.7) -- under the halo, so the charcoal palm still shows (agy: bloom washed it out)
 			glow.Parent = grip
 			table.insert(idle, glow)
 		end
 	end
 	local smoulder = if hands[1] then bed("Bloodline_Ashpalm_Smoulder", hands[#hands], 0.25) else nil
 	local trails = bladeTrails(character, {
-		-- fainter and tapering: at 0.9 the streak read as a blocky golden card on slow frames (round 3); the grain carries it
-		{ texture = TEX.Streak, color = ColorSequence.new(EMBER, EMBER_DIM), light = 0.8, alpha = 0.5, width = 0.2, head = 0.55 },
+		-- round 4 was too faint to see (agy: swing 4/10): a soot falloff under a tapering ember streak reads on a bright sky
+		-- without the round-3 card, whose 0.9 full-width head was the fault
+		{ texture = TEX.Glow, color = ColorSequence.new(SOOT), light = 0, alpha = 0.25, width = 0.6, head = 0.5 },
+		{ texture = TEX.Streak, color = ColorSequence.new(EMBER, EMBER_DIM), light = 1, alpha = 0.85, width = 0.3, head = 0.6 },
 	}, { Name = "AshpalmGrain", Texture = TEX.Spark, Color = ColorSequence.new(EMBER, EMBER_DIM), LightEmission = 1,
-		Brightness = Comfort.flash(2.5), Size = seq({ { 0, 0.22 }, { 1, 0.04 } }), Transparency = seq({ { 0, 0.05 }, { 1, 1 } }),
-		Lifetime = NumberRange.new(0.3, 0.4), Speed = NumberRange.new(0.5, 1.5), SpreadAngle = Vector2.new(180, 180),
-		Acceleration = Vector3.new(0, 2, 0), Rate = 50 })
+		Brightness = Comfort.flash(2.5), Size = seq({ { 0, 0.28 }, { 1, 0.05 } }), Transparency = seq({ { 0, 0.05 }, { 1, 1 } }),
+		Lifetime = NumberRange.new(0.35, 0.5), Speed = NumberRange.new(0.5, 1.5), SpreadAngle = Vector2.new(180, 180),
+		Acceleration = Vector3.new(0, 2, 0), Rate = 90 })
 	return {
 		setCombat = function(on: boolean) trails.set(on) end,
 		finisher = function(_at: Vector3) end,
