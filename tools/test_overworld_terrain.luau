@@ -1321,5 +1321,20 @@ for _, ln in D.lanes do
 	check("the lane woodland covers the banks and fades out beyond", O.laneWood(wx, wz, 80) == 1 and O.laneWood(fx, fz, 80) == 0)
 end
 
+do
+	-- Skarn's court (w49b, 20 Dec): the terrain round the floor slab paints Rock, never a white Snow lip, on the three closed sides.
+	local a = O.Courts.AzureWyrm.Arena
+	local hx, hz = a.Size.X / 2, a.Size.Z / 2
+	local snow, n = {}, 0
+	for _, off in { -100, 0, 100 } do
+		for _, p in { { a.Center.X - hx - 6, a.Center.Z + off }, { a.Center.X + hx + 6, a.Center.Z + off }, { a.Center.X + off, a.Center.Z - hz - 6 }, { a.Center.X - hx + 6, a.Center.Z + off } } do
+			local h, m = O.surfaceAt(p[1], p[2])
+			n += 1
+			if m ~= "Rock" then table.insert(snow, string.format("%.0f,%.0f %s h%.0f", p[1], p[2], m, h)) end
+		end
+	end
+	check("Skarn court lip paints Rock", #snow == 0)
+	print(string.format("skarn court lip: %d samples, not Rock: %s", n, if #snow == 0 then "none" else table.concat(snow, "; ")))
+end
 print(string.format("overworld terrain: %d passed, %d failed", passed, failed))
 if failed > 0 then error("overworld terrain checks failed") end

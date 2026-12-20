@@ -2605,6 +2605,11 @@ local function regionMaterial(id: string, x: number, z: number, h: number, slope
 	elseif h < 1100 then
 		return if n1 > 0 then "Slate" else "Basalt"
 	end
+	-- Skarn's court (w49b, 20 Dec): no white Snow lip round the floor slab; Rock within 12 studs of it, 14 under its top to 1 over
+	local lip = Overworld.Courts.AzureWyrm.Arena
+	if h >= CROWN_FLOOR - 13 and h <= CROWN_FLOOR + 2 and math.abs(x - lip.Center.X) <= lip.Size.X / 2 + 12 and math.abs(z - lip.Center.Z) <= lip.Size.Z / 2 + 12 then
+		return "Rock"
+	end
 	if slope < 0.7 and n2 > -0.1 then return "Snow" end
 	return if slope > 1.0 then "Basalt" else "Rock"
 end

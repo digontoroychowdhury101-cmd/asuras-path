@@ -1,3 +1,4 @@
+20 Dec: Skarn's court lip paints Rock (card 1, w49b). Next: ridge/court Rock value take (card 2), Bellwood stone colour re-bake (card 3, uploads held).
 20 Dec, Combat: MotionRamp fixed, Drust and Baize now ease into a walk after any stand, attack or pivot (StopMoving had left the ramp spent); behavioural tests added. Next: Titan's Film 8.
 20 Dec, Combat: a phase's Once move flashes its warning white 0.6 s before contact (Finale); no live boss sets Once. Next: Hester Starless Eclipse behind its clip.
 20 Dec, Combat: Pattern attacks now warn each spot and lane from the cast to its burst (client half); no live move uses Pattern yet. Next: Drust Rime Bloom and Hester Constellation behind their clips.
