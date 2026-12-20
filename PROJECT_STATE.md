@@ -1,3 +1,4 @@
+- 2026-12-20 canon-world: the flashback plays VesperBellDistant once, 2D, at 0.35 (elevenlabs-sfx pick). Next: the rf7 take and an agy read.
 20 Dec game-ui: Controls pill is now the forged plate, in one 150 px column with the Codex plate (seals and key tabs aligned). Next: Play 1x check and Save, then the eleven flat widgets after the weekly reset.
 20 Dec: Skarn's court lip paints Rock (card 1, w49b). Next: ridge/court Rock value take (card 2), Bellwood stone colour re-bake (card 3, uploads held).
 20 Dec, Combat: MotionRamp fixed, Drust and Baize now ease into a walk after any stand, attack or pivot (StopMoving had left the ramp spent); behavioural tests added. Next: Titan's Film 8.
