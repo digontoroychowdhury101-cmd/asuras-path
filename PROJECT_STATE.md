@@ -1,3 +1,4 @@
+20 Dec perf-lag: snc2 void (harness: walk, preload, MP buffer; CPU 91-100%), fixes ready; rerun snc3 waits on the orchestrator.
 SFX batches 1-3 frozen (85 files, ask held for the creator); section 49 records the method. Next: batches 4-6 under the same rules.
 - 2026-12-20 canon-world: the flashback plays VesperBellDistant once, 2D, at 0.35 (elevenlabs-sfx pick). Next: the rf7 take and an agy read.
 20 Dec game-ui: Controls pill is now the forged plate, in one 150 px column with the Codex plate (seals and key tabs aligned). Next: Play 1x check and Save, then the eleven flat widgets after the weekly reset.

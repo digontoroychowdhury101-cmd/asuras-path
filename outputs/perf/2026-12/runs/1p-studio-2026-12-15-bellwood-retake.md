@@ -116,3 +116,18 @@ Method: terrain done + 60 s, start 300 studs east (-3154, -6461), Humanoid walk 
   - Other bursts (26 pieces in 812, 85 in 806) did not stall, so it is not a per-piece parenting cost.
   - Not proven: the MicroProfiler scan found no frame over 100 ms in its snapshots, and the client ScriptProfiler did not start ("Unable to cast value to Object"). Client Luau and the engine scope are unmeasured.
 - File: src/server/Services/BiomeDressingService.luau, owner landmark-biome. No fix made.
+
+## snc2: snow refuge A/B (20 Dec 22:21-22:34): VOID, harness failures, nothing decided
+
+- **CPU:** the gate before each walk read 100% (pass A) and 91% (pass B), so both passes are void.
+- **Walk:** it never moved in either pass. The pathfinding loop counted the path's first waypoint, the start itself, as no progress and recomputed 896 paths in 90 s. The player stood at (-3154, -6461) throughout, no dressing piece arrived (bd+0 every second), and the refuge's standing fps was not read.
+- **Preload:** bare id strings failed, 111 of 111 in 0.1 s. It needs instances (Decal, SpecialMesh).
+- **MicroProfiler:** the default buffers held only 20-34 frames, about 0.5 s, so polls every 2 s covered about a quarter of the time. This explains snc1's empty scan.
+- **What worked:**
+  - The client script profiler now starts. LandscapeBudget sweep and step lead the client list, LandscapePeakMs is 0.71-0.74 ms and FoliagePeakUpdateMs 0.03 ms.
+  - Standing 300 studs east of the refuge ran 60 frames every second in both passes.
+  - Pass B had one 245 ms stall (server 232 ms), about 3 s before its walk started, as the harness started the profilers and loggers. It counts as a harness stall, like snc1 S1.
+- **Fixed for a rerun, syntax-checked only:**
+  - the walk starts from waypoint 2;
+  - the preload goes through SpecialMesh and Decal instances;
+  - the MicroProfiler memory target is 128 MB, polled every 1 s.
