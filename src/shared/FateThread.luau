@@ -21,6 +21,11 @@ Fate.Step = 10 -- studs between thread points
 Fate.Lift = 3 -- studs above the ground: hip high, so it hangs in the air instead of lying on the road
 Fate.NearGoal = 160 -- the thread fades out over the last this many studs
 Fate.Merge = 8 -- studs past the nearest road point where the thread joins the road
+-- Where the thread leaves the player, from the HumanoidRootPart: the chest on the left, off the sword hand. From the
+-- head it read as a hat ornament, and in line with the blade as a sword trail (trail-renderers) (agy, 20 Dec).
+Fate.Start = Vector3.new(-0.8, 1, -0.6)
+Fate.MaxBend = 12 -- degrees: sharpest the thread may turn up or down between spans over stairs
+function Fate.start(root: CFrame): Vector3 return root * Fate.Start end
 
 local function vec(p: any): Vector3 return Vector3.new(p.X, p.Y, p.Z) end
 
@@ -162,7 +167,32 @@ function Fate.sample(line: { Vector3 }, ahead: number?): ({ Vector3 }, number)
 		end
 	end
 	for i, p in out do out[i] = ground(p) end
+	local ys = {}
+	for i, p in out do ys[i] = p.Y end
+	ys = Fate.smoothHeights(ys)
+	for i, p in out do out[i] = Vector3.new(p.X, ys[i], p.Z) end
 	return out, left
+end
+
+-- Grounded heights step on stairs, so the thread zigzagged there (agy, 20 Dec). Raise each point to the highest
+-- neighbour within two points, then two 1-2-1 passes: the curve stays smooth and never dips below its own ground.
+-- A neighbour 20 or more studs higher is a cave mouth, not a stair, and is left out so cave legs stay in the cave.
+function Fate.smoothHeights(ys: { number }): { number }
+	local n, out = #ys, table.clone(ys)
+	for i = 1, n do
+		for j = math.max(1, i - 2), math.min(n, i + 2) do
+			if ys[j] - ys[i] < 20 then out[i] = math.max(out[i], ys[j]) end
+		end
+	end
+	for _ = 1, 2 do
+		local prev = out[1]
+		for i = 2, n - 1 do
+			local here = out[i]
+			out[i] = prev * 0.25 + here * 0.5 + out[i + 1] * 0.25
+			prev = here
+		end
+	end
+	return out
 end
 
 -- 0..1 how strongly the thread shows: a quarter in a fight, fading out over the last NearGoal studs.

@@ -1,14 +1,16 @@
 --!strict
 -- LocalScript: plays the Abbot's flashback (Shared/AbbotFlashback) once, on this client only, when WorldService sets the
--- read-only attribute. The people are ghost bodies: this player's own rig, cloned and stripped to a pale ash-white shell with a soft glow,
--- posed by joint rotation only (hand-run forward kinematics on anchored parts) with the feet put on the ground each frame.
+-- read-only attribute. The people are ghost bodies: the cast's real textured bodies worn on this player's cloned rig, see-through and
+-- tinted cool silver (no fill, no outline), posed by joint rotation only (hand-run forward kinematics on anchored parts) with the feet put on the ground each frame.
 -- Props are plain ghost parts. Nothing collides. For its 26 seconds the camera holds a low, close view from the stair (the
 -- figures half the frame high, the bell beside them, the far shore a dim backdrop) with one slow push-in, the world dims
--- around them, and the HUD is put away; walking Leave studs away ends it and gives all of it back.
+-- to a grey memory grade with a soft vignette, one soft cue sounds, and the HUD is put away; walking Leave studs away ends it and gives all of it back.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Shared")
 local Kit = require(Shared:WaitForChild("AbbotFlashback") :: ModuleScript)
@@ -19,7 +21,7 @@ type Joint = { Name: string, P0: BasePart, P1: BasePart, C0: CFrame, C1: CFrame 
 type Worn = { Part: BasePart, Limb: BasePart, Offset: CFrame }
 type Ghost = { Model: Model, Root: BasePart, Parts: { BasePart }, Joints: { Joint }, Hand: BasePart?, Worn: { Worn } }
 type Play = { Folder: Folder, Parts: { Part }, Ghosts: { Ghost }, Frame: CFrame, Started: number, Hidden: { ScreenGui },
-	Dim: ColorCorrectionEffect, Eye: Vector3, Focus: Vector3, Bell: { Worn } }
+	Dim: ColorCorrectionEffect, Veil: ScreenGui, Edges: { Frame }, Eye: Vector3, Focus: Vector3, Bell: { Worn } }
 
 local active: Play? = nil
 local played = false
@@ -92,8 +94,8 @@ local function ghost(character: Model, f: any, parent: Instance): Ghost?
 		local copy = template:Clone()
 		copy:ScaleTo(f.Scale)
 		for _, d in copy:GetDescendants() do
-			if d:IsA("JointInstance") or d:IsA("WeldConstraint") or d:IsA("Constraint") or d:IsA("SurfaceAppearance")
-				or d:IsA("Decal") or d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Sound") or d:IsA("LuaSourceContainer") then
+			if d:IsA("JointInstance") or d:IsA("WeldConstraint") or d:IsA("Constraint")
+				or d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Sound") or d:IsA("LuaSourceContainer") then
 				d:Destroy()
 			end
 		end
@@ -104,8 +106,9 @@ local function ghost(character: Model, f: any, parent: Instance): Ghost?
 			local bind = d:FindFirstChild("AsuraBind")
 			if limb and limb:IsA("BasePart") and bind and bind:IsA("Attachment") then
 				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow = true, false, false, false, false
-				d.Material, d.Color, d.Transparency = Enum.Material.SmoothPlastic, rgb(Kit.Tones[f.Tone]), 1
-				if d:IsA("MeshPart") then d.TextureID = "" end
+				d.Transparency = 1 -- its own textures stay; only a cool silver tint goes over them
+				local look = d:FindFirstChildOfClass("SurfaceAppearance")
+				if look then pcall(function() (look :: any).Color = rgb(Kit.Tint) end) else d.Color = d.Color:Lerp(rgb(Kit.Tint), 0.5) end
 				table.insert(worn, { Part = d, Limb = limb, Offset = bind.CFrame:Inverse() })
 			else
 				d:Destroy()
@@ -113,10 +116,6 @@ local function ghost(character: Model, f: any, parent: Instance): Ghost?
 		end
 		copy.Parent = model
 	end
-	local glow = Instance.new("Highlight") -- the soft pale glow round a body that still shows its shape
-	glow.FillColor, glow.OutlineColor = rgb(Kit.Tones[f.Tone]), rgb(Kit.Tones[f.Tone])
-	glow.FillTransparency, glow.OutlineTransparency, glow.DepthMode = 1, 1, Enum.HighlightDepthMode.Occluded
-	glow.Parent = model
 	model.Parent = parent
 	local hand = model:FindFirstChild("RightHand")
 	return { Model = model, Root = root, Parts = parts, Joints = order, Hand = if hand and hand:IsA("BasePart") then hand else nil, Worn = worn }
@@ -129,8 +128,7 @@ local CORNERS = { Vector3.new(1, 1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, -1
 -- lowest point meets the ground under it (planted feet or knees, never sunk, never floating).
 local function pose(g: Ghost, frame: CFrame, x: number, z: number, yaw: number, angles: { [string]: { number } })
 	local at = frame * CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(yaw), 0)
-	local tilt = angles.Root or { 0, 0, 0 } -- whole-body lean, about the hips
-	local cfs: { [BasePart]: CFrame } = { [g.Root] = at * CFrame.new(0, 3, 0) * CFrame.Angles(math.rad(tilt[1]), math.rad(tilt[2]), math.rad(tilt[3])) }
+	local cfs: { [BasePart]: CFrame } = { [g.Root] = at * CFrame.new(0, 3, 0) }
 	for _, j in g.Joints do
 		local r = angles[j.Name]
 		local turn = if r then CFrame.Angles(math.rad(r[1]), math.rad(r[2]), math.rad(r[3])) else CFrame.identity
@@ -172,6 +170,7 @@ local function stop()
 	for _, gui in play.Hidden do if gui.Parent then gui.Enabled = true end end
 	seeSelf(0)
 	play.Dim:Destroy()
+	play.Veil:Destroy()
 	play.Folder:Destroy()
 end
 
@@ -252,8 +251,35 @@ local function start()
 	for _, gui in player:WaitForChild("PlayerGui"):GetChildren() do
 		if gui:IsA("ScreenGui") and gui.Enabled then gui.Enabled = false; table.insert(hidden, gui) end
 	end
+	-- A soft dark vignette (CombatFeedback's edge frames); it lives in the scene folder, so it goes with it.
+	local veil = Instance.new("ScreenGui")
+	veil.Name, veil.IgnoreGuiInset, veil.ResetOnSpawn, veil.DisplayOrder = "AsuraFlashbackVignette", true, false, 5
+	local edges: { Frame } = {}
+	for _, e in { { 0.3, 1, 0, 0, 0 }, { 0.3, 1, 0.7, 0, 180 }, { 1, 0.3, 0, 0, 90 }, { 1, 0.3, 0, 0.7, 270 } } do
+		local edge = Instance.new("Frame")
+		edge.Size, edge.Position = UDim2.fromScale(e[1], e[2]), UDim2.fromScale(e[3], e[4])
+		edge.BackgroundColor3, edge.BorderSizePixel, edge.BackgroundTransparency = Color3.new(0, 0, 0), 0, 1
+		local fall = Instance.new("UIGradient")
+		fall.Rotation, fall.Transparency = e[5], NumberSequence.new(0, 1)
+		fall.Parent = edge
+		edge.Parent = veil
+		table.insert(edges, edge)
+	end
+	veil.Parent = player:WaitForChild("PlayerGui")
+	if Kit.Sound.Id ~= "" then
+		local cue = Instance.new("Sound")
+		cue.SoundId, cue.Volume = Kit.Sound.Id, Kit.Sound.Volume
+		cue.Parent = SoundService -- 2D, this client only
+		cue:Play()
+		-- shortcut: always fades out from 2.5 s because the clip length is unmeasured; drop it once TimeLength is read in Play
+		task.delay(2.5, function()
+			TweenService:Create(cue, TweenInfo.new(0.8), { Volume = 0 }):Play()
+			task.delay(0.8, cue.Destroy, cue)
+		end)
+	end
 	active = { Folder = folder, Parts = parts, Ghosts = ghosts, Frame = frame, Started = os.clock(), Hidden = hidden,
-		Dim = dim, Eye = eye, Focus = focus, Bell = bell }
+		Dim = dim, Veil = veil, Edges = edges, Eye = eye, Focus = focus, Bell = bell }
+
 end
 
 local function step()
@@ -261,8 +287,10 @@ local function step()
 	if not play then return end
 	local t = os.clock() - play.Started
 	seeSelf(1) -- each frame: the camera scripts reset the modifier
-	-- dim in over the first second, back out over the last
-	local fade = math.clamp(math.min(t, Kit.Length - t), 0, 1)
+	-- the memory grade eases in over Kit.Ease and back out over the last Kit.Ease (smoothstep, easing-curves)
+	local u = math.clamp(math.min(t, Kit.Length - t) / Kit.Ease, 0, 1)
+	local fade = u * u * (3 - 2 * u)
+	for _, edge in play.Edges do edge.BackgroundTransparency = 1 - Kit.Vignette * fade end
 	play.Dim.Brightness, play.Dim.Saturation, play.Dim.Contrast = Kit.Dim.Brightness * fade, Kit.Dim.Saturation * fade, Kit.Dim.Contrast * fade
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -279,8 +307,6 @@ local function step()
 		local dressed = #g.Worn > 0 -- a worn body hides the bare rig under it
 		for _, part in g.Parts do part.Transparency = if part == g.Root or dressed then 1 else see end
 		for _, w in g.Worn do w.Part.Transparency = see end
-		local glow = g.Model:FindFirstChildOfClass("Highlight")
-		if glow then glow.FillTransparency = 0.88 + 0.12 * hidden end -- a faint fill keeps the body's shading; no outline (ruling)
 		if g.Hand then hands[fig.Name] = g.Hand end
 	end
 	for i, r in Kit.Rows do

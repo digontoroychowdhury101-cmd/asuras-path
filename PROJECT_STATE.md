@@ -1,3 +1,4 @@
+- 2026-12-20 canon-world: flashback round 7: textured silver ghosts at 0.6, grey memory grade and vignette, the Abbot stands still; fate thread from the chest, smoothed over stairs. Next: one take and an agy read.
 SFX docs: onset audit (16 late starts, trims listed, held) + Drust P2/Stormcrowned prompt sheets (~211 cr, held for creator yes).
 20 Dec perf-lag: snc1 snow refuge capture, one 661 ms stall after biome pieces arrive; not server Luau or terrain; client side unproven. Next: orchestrator ruling.
 20 Dec 19:01 Wyrm: Skarn's court takes light B (exposure 0.45, mist and cloud at 70%); flying looks preload their gait (Skarn's first-run skate). Next: floor-tint take, three tints client-side.

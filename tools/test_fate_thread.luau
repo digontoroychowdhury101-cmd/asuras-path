@@ -11,13 +11,13 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
-local Vector3, Color3 = roblox.Vector3, roblox.Color3
+local Vector3, Color3, CFrame = roblox.Vector3, roblox.Color3, roblox.CFrame
 local Shrines = require("../src/shared/Shrines")
 local Overworld = require("../src/shared/Overworld")
 -- FateThread and EndingRules build Vector3/Color3 values at load, so they run with the shim's datatypes.
 local function load(name: string, modules: { [string]: any })
 	return luau.load(fs.readFile("src/shared/" .. name .. ".luau"), { debugName = name, environment = {
-		Vector3 = Vector3, Color3 = Color3, script = nil, require = function(path) return modules[path] end } })()
+		Vector3 = Vector3, Color3 = Color3, CFrame = CFrame, script = nil, require = function(path) return modules[path] end } })()
 end
 local Ending = load("EndingRules", {})
 local Fate = load("FateThread", { ["./Overworld"] = Overworld, ["./EndingRules"] = Ending })
@@ -55,6 +55,7 @@ check("the order holds every sovereign once", #Fate.Order == #Ending.Sovereigns)
 local c = Fate.Color
 check("colour is light", (c.R + c.G + c.B) / 3 > 0.8)
 check("colour is not red (red no stronger than green or blue)", c.R <= math.max(c.G, c.B) + 0.02)
+check("colour is silver-white, channels within 0.1 of each other", math.max(c.R, c.G, c.B) - math.min(c.R, c.G, c.B) < 0.1)
 
 -- Route from the Gateway Glade to the relic, and from the Ravine Overlook toward Hester.
 local glade = vec(Overworld.Altars.Altar_MonasteryGate.Placement)
@@ -105,6 +106,23 @@ local function sharpest(list)
 end
 local turn = math.max(sharpest(pts), sharpest((Fate.sample(far))))
 check("no drawn bend sharper than 15 degrees (" .. math.floor(turn) .. ")", turn <= 15)
+-- Stairs (agy, 20 Dec): grounded heights step every Step studs, and the thread zigzagged. Smoothed, no up or down turn
+-- between spans is sharper than Fate.MaxBend, and no point drops below its own ground.
+local stairs = { 0, 0, 0, 0, 2, 7, 8, 13, 14, 19, 20, 20, 20, 20, 20 }
+local eased = Fate.smoothHeights(stairs)
+local steepest, above = 0, true
+for i = 2, #eased - 1 do
+	local a, b = math.atan((eased[i] - eased[i - 1]) / Fate.Step), math.atan((eased[i + 1] - eased[i]) / Fate.Step)
+	steepest = math.max(steepest, math.abs(math.deg(b - a)))
+end
+for i, y in eased do if y < stairs[i] - 0.01 then above = false end end
+check("no turn over stairs sharper than MaxBend (" .. math.floor(steepest) .. ")", steepest <= Fate.MaxBend)
+check("smoothing over stairs never sinks into a step", above)
+-- The thread leaves the chest on the off-hand side (agy, 20 Dec: from the head it read as a hat, in line with the blade as a sword trail).
+local hrp = CFrame.new(10, 3, 20) -- HumanoidRootPart of an R15 player standing on ground at Y 0: head about Y 5.5
+local start = Fate.start(hrp)
+check("the thread leaves at chest height, not the head", start.Y > 3.5 and start.Y < 4.6)
+check("the thread leaves on the left, away from the sword hand", hrp:PointToObjectSpace(start).X < -0.3)
 -- A player beside the road just past a corner (agy, 15 Dec: the thread ran back to that corner in a V at their feet).
 local legA, legB = route[3], route[4]
 local side = (legB - legA).Unit:Cross(Vector3.yAxis)

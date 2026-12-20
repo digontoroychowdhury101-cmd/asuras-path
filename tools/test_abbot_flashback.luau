@@ -119,6 +119,14 @@ local reach = math.sqrt(cam.Z ^ 2 + (cam.Height - cam.FocusY) ^ 2)
 check("the camera stands 8-12 studs from the action, low", reach >= 8 and reach <= 12 and cam.Height <= 5)
 check("one slow push-in at most", cam.Push > 0 and cam.Push <= 0.2)
 check("the world dims, and the dim goes at the end", Kit.Dim.Brightness < 0 and string.find(client, "play.Dim:Destroy()", 1, true) ~= nil)
+-- Round 7 card (orchestrator, 20 Dec): real textured bodies, see-through, no fill; a grey memory grade eased over 0.5 s.
+check("ghosts are 0.55-0.65 see-through", Kit.Ghost >= 0.55 and Kit.Ghost <= 0.65)
+check("ghosts keep their textures and wear no Highlight fill", string.find(client, "Highlight", 1, true) == nil
+	and string.find(client, 'd.TextureID = ""\n\t\t\t\ttable.insert(worn', 1, true) == nil)
+check("the memory grade is about 40% grey, eased over half a second", math.abs(Kit.Dim.Saturation + 0.4) < 0.05 and Kit.Ease == 0.5)
+local tilted = false
+for _, p in Kit.Poses do if p.Root then tilted = true end end
+check("no whole-body tilts (a tipping statue reads worse than a still one)", not tilted)
 check("the player's own body is out of the shot and given back", string.find(client, "seeSelf(1)", 1, true) ~= nil and string.find(client, "seeSelf(0)", 1, true) ~= nil)
 local project = fs.readFile("default.project.json")
 check("project maps the module", string.find(project, '"$path": "src/shared/AbbotFlashback.luau"', 1, true) ~= nil)

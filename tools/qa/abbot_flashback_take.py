@@ -124,7 +124,22 @@ note("scene", luau("Client", '''local f = workspace:FindFirstChild("AsuraAbbotFl
 local bell, models = f:FindFirstChild("BellPostL"), 0
 for _, c in f:GetChildren() do if c:IsA("Model") then models += 1 end end
 return string.format("children %d figures %d | post y %.1f", #f:GetChildren(), models, bell and bell.Position.Y or -1)'''))
-note("fps_scene", luau("Client", FRAMES.replace("__S__", "27")) + " | " + load())
+# rf7 (20 Dec): what each ghost stands on, water and rock included (card: nobody in the water or inside the rock)
+time.sleep(4)
+note("ground", luau("Client", '''local f = workspace:FindFirstChild("AsuraAbbotFlashback"); if not f then return "NO SCENE" end
+local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Exclude; rp.IgnoreWater = false; rp.FilterDescendantsInstances = { f }
+local out = {}
+for _, m in f:GetChildren() do
+	local r = m:IsA("Model") and m:FindFirstChild("HumanoidRootPart")
+	if r then
+		local low = math.huge
+		for _, d in m:GetDescendants() do if d:IsA("BasePart") and d.Transparency < 1 then low = math.min(low, d.Position.Y - d.Size.Y / 2) end end
+		local h = workspace:Raycast(r.Position + Vector3.new(0, 4, 0), Vector3.new(0, -20, 0), rp)
+		table.insert(out, string.format("%s on %s/%s feet%+.1f", m.Name, h and h.Instance.Name:sub(1, 16) or "none", h and h.Material.Name or "-", h and (low - h.Position.Y) or 0))
+	end
+end
+return table.concat(out, " | ")'''))
+note("fps_scene", luau("Client", FRAMES.replace("__S__", "22")) + " | " + load())
 v = call("video_capture", {"studio_id": SID, "datamodel_type": "Client", "is_start": False}); note("video", v[1][:800])
 time.sleep(6)
 note("after", luau("Client", '''return workspace:FindFirstChild("AsuraAbbotFlashback") and "STILL THERE" or "gone"'''))

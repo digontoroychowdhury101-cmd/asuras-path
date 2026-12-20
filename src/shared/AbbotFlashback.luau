@@ -31,7 +31,8 @@ Kit.Length = 26
 Kit.Leave = 150
 Kit.MaxParts = 20 -- props (Rows); the figures are rigs, at most MaxFigures of them
 Kit.MaxFigures = 5
-Kit.Ghost = 0.35 -- transparency of a shown ghost (lit SmoothPlastic under a soft Highlight glow); flames are Neon and show at Flame
+Kit.Ghost = 0.6 -- transparency of a shown ghost: the real textured bodies, see-through, no fill (orchestrator card, 20 Dec); flames are Neon and show at Flame
+Kit.Tint = { 200, 214, 232 } -- cool silver laid over each body's own textures
 -- The shot (stage-local studs): low and about 10 studs back up the stair from the action's middle, looking at chest
 -- height on the bell's line, pushing a tenth of the way in over the scene.
 Kit.Camera = table.freeze({ X = -2.5, Z = 10, Height = 3.5, FocusY = 2.8, Push = 0.1 })
@@ -61,7 +62,10 @@ function Kit.stageCast()
 	folder.Parent = replicated
 end
 -- How far the world dims while the memory plays (a ColorCorrectionEffect, eased in and out over a second).
-Kit.Dim = table.freeze({ Brightness = -0.12, Saturation = -0.35, Contrast = 0.08 })
+Kit.Dim = table.freeze({ Brightness = -0.08, Saturation = -0.4, Contrast = 0.06 }) -- the world reads as memory: about 40% grey
+Kit.Ease = 0.5 -- seconds for the grade, vignette and ghosts to come and go (easing-curves)
+Kit.Vignette = 0.45 -- darkest edge of the memory vignette (0 none, 1 black)
+Kit.Sound = { Id = "rbxassetid://92658341982807", Volume = 0.35 } -- VesperBellDistant, once, 2D: a faint far bell (elevenlabs-sfx pick, 20 Dec)
 Kit.Flame = 0.05
 Kit.Tones = table.freeze({
 	Cloth = { 212, 212, 208 }, -- pale ash-white ghosts (orchestrator, 18 Dec); the Abbot a shade darker and larger
@@ -82,11 +86,10 @@ Kit.Poses = table.freeze({
 	Offer = { RightShoulder = { 45, 0, 0 }, RightElbow = { 10, 0, 0 }, Waist = { -25, 0, 0 }, Neck = { -15, 0, 0 } },
 	Kneel = { Waist = { -12, 0, 0 }, Neck = { -20, 0, 0 }, RightHip = { 90, 0, 0 }, RightKnee = { -90, 0, 0 }, LeftHip = { -5, 0, 0 },
 		LeftKnee = { -90, 0, 0 }, LeftShoulder = { 8, 0, 0 }, RightShoulder = { 8, 0, 0 } },
-	-- Root tilts the whole body: Anselm's skin is bound to his root, so only Root moves him (agy rf5: a frozen statue)
-	Hunch = { Root = { -10, 0, 0 }, Waist = { -20, 0, 0 }, Neck = { 10, 0, 0 }, LeftShoulder = { 25, 0, 0 }, RightShoulder = { 25, 0, 0 }, LeftElbow = { 40, 0, 0 }, RightElbow = { 40, 0, 0 } },
-	Eat = { Root = { 7, 0, 0 }, Waist = { -8, 0, 0 }, Neck = { 28, 0, 0 }, RightShoulder = { 110, 0, 0 }, RightElbow = { 70, 0, 0 } },
+	Hunch = { Waist = { -20, 0, 0 }, Neck = { 10, 0, 0 }, LeftShoulder = { 25, 0, 0 }, RightShoulder = { 25, 0, 0 }, LeftElbow = { 40, 0, 0 }, RightElbow = { 40, 0, 0 } },
+	Eat = { Waist = { -8, 0, 0 }, Neck = { 28, 0, 0 }, RightShoulder = { 110, 0, 0 }, RightElbow = { 70, 0, 0 } },
 	Lift = { LeftShoulder = { 160, 0, 0 }, RightShoulder = { 160, 0, 0 }, LeftElbow = { 15, 0, 0 }, RightElbow = { 15, 0, 0 }, Neck = { 12, 0, 0 } },
-	Bowed = { Root = { -26, 0, 0 }, Waist = { -35, 0, 0 }, Neck = { -25, 0, 0 }, RightHip = { 90, 0, 0 }, RightKnee = { -90, 0, 0 }, LeftHip = { -5, 0, 0 },
+	Bowed = { Waist = { -35, 0, 0 }, Neck = { -25, 0, 0 }, RightHip = { 90, 0, 0 }, RightKnee = { -90, 0, 0 }, LeftHip = { -5, 0, 0 },
 		LeftKnee = { -90, 0, 0 }, LeftShoulder = { -10, 0, 0 }, RightShoulder = { -10, 0, 0 } },
 })
 
@@ -122,8 +125,7 @@ end
 table.insert(figures, { Name = "Abbot", Scale = 1.3, Tone = "Abbot", Keys = {
 	{ 0, 4.4, 0, 1.0, 1, 90, "Hunch" }, { 1, 4.4, 0, 1.0, 0, 90, "Hunch" }, { 9.4, 4.4, 0, 1.0, 0, 90, "Hunch" },
 	{ 10, 3.6, 0, 0.8, 0, 90, "Eat" }, { 14, 3.6, 0, 0.8, 0, 90, "Eat" }, { 15, 3.6, 0, 0.8, 0, 90, "Stand" },
-	{ 19.5, 3.6, 0, 0.8, 0, 90, "Stand" }, { 21, 3.6, 0, 0.8, 0, 90, "Bowed" }, { 24.5, 3.6, 0, 0.8, 0, 90, "Bowed" },
-	{ 26, 3.6, 0, 0.8, 1, 90, "Bowed" } } })
+	{ 24.5, 3.6, 0, 0.8, 0, 90, "Stand" }, { 26, 3.6, 0, 0.8, 1, 90, "Stand" } } }) -- he stands: his bow waits for a rigged elder (card, 20 Dec)
 
 -- The veiled woman in a white blossom crown comes once the villagers are gone, walks up and lifts the chain over him.
 table.insert(figures, { Name = "Woman", Scale = 1.1, Tone = "Veil", Keys = {
