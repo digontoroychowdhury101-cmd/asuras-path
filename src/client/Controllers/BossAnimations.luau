@@ -164,8 +164,8 @@ local function writeRate(model: Model)
 	end
 end
 
-local function stopGait(gait: Gait)
-	if gait.Track then fadeTrack(gait.Track, 0.2) end
+local function stopGait(gait: Gait, fade: number?)
+	if gait.Track then fadeTrack(gait.Track, fade or 0.2) end
 	gait.Track, gait.Action, gait.Id = nil, nil, nil
 end
 
@@ -230,8 +230,8 @@ local function syncGait(model: Model, state: string?)
 			if turning then action, rate = turning, turnRate end
 		end
 	end
-	if not action then
-		if gait.Track then stopGait(gait) end
+	if not action then -- back to a stand
+		if gait.Track then stopGait(gait, Rules.gaitBlend(look, "FadeOut")) end
 		return
 	end
 	local resolved = if flying then flightClip(model, humanoid, look, phase, action)
@@ -256,7 +256,7 @@ local function syncGait(model: Model, state: string?)
 		if not ok then return end
 		track.Priority = Enum.AnimationPriority.Movement
 		track.Looped = if flying then action ~= "Takeoff" and action ~= "Land" else resolved.Looped
-		track:Play(0.2, 1, rate * PlaybackScale.of(model, clock))
+		track:Play(if fromStand then Rules.gaitBlend(look, "FadeIn") else 0.2, 1, rate * PlaybackScale.of(model, clock))
 		if carry then track.TimePosition = carry end
 		-- from a stand, where the planted paws match the idle stance, so the blend from idle moves them least
 		if not carry and fromStand and Rules.GaitStart[resolved.Key] then track.TimePosition = Rules.GaitStart[resolved.Key] end

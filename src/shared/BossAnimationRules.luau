@@ -168,10 +168,22 @@ Rules.Turns = table.freeze({ GrandmasterShen = true, SlumberingTitan = true, Gen
 -- A look that floats: the clip its gait plays when travel starts from a stand and when it ends, and for how long
 -- (BossAnimations reads this; Wu session, 10 Dec 2026).
 Rules.Floats = table.freeze({ SovereignWu = table.freeze({ Start = "Takeoff", Stop = "Land", StartFor = 0.55, StopFor = 0.9 }) })
+-- How a gait or turn clip meets a stand: the yaw rate (deg/s) that starts a turn clip from a stand and the one that keeps it stepping, and
+-- the fades (s) into a clip from a stand and out to a stand. A look listed in GaitBlends overrides any of these; the rest keep the default.
+-- Drust: his idle's planted paws rode a building turn until the clip took over 0.25-0.4 s in, skating 1.1-1.7 studs (Film 6, 20 Dec).
+Rules.GaitBlend = table.freeze({ TurnStart = 40, TurnKeep = 18, FadeIn = 0.2, FadeOut = 0.2 })
+Rules.GaitBlends = table.freeze({
+	VenerableBaize = table.freeze({ TurnStart = 20, FadeIn = 0.05, FadeOut = 0.1 }),
+} :: { [string]: { [string]: number } })
+function Rules.gaitBlend(look: string, key: string): number
+	local own = Rules.GaitBlends[look]
+	return own and own[key] or Rules.GaitBlend[key]
+end
 function Rules.turning(look: string, yawRate: number, current: string?): (string?, number)
 	if not Rules.Turns[look] then return nil, 1 end
 	local deg = math.deg(yawRate)
-	local start = if current == "TurnLeft" or current == "TurnRight" then 18 else 40 -- it keeps stepping through a small tail of the turn, and does not start for a twitch
+	-- it keeps stepping through a small tail of the turn, and does not start for a twitch
+	local start = Rules.gaitBlend(look, if current == "TurnLeft" or current == "TurnRight" then "TurnKeep" else "TurnStart")
 	if math.abs(deg) < start then return nil, 1 end
 	return if deg > 0 then "TurnLeft" else "TurnRight", math.clamp(math.abs(deg) / (Rules.TurnRates[look] or Rules.TurnRate), 0.6, 1.4)
 end

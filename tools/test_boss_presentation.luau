@@ -832,6 +832,15 @@ do
 	local turn, turnRate = AnimRules.turning("SlumberingTitan", math.rad(45), nil)
 	local _, shenRate = AnimRules.turning("GrandmasterShen", math.rad(220), nil)
 	check("the Titan steps round at 45 deg/s; Shen keeps 220", turn == "TurnLeft" and near(turnRate, 1) and near(shenRate, 1))
+	-- Film 6 (20 Dec): Drust's idle paws rode a building turn; his turn clip starts sooner and his gait fades from and to a stand are short
+	check("Drust starts a turn clip at 20 deg/s, where other looks still wait for 40", AnimRules.turning("VenerableBaize", math.rad(25), nil) == "TurnLeft"
+		and AnimRules.turning("SlumberingTitan", math.rad(25), nil) == nil and AnimRules.turning("SlumberingTitan", math.rad(41), nil) == "TurnLeft")
+	check("a turn keeps stepping down to 18 deg/s for every look", AnimRules.turning("VenerableBaize", math.rad(19), "TurnLeft") == "TurnLeft"
+		and AnimRules.turning("VenerableBaize", math.rad(17), "TurnLeft") == nil and AnimRules.turning("GrandmasterShen", math.rad(19), "TurnRight") == "TurnLeft")
+	check("Drust's gait fades 0.05 s from a stand and 0.1 s to one; unlisted looks keep 0.2",
+		near(AnimRules.gaitBlend("VenerableBaize", "FadeIn"), 0.05) and near(AnimRules.gaitBlend("VenerableBaize", "FadeOut"), 0.1)
+		and near(AnimRules.gaitBlend("SlumberingTitan", "FadeIn"), 0.2) and near(AnimRules.gaitBlend("AzureWyrm", "FadeOut"), 0.2)
+		and near(AnimRules.gaitBlend("VenerableBaize", "TurnKeep"), 18))
 end
 check("the Bull's contacts are its schema's first active frames", (function()
 	local W = Weapons.get("IronBullMaul")

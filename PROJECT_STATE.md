@@ -1,3 +1,4 @@
+Drust gait blend per boss: turn clip from 20 deg/s, gait fades 0.05 in / 0.1 out from and to a stand (Film 6 turn skate 1.1-1.7 studs); other bosses unchanged. Next: short re-film, pounce coil re-author, mesh rebuild.
 Skarn neck chunks model.005/006 draw back faces (BossSkin DOUBLE_SIDED stopgap; Film 6 measured +0.07 ms CPU, 0 GPU at 25 studs) until the closed jaw rig replaces his skin. Next: Drust mesh re-derivation plan, Film 6 review.
 20 Dec: own-hat camera fade and PERILOUS warning at 0.70 landed (film 10 rulings); next: shen10e films hat, banner over a toast, FlowingJian and the perilous sting.
 Wu 20 Dec: Hester P1 set caps its 72 small open ends (export_p1_set.cap, glb e9bf35ff 19.12 MiB, not uploaded). Stage 1 Play take filmed with local clips: both Transforms play in full; first-blink preload still not firing in the court harness.
