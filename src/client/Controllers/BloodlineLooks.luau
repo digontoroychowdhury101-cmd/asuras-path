@@ -64,7 +64,7 @@ local function beam(a0: Attachment, a1: Attachment, texture: string, color: Colo
 	b.LightEmission, b.LightInfluence, b.FaceCamera, b.Segments = 1, 0, true, 8
 	b.Transparency = NumberSequence.new(1)
 	for k, v in props or {} do (b :: any)[k] = v end
-	b.Parent = a0.Parent
+	b.Parent = a0 -- under its own attachment, so destroying the attachment takes the beam with it (g1r4: 336 orphans)
 	return b
 end
 
@@ -131,7 +131,7 @@ local function bladeTrails(character: Model, strokes: { Stroke }, grain: { [stri
 			-- the newest edge eases in off the blade, so a slow swing never shows the strip's hard square end
 			t.Transparency = seq({ { 0, 1 }, { 0.12, 1 - st.alpha }, { 1, 1 } })
 			t.Enabled = on
-			t.Parent = w
+			t.Parent = tip -- under the tip, so a rebuild or destroy() removes it with the attachments
 			table.insert(live, t)
 		end
 		if grain then
