@@ -286,7 +286,8 @@ check("start trees at least halved", current.Tree <= 124 / 2)
 -- the flare off the road and the lens; A02 moved 33 studs from eye B (its flare filled B's lens); sun-gap strips over A's and B's roads
 -- plant the bank trees beside them smaller or not at all; no tall piece within 12 studs of the look eyes.
 -- st9 (20 Dec): 15 percent drop cap restores 11 outside placements (771 -> 782).
-check("outside placements match the start fade", outsideHash == 1480723616)
+-- st10 (20 Dec): slope trees, understory and Moss verge add 15 outside placements (782 -> 797, hash 1480723616 -> 1394021505).
+check("outside placements match the start fade", outsideHash == 1394021505)
 do
 	-- 18 Dec: the art-less Basin and Snowfields dressing pieces stand on uploaded kit art (BiomeDressing.Slots), so their sizes and cells move.
 	local expected = { GoldenRavine = 961427719, AridBasin = 28456190, Snowfields = 600578196, MountainAscent = 900747979 }
@@ -380,7 +381,11 @@ local heroes = {}
 for _, p in R.Placements do if p.Kind == "Hero" then table.insert(heroes, p) end end
 
 local roads, laneAtSegment = {}, {}
+local bellwood = {}
 for _, ln in O.terrainData().lanes do
+	if ln.L.Road == "Altar_MonasteryGate>Altar_BellTerrace" or ln.L.Road == "Altar_BellTerrace>F2_HermitHut" then
+		for _, point in ln.P do bellwood[point] = true end
+	end
 	for k = ln.k0, ln.k1 do
 		if ln.cum[k + 1] >= ln.L.S0 and ln.cum[k] <= ln.L.S1 then laneAtSegment[ln.P[k]] = ln.L.Road end
 	end
@@ -430,7 +435,12 @@ do
 		for _, p in plan.Placements do
 			local d = dist(p.X,p.Z,gate.X,gate.Z)
 			if d > S.StartRadius or O.regionAt(p.X,p.Y,p.Z) ~= "Forest" then
-				check("outside shadow and tilt unchanged", p.CastShadow == nil and p.Tilt == nil)
+				-- st10 (20 Dec): the four new B trunks lean outside the start circle. Existing placements keep nil tilt.
+				if p.Id:match("^Slope_B[1-4]$") then
+					check(p.Id .. " slope lean", p.Class == "Tree" and p.CastShadow == nil and math.abs(p.Tilt) <= 5)
+				else
+					check("outside shadow and tilt unchanged", p.CastShadow == nil and p.Tilt == nil)
+				end
 				continue
 			end
 			check("only start trees lean", if p.Class == "Tree" then math.abs(p.Tilt) <= 6 else p.Tilt == nil)
@@ -489,9 +499,14 @@ for _, p in keepChecks do
 			if not (p.Floor and c.Altar) and dist(p.X, p.Z, c.X, c.Z) < classKeep(c.Keep, cls) - 1e-6 then table.insert(violations, p.Id .. " inside a circle at " .. c.X .. "," .. c.Z) end
 		end
 		local edge = p.Id:match("^LaneEdge_") and O.laneDress(p.X, p.Z) > 0
+		local moss = p.Id:match("^Moss_")
 		local nearest, road = math.huge, nil
 		for _, s in roads do
 			local d = S.segDist(s[1][1], s[1][2], s[2][1], s[2][2], p.X, p.Z)
+			if moss and bellwood[s[1]] then
+				nearest = math.min(nearest, d)
+				continue
+			end
 			if edge and laneAtSegment[s[1]] then
 				if d < nearest then nearest, road = d, laneAtSegment[s[1]] end
 				continue
@@ -515,13 +530,19 @@ for _, p in keepChecks do
 		if slope >= (if hero then 0.72 else S.Scatter[cls].MaxSlope) then table.insert(violations, p.Id .. " too steep") end
 		if edge then
 			local piece = S.Pieces[p.Piece]
-			local verge = if road == "Altar_MonasteryGate>F3_RiverRavine" then "Ground" else "LeafyGrass"
+			-- st10 (20 Dec): Bellwood's painted edge changed from LeafyGrass to Moss.
+			local verge = if road == "Altar_MonasteryGate>F3_RiverRavine" then "Ground" else "Moss"
 			if nearest < 5 + piece.Radius * p.Scale or roadW < 0.5 or roadW >= 1 or mat ~= verge or piece.Structure then
 				table.insert(violations, p.Id .. " misses the paint edge or obstructs the walk strip")
 			end
 			borders[road] = (borders[road] or 0) + 1
 		end
-		if channelW >= 0.05 or chasmW >= 0.01 or h <= 3 or (roadW >= 0.5 and not edge) then table.insert(violations, p.Id .. " in water, channel, chasm or road") end
+		if moss then
+			local piece = S.Pieces[p.Piece]
+			check(p.Id .. " low on the moss verge", mat == "Moss" and nearest >= 2.5 + piece.Radius*p.Scale
+				and nearest < 12 and not piece.Structure and piece.Size[2]*p.Scale < 1.5 and near(h, p.Y))
+		end
+		if channelW >= 0.05 or chasmW >= 0.01 or h <= 3 or (roadW >= 0.5 and not edge and not moss) then table.insert(violations, p.Id .. " in water, channel, chasm or road") end
 		if not p.Floor and not hero and (S.Scatter[if cls == "Giant" then "Tree" else cls].Material[mat] or 0) <= 0 then table.insert(violations, p.Id .. " on " .. mat) end
 	end
 end
@@ -624,8 +645,10 @@ end
 do
 	local tanV = math.tan(math.rad(35))
 	local tanH = tanV * 1920 / 812
-	local beforeTrees = {}
+	local beforeTrees, lifted = {}, {}
 	for _, tree in trees do
+		if tree.Id:match("^Slope_") then continue end
+		table.insert(lifted, tree)
 		local old = table.clone(tree)
 		old.Scale = tree.BeforeLift or tree.Scale
 		if tree.FromX then old.X, old.Y, old.Z = tree.FromX, tree.FromY, tree.FromZ end
@@ -637,9 +660,9 @@ do
 			table.insert(beforeTrees, tree)
 		end
 	end
-	local function sky(x, y, z, dx, dz, forest, ceiling, range)
+	local function sky(x, y, z, dx, dz, forest, ceiling, range, columns)
 		local hits = 0
-		for col = 1, 32 do
+		for col = 1, columns or 32 do
 			local u = ((col - 0.5) / 16 - 1) * tanH
 			local norm = math.sqrt(1 + u*u)
 			local rx, rz = (dx - dz*u)/norm, (dz + dx*u)/norm
@@ -664,17 +687,43 @@ do
 			end
 			for _ in blocked do hits += 1 end
 		end
-		return hits / 256
+		return hits / (8 * (columns or 32))
 	end
 	local function view(key, road, start, x, z, dx, dz, beforeLeft, beforeRight, minWidth)
 		local len, y = dist(0, 0, dx, dz), O.heightAt(x, z) + 5
 		dx, dz = dx/len, dz/len
 		local before = sky(x, y, z, dx, dz, beforeTrees, true)
-		local after = sky(x, y, z, dx, dz, trees, true)
+		local after = sky(x, y, z, dx, dz, lifted, true)
+		local verge = 0
+		for _, p in R.Placements do
+			if p.Id:match("^Moss_") and dist(x, z, p.X, p.Z) <= 40 then verge += 1 end
+		end
+		print(key, "verge count within 40 studs", verge)
+		check(key .. " moss verge dressed", verge > 0)
+		if key ~= "A" then
+			local prior = 1 - sky(x, y, z, dx, dz, lifted, false, 250, 16)
+			local open = 1 - sky(x, y, z, dx, dz, trees, false, 250, 16)
+			local added = 0
+			for _, tree in trees do
+				if tree.Id:match("^Slope_" .. key) then
+					added += 1
+					local depth = (tree.X-x)*dx + (tree.Z-z)*dz
+					local left = (tree.X-x)*dz - (tree.Z-z)*dx
+					local flare = 2.85*S.Pieces[tree.Piece].Trunk*tree.Scale
+					check(tree.Id .. " on left bank", left > 0 and left < depth*tanH and roadDistance(tree.X, tree.Z) >= 8 + flare)
+					check(tree.Id .. " grounded", near(tree.Y, O.heightAt(tree.X, tree.Z)) and tree.Cell == S.cellOf(tree.X, tree.Z))
+					for _, eye in S.LookEyes do
+						check(tree.Id .. " clear of lens", dist(tree.X, tree.Z, eye[1], eye[2]) >= 12 + flare)
+					end
+				end
+			end
+			print(key, "left open sky", prior, "->", open, "trees added", added)
+			check(key .. " left slope closes", added > 0 and open < prior and open <= 1/3)
+		end
 		-- st9 (20 Dec): to 250 studs nearly every upward ray meets a far crown (A 0.96 either way); the lift works inside 90 studs,
 		-- the band the mist does not hide, so that is the number checked.
 		local nearBefore = sky(x, y, z, dx, dz, beforeTrees, true, 90)
-		local nearAfter = sky(x, y, z, dx, dz, trees, true, 90)
+		local nearAfter = sky(x, y, z, dx, dz, lifted, true, 90)
 		print(string.format("%s ceiling top third crowns to 250 studs %.8g -> %.8g, to 90 studs %.8g -> %.8g", key, before, after, nearBefore, nearAfter))
 		-- Printed, not pinned: at A the lift keeps the near crowns above the frame top (checked per crown below) but larger crowns cover
 		-- as much of the top third (0.91 -> 0.91); B opens 0.51 -> 0.45. The take decides whether that reads.

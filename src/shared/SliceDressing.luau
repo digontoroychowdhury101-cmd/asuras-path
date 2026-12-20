@@ -557,34 +557,34 @@ SliceDressing.Scatter = {
 	Tree = { Salt = 1, Spacing = 12, Base = 0.52, Jitter = 1, MaxSlope = 0.55, Clearing = 0.55, Tall = true, Scale = { 0.75, 1.4 }, Cluster = { Lo = 0.28, Hi = 0.46, Floor = 0.15 }, Roadside = 5, RoadMin = { 26, 1.38 }, Taper = { From = 40, To = 140, Ramp = 60, Min = 0.04 }, RoadPieces = { { "Canopy_Tree_A", 0.3 }, { "Canopy_Tree_C", 0.3 }, { "Canopy_Tree_D", 0.4 } },
 			StandPieces = { { "Canopy_Tree_A", 0.6 }, { "Canopy_Tree_B", 0.2 }, { "Canopy_Tree_C", 0.2 } },
 			FarBelt = 170, FarDensity = 0.22, -- beyond Half + Fade of the route, out to FarBelt studs more, at FarDensity of the chance: _Far variants only (they are > FarSwitch from every road)
-		Pieces = { { "Canopy_Tree_A", 0.26 }, { "Canopy_Tree_B", 0.14 }, { "Canopy_Tree_C", 0.18 }, { "Canopy_Tree_D", 0.14 }, { "Conifer_Tall", 0.055 }, { "Old_Gnarled_Tree", 0.14 } }, Material = { LeafyGrass = 1, Grass = 0.9, Ground = 0.5, Mud = 0.3, Rock = 0.1 } },
+		Pieces = { { "Canopy_Tree_A", 0.26 }, { "Canopy_Tree_B", 0.14 }, { "Canopy_Tree_C", 0.18 }, { "Canopy_Tree_D", 0.14 }, { "Conifer_Tall", 0.055 }, { "Old_Gnarled_Tree", 0.14 } }, Material = { LeafyGrass = 1, Moss = 1, Grass = 0.9, Ground = 0.5, Mud = 0.3, Rock = 0.1 } },
 	Rock = { Salt = 5, Spacing = 40, Base = 0.55, Bank = 2, Jitter = 1, MaxSlope = 1.6, MinSlope = 0.1, Clearing = 0.9, Tall = true, Scale = { 0.7, 1.2 },
-		Pieces = { { "Boulder_Granite_A", 0.3 }, { "Boulder_Granite_B", 0.25 }, { "Boulder_Granite_C", 0.15 }, { "Boulder_Granite_D", 0.15 }, { "Boulder_Granite_Split", 0.15 } }, Material = { Rock = 1, Ground = 0.5, Mud = 0.2, LeafyGrass = 0.3, Grass = 0.25 } },
+		Pieces = { { "Boulder_Granite_A", 0.3 }, { "Boulder_Granite_B", 0.25 }, { "Boulder_Granite_C", 0.15 }, { "Boulder_Granite_D", 0.15 }, { "Boulder_Granite_Split", 0.15 } }, Material = { Rock = 1, Ground = 0.5, Mud = 0.2, LeafyGrass = 0.3, Moss = 0.3, Grass = 0.25 } },
 	Cliff = { Salt = 6, Spacing = 60, Base = 0.5, Jitter = 1, MaxSlope = 2.4, MinSlope = 0.5, Clearing = 0.9, Tall = true, Scale = { 0.8, 1.3 }, FaceDownhill = true,
-		Pieces = { { "Cliff_Face_A", 1 }, { "Cliff_Face_B", 1 }, { "Cliff_Face_C", 1 } }, Material = { Rock = 1, Ground = 0.4, LeafyGrass = 0.2, Grass = 0.2, Mud = 0.1 } },
+		Pieces = { { "Cliff_Face_A", 1 }, { "Cliff_Face_B", 1 }, { "Cliff_Face_C", 1 } }, Material = { Rock = 1, Ground = 0.4, LeafyGrass = 0.2, Moss = 0.2, Grass = 0.2, Mud = 0.1 } },
 	Outcrop = { Salt = 8, Spacing = 70, Base = 0.5, Bank = 1, Jitter = 1, MaxSlope = 1.6, MinSlope = 0.12, Clearing = 0.9, Scale = { 0.8, 1.3 },
-		Pieces = { { "Outcrop_Mossy", 1 } }, Material = { Rock = 1, Ground = 0.5, LeafyGrass = 0.15, Grass = 0.1 } },
+		Pieces = { { "Outcrop_Mossy", 1 } }, Material = { Rock = 1, Ground = 0.5, LeafyGrass = 0.15, Moss = 0.15, Grass = 0.1 } },
 	Scree = { Salt = 9, Spacing = 50, Base = 0.5, Jitter = 1, MaxSlope = 1.0, MinSlope = 0.15, Clearing = 0.9, Scale = { 0.8, 1.3 },
 		Pieces = { { "Scree_Patch_A", 1 }, { "Scree_Patch_B", 1 } }, Material = { Rock = 1, Ground = 0.6, Mud = 0.1 } },
 	Deadwood = { Salt = 11, Spacing = 30, Base = 0.3, Bank = 10, Jitter = 1, MaxSlope = 0.6, Clearing = 0.5, Tall = true, Under = 1.8, Gap = 0.5, Glade = 0.6, Scale = { 0.8, 1.2 },
 		BankPieces = { { "Fallen_Log_B", 0.35 }, { "Tree_Stump_A", 0.15 }, { "Exposed_Roots_A", 0.25 }, { "Exposed_Roots_B", 0.25 } },
 		Pieces = { { "Fallen_Log_A", 0.22 }, { "Fallen_Log_B", 0.2 }, { "Tree_Stump_A", 0.15 }, { "Tree_Stump_B", 0.15 }, { "Dead_Standing_Trunk", 0.06 }, { "Exposed_Roots_A", 0.11 }, { "Exposed_Roots_B", 0.11 } },
-		Material = { LeafyGrass = 1, Grass = 0.6, Ground = 0.6, Mud = 0.5 } },
+		Material = { LeafyGrass = 1, Moss = 1, Grass = 0.6, Ground = 0.6, Mud = 0.5 } },
 	Sapling = { Salt = 12, Spacing = 24, Base = 0.07, Bank = 2, Jitter = 1, MaxSlope = 0.6, Clearing = 0.6, Under = 0.5, Gap = 1.5, Glade = 2, Scale = { 0.8, 1.3 },
-		Pieces = { { "Sapling_Tree", 1 } }, Material = { LeafyGrass = 1, Grass = 0.8, Ground = 0.4, Mud = 0.3 } },
+		Pieces = { { "Sapling_Tree", 1 } }, Material = { LeafyGrass = 1, Moss = 1, Grass = 0.8, Ground = 0.4, Mud = 0.3 } },
 	Shrub = { Salt = 2, Spacing = 16, Base = 0.26, Jitter = 1, MaxSlope = 0.7, Clearing = 0.5, Under = 1.3, Gap = 0.9, Glade = 1.8, Scale = { 0.8, 1.4 },
-		Pieces = { { "Understory_Shrub", 0.25 }, { "Understory_Shrub_Small", 0.25 }, { "Shrub_Hazel", 0.3 }, { "Shrub_Thicket", 0.15 }, { "Shrub_Berry", 0.05 } }, Material = { LeafyGrass = 1, Grass = 0.7, Ground = 0.45, Mud = 0.4, Rock = 0.12 } },
+		Pieces = { { "Understory_Shrub", 0.25 }, { "Understory_Shrub_Small", 0.25 }, { "Shrub_Hazel", 0.3 }, { "Shrub_Thicket", 0.15 }, { "Shrub_Berry", 0.05 } }, Material = { LeafyGrass = 1, Moss = 1, Grass = 0.7, Ground = 0.45, Mud = 0.4, Rock = 0.12 } },
 	Fern = { Salt = 3, Spacing = 15, Base = 0.17, Bank = 12, Jitter = 1, MaxSlope = 0.8, Clearing = 0.3, Under = 1.0, Gap = 0.7, Glade = 1.6, Scale = { 0.8, 1.5 },
 		BankPieces = { { "Fern_Clump", 0.4 }, { "Fern_Bracken", 0.6 } },
-		Pieces = { { "Fern_Clump", 0.4 }, { "Fern_Bracken", 0.3 }, { "Fern_Sword", 0.3 } }, Material = { Mud = 1, LeafyGrass = 0.85, Grass = 0.45, Ground = 0.25 } },
+		Pieces = { { "Fern_Clump", 0.4 }, { "Fern_Bracken", 0.3 }, { "Fern_Sword", 0.3 } }, Material = { Mud = 1, LeafyGrass = 0.85, Moss = 0.85, Grass = 0.45, Ground = 0.25 } },
 	Flower = { Salt = 13, Spacing = 14, Base = 0.05, Jitter = 1, MaxSlope = 0.5, Clearing = -0.3, Under = 0.1, Gap = 1.0, Glade = 2.4, Scale = { 0.9, 1.5 },
-		Pieces = { { "Flowers_Daisy", 0.5 }, { "Flowers_Foxglove", 0.5 } }, Material = { Grass = 1, LeafyGrass = 0.8, Ground = 0.2 } },
+		Pieces = { { "Flowers_Daisy", 0.5 }, { "Flowers_Foxglove", 0.5 } }, Material = { Grass = 1, LeafyGrass = 0.8, Moss = 0.8, Ground = 0.2 } },
 	Mushroom = { Salt = 14, Spacing = 28, Base = 0.14, Bank = 2, Jitter = 1, MaxSlope = 0.7, Clearing = 0.5, Under = 1.8, Gap = 0.35, Glade = 0.5, Scale = { 0.9, 1.4 },
-		Pieces = { { "Mushroom_Cluster", 1 } }, Material = { Mud = 1, LeafyGrass = 0.8, Ground = 0.5, Grass = 0.3 } },
+		Pieces = { { "Mushroom_Cluster", 1 } }, Material = { Mud = 1, LeafyGrass = 0.8, Moss = 0.8, Ground = 0.5, Grass = 0.3 } },
 	Reed = { Salt = 15, Spacing = 16, Base = 0.3, Jitter = 1, MaxSlope = 0.5, Clearing = 0, Under = 1, Gap = 1, Glade = 1, Scale = { 0.9, 1.4 },
 		Pieces = { { "Reed_Clump_A", 0.5 }, { "Reed_Clump_B", 0.5 } }, Material = { Mud = 1 } },
 	Grass = { Salt = 4, Spacing = 11, Base = 0.33, Bank = -0.75, Jitter = 1, MaxSlope = 0.6, Clearing = -0.6, Under = 0.15, Gap = 1.25, Glade = 1.5, Scale = { 0.9, 1.7 }, NearScale = { Dist = 32, Scale = { 0.5, 0.9 } },
-		Pieces = { { "Grass_Clump", 0.4 }, { "Grass_Tall", 0.2 }, { "Grass_Lush", 0.25 }, { "Grass_Seed", 0.15 } }, Material = { Grass = 1, LeafyGrass = 0.65, Ground = 0.2, Mud = 0.2 } },
+		Pieces = { { "Grass_Clump", 0.4 }, { "Grass_Tall", 0.2 }, { "Grass_Lush", 0.25 }, { "Grass_Seed", 0.15 } }, Material = { Grass = 1, LeafyGrass = 0.65, Moss = 0.65, Ground = 0.2, Mud = 0.2 } },
 }
 SliceDressing.CrownSpacing = 0.25 -- two crowns keep this fraction of their summed radii apart (they may overlap: that is a canopy)
 SliceDressing.CrownFrac = 0.8 -- the drawn leaf mass is this fraction of a tree's footprint (Leaves_Mass); coverage is measured with it
@@ -1153,7 +1153,11 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 	local beltExtra = if treeRule.FarBelt then treeRule.FarBelt + C.Fade else 0 -- the tree grid and the road list reach this far past the corridor box
 	local roadSegs: { any } = {}
 	local otherSegs, lanePoints = {}, {}
+	local offBellwood, bellwood = {}, {}
 	for _, ln in Overworld.terrainData().lanes do
+		if ln.L.Road == "Altar_MonasteryGate>Altar_BellTerrace" or ln.L.Road == "Altar_BellTerrace>F2_HermitHut" then
+			for _, point in ln.P do bellwood[point] = true end
+		end
 		for k = ln.k0, ln.k1 do
 			if ln.cum[k + 1] >= ln.L.S0 and ln.cum[k] <= ln.L.S1 then lanePoints[ln.P[k]] = true end
 		end
@@ -1165,6 +1169,7 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 				local seg = { p[1], p[2], q[1], q[2] }
 				table.insert(roadSegs, seg)
 				if not lanePoints[p] then table.insert(otherSegs, seg) end
+				if not bellwood[p] then table.insert(offBellwood, seg) end
 			end
 		end
 	end
@@ -2180,6 +2185,101 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 			local tree = candidates[rank].Tree
 			table.insert(stats.DroppedTrees, tree)
 			table.remove(placements, table.find(placements, tree))
+		end
+	end
+	-- st10 (20 Dec): the lift is complete. Its retained low crowns count for spacing again.
+	table.clear(failedLift)
+	-- Depth and left offset in studs. C's trunks flank the protected tower and pavilion views.
+	local function slopeGrove(key: string, e: { number }, dx: number, dz: number, sites: { any })
+		local len = math.sqrt(dx*dx + dz*dz)
+		dx, dz = dx/len, dz/len
+		for i, site in sites do
+			local depth, left, pick, scale, yaw = table.unpack(site)
+			local id = "Slope_" .. key .. i
+			local p = P[pick]
+			local x, z = e[1]+dx*depth+dz*left, e[2]+dz*depth-dx*left
+			local h = bankGround(id, "Tree", pick, x, z, scale)
+			if not h or not fits({ Id = id, Piece = pick }, x, z, h, scale) then continue end
+			-- The occupancy grid still has pre-lift trunks. Check the final placements instead.
+			local clear = true
+			for _, o in placements do
+				if o.Kind == "Scatter" and o.Class ~= "Tree" and o.Class ~= "Grass"
+					and worldDist(x, z, o.X, o.Z) < 0.5 * (p.Trunk*scale + P[o.Piece].Trunk*o.Scale) + 1 then
+					clear = false
+					break
+				end
+			end
+			if not clear then continue end
+			accept("Tree", id, pick, x, z, h, scale, yaw/360, p.Radius*scale, p.Trunk*scale, false)
+			-- Group the bracken at the crown edge, with hazel-sized shrubs in the wider gaps.
+			local shrubs = key == "C" or i == 2
+			for _, shrub in { false, true } do
+				if shrub and not shrubs or not shrub and (i == 2 or i == 5) then continue end
+				for j = 1, 32 do
+					local a = math.rad(yaw + 137*j)
+					local r = math.max(2.85*p.Trunk*scale + 3, p.Crown*scale + 0.5) + j%9
+					local tx, tz = x+r*math.cos(a), z+r*math.sin(a)
+					if shrub and underCrown(tx, tz) then continue end
+					local class = if shrub then "Shrub" else "Fern"
+					local plant = if shrub then "Understory_Shrub_Small" else "Fern_Bracken"
+					if bank("Under_" .. key .. i .. class, class, plant, tx, tz, 0.78 + 0.07*(i%4), (yaw+79*j)%360) then break end
+				end
+			end
+		end
+	end
+	slopeGrove("B", SliceDressing.LookEyes[2], 1, -137, {
+		{ 19.5, 24, "Canopy_Tree_A", 0.75, 127 }, { 64, 92, "Canopy_Tree_A", 1.55, 24 },
+		{ 100, 68, "Canopy_Tree_B", 0.75, 304 }, { 112, 24, "Canopy_Tree_A", 1.25, 212 },
+	})
+	slopeGrove("C", SliceDressing.LookEyes[3], -92, -175, {
+		{ 55, 77, "Old_Gnarled_Tree", 1.25, 278 }, { 76, 62, "Canopy_Tree_B", 0.75, 46 },
+		{ 126, 68, "Old_Gnarled_Tree", 1, 93 }, { 112, 41, "Canopy_Tree_B", 1.05, 167 },
+		{ 139, 107, "Canopy_Tree_B", 1.55, 241 },
+	})
+	-- Arc stations follow each bend. Keep the entire rotated footprint off the tread.
+	local function dressVerge(ln: any, stations: { number })
+		local k = 2
+		for i, arc in stations do
+			step()
+			while ln.cum[k] and ln.cum[k] < arc do k += 1 end
+			if not ln.cum[k] then break end
+			local a, b = ln.P[k-1], ln.P[k]
+			local run = ln.cum[k] - ln.cum[k-1]
+			local dx, dz = (b[1]-a[1])/run, (b[2]-a[2])/run
+			local class, pick, scale = "Fern", "Fern_Bracken", 0.32 + 0.12*rand(arc, i, 981)
+			if arc == 337 or arc == 501 or arc == 578 or arc == 874 then
+				class, pick, scale = "Deadwood", if i == 3 then "Exposed_Roots_A" else "Exposed_Roots_B", 0.23
+			elseif arc == 344 or arc == 458 or arc == 591 then
+				class, pick, scale = "Rock", "Boulder_Granite_C", 0.22
+			end
+			local piece, rule = P[pick], (SliceDressing.Scatter :: any)[class]
+			local radius = piece.Radius * scale
+			for j = 1, 12 do
+				local along = arc - ln.cum[k-1] + math.floor(j/2)*1.7
+				local off = (if (i+j)%2 == 0 then 1 else -1) * (2.7 + radius + 4*rand(arc, j, 982))
+				local x, z = a[1]+dx*along-dz*off, a[2]+dz*along+dx*off
+				if nearRoad(x,z) < 2.5 + radius or hostile(x,z,class,list,offBellwood,lanes,rule.Tall == true)
+					or crowded(x,z,class,radius,piece.Trunk*scale) then continue end
+				local close = false
+				for _, e in SliceDressing.LookEyes do
+					if class ~= "Fern" and worldDist(x,z,e[1],e[2]) < 12 + radius then close = true end
+				end
+				if close then continue end
+				local h, paint, channel, chasm = Overworld.sampleAt(x,z)
+				local slope = math.sqrt((Overworld.heightAt(x+4,z)-h)^2 + (Overworld.heightAt(x,z+4)-h)^2)/4
+				if h <= 3 or channel >= 0.05 or chasm >= 0.01 or slope >= rule.MaxSlope
+					or Overworld.materialAt(x,z,h,slope,paint,channel,chasm) ~= "Moss"
+					or blocksSight(x,z,h,piece,scale) then continue end
+				accept(class, "Moss_" .. arc, pick, x, z, h, scale, rand(arc,i,983), radius, piece.Trunk*scale, false)
+				break
+			end
+		end
+	end
+	for _, ln in Overworld.terrainData().lanes do
+		if ln.L.Road == "Altar_MonasteryGate>Altar_BellTerrace" then
+			dressVerge(ln, { 578, 583, 591, 618, 686, 743, 874 })
+		elseif ln.L.Road == "Altar_BellTerrace>F2_HermitHut" then
+			dressVerge(ln, { 323, 337, 344, 408, 458, 474, 501, 509 })
 		end
 	end
 	-- Totals and per-cell lists. A cell needs its own tile and every tile a hero footprint reaches (ground for the raycast).

@@ -253,16 +253,19 @@ end
 
 -- Added on top of the deep wood along a sunken lane (compose input.Lane). The 16 Dec take sank trunks and ferns to near-black at
 -- noon: the lane lifts the shade fill and exposure, and its haze is pale, so the second and third rows of trunks fade lighter than the first.
-Profiles.LaneMist = table.freeze({ Density = 0.08, Haze = 0.6, Color = rgb(184, 192, 198), Decay = rgb(140, 150, 160),
+-- st10 (20 Dec): the lane replaces the deep wood's fog colours, so it carries the same pale depth fog (far trunks fade light).
+Profiles.LaneMist = table.freeze({ Density = 0.08, Haze = 0.6, Color = rgb(200, 208, 202), Decay = rgb(186, 196, 190),
 	OutdoorAmbient = rgb(150, 168, 150), Exposure = 0.2, Saturation = -0.08, Tint = rgb(222, 234, 236) }) -- cooler, damper grade (16 Dec: slopes read warm lawn)
 Profiles.DeepWood = {
-	CB_Atmosphere = { Density = 0.46, Haze = 2.2, Offset = 0.05, Color = rgb(168, 176, 184), Decay = rgb(88, 96, 106) },
+	-- st10 (20 Dec, orchestrator): the reference's highlights are pale fog BEHIND dark trunks, so the brightness lives in the far
+	-- air (pale grey-green decay) and the exposure comes back down; near trunks stay dark, rows past ~120 studs fade light.
+	CB_Atmosphere = { Density = 0.5, Haze = 2.4, Offset = 0.05, Color = rgb(200, 208, 202), Decay = rgb(178, 188, 182) },
 	-- The dim comes from the mist and softer sun, not from the fill: at 96/108/104 fill, 0.6 sky light, -0.25 exposure and +0.18
 	-- contrast whole trees crushed to flat black (stills, 12 Dec); the reference keeps shade a lit grey-green with bark readable.
-	Lighting = { BrightnessReduction = 0.18, ExposureCompensation = 0.35, ShadowSoftness = 0.8,
+	Lighting = { BrightnessReduction = 0.18, ExposureCompensation = 0.05, ShadowSoftness = 0.8, -- st10: 0.35 washed out (agy picked -0.3)
 		OutdoorAmbient = rgb(132, 148, 134), EnvironmentDiffuseScale = 0.9,
 		ColorShift_Top = rgb(220, 228, 210), ColorShift_Bottom = rgb(58, 70, 60) },
-	CB_ColorCorrection = { Saturation = -0.22, Contrast = 0.12, Brightness = 0.01, TintColor = rgb(228, 236, 240) },
+	CB_ColorCorrection = { Saturation = -0.45, Contrast = 0.12, Brightness = 0.01, TintColor = rgb(222, 232, 236) }, -- st10: near-monochrome grey-green, cool
 	CB_SunRays = { Intensity = 0.12, Spread = 0.6 },
 }
 

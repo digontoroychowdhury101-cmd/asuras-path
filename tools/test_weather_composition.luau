@@ -1260,9 +1260,9 @@ do
 	local wood = compose({ Canopy = 1 })
 	local wet = compose({ Canopy = 1, Mix = { Rain = 1 } })
 	check("zero canopy preserves the whole open profile", same(clear, open))
-	-- st9 (20 Dec): grey-cool lane mist
-	check("deep wood has grey mist and soft dim light", near(wood.CB_Atmosphere.Density, 0.46)
-		and near(wood.CB_Atmosphere.Haze, 2.2) and near(wood.CB_ColorCorrection.Saturation, -0.22)
+	-- st10 (20 Dec): pale depth fog, near-monochrome grade (was 0.46 / 2.2 / -0.22 in st9)
+	check("deep wood has grey mist and soft dim light", near(wood.CB_Atmosphere.Density, 0.5)
+		and near(wood.CB_Atmosphere.Haze, 2.4) and near(wood.CB_ColorCorrection.Saturation, -0.45)
 		and near(wood.CB_Atmosphere.Offset, 0.05)
 		and near(wood.Lighting.ShadowSoftness, 0.8) and wood.Lighting.Brightness < open.Lighting.Brightness
 		and wood.Lighting.Ambient == open.Lighting.Ambient)
@@ -1270,7 +1270,8 @@ do
 	local fill = wood.Lighting.OutdoorAmbient
 	check("deep wood shade stays lit grey-green, never crushed", 0.2126 * fill.R + 0.7152 * fill.G + 0.0722 * fill.B >= 0.5
 		and fill.G >= fill.R and fill.G >= fill.B and wood.Lighting.EnvironmentDiffuseScale >= 0.8
-		and near(wood.Lighting.ExposureCompensation, 0.35) and near(wood.CB_ColorCorrection.Contrast, 0.12)
+		and near(wood.Lighting.ExposureCompensation, 0.05) and -- st10: was 0.35 (agy picked 0.3 darker)
+		 near(wood.CB_ColorCorrection.Contrast, 0.12)
 		and wood.CB_ColorCorrection.Brightness >= 0 and wood.Lighting.Brightness >= 0.75 * open.Lighting.Brightness)
 	check("rain thickens deep wood mist", wet.CB_Atmosphere.Density > wood.CB_Atmosphere.Density
 		and wet.CB_Atmosphere.Haze > wood.CB_Atmosphere.Haze)
@@ -1280,10 +1281,11 @@ do
 		and half.CB_ColorCorrection.Saturation > wood.CB_ColorCorrection.Saturation)
 	check("Forest combat ignores canopy", same(fight, compose({ Canopy = 1, Boss = { Phase = 1, Arena = "Forest" } })))
 	local lane = compose({ Canopy = 1, Lane = 1 })
-	check("a sunken lane thickens the deep-wood haze", near(lane.CB_Atmosphere.Density, 0.54) and near(lane.CB_Atmosphere.Haze, 2.8))
+	check("a sunken lane thickens the deep-wood haze", near(lane.CB_Atmosphere.Density, 0.58) and near(lane.CB_Atmosphere.Haze, 3.0)) -- st10: was 0.54 / 2.8
 	local function lum(c) return c.R + c.G + c.B end
 	check("a sunken lane lifts the shade and pales its haze, still dim", lane.Lighting.ExposureCompensation > wood.Lighting.ExposureCompensation
-		and near(lane.Lighting.ExposureCompensation, 0.55) and lum(lane.Lighting.OutdoorAmbient) > lum(wood.Lighting.OutdoorAmbient)
+		and near(lane.Lighting.ExposureCompensation, 0.25) and -- st10: was 0.55
+		 lum(lane.Lighting.OutdoorAmbient) > lum(wood.Lighting.OutdoorAmbient)
 		and lum(lane.CB_Atmosphere.Decay) > lum(wood.CB_Atmosphere.Decay) and lane.Lighting.Brightness == wood.Lighting.Brightness)
 	local woods = Weather.new(state)
 	local function softness(distance)
@@ -1304,8 +1306,8 @@ do
 			if previous then jump = math.max(jump, math.abs(density - previous)) end
 			previous = density
 		end
-		-- st9 (20 Dec): grey-cool lane mist. The ten steps to Golden Ravine span 0.46 to 0.05.
-		local limit = if snow then 0.04 else (0.46 - 0.05) / 10
+		-- st10 (20 Dec): pale depth fog. The ten steps to Golden Ravine span 0.5 to 0.05 (st9: 0.46).
+		local limit = if snow then 0.04 else (0.5 - 0.05) / 10
 		check(string.format("Bellwood to %s fog step %.5f", if snow then "Snowfields" else "GoldenRavine", jump), jump <= limit + 1e-9)
 	end
 	woods:Destroy()

@@ -2479,7 +2479,8 @@ end
 -- dressing keeps reading materialAt, so no tree, fern or prop moves. Desert, snow and the Vesperhold ridge never return LeafyGrass.
 -- Slate and Basalt ground is painted Pavement and Asphalt (win-119): no part uses those two, so their MaterialVariant overrides
 -- (AsuraSlateScree, AsuraDarkRock) reskin only the terrain, while the 1,600+ Slate parts and the campaign Basalt keep their look.
-Overworld.Paint = table.freeze({ LeafyGrass = "Grass", Slate = "Pavement", Basalt = "Asphalt" }) :: { [string]: string }
+-- Moss (st10, orchestrator 20 Dec): the Bellwood lane verge, painted plain LeafyGrass (AsuraGrass, stock tint) so it grows no blades.
+Overworld.Paint = table.freeze({ LeafyGrass = "Grass", Moss = "LeafyGrass", Slate = "Pavement", Basalt = "Asphalt" }) :: { [string]: string }
 
 -- Ground textures (win-119; creator, 29 Nov 2026: the hills, mountains and grass "do not look realistic"). Base material ->
 -- MaterialVariant in default.project.json MaterialService; OverworldService sets these overrides and tints at start. The grass and
@@ -2565,7 +2566,7 @@ local function regionMaterial(id: string, x: number, z: number, h: number, slope
 				if d < dmin then dmin, bellwood = d, s.bellwood end
 			end
 			if bellwood then
-				return if dmin <= 3 + dither(x, z, 2.4) - 0.5 then "Mud" else "LeafyGrass"
+				return if dmin <= 2 + 0.8 * (dither(x, z, 2.4) - 0.5) then "Mud" else "Moss" -- a ~4 stud tread under the thread, bladeless moss verge
 			end
 		end
 		return ROAD_MATERIAL[id]

@@ -36,8 +36,10 @@ do
 			local h, w, channel, chasm = O.sampleAt(xx, zz)
 			local _, mat, slope = O.surfaceAt(xx, zz)
 			local paint = O.materialAt(xx, zz, h, slope, w, channel, chasm, true)
-			local want = if off == 0 then "Mud" else "LeafyGrass"
-			check(key .. " road at " .. off .. " got " .. mat .. "/" .. paint, mat == want and paint == want)
+			local want = if off == 0 then "Mud" else "Moss" -- st10: bladeless verge (Paint.Moss = LeafyGrass)
+			-- 7 studs out is on the dithered paint edge: the verge or the forest floor beyond it, never the tread
+			local ok = mat == want and paint == want or (math.abs(off) == 7 and mat == "LeafyGrass" and paint == "LeafyGrass")
+			check(key .. " road at " .. off .. " got " .. mat .. "/" .. paint, ok)
 		end
 	end
 	local hut = "Altar_BellTerrace>F2_HermitHut"
@@ -61,7 +63,7 @@ do
 	-- HEAD 799a7802, all 66,049 double-precision heights in the perf-lag square.
 	check("Gateway height grid unchanged", hash == 541626429)
 	local compute = require("../src/server/Services/OverworldTerrainCompute")
-	local leafy, changes = 0, 0
+	local leafy, changes, moss = 0, 0, 0
 	for x = -2328, -2200, 128 do
 		for z = -1528, -1400, 128 do
 			local packed = compute.tile(O, x, z, 32, 32, 0)
@@ -74,12 +76,14 @@ do
 					local _, canonical, slope = O.surfaceAt(xx, zz)
 					local paint = O.materialAt(xx, zz, h, slope, road, channel, chasm, true)
 					if (O.Paint[paint] or paint) ~= (O.Paint[canonical] or canonical) then changes += 1 end
+					if paint == "Moss" then moss += 1 end
 				end
 			end
 		end
 	end
-	print("Gateway heights 66049, LeafyGrass voxels", leafy, "paint changes", changes)
-	check("writer feathers Gateway paint without LeafyGrass", changes > 0 and leafy == 0)
+	print("Gateway heights 66049, LeafyGrass voxels", leafy, "paint changes", changes, "moss columns", moss)
+	-- st10: plain LeafyGrass voxels come only from the Bellwood moss verge, which starts at the Gateway altar
+	check("writer feathers Gateway paint, LeafyGrass only under the moss verge", changes > 0 and moss > 0 and leafy > 0)
 end
 
 -- Start-forest floor (12 Dec reference): the terrain paint is mossy mud and litter with grass in clumps near the Gateway, and
