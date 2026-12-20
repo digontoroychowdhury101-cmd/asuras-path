@@ -1,3 +1,4 @@
+20 Dec: Ringed Scale find now stands as its uploaded model (84221593438454, creator yes). Next: the slate's split loader after its still is checked.
 Perilous sting fixes landed (BossMusic duck cancel, Perilous cues, Cairn boulder burst, court veil hush); verify_all passed. Next: SkillAudio lead verify, batch 4 ranking, score.
 20 Dec perf-lag: snc2 void (harness: walk, preload, MP buffer; CPU 91-100%), fixes ready; rerun snc3 waits on the orchestrator.
 SFX batches 1-3 frozen (85 files, ask held for the creator); section 49 records the method. Next: batches 4-6 under the same rules.

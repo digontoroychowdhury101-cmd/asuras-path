@@ -43,6 +43,7 @@ Kit.Models = {
 	WardenRopeWard = "rbxassetid://75370004120092",
 	ScrapedStarChart = "rbxassetid://102321468238536",
 	CompactBuyersTag = "rbxassetid://116740602039159",
+	RingedScale = "rbxassetid://84221593438454",
 } :: { [string]: string }
 
 Kit.Tag = "AsuraFindSite" -- CollectionService tag on each built site model

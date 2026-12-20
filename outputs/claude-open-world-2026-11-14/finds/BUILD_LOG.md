@@ -51,3 +51,10 @@ Not checked: a Studio import, the prompt points against the mesh, and the Snowfi
 - Per the ruling, it goes on the held list as it is, with its score, and slate work ends.
 - The three frozen finds still match finds3_asked_2026-12-18.sha256.
 - Nothing is uploaded.
+
+## 20 Dec: scale uploaded (creator yes)
+
+- The creator answered "yes for the rest" on the held list, relayed by the orchestrator.
+- RingedScale r11 (sha256 2e740518…, as on the held list) was uploaded once and Approved: rbxassetid://84221593438454, operation 155ce63e-6a9b-4f38-b424-79adbaa15899, ledger `work/finds_up4/ledger.json`. It is now in `FindSites.Models`.
+- No credit row: the props use no outside sources.
+- The slate (2d5e6148…, 23.8 MB) is above the 20 MB Open Cloud limit and is not uploaded yet.
