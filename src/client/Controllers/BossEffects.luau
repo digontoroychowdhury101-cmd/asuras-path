@@ -254,13 +254,11 @@ local function land(th: Throw, now: number, radius: number)
 	end
 	holder.Parent = workspace.CurrentCamera
 	Debris:AddItem(holder, 2.5)
-	-- live keys picked by elevenlabs-sfx (11 Dec): GameFeel's ground-rupture level, weighted by Shen's landing; heard further
-	-- than SpatialAudio's 7-120 default, as a 5.8-scale boss's burst (unmeasured). Cairn_BoulderBurst replaces them once uploaded.
+	-- Cairn's own boulder burst (uploaded and approved, group B, 20 Dec; AudioGain +3 dB), in place of the two stock layers it
+	-- stood in for; heard further than SpatialAudio's 7-120 default, as a 5.8-scale boss's burst
 	if Audio then
-		for _, layer in { { "GithubHeavyImpact", 0.9 }, { "ShenLandImpact", 0.7 } } do
-			local sound = Audio.at(layer[1], floor, layer[2])
-			if sound then sound.RollOffMinDistance, sound.RollOffMaxDistance = 20, 220 end
-		end
+		local sound = Audio.at("Cairn_BoulderBurst", floor, 1)
+		if sound then sound.RollOffMinDistance, sound.RollOffMaxDistance = 20, 220 end
 	end
 end
 -- Every flying stone and falling chunk, moved once a frame by one connection that ends when none is left.

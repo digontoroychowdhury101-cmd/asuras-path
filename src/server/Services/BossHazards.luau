@@ -53,6 +53,18 @@ function Hazards.partFrame(h: Hazard, part: any): (Vector3, Vector3)
 	local turn = math.rad(part.Angle or 0)
 	return anchor + forward * (part.Forward or 0) + right * (part.Right or 0), forward * math.cos(turn) + right * math.sin(turn)
 end
+-- Each Pattern part where and when it lands, for the warning the client draws from the cast (BossEffects): a spot's centre and
+-- radius, or a lane's start, direction, length and width, with the server instant it bursts or sets off.
+function Hazards.partsCue(attack: Types.Attack, origin: Vector3, aim: Vector3, start: number): { any }?
+	if attack.Kind ~= "Pattern" then return nil end
+	local list = {}
+	for _, part in attack.Parts or {} do
+		local at, direction = Hazards.partFrame({ Origin = origin, Aim = aim } :: any, part)
+		table.insert(list, { x = at.X, z = at.Z, t = start + (part.Delay or 0), r = part.Radius or 4, lane = part.Lane == true or nil,
+			dx = direction.X, dz = direction.Z, length = part.Length, width = part.HalfWidth or 2, speed = part.Speed or 36 })
+	end
+	return list
+end
 local function hit(id: number, hazard: Hazard, e: Entity, key: string, share: number?)
 	if hazard.Hits[key] then return end
 	hazard.Hits[key] = true

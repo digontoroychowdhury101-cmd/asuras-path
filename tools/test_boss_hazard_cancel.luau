@@ -378,6 +378,21 @@ do
 	local lanes = {}
 	for _, angle in { -30, 0, 30 } do table.insert(lanes, { Lane = true, Forward = 6, Angle = angle, Length = 40, HalfWidth = 2.5, Speed = 45, Delay = 0 }) end
 	check("three lanes over the player land one hit", run(lanes) == 22, dealt)
+	-- The warning carries every part where and when it lands (Combat 20 Dec, Pattern plumbing), from the cast.
+	local origin, aim = p0 - V3.new(0, 0, 20), p0
+	local cue = Hazards.partsCue({ Id = "P", Kind = "Pattern", Windup = 1.2, Radius = 0, Damage = 22, Posture = 22, Parts = ring }, origin, aim, 50)
+	local first = cue and cue[1]
+	check("partsCue: one entry per part, each at start + its Delay", cue ~= nil and #cue == 8 and math.abs(cue[8].t - (50 + 1.75)) < 1e-6)
+	check("partsCue: a spot sits where the hazard tests it (partFrame)", first ~= nil and first.r == 6
+		and math.abs(first.x - (aim.X)) < 1e-6 and math.abs(first.z - (aim.Z + 3)) < 1e-6, first and string.format("%.2f,%.2f", first.x, first.z))
+	local laneCue = Hazards.partsCue({ Id = "L", Kind = "Pattern", Windup = 1, Radius = 0, Damage = 1, Posture = 1, Parts = lanes }, origin, aim, 0)
+	check("partsCue: a lane carries its direction, length and width", laneCue ~= nil and laneCue[2].lane == true and laneCue[2].length == 40
+		and laneCue[2].width == 2.5 and math.abs(laneCue[2].dz - 1) < 1e-6)
+	check("partsCue: every other kind sends no parts", Hazards.partsCue({ Id = "S", Kind = "Shockwave", Windup = 1, Radius = 9, Damage = 1, Posture = 1 }, origin, aim, 0) == nil)
+	check("the Telegraph carries the parts, and BossEffects draws each from the cast (text)",
+		string.find(fs.readFile("src/server/Services/BossAttackService.luau"), "parts = if attack.Kind == \"Pattern\" then Hazards.partsCue(attack, origin, aim, release or impact) else nil", 1, true) ~= nil
+		and string.find(fs.readFile("src/client/Controllers/BossEffects.luau"), 'if d.kind == "Pattern" and type(d.parts) == "table" then', 1, true) ~= nil
+		and string.find(fs.readFile("src/client/Controllers/BossEffects.luau"), 'elseif cue.Kind == "BossHazard" and d.kind ~= "Pattern" then', 1, true) ~= nil)
 	check("a lane aimed away misses", run({ { Lane = true, Angle = 90, Length = 40, HalfWidth = 2.5, Speed = 45 } }) == 0, dealt)
 	check("a lane too short to reach misses", run({ { Lane = true, Length = 10, HalfWidth = 2.5, Speed = 45 } }) == 0, dealt)
 	check("the pattern lasts until its last lane is out", math.abs(Hazards.patternEnd({ Parts = { { Lane = true, Length = 45, Speed = 45, Delay = 1 }, { Delay = 0.5 } } } :: any) - 2.1) < 1e-6)

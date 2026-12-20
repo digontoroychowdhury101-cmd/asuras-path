@@ -28,9 +28,10 @@ local active: { [number]: Active } = {}
 -- or by a flinch; it ends, as a held one does, with his stance break, deathblow, KO or the fight's reset (Service.cancel).
 type Released = { Hazard: Hazards.Hazard, Move: string, LastWave: number?, Last: number }
 local released: { [number]: { Released } } = {}
--- Clients queue a later ring for each extra Repeat; BossEffects draws Breath, Gravity, Ritual and a frost Leap as one shape instead.
+-- Clients queue a later ring for each extra Repeat; BossEffects draws Breath, Gravity, Ritual and a frost Leap as one shape instead,
+-- and a Pattern as its own parts (their Delays, not Repeats, time it).
 local function queuesWaves(a: Types.Attack): boolean
-	return (a.Repeats or 1) > 1 and a.Kind ~= "Breath" and a.Kind ~= "Gravity" and a.Kind ~= "Ritual"
+	return (a.Repeats or 1) > 1 and a.Kind ~= "Breath" and a.Kind ~= "Gravity" and a.Kind ~= "Ritual" and a.Kind ~= "Pattern"
 		and not (a.Kind == "Leap" and a.Element == "Frost")
 end
 -- Ends the attack in progress and nothing else: hazards already released keep running.
@@ -261,7 +262,8 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	-- run: the charge runs before its bound (BossMotion.begin), so the client plays the running clip (IronChargeRun) over the planted one.
 	Characters.Cue("Telegraph", id, { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = release or impact,
 		radius = attack.Radius, ox = origin.X, oz = origin.Z, x = mark.X, y = rootY - 3, z = mark.Z, duration = attack.Duration, element = attack.Element,
-		motion = attack.Motion, pulse = 1, land = if release then impact else nil, run = if running then true else nil })
+		motion = attack.Motion, pulse = 1, land = if release then impact else nil, run = if running then true else nil,
+		parts = if attack.Kind == "Pattern" then Hazards.partsCue(attack, origin, aim, release or impact) else nil }) -- every spot and lane, warned from the cast
 end
 -- A body feint or a flourish of the glaive: the motion only, no warning, no impact. He stands for it and any hit interrupts it like a real move.
 function Service.feint(id: number, name: string, now: number)

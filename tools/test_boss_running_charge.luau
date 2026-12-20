@@ -123,7 +123,7 @@ do
 	check("the run adds to the charge's limit", string.find(service, "if limit and run then limit += run end", 1, true) ~= nil)
 	check("the bound cap passed to the motion is Radius", string.find(service,
 		"if run then { Bound = attack.Radius, Speed = (attack :: any).RunSpeed or 16 } else nil) == true", 1, true) ~= nil)
-	check("the Telegraph cue carries the run flag", string.find(service, "run = if running then true else nil })", 1, true) ~= nil)
+	check("the Telegraph cue carries the run flag", string.find(service, "run = if running then true else nil,", 1, true) ~= nil)
 	check("the bound-cap line is unchanged", string.find(service,
 		"local limit = if attack.Kind == \"ShieldCharge\" then attack.Radius else (attack :: any).Travel", 1, true) ~= nil)
 	for boss, list in Attacks do
