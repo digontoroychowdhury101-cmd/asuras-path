@@ -246,7 +246,7 @@ actor(-50, "Boss", V3.new(0, 3, 0), "SlumberingTitan")
 local ok = pcall(Attacks.start, -50, Catalog.Titan[1], P1, { [P1] = true }, now)
 check("a non-Wyrm boss starts without the Wyrm path", ok)
 
--- 9. The client: BossEffects hands every staged Wyrm cue to WyrmEffects, and WyrmEffects draws only azure and white (never red).
+-- 9. The client: BossEffects hands every staged Wyrm cue to WyrmEffects, and WyrmEffects draws white-hot and iron grey (never red, never blue).
 local wyrmCues = {}
 for _, c in cues do if c.Source == WYRM and c.Data.stage ~= nil then table.insert(wyrmCues, c) end end
 local routed = {}
@@ -289,6 +289,8 @@ local Wyrm = Scene.load("src/client/Controllers/WyrmEffects.luau", {
 	ColorSequence = Roblox.ColorSequence, NumberSequence = Roblox.NumberSequence, NumberSequenceKeypoint = Roblox.NumberSequenceKeypoint,
 	NumberRange = Roblox.NumberRange, ColorSequenceKeypoint = Roblox.ColorSequenceKeypoint,
 })
+-- a no-op Emit lets each stage run past its first burst (the arrival bursts its cloud first, so nothing after it ran)
+Roblox.implementMethod("ParticleEmitter", "Emit", function() end)
 local tracked = 0
 local stagesDrawn = {}
 for _, c in wyrmCues do
@@ -303,11 +305,76 @@ for _, c in wyrmCues do
 end
 check("marks, strikes, the breath sweep and the vanish all draw", stagesDrawn.mark and stagesDrawn.strike and stagesDrawn.sweep
 	and stagesDrawn.depart and stagesDrawn.arrive)
-local red, colours = 0, 0
+-- film J (16 Dec): the arrival lands as a pillar with side bolts to the stone, and leaves a scar and ash behind
+local arrival = camera:FindFirstChild("WyrmArrival", true)
+local arrivalCores = 0
+for _, s in (if arrival then arrival:GetDescendants() else {}) do
+	if s.Name == "BoltCore" then arrivalCores += 1 end
+end
+check("the arrival strikes with side bolts and leaves a scar and ash (" .. arrivalCores .. " core legs)", arrival ~= nil
+	and arrivalCores >= 3 + 3 * 3 and arrival:FindFirstChild("ArrivalScar", true) ~= nil and arrival:FindFirstChild("ArrivalAsh", true) ~= nil)
+-- film K (agy 5/10): it falls from the sky through the cloud inside a column of light, and a shockwave and dust wall roll out
+local waves = 0
+for _, s in (if arrival then arrival:GetDescendants() else {}) do if s.Name == "ArrivalWave" then waves += 1 end end
+check("the arrival falls from the sky in a column and throws a ring and a dust wall", arrival ~= nil and arrivalCores >= 3 + 3 * 3 + 4
+	and arrival:FindFirstChild("ArrivalColumn", true) ~= nil and waves == 4 and arrival:FindFirstChild("ArrivalWall", true) ~= nil)
+-- The thunder's layers (orchestrator, 11 Dec): dark body and sleeve, a white-hot core (no flat rays: they read as hard
+-- white wedges in Studio), the bolt's 16 legs, and the sky light the mark's lamp hands on to. Over the volley one storm eye
+-- (creator 11 Dec, the moon bar; pass 2): two banded walls and no core (no orb), eight rim arcs, grit, the payoff wave,
+-- rain and its lamp.
+local names = {}
+for _, item in camera:GetDescendants() do names[item.Name] = (names[item.Name] or 0) + 1 end
+local strikesDrawn = names.ThunderBody or 0
+local eyes = names.ThunderEye or 0
+check(string.format("each thunder volley opens one storm eye with its two walls, no core, rim arcs, grit, wave, rain and lamp (%d eyes)", eyes),
+	eyes >= 1 and names.EyeSpin == eyes and names.EyeBand == eyes and names.EyeCore == nil and names.EyeArc == 8 * eyes
+		and names.EyeGrit == eyes and names.EyeWave == eyes and names.EyeRain == eyes and names.EyeLamp == eyes and names.ThunderGather == nil)
+check(string.format("each thunder strike draws its ring tell, body, sleeve, core, ash, sky light and a 16-leg bolt; no rays or halo (%d strikes)", strikesDrawn),
+	strikesDrawn >= 1 and names.ThunderSleeve == strikesDrawn and names.ThunderCore == strikesDrawn and names.ThunderRay == nil
+		and (names.ThunderTell or 0) >= strikesDrawn and names.ThunderAsh == strikesDrawn and names.BoltHalo == nil
+		and names.SkyLight == strikesDrawn and (names.SkyLamp or 0) >= strikesDrawn and (names.BoltCore or 0) >= 16)
+-- The eye fits his clip (Wyrm chat, 11 Dec): clear of his raised wings, opening with the rear, and the heavy bolt is the
+-- first, on the player's spot, called by the roar (the circle round it carries the rhythm).
+do
+	local source = require("@lune/fs").readFile("src/client/Controllers/WyrmEffects.luau")
+	-- pass 3: on the horizon behind him, where a player's camera looks (overhead it sat 65 degrees above the eye line)
+	local dist, height, lead, hold = string.match(source,
+		"local EYE_DIST, EYE_HEIGHT, EYE_RADIUS, EYE_LEAD, EYE_HOLD, EYE_AFTER = (%d+), (%d+), %d+, ([%d.]+), ([%d.]+)")
+	local up = if dist and height then math.deg(math.atan(tonumber(height) / tonumber(dist))) else 90
+	check("the storm eye stands in a player's view behind him and builds with the rear", up <= 25 and tonumber(height) >= 40
+		and tonumber(lead) == 0.25 and tonumber(hold) == 0.2, string.format("%.1f deg, %s/%s/%s", up, tostring(height), tostring(lead), tostring(hold)))
+	check("the heavy bolt is the volley's first", string.find(source, "local heavy = e ~= nil and cue.Time <= e.First + 0.05", 1, true) ~= nil)
+	-- StormVanish (Wyrm chat, 11 Dec): he fades round his wing wrap and back in over a ramp from the arrival, never in one step
+	-- (shortcut: a source check, since this harness's RenderStepped never fires; the Play take is the proof)
+	local out, reveal = string.match(source, "local VANISH_OUT, VANISH_REVEAL = ([%d.]+), ([%d.]+)")
+	check("he fades with the wing wrap and back in over at least MinRamp", tonumber(out) and tonumber(out) >= 1.2 and tonumber(out) <= 1.5
+		and tonumber(reveal) and tonumber(reveal) >= 0.35
+		and string.find(source, "local k = smooth((now() - start) / VANISH_REVEAL)", 1, true) ~= nil
+		and string.find(source, "for p, before in opacity0 do if p.Parent then p.LocalTransparencyModifier = before end end", 1, true) == nil,
+		string.format("%s/%s", tostring(out), tostring(reveal)))
+end
+-- Studio draws a camera-facing beam with the glow disc as a lit rectangle round the disc (11 Dec): the thunder's glows are
+-- particles, and every strip stretches its image once rather than wrapping it every stud (the scorch read as a tiled square).
+local facingGlow, wrapped = 0, 0
+for _, item in camera:GetDescendants() do
+	if item.ClassName == "Beam" then
+		if item.FaceCamera ~= false and item.Texture and string.find(item.Texture, "glow_disc", 1, true)
+			and (item.Name == "ThunderCore" or item.Name == "EyeCore") then facingGlow += 1 end
+		if item.Name == "Burn" or item.Name == "Scar" then
+			if not string.find(tostring(item.TextureMode), "Stretch", 1, true) then wrapped += 1 end
+		end
+	end
+end
+check(string.format("the thunder's core and gather glows are particles, not camera-facing glow beams; the scorch stretches once (%d, %d)",
+	facingGlow, wrapped), facingGlow == 0 and wrapped == 0 and (names.Burn or 0) >= 1)
+-- Skarn's lightning is white-hot with iron-grey arcs, never blue (BOSS_SHEETS 6, orchestrator ruling 10 Dec): no colour
+-- may lean red, and none may lean blue by more than the cool cast of iron.
+local red, blue, colours = 0, 0, 0
 local function judge(c)
 	if c == nil then return end -- an emitter colour never set reads nil in Lune
 	colours += 1
 	if c.R > c.B + 1e-3 then red += 1 end
+	if c.B - c.R > 0.08 then blue += 1 end
 end
 for _, item in camera:GetDescendants() do
 	if item:IsA("BasePart") then judge(item.Color) end
@@ -316,7 +383,18 @@ for _, item in camera:GetDescendants() do
 	end
 	if item:IsA("PointLight") or item:IsA("SpotLight") then judge(item.Color) end
 end
-check(string.format("every Wyrm effect colour is azure or white, never red (%d colours)", colours), colours > 20 and red == 0)
+check(string.format("every Wyrm effect colour is white-hot, iron or storm grey, never red (%d colours)", colours), colours > 20 and red == 0)
+check(string.format("no Wyrm effect colour is blue (%d of %d)", blue, colours), blue == 0)
+
+-- Photosensitivity (EffectsPreference, test_photosensitivity D): no arc re-cuts on a frame clock, nothing flickers on a
+-- fast sine, and every PointLight brightness is eased (smooth) rather than a step or an exponential spike.
+do
+	local source = require("@lune/fs").readFile("src/client/Controllers/WyrmEffects.luau")
+	local fastCut = string.find(source, "math%.floor%([^)]*%*%s*%d+%)%s*%%%s*%d+%]") ~= nil -- e.g. TEX.Bolt[1 + floor(t * 24) % 3]
+	local flicker = string.find(source, "math%.sin%(%s*[%w_]+%s*%*%s*%d") ~= nil -- e.g. sin(age * 43)
+	local spike = string.find(source, "Brightness = [^%c]*math%.exp") ~= nil
+	check("no Wyrm arc re-cuts on a frame clock, flickers or spikes a light (photosensitivity)", not fastCut and not flicker and not spike)
+end
 
 -- 10. TIMING_CONTRACT 5.6 presentation (rows 16, 18, 19), all keyed to each cue's impact on the server clock.
 local function drawn(name: string): Instance?
@@ -328,6 +406,11 @@ local function shown(root: Instance?): boolean
 	if not root then return false end
 	for _, p in root:GetDescendants() do
 		if p:IsA("BasePart") and p.Transparency < 1 then return true end
+		if p:IsA("Beam") and p.Transparency then
+			for _, k in p.Transparency.Keypoints do if (if type(k) == "number" then k else k.Value) < 1 then return true end end -- the shim keeps NumberSequence.new(n) as {n}
+		end
+		if p:IsA("ParticleEmitter") and (p.Rate or 0) > 0 then return true end
+		if p:IsA("PointLight") and (p.Brightness or 0) > 0 then return true end
 	end
 	return false
 end
@@ -376,6 +459,22 @@ if warn then
 		and near((storm :: any).Position.X, warn.Data.x + 0, 0.01) and (storm :: any).Position.Y >= (warn.Data.y or 0) + 40)
 else
 	check("row 16: the vanish sends a warn cue", false)
+end
+
+-- The kit textures under rbxasset://textures/asuras/ exist only on the PC that installed them: a player would see flat
+-- bars. Shipped code must use the uploaded rbxassetid:// ids (creator yes, 18 Dec).
+do
+	local fs = require("@lune/fs")
+	local left = {}
+	local function walk(dir: string)
+		for _, name in fs.readDir(dir) do
+			local path = dir .. "/" .. name
+			if fs.isDir(path) then walk(path)
+			elseif string.sub(name, -5) == ".luau" and string.find(fs.readFile(path), "rbxasset://textures/asuras/", 1, true) then table.insert(left, path) end
+		end
+	end
+	walk("src")
+	check("no shipped source points at the local kit (" .. table.concat(left, ", ") .. ")", #left == 0)
 end
 
 print(string.format("wyrm kit: %d passed, %d failed", passed, failed))
