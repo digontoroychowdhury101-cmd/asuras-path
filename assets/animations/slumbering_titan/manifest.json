@@ -1,5 +1,46 @@
 {
  "clips": {
+  "SlumberingTitan_P1_CairnMaul": {
+   "bones": 25,
+   "clip": "CairnMaul",
+   "contacts": [
+    2.6
+   ],
+   "keyframes": 119,
+   "length": 4.8,
+   "loop": false,
+   "markers": [
+    [
+     0.2,
+     "RockGrow1",
+     ""
+    ],
+    [
+     0.55,
+     "RockGrow2",
+     ""
+    ],
+    [
+     0.9,
+     "RockGrow3",
+     ""
+    ],
+    [
+     2.6,
+     "Impact",
+     ""
+    ],
+    [
+     4.0,
+     "Crumble",
+     ""
+    ]
+   ],
+   "phase": 1,
+   "priority": "Action",
+   "rate": null,
+   "turn_rate": null
+  },
   "SlumberingTitan_P1_CryptHand": {
    "bones": 24,
    "clip": "CryptHand",
@@ -57,6 +98,27 @@
    "keyframes": 10,
    "length": 3.0,
    "loop": true,
+   "phase": 1,
+   "priority": "Action",
+   "rate": null,
+   "turn_rate": null
+  },
+  "SlumberingTitan_P1_HeaveStone": {
+   "bones": 25,
+   "clip": "HeaveStone",
+   "contacts": [
+    3.0
+   ],
+   "keyframes": 108,
+   "length": 4.3,
+   "loop": false,
+   "markers": [
+    [
+     3.0,
+     "Release",
+     ""
+    ]
+   ],
    "phase": 1,
    "priority": "Action",
    "rate": null,
@@ -170,6 +232,47 @@
    "phase": 1,
    "priority": "Movement",
    "rate": 1.984,
+   "turn_rate": null
+  },
+  "SlumberingTitan_P1_SlabSweep": {
+   "bones": 25,
+   "clip": "SlabSweep",
+   "contacts": [
+    2.3
+   ],
+   "keyframes": 111,
+   "length": 4.4,
+   "loop": false,
+   "markers": [
+    [
+     0.2,
+     "RockGrow1",
+     ""
+    ],
+    [
+     0.55,
+     "RockGrow2",
+     ""
+    ],
+    [
+     0.9,
+     "RockGrow3",
+     ""
+    ],
+    [
+     2.3,
+     "Impact",
+     ""
+    ],
+    [
+     3.6,
+     "Crumble",
+     ""
+    ]
+   ],
+   "phase": 1,
+   "priority": "Action",
+   "rate": null,
    "turn_rate": null
   },
   "SlumberingTitan_P1_StrafeLeft": {

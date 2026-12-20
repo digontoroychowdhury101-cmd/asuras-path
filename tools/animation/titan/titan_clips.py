@@ -6,7 +6,8 @@
 Why: until 8 Dec 2026 his body only had BossBones' procedural stand-in, which rests while an attack flag is set. The
 creator saw a statue carried across the field ("a hunk of mass that glides") and asked for real animation on every body
 part, as Shen has. This file is that set: Idle, WalkForward, RunForward, TurnLeft, TurnRight, WorldTremor, CryptHand,
-MagmaWake, PostureBreak (the stance-break kneel) and Death.
+MagmaWake, PostureBreak (the stance-break kneel) and Death; and since 20 Dec his rock magic, SlabSweep, CairnMaul and
+HeaveStone, which carry the sfx session's KeyframeMarkers (RockGrow1-3, Impact, Crumble, Release).
 
 Rig: tools/animation/titan/data/rest.json (wu_rest.py on work/boss_import/titan/rig/SlumberingTitan_rig.blend). Blender
 axes: +X his left, -Y his front, +Z up, rig units (STUDS_PER_UNIT scale-1 studs each). A bone's own turn is applied
@@ -30,7 +31,8 @@ The 12 principles, as applied:
   and the antler trail the chest and head;
 - arcs: hands travel on solved arcs from raised to contact, never on lines through the body;
 - secondary action: fingers curl and open, the head looks, the chest breathes;
-- timing: contacts match BossAttackCatalog (WorldTremor 1.5 then 1.15 later, CryptHand 1.6, MagmaWake 2.0);
+- timing: contacts match BossAttackCatalog (WorldTremor 1.5 then 1.15 later, CryptHand 1.6, MagmaWake 2.0; TitanRock
+  SlabSweep 2.3, CairnMaul 2.6, HeaveStone 3.0, authored at those times, so no RETIME rows);
 - exaggeration: big, slow, heavy; a colossus' moves are long windups and short, hard contacts;
 - solid drawing and appeal: the pose gate (titan_review.py) is read from three-quarter and side views before upload.
 """
@@ -561,7 +563,11 @@ def world_tremor_spec():
                           (2.78, -14, 0, 0, "o"), (3.7, *Z3)),
                 "L_Fingers": T((0, *Z3), (0.8, 40, 0, 0), (3.0, 40, 0, 0), (3.7, *Z3)),
                 "R_Fingers": T((0, *Z3), (0.8, 40, 0, 0), (3.0, 40, 0, 0), (3.7, *Z3)),
-                "Column": T((0, *Z3), (1.3, -3, 0, 0), (1.6, 8, 0, 0, "o"), (2.45, -3, 0, 0), (2.75, 8, 0, 0, "o"), (3.7, *Z3)),
+                # the heavy column drags back while the chest drives each slam, then swings through and settles; keyed on the
+                # chest's beats, LAG puts its peak 0.12 s after the chest's. The old +8 overshoot tipped its top over the bowed
+                # head (agy, Combat's v572 take, 11 Dec)
+                "Column": T((0, *Z3), (1.05, 1.5, 0, 0), (1.3, -4, 0, 0), (1.5, 3, 0, 0, "o"), (1.75, -1, 0, 0), (2.2, 1.5, 0, 0),
+                            (2.45, -4, 0, 0), (2.65, 3, 0, 0, "o"), (2.9, -1, 0, 0), (3.7, *Z3)),
             }}
 
 
@@ -625,6 +631,290 @@ def magma_wake_spec():
                 "R_Fingers": T((0, *Z3), (1.55, -20, 0, 0), (1.9, 40, 0, 0, "i"), (2.9, 40, 0, 0), (3.8, *Z3)),
                 "Column": T((0, *Z3), (1.55, -6, 0, 0), (2.1, 8, 0, 0, "o"), (2.9, 4, 0, 0), (3.8, *Z3)),
             }}
+
+
+def path(t0, t1, fn):
+    """Per-frame (t, x, y, z) keys of fn(t) over (t0, t1]: a hand on an arc, never a chord through his body."""
+    n = max(2, int(round((t1 - t0) * FPS)))
+    return [(t0 + (t1 - t0) * i / n, *fn(t0 + (t1 - t0) * i / n), "l") for i in range(1, n + 1)]
+
+
+def lerp_ease(t, t0, t1, a, b, ease="io"):
+    u = EASE[ease](min(1.0, max(0.0, (t - t0) / (t1 - t0))))
+    return a + (b - a) * u
+
+
+RockGrow = (0.2, 0.55, 0.9)  # the stone lands on his arm on these beats (KeyframeMarkers RockGrow1-3)
+
+
+def rock_hand(a, b, reach, sag, beats=False):
+    """Per-frame keys over (0, 1.02] for a hand that reaches from a to b (slow in and out, arriving at `reach`) while
+    the stone claims it: on each RockGrow beat the arm drops a notch under the new weight (fast out, "o", over 0.12 s),
+    then gives 40% of it back before the next. He makes no gesture; he reaches, and the rock is there. With `beats`,
+    a long reach comes in steps instead, slowing almost to rest on each beat so no sag is lost in it, and arrives on
+    the last (`reach` unused)."""
+    a, b = np.array(a, float), np.array(b, float)
+
+    def sag_at(t):
+        z = 0.0
+        for i, beat in enumerate(RockGrow):
+            z -= sag * EASE["o"](min(1.0, max(0.0, (t - beat) / 0.12)))
+            if i + 1 < len(RockGrow):
+                z += 0.4 * sag * smooth(min(1.0, max(0.0, (t - beat - 0.12) / 0.16)))
+        return z
+    def stepped(t):  # slow in and out between beats, covering ground in proportion to the time between them
+        ks = (0.0,) + RockGrow
+        for t0, t1 in zip(ks, ks[1:]):
+            if t <= t1:
+                return (t0 + (t1 - t0) * smooth((t - t0) / (t1 - t0))) / ks[-1]
+        return 1.0
+    if beats:
+        go = lambda t: 0.75 * stepped(t) + 0.25 * smooth(min(1.0, t / RockGrow[-1]))
+    else:
+        go = lambda t: smooth(min(1.0, t / reach))
+    return path(0.0, 1.02, lambda t: tuple(a + (b - a) * go(t) + np.array([0.0, 0.0, sag_at(t)])))
+
+
+def rock_steps(total, axis=0):
+    """A track's keys from rest that step to `total` degrees about `axis` in three jolts, one on each RockGrow beat."""
+    keys, prev = [(0, *Z3)], 0.0
+    for i, b in enumerate(RockGrow):
+        v = [0.0, 0.0, 0.0]
+        v[axis] = prev
+        keys.append((b, *v))
+        prev = total * (i + 1) / len(RockGrow)
+        v[axis] = prev
+        keys.append((b + 0.12, *v, "o"))
+    return keys
+
+
+ROCK_BEATS = [(t, "RockGrow%d" % (i + 1), "") for i, t in enumerate(RockGrow)]
+
+
+def slab_sweep_spec():
+    # Clear the Board (SlabSweep, PerilousSweep, windup 2.3, Arc 150). He lets his long right arm hang out to his right
+    # and the stone climbs it in three beats (RockGrow1-3, 0.2-0.9): each time the arm sags a notch under the new weight
+    # and the fist closes tighter. He winds the other way: the hips, then the spine, coil right, the knees load and the
+    # bladed arm swings back past his right hip, low (0.9-1.95, held and still creeping back so it reads). Then the
+    # whole mass turns over the hips: the blade runs at shin height round the front, crossing it on the contact (2.3),
+    # and on round to his left, where the turn spends itself (2.75). He hangs there, and as he straightens the stone
+    # falls off the arm (Crumble 3.6): the lightened arm rises a little and the fingers open. He settles by 4.4.
+    L, c = 4.4, -STANCE_CROUCH
+    r, l = hand_rest("R"), hand_rest("L")
+    P = rig()["head"]["Hips"][:2]
+    def H(phi, rad, z):  # a point `rad` out from his hips, `phi` degrees round from his front toward his left
+        a = math.radians(phi)
+        return (P[0] + rad * math.sin(a), P[1] - rad * math.cos(a), z)
+    # past the front the arm wraps in across him and rises a little as the turn spends itself (+66 at 2.9), then hangs
+    phi = monotone([1.8, 1.95, 2.05, 2.3, 2.5, 2.75, 2.9, 2.95], [-114.0, -121.0, -119.0, 0.0, 44.0, 61.0, 66.0, 66.0])
+    rad = monotone([1.8, 1.95, 2.17, 2.3, 2.75, 2.9, 2.95], [0.68, 0.72, 0.74, 0.51, 0.49, 0.48, 0.48])
+    rise = lambda t: 0.05 * smooth(min(1.0, max(0.0, (t - 2.4) / 0.5)))
+    sweep = lambda t: H(phi(t), rad(t),
+                        GROUND + 0.46 - 0.04 * math.sin(math.pi * min(1.0, max(0.0, t - 1.8) / 0.85)) + rise(t))
+    # the way back runs round the front again (not through his legs), slow; the arm rises a little as the stone falls
+    # off it (Crumble), then hangs at rest
+    rest_az = math.degrees(math.atan2(r[0] - P[0], -(r[1] - P[1])))
+    rest_rad = float(np.hypot(r[0] - P[0], r[1] - P[1]))
+    def back(t):  # slow in and out from the hang to rest, a little nearer him round the front (a shorter, slower way);
+        # the lightened arm floats up on Crumble and sinks again
+        lift = 0.07 * smooth(min(1.0, max(0.0, (t - 3.6) / 0.25))) * (1 - smooth(min(1.0, max(0.0, (t - 3.85) / 0.5))))
+        u = smooth(min(1.0, max(0.0, (t - 2.95) / (L - 2.95))))
+        return H(66.0 + (rest_az - 66.0) * u, 0.48 + (rest_rad - 0.48) * u - 0.06 * math.sin(math.pi * u ** 0.7),
+                 lerp_ease(t, 2.95, L, GROUND + 0.51, r[2]) + 0.04 * math.sin(math.pi * u) + lift)
+    reach = (r[0] - 0.08, r[1] - 0.10, r[2] + 0.04)
+    return {"length": L, "loop": False, "priority": "Action", "contacts": [2.3], "plant": planted_rest(),
+            "markers": ROCK_BEATS + [(2.3, "Impact", ""), (3.6, "Crumble", "")],
+            "root": root_track([(0, 0, 0, c), (0.9, -0.01, 0, c - 0.02), (1.8, -0.06, 0.02, c - 0.16), (1.95, -0.065, 0.02, c - 0.17, "o"),
+                                (2.3, 0, -0.02, c - 0.2, "i"), (2.55, 0.05, -0.02, c - 0.19, "o"), (2.8, 0.055, -0.01, c - 0.18),
+                                (3.6, 0.02, 0, c - 0.08), (L, 0, 0, c)], L),
+            "hands": {"R": T((0, *r), *rock_hand(r, reach, 0.2, 0.045), (1.8, *sweep(1.8)), *path(1.8, 2.95, sweep),
+                             *path(2.95, L, back))},
+            "tracks": {
+                "Hips": T((0, *Z3), (0.9, 1, 0, -2), (1.8, 6, 0, -19), (1.95, 6.5, 0, -20), (2.3, 8, 0, -1, "i"), (2.55, 8, 0, 18, "o"),
+                          (2.8, 8, 0, 19, "o"), (3.55, 4, 0, 10), (L, *Z3)),
+                # the left arm is not in the blow: it hangs with the body, carried forward in the coil, swung back by the turn
+                "L_UpperArm": T((0, *Z3), (1.8, 6, -22, 0), (2.3, 16, -26, 0, "i"), (2.6, 26, -30, 0, "o"), (2.85, 24, -28, 0), (3.6, 8, -10, 0), (L, *Z3)),
+                "L_Forearm": T((0, *Z3), (1.8, -60, 0, 0), (2.6, -75, 0, 0), (2.85, -72, 0, 0), (3.6, -25, 0, 0), (L, *Z3)),
+                "Spine1": T((0, *Z3), (0.9, 1, 0, -1), (1.8, 6, 0, -8), (1.98, 6.5, 0, -9, "o"), (2.33, 8, 0, 0, "i"),
+                            (2.58, 8, 0, 8, "o"), (2.83, 8, 0, 9, "o"), (3.55, 4, 0, 5), (L, *Z3)),
+                "Spine2": T((0, *Z3), (0.9, 1, 0, -1), (1.8, 6, 0, -8), (2.01, 6.5, 0, -9, "o"), (2.36, 8, 0, 0, "i"), (2.61, 8, 0, 8, "o"),
+                            (2.86, 8, 0, 9, "o"), (3.55, 4, 0, 5), (L, *Z3)),
+                "Spine3": T((0, *Z3), (1.8, 4, 0, -6), (2.04, 4.5, 0, -7, "o"), (2.39, 5, 0, 0, "i"), (2.64, 5, 0, 6, "o"), (2.89, 5, 0, 7, "o"),
+                            (3.55, 2, 0, 3), (L, *Z3)),
+                "Chest": T((0, *Z3), (1.8, 3, 0, -5), (2.07, 3.5, 0, -6, "o"), (2.42, 4, 0, 0, "i"), (2.67, 4, 0, 5, "o"), (2.92, 4, 0, 6, "o"),
+                           (3.55, 2, 0, 3), (L, *Z3)),
+                "R_Clavicle": T(*rock_steps(-6, 1), (1.8, 0, -4, -6), (2.3, 0, -6, 4, "i"),
+                                (2.6, 0, -4, 10, "o"), (3.6, 0, -2, 4), (3.85, 0, 1, 3), (L, *Z3)),
+                "L_Clavicle": T((0, *Z3), (1.8, 0, 0, 6), (2.6, 0, -3, -6), (3.6, 0, 0, -2), (L, *Z3)),
+                "Neck": T((0, *Z3), (0.9, 3, 0, 0), (1.8, 6, 0, 8), (2.3, 4, 0, 0, "i"), (2.6, 5, 0, -8, "o"), (3.55, 3, 0, -3), (L, *Z3)),
+                "Head": T((0, *Z3), (0.9, 4, 0, 0), (1.8, 8, 0, 10), (2.3, 6, 0, 0, "i"), (2.6, 8, 0, -10, "o"), (3.55, 4, 0, -4), (L, *Z3)),
+                "R_Fingers": T(*rock_steps(45), (3.6, 45, 0, 0), (3.9, -10, 0, 0), (L, *Z3)),
+                "L_Fingers": T((0, *Z3), (1.8, 25, 0, 0), (3.6, 25, 0, 0), (L, *Z3)),
+                "Column": T((0, *Z3), (1.8, 0, 0, 3), (2.4, 0, 0, -6, "o"), (2.9, 0, 0, 2), (L, *Z3)),
+            }}
+
+
+def over(C, rad, a):
+    """A point `rad` from C = (x, y, z), `a` degrees round from straight up toward his front, in his sagittal plane: the
+    overhead arcs of the hammer and the boulder run on these, round his head rather than through it."""
+    k = math.radians(a)
+    return np.array([C[0], C[1] - rad * math.sin(k), C[2] + rad * math.cos(k)])
+
+
+def cairn_maul_spec():
+    # The Lid Comes Down (CairnMaul, Leap, windup 2.6; Travel is the hammer's reach, his feet stay where they stand).
+    # Both hands reach in and meet before his belly and the stone grows between them into a hammer in three beats
+    # (RockGrow1-3, 0.2-0.9), the hands sagging a notch with each. He winds the other way first: the knees load and the
+    # hammer dips (1.25); then it climbs on an arc up his front, over his head, while he rises and arches back (2.0),
+    # and hangs there, still creeping back (the read, 2.0-2.3). It comes down over the arc ahead of him, accelerating,
+    # the spine folding and the whole body dropping onto it (Root), and strikes the ground at 2.6. He hangs on the blow,
+    # hauls himself half up, and the hammer crumbles out of his hands (Crumble 4.0): they part and lift a little,
+    # lightened. He settles by 4.8.
+    L, c = 4.8, -STANCE_CROUCH
+    r, l = hand_rest("R"), hand_rest("L")
+    C = (-0.12, -0.10, 0.15)  # the arc's centre, about his shoulders' mid-line through the raise and the blow
+    grip = (-0.02, -0.48, -0.08)
+    # up the front, slow in and out (1.25-2.0); a slow creep back at the top, stopping dead at 2.3, the far end of the
+    # anticipation; then down ahead of him, accelerating from rest into the ground ("i"), the radius opening as he folds
+    def ang(t):
+        if t <= 2.0:
+            return lerp_ease(t, 1.25, 2.0, 132.0, 2.0)
+        return lerp_ease(t, 2.0, 2.3, 2.0, -6.0) if t <= 2.3 else lerp_ease(t, 2.3, 2.6, -6.0, 130.0, "i")
+
+    def rad(t):
+        if t <= 2.3:
+            return lerp_ease(t, 1.25, 2.0, 0.60, 0.66)
+        u = min(1.0, (t - 2.3) / 0.3)  # it passes close over his head, then opens out as the hammer reaches for the ground
+        return 0.66 - 0.16 * math.sin(math.pi * u ** 2.5) ** 2 + 0.12 * u ** 3
+    blow = lambda t: over(C, rad(t), ang(t))
+    dip = blow(1.25)
+    hit = blow(2.6)
+    haul = hit + np.array([0.0, 0.08, 0.18])
+
+    def hand(side):
+        s = 1 if side == "L" else -1
+        rest = l if side == "L" else r
+        # the two hands on the haft: the left above the right, a hand's width apart across him
+        off = lambda t: np.array([0.09 * s, 0.0, 0.05 * s])
+        at = lambda fn: (lambda t: tuple(fn(t) + off(t)))
+        o = off(0)
+        part = np.array([0.10 * s, -0.02, 0.06])
+
+        def home(t):  # one slow way home: the hands part and lift a little as the hammer crumbles (to 4.3), then sink
+            u = smooth((t - 4.0) / (L - 4.0))
+            bump = smooth(min(1.0, (t - 4.0) / 0.3)) - smooth(min(1.0, max(0.0, (t - 4.3) / (L - 4.3))))
+            return tuple((haul + o) * (1 - u) + np.array(rest) * u + part * bump)
+        # the hands come together before his belly through the first two beats (the long right arm has far to come);
+        # they come in steps, slowing as each stone lands, so every beat reads
+        return T((0, *rest), *rock_hand(rest, np.array(grip) + o, None, 0.045, beats=True),
+                 (1.25, *(np.array(dip) + o)), *path(1.25, 2.6, at(blow)),
+                 (2.75, *(hit + o + np.array([0.0, 0.0, 0.015])), "o"), (3.0, *(hit + o + np.array([0.0, 0.02, 0.03]))),
+                 (4.0, *(haul + o)), *path(4.0, L, home))
+    return {"length": L, "loop": False, "priority": "Action", "contacts": [2.6], "plant": planted_rest(),
+            "markers": ROCK_BEATS + [(2.6, "Impact", ""), (4.0, "Crumble", "")],
+            "root": root_track([(0, 0, 0, c), (0.9, 0, -0.01, c - 0.03), (1.25, 0, -0.02, c - 0.11), (2.0, 0, 0.03, c + 0.02),
+                                (2.3, 0, 0.04, c + 0.03, "o"), (2.6, 0, -0.05, c - 0.22, "i"), (2.75, 0, -0.055, c - 0.235, "o"),
+                                (3.0, 0, -0.05, c - 0.22), (4.0, 0, -0.02, c - 0.10), (L, 0, 0, c)], L),
+            "hands": {"L": hand("L"), "R": hand("R")},
+            "tracks": {
+                "Hips": T((0, *Z3), (0.9, 2, 0, 0), (1.25, 6, 0, 0), (2.0, -3, 0, 0), (2.3, -4, 0, 0, "o"), (2.6, 11, 0, 0, "i"),
+                          (3.0, 10, 0, 0), (4.0, 5, 0, 0), (L, *Z3)),
+                "Spine1": T((0, *Z3), (0.9, 2, 0, 0), (1.25, 5, 0, 0), (2.0, -5, 0, 0), (2.3, -6, 0, 0, "o"), (2.6, 9, 0, 0, "i"),
+                            (3.0, 8, 0, 0), (4.0, 4, 0, 0), (L, *Z3)),
+                "Spine2": T((0, *Z3), (0.9, 2, 0, 0), (1.25, 5, 0, 0), (2.0, -6, 0, 0), (2.3, -7, 0, 0, "o"), (2.6, 9, 0, 0, "i"),
+                            (3.0, 8, 0, 0), (4.0, 4, 0, 0), (L, *Z3)),
+                "Spine3": T((0, *Z3), (1.25, 4, 0, 0), (2.0, -4, 0, 0), (2.3, -5, 0, 0, "o"), (2.6, 9, 0, 0, "i"), (3.0, 8, 0, 0),
+                            (4.0, 3, 0, 0), (L, *Z3)),
+                "Chest": T((0, *Z3), (1.25, 3, 0, 0), (2.0, -4, 0, 0), (2.3, -5, 0, 0, "o"), (2.6, 7, 0, 0, "i"), (3.0, 6, 0, 0),
+                           (4.0, 2, 0, 0), (L, *Z3)),
+                "L_Clavicle": T((0, *Z3), (1.25, 0, 3, 0), (2.0, 0, -10, 0), (2.3, 0, -11, 0, "o"), (2.6, 0, 4, 0, "i"), (4.0, 0, 2, 0), (L, *Z3)),
+                # the right shoulder sits further back than the left: it comes forward to put both hands on the haft
+                "R_Clavicle": T((0, *Z3), (0.2, 0, 0, 4), (1.25, 0, -3, 6), (2.0, 0, 10, 2), (2.3, 0, 11, 2, "o"), (2.6, 0, -4, 14, "i"), (3.0, 0, -4, 13),
+                                (4.0, 0, -2, 8), (L, *Z3)),
+                "Neck": T((0, *Z3), (0.9, 3, 0, 0), (1.25, 5, 0, 0), (2.0, -2, 0, 0), (2.3, -3, 0, 0, "o"), (2.6, -2, 0, 0, "i"),
+                          (3.0, 0, 0, 0), (4.0, 2, 0, 0), (L, *Z3)),
+                "Head": T((0, *Z3), (0.9, 4, 0, 0), (1.25, 6, 0, 0), (2.0, -4, 0, 0), (2.3, -5, 0, 0, "o"), (2.6, -4, 0, 0, "i"),
+                          (2.72, -1, 0, 0, "o"), (3.0, 1, 0, 0), (4.0, 3, 0, 0), (L, *Z3)),
+                "L_Fingers": T(*rock_steps(45), (4.0, 45, 0, 0), (4.3, -10, 0, 0), (L, *Z3)),
+                "R_Fingers": T(*rock_steps(45), (4.0, 45, 0, 0), (4.3, -10, 0, 0), (L, *Z3)),
+                "Column": T((0, *Z3), (2.0, -3, 0, 0), (2.4, -5, 0, 0, "o"), (2.75, 8, 0, 0, "o"), (3.2, 3, 0, 0), (L, *Z3)),
+            }}
+
+
+def heave_stone_spec():
+    # Pass the Bowl (HeaveStone, Hurl, windup 3.0 = the release). He folds down into a crouch and reaches to the floor
+    # before him (0.2-0.9), and the floor heaves a boulder up into his hands (0.9-1.1), its weight pressing him down a
+    # little more (1.1-1.3, the read before the lift). He lifts it with his legs to his chest (1.3-2.3), both hands
+    # cupping it, then winds the other way: he sinks into his knees and leans back, drawing it in and down to his belly
+    # (2.3-2.62), and hangs there, still sinking a hair (the read, to 2.85). He drives up out of his knees and heaves it
+    # forward and up; it leaves his hands at 3.0, rising, and the arms follow it out, open (3.25). He settles by 4.3.
+    # Both hands sit on the boulder (BOULDER) the whole time he holds it. Its size and his build rule out the other
+    # throws: from behind the head it meets the column on his back, and any release above his chin meets his face or
+    # antler.
+    L, c = 4.3, -STANCE_CROUCH
+    r, l = hand_rest("R"), hand_rest("L")
+    floor = np.array([-0.05, -0.81, -0.38])  # already half out of the floor when his hands find it
+    risen = floor + np.array([0.0, -0.03, 0.06])  # the heave rises it into his hands and a little away from him
+    loaded = risen + np.array([0.0, 0.0, -0.035])
+    chest = np.array([-0.05, -0.84, 0.02])  # held out past his bowed head and antler
+    gather = np.array([-0.05, -0.68, -0.18])
+    drawn = gather + np.array([0.0, -0.012, 0.01])  # where the draw-in stops; it creeps on to gather through the hold
+    release = np.array([-0.05, -0.84, 0.08])  # below his face and rising: any higher and it meets his face or antler
+    bow = lambda a, b, t0, t1, out: (lambda t: tuple(a + (b - a) * smooth((t - t0) / (t1 - t0))
+                                                  + np.array([0.0, -out, 0.0]) * math.sin(math.pi * (t - t0) / (t1 - t0))))
+    lift = bow(loaded, chest, 1.3, 2.3, 0.02)  # it bows out in front of his knees on the way up
+
+    def push(t):  # accelerating ("i") into the release; it bows out a little ahead of his face
+        u = EASE["i"]((t - 2.85) / 0.15)
+        return tuple(gather + (release - gather) * u + np.array([0.0, -0.05, 0.0]) * math.sin(math.pi * u))
+
+    def hand(side):
+        s = 1 if side == "L" else -1
+        rest = l if side == "L" else r
+        g = np.array([0.335 * s, 0.0, -0.10])  # cupping it a little below its middle: |g| = BOULDER
+        on = lambda fn: (lambda t: tuple(np.array(fn(t)) + g))
+        through = release + np.array([0.06 * s, -0.06, 0.12]) + g
+        return T((0, *rest), (0.2, rest[0], rest[1] + 0.02, rest[2] + 0.03), (0.9, *(floor + g)),
+                 (1.1, *(risen + g), "o"), (1.3, *(loaded + g)), *path(1.3, 2.3, on(lift)), (2.62, *(drawn + g)),
+                 (2.85, *(gather + g)), *path(2.85, 3.0, on(push)), (3.25, *through, "o"),
+                 (L, *rest))
+    return {"length": L, "loop": False, "priority": "Action", "contacts": [3.0], "plant": planted_rest(),
+            "markers": [(3.0, "Release", "")],
+            "root": root_track([(0, 0, 0, c), (0.2, 0, 0.01, c + 0.005), (0.9, 0, -0.02, c - 0.27), (1.1, 0, -0.02, c - 0.28),
+                                (1.3, 0, -0.02, c - 0.30), (2.3, 0, 0.0, c - 0.03), (2.62, 0, 0.03, c - 0.14),
+                                (2.85, 0, 0.035, c - 0.15, "o"), (3.0, 0, -0.03, c + 0.01, "i"), (3.25, 0, -0.05, c - 0.02, "o"), (L, 0, 0, c)], L),
+            "hands": {"L": hand("L"), "R": hand("R")},
+            "tracks": {
+                # the right shoulder sits well behind the left: it comes forward, and the body turns a little to his left,
+                # so the long right arm can share the boulder with the left
+                "Hips": T((0, *Z3), (0.2, -2, 0, 0), (0.9, 5, 0, 3), (1.3, 5, 0, 3), (2.3, 3, 0, 3), (2.62, 0, 0, 2),
+                          (2.85, -0.5, 0, 2, "o"), (3.0, 2, 0, 4, "i"), (3.25, 5, 0, 4, "o"), (L, *Z3)),
+                "Spine1": T((0, *Z3), (0.2, -2, 0, 0), (0.9, 3, 0, 1), (1.3, 3, 0, 2), (2.3, 1, 0, 2), (2.62, -1, 0, 2),
+                            (2.85, -1.5, 0, 2, "o"), (3.0, 1, 0, 2, "i"), (3.25, 3, 0, 2, "o"), (L, *Z3)),
+                "Spine2": T((0, *Z3), (0.2, -2, 0, 0), (0.9, 3, 0, 1), (1.3, 3, 0, 2), (2.3, 1, 0, 2), (2.62, -1.5, 0, 2),
+                            (2.85, -2, 0, 2, "o"), (3.0, 1, 0, 2, "i"), (3.25, 3, 0, 2, "o"), (L, *Z3)),
+                "Spine3": T((0, *Z3), (0.9, 1, 0, 0), (1.3, 1, 0, 0), (2.3, 0, 0, 0), (2.62, -4, 0, 0), (3.0, 1, 0, 0, "i"),
+                            (3.25, 2, 0, 0, "o"), (L, *Z3)),
+                "Chest": T((0, *Z3), (0.9, 2, 0, 1), (1.3, 2, 0, 1), (2.3, 0, 0, 1), (2.62, -4, 0, 1), (3.0, 1, 0, 1, "i"),
+                           (3.25, 2, 0, 1, "o"), (L, *Z3)),
+                "L_Clavicle": T((0, *Z3), (0.9, 0, 4, -6), (1.3, 0, 5, -6), (2.3, 0, -2, -6), (2.62, 0, -6, -4), (3.0, 0, -8, -12, "i"),
+                                (3.25, 0, -8, -12, "o"), (L, *Z3)),
+                "R_Clavicle": T((0, *Z3), (0.9, 0, -4, 15), (1.3, 0, -5, 15), (2.3, 0, 2, 15), (2.62, 0, 6, 13), (3.0, 0, 8, 16, "i"),
+                                (3.25, 0, 8, 16, "o"), (L, *Z3)),
+                # he is asleep, but the head lifts off the boulder: the neck tips back as he bends to it
+                "Neck": T((0, *Z3), (0.9, -9, 0, 0), (1.3, -10, 0, 0), (2.3, -5, 0, 0), (2.62, -6, 0, 0), (3.0, -8, 0, 0, "i"),
+                          (3.25, -2, 0, 0, "o"), (L, *Z3)),
+                "Head": T((0, *Z3), (0.9, -10, 0, 0), (1.3, -12, 0, 0), (2.3, -6, 0, 0), (2.62, -8, 0, 0), (3.0, -11, 0, 0, "i"),
+                          (3.25, -4, 0, 0, "o"), (L, *Z3)),
+                "L_Fingers": T((0, *Z3), (0.9, 10, 0, 0), (1.1, 35, 0, 0, "o"), (2.9, 35, 0, 0), (3.0, 0, 0, 0, "i"),
+                               (3.2, -15, 0, 0, "o"), (L, *Z3)),
+                "R_Fingers": T((0, *Z3), (0.9, 10, 0, 0), (1.1, 35, 0, 0, "o"), (2.9, 35, 0, 0), (3.0, 0, 0, 0, "i"),
+                               (3.2, -15, 0, 0, "o"), (L, *Z3)),
+                "Column": T((0, *Z3), (1.3, 4, 0, 0), (2.3, 0, 0, 0), (2.85, -4, 0, 0), (3.1, 6, 0, 0, "o"), (3.6, 2, 0, 0), (L, *Z3)),
+            }}
+
+
+BOULDER = 0.35  # rig units: the boulder's radius, so both cupping hands sit on its surface
 
 
 def hit_spec(side):
@@ -872,6 +1162,9 @@ def clip_specs():
         "WorldTremor": world_tremor_spec(),
         "CryptHand": crypt_hand_spec(),
         "MagmaWake": magma_wake_spec(),
+        "SlabSweep": slab_sweep_spec(),
+        "CairnMaul": cairn_maul_spec(),
+        "HeaveStone": heave_stone_spec(),
         "PostureBreak": posture_break_spec(),
         "Death": death_spec(),
         "HitLightFront": hit_spec("Front"),
