@@ -1227,7 +1227,7 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			end
 		end
 		local eyeSide = eyeBack:Cross(UP).Unit
-		local EYE_R, EYE_BACK = 190, 140
+		local EYE_R, EYE_BACK = 250, 140 -- g3c: 190 covered 31% of the sky band from the fight camera; the bar is 40% of the frame
 		local WARM = HOT -- white-hot stays neutral: the kit never draws red (test_wyrm_kit), and the night grade is not blue
 		local base = focus + eyeBack * EYE_BACK
 		local function centreAt(age: number): Vector3
