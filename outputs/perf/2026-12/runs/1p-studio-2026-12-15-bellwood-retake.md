@@ -84,3 +84,16 @@ The view stands 140 studs east of the densest cell of the 23 new biome-dressing 
 
 - The mountain and basin clusters pass the floor and the 120 aim, with render CPU p95 at most 5.1 ms. The new kit meshes are not a frame-cost risk there.
 - The snow read is void: CPU was at 95% before it, and only 1 piece had built. Its single 469 ms frame cannot be told apart from the machine load. It is being reread (bwb2) at the refuge and the pass cairn ring, after waiting for at least 4 pieces to build.
+
+## Snow reread (bwb2, 20 Dec 16:32-16:35)
+
+Valid: CPU 40% / 15% before the reads, free RAM 2.6-2.7 GB, Studio in front, world built, at least 4 pieces built in the cell before reading.
+
+| Spot | pieces in cell | fps | p95 / max ms | >50 / >100 | render CPU p95 | GPU p95 | tris / calls | Shadows pass | heartbeat p95 |
+|---|---|---|---|---|---|---|---|---|---|
+| Snow refuge (-3454, -6461) | 8 | **42.1** | **29.2 / 549.8** | 9 / 7 | 8.3 | 5.7 | 1,016k / 363 | 1,652k / 600 | 1.2 |
+| Snow pass cairn (-5411, -6825) | 8 | 60 | 18.4 / 19.2 | 0 / 0 | 4.6 | 1.9 | 270k / 317 | 798k / 591 | 0.6 |
+
+- The snow refuge **fails the 60 fps floor**: 7 frames over 100 ms, and the worst is 550 ms. The bwb1 read there also had a 469 ms frame, so the stall is repeatable at this spot and not machine load.
+- Rendering is not the cause. Render CPU p95 is 8.3 ms and GPU p95 is 5.7 ms, while the frames stall for 100-550 ms. Those are hitches, not standing load. The suspects, unmeasured: the region still building pieces near the player (the BiomeDressing sweep), streaming, or terrain at the refuge. Finding it needs a MicroProfiler or script-profiler capture at this spot.
+- The snow pass cairn passes the floor and the 120 aim.
