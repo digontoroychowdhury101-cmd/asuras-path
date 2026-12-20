@@ -40,6 +40,7 @@ local TEX = {
 	EyeVeil = "rbxasset://textures/asuras/kit/storm_eye_veil.png",
 	EyeCore = "rbxasset://textures/asuras/kit/storm_eye_core.png",
 	EyeBolts = "rbxasset://textures/asuras/kit/storm_eye_bolts.png",
+	EyeMassNear = "rbxasset://textures/asuras/kit/storm_eye_mass_near.png",
 	FloorStreak = "rbxasset://textures/asuras/kit/eye_floor_streak.png",
 	Smoke = "rbxasset://textures/particles/smoke_main.dds",
 	Ring = "rbxasset://textures/particles/explosion01_shockwave_main.dds",
@@ -1253,21 +1254,10 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		sky("StormMass", "EyeMass", 0, EYE_R, HOT, 3.5, 0.95, true, 0)
 		local bolts = #layers + 1
 		sky("StormBolts", "EyeBolts", -2, EYE_R * 0.92, WARM, 3.5, 0, true, 0)
-		sky("StormMassNear", "EyeMass", -40, EYE_R * 1.12, IRON, 5, 0.35, false, 120)
-		-- line work on the mass: a white-hot ring on the eye's inner wall, iron arcs crawling over the body
-		local RING_R = EYE_R * 0.2
-		local glowArcs, coreArcs = {}, {}
-		for i = 1, 12 do
-			glowArcs[i] = strip(root, "RingGlow", TEX.Glow, HOT, { FaceCamera = false, Segments = 10, LightEmission = 0.8 })
-			coreArcs[i] = strip(root, "RingCore", TEX.Band, WARM, { FaceCamera = false, Segments = 10, Brightness = 1 })
-		end
-		local crawl: { { S: Strip, A: number, Speed: number, R: number } } = {}
-		local arcRandom = Random.new(math.floor(at.X * 3 + at.Z))
-		for i = 1, 8 do
-			crawl[i] = { S = strip(root, "RingArc", TEX.Bolt[1 + i % 3], IRON, { FaceCamera = false, Segments = 12, Brightness = 1, TextureSpeed = 1.2 }),
-				A = (i - 1) * math.pi / 4 + arcRandom:NextNumber(-0.2, 0.2), Speed = arcRandom:NextNumber(0.06, 0.12) * (if i % 2 == 0 then 1 else -1),
-				R = EYE_R * arcRandom:NextNumber(0.35, 0.6) }
-		end
+		sky("StormMassNear", "EyeMassNear", -40, EYE_R * 1.12, IRON, -6, 0.4, false, 120) -- its own cloud, turning the other way: depth
+		-- r4 (orchestrator: "the core has no bloom"): the core's light again in front of the cloud, wide, so it spills over the
+		-- mass and into the air round it. The thin drawn ring and the crawling arcs are gone: the bolts light the cloud instead.
+		sky("StormBloom", "EyeCore", -60, EYE_R * 1.7, HOT, 0, 0.45, true, 0)
 		-- volume at the eye's edge: storm smoke on its rim, lit by it
 		local smoke: { ParticleEmitter } = {}
 		local smokeAt: { { H: Part, U: number, V: number } } = {}
@@ -1292,6 +1282,11 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			floor[i] = { S = strip(root, "StormFloor", TEX.FloorStreak, WARM, { FaceCamera = false, LightEmission = 0.7, LightInfluence = 0 }),
 				P0 = p0, P1 = p0 + dir * (150 + 25 * ((i * 37) % 3)), W = 44 + 10 * (i % 2) } -- wide and faint: light on stone, not rails (g3c read them as runway lines)
 		end
+		-- the moon's strongest trick (orchestrator, r4): one long soft path of the eye's light on the floor, from under the eye
+		-- to the player, narrow far away and wide at their feet
+		local path = strip(root, "StormFloor", TEX.FloorStreak, WARM, { FaceCamera = false, LightEmission = 0.8, LightInfluence = 0 })
+		local near = if camera then Vector3.new(camera.CFrame.Position.X, focus.Y, camera.CFrame.Position.Z) else focus - eyeBack * 40
+		flat(path, base + UP * 0.08, near + UP * 0.08, 30, 70)
 		local pool = strip(root, "StormFloor", TEX.Glow, WARM, { FaceCamera = false, LightEmission = 0.6, LightInfluence = 0 })
 		flat(pool, focus + eyeBack * 10 + UP * 0.05, focus + eyeBack * 150 + UP * 0.05, 140, 180)
 		local lamps = {}
@@ -1363,30 +1358,14 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 				local o = if i == bolts then 0.75 * beat * held else l.Max * open * held
 				l.I.ImageTransparency = 1 - (if l.Flash then Comfort.flash(o) else o)
 			end
-			layers[3].G.Brightness = 1 + Comfort.flash(0.15 * beat) -- the cloud lit from within, gently
+			layers[3].G.Brightness = 1 + Comfort.flash(0.4 * beat) -- the cloud lit from within by each beat
 			for i, sa in smokeAt do sa.H.Position = centre + eyeBack * -5 + (eyeSide * sa.U + UP * sa.V) * EYE_R end
-			local part = 2 * math.pi / 12 * open
-			for i = 1, 12 do
-				local k = (i - 1) % 6
-				local s = if i <= 6 then 1 else -1
-				local start = -math.pi / 2 + s * k * part
-				local sweep = s * part
-				local w = 1 + 0.15 * math.cos(k)
-				discArc(glowArcs[i], centre - eyeBack * 4, eyeSide, UP, RING_R, start, sweep, 9 * w)
-				discArc(coreArcs[i], centre - eyeBack * 5, eyeSide, UP, RING_R, start, sweep, 1.8 * w * (0.6 + 0.4 * held))
-				opacity(glowArcs[i], Comfort.flash(0.5 * open * held))
-				opacity(coreArcs[i], Comfort.flash(0.3 * open * held)) -- line work last: the r3b ring read as a hard drawn circle
-			end
-			for _, c in crawl do
-				local a = -math.pi / 2 + c.A + c.Speed * age
-				discArc(c.S, centre - eyeBack * 6, eyeSide, UP, c.R, a, 0.45, 10)
-				opacity(c.S, Comfort.flash(0.7 * smooth((age - OPEN) / 0.4) * held))
-			end
 			for _, f in floor do
 				flat(f.S, f.P0, f.P0:Lerp(f.P1, 0.3 + 0.7 * open), f.W, f.W * 0.6)
 				opacity(f.S, Comfort.flash(0.4 * open * held))
 			end
 			opacity(pool, Comfort.flash(0.5 * open * held))
+			opacity(path, Comfort.flash(0.6 * open * held))
 			for _, l in lamps do l.Brightness = Comfort.flash(2.6 * open * held) end
 			for _, e in smoke do e.Rate = if age < HOLD then count(2 * open) else 0 end
 			if trove and grade and not lifting and age >= HOLD then
