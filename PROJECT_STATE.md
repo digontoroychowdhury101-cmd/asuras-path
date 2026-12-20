@@ -1,3 +1,4 @@
+SFX docs: onset audit (16 late starts, trims listed, held) + Drust P2/Stormcrowned prompt sheets (~211 cr, held for creator yes).
 20 Dec perf-lag: snc1 snow refuge capture, one 661 ms stall after biome pieces arrive; not server Luau or terrain; client side unproven. Next: orchestrator ruling.
 20 Dec 19:01 Wyrm: Skarn's court takes light B (exposure 0.45, mist and cloud at 70%); flying looks preload their gait (Skarn's first-run skate). Next: floor-tint take, three tints client-side.
 20 Dec: Baize MotionRamp (0.3 s walk/turn ease from a stand, neutral only) landed for Drust's paw slide; next: Titan films once to settle it.
