@@ -1209,30 +1209,59 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		if away.Magnitude < 1 and camera then away = Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z) end
 		local back = if away.Magnitude > 1e-3 then away.Unit else Vector3.zAxis
 		local side = back:Cross(UP).Unit
-		local RING_R = 52
-		local centre = at + back * 30 + UP * (RING_R + 6)
-		-- three layers on one circle, each 12 arcs: a wide soft glow for body, a white-hot core band, and a soot falloff
-		-- outside it so the ring holds on a bright sky (round 3 of the crown taught the same)
-		local glowArcs, coreArcs, shadeArcs = {}, {}, {}
+		-- g2 (20 Dec, against the moon): a full ring 30 studs back read as one thin line clipped by the player's camera. It now
+		-- stands 70 back and rises like the moon off the horizon, its foot sunk behind the court, with a dark storm eye inside.
+		local RING_R, RING_BACK = 52, 70
+		local RING_WARM = Color3.fromRGB(255, 244, 226) -- the core leans warm so the night grade never cools it toward blue
+		local base = at + back * RING_BACK
+		local function centreAt(age: number): Vector3
+			return base + UP * RING_R * (0.25 + 0.25 * smooth(age / HOLD))
+		end
+		local centre = centreAt(0)
+		-- four layers on one circle, each 12 arcs: a wide faint halo, a soft glow for body, a warm white-hot core band, and a
+		-- soot falloff outside it so the ring holds on a bright sky (round 3 of the crown taught the same)
+		local glowArcs, coreArcs, shadeArcs, haloArcs = {}, {}, {}, {}
 		for i = 1, 12 do
 			shadeArcs[i] = strip(root, "RingShade", TEX.Glow, SCORCH, { FaceCamera = false, Segments = 10, LightEmission = 0 })
+			haloArcs[i] = strip(root, "RingHalo", TEX.Glow, HOT, { FaceCamera = false, Segments = 10, LightEmission = 0.5 })
 			glowArcs[i] = strip(root, "RingGlow", TEX.Glow, HOT, { FaceCamera = false, Segments = 10, LightEmission = 0.8 })
-			coreArcs[i] = strip(root, "RingCore", TEX.Band, HOT, { FaceCamera = false, Segments = 10, Brightness = 2 })
+			coreArcs[i] = strip(root, "RingCore", TEX.Band, RING_WARM, { FaceCamera = false, Segments = 10, Brightness = 2 })
+		end
+		-- the eye: soft dark chords across the disc (the glow disc's falloff feathers each end into the ring), storm smoke in it
+		local EYE_CHORDS = 7
+		local eye = {}
+		for i = 1, EYE_CHORDS do
+			eye[i] = strip(root, "RingEye", TEX.Glow, SCORCH, { FaceCamera = false, Segments = 4, LightEmission = 0, LightInfluence = 0 })
+		end
+		-- rays standing off the ring, as the moon's halo throws them; uneven lengths so it never reads as a gear. Soft spindles
+		-- (the glow disc fades both ends): the thunder's flat rays read as hard white wedges (11 Dec)
+		local rays: { { S: Strip, A: number, L: number } } = {}
+		local rayRandom = Random.new(math.floor(at.Z * 5 + at.X))
+		for i = 1, 12 do
+			rays[i] = { S = strip(root, "RingRay", TEX.Glow, HOT, { FaceCamera = false, Segments = 2, LightEmission = 0.6 }),
+				A = (i - 0.5) * math.pi / 6 + rayRandom:NextNumber(-0.12, 0.12), L = rayRandom:NextNumber(8, 20) }
 		end
 		local crawl: { { S: Strip, A: number, Speed: number, R: number } } = {}
 		local arcRandom = Random.new(math.floor(at.X * 3 + at.Z))
 		for i = 1, 8 do
-			crawl[i] = { S = strip(root, "RingArc", TEX.Bolt[1 + i % 3], IRON, { FaceCamera = false, Segments = 12, Brightness = 2.5, TextureSpeed = 1.2 }),
+			crawl[i] = { S = strip(root, "RingArc", TEX.Bolt[1 + i % 3], IRON, { FaceCamera = false, Segments = 12, Brightness = 3, TextureSpeed = 1.2 }),
 				A = (i - 1) * math.pi / 4 + arcRandom:NextNumber(-0.2, 0.2), Speed = arcRandom:NextNumber(0.25, 0.45) * (if i % 2 == 0 then 1 else -1),
 				R = RING_R + arcRandom:NextNumber(-5, 5) }
 		end
 		-- volume: storm smoke lit by the ring, locked to its circle
-		local smoke = {}
-		for i = 1, 12 do
-			local a = (i - 0.5) * math.pi / 6
-			smoke[i] = emitter(holder(root, "RingSmoke", centre + (side * math.cos(a) + UP * math.sin(a)) * RING_R), {
-				Texture = TEX.Smoke, Color = ColorSequence.new(IRON, CLOUD), LightInfluence = SMOKE_LIT, LightEmission = 0.25,
-				Size = seq({ { 0, 14 }, { 1, 26 } }), Transparency = seq({ { 0, 1 }, { 0.3, 0.55 }, { 1, 1 } }),
+		local smoke: { ParticleEmitter } = {}
+		local smokeAt: { { H: Part, U: number, V: number } } = {}
+		for i = 1, 18 do
+			-- 12 on the circle, 6 inside it at half radius for the eye's own weather
+			local inner = i > 12
+			local a = if inner then (i - 12.5) * math.pi / 3 else (i - 0.5) * math.pi / 6
+			local r = if inner then 0.5 else 1
+			local h = holder(root, "RingSmoke", centre + (side * math.cos(a) + UP * math.sin(a)) * RING_R * r)
+			smokeAt[i] = { H = h, U = math.cos(a) * r, V = math.sin(a) * r }
+			smoke[i] = emitter(h, {
+				Texture = TEX.Smoke, Color = if inner then ColorSequence.new(CLOUD, SCORCH) else ColorSequence.new(IRON, CLOUD),
+				LightInfluence = SMOKE_LIT, LightEmission = if inner then 0.1 else 0.25,
+				Size = seq({ { 0, 14 }, { 1, 26 } }), Transparency = seq({ { 0, 1 }, { 0.3, if inner then 0.45 else 0.55 }, { 1, 1 } }),
 				Lifetime = NumberRange.new(1.4, 2.0), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(180, 180),
 				Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-15, 15), Drag = 1,
 			})
@@ -1285,23 +1314,47 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			local open = smooth(age / OPEN)
 			local held = if age < HOLD then 1 else 1 - smooth((age - HOLD) / RELEASE)
 			local part = 2 * math.pi / 12 * open
+			centre = centreAt(age)
+			for i, sa in smokeAt do sa.H.Position = centre + (side * sa.U + UP * sa.V) * RING_R end
+			for i = 1, EYE_CHORDS do
+				-- chord heights spread over the disc; each spans the circle at its height and overlaps its neighbours
+				local hgt = ((i - 0.5) / EYE_CHORDS * 2 - 1) * RING_R * 0.92
+				local half = math.sqrt(math.max(RING_R * RING_R - hgt * hgt, 0))
+				local mid = centre + back * 1 + UP * hgt
+				eye[i].A.WorldCFrame = CFrame.fromMatrix(mid - side * half, side, UP)
+				eye[i].B.WorldCFrame = CFrame.fromMatrix(mid + side * half, side, UP)
+				local w = RING_R * 2 / EYE_CHORDS * 1.8
+				eye[i].Beam.Width0, eye[i].Beam.Width1 = w, w
+				opacity(eye[i], 0.5 * smooth((age - OPEN * 0.5) / 0.6) * held) -- darkening is free under the flash rule
+			end
+			for _, ry in rays do
+				local radial = side * math.cos(ry.A) + UP * math.sin(ry.A)
+				local tangent = UP * math.cos(ry.A) - side * math.sin(ry.A)
+				local r0 = RING_R + 4
+				ry.S.A.WorldCFrame = CFrame.fromMatrix(centre - back * 0.2 + radial * r0, radial, tangent)
+				ry.S.B.WorldCFrame = CFrame.fromMatrix(centre - back * 0.2 + radial * (r0 + ry.L * open), radial, tangent)
+				ry.S.Beam.Width0, ry.S.Beam.Width1 = 4, 4
+				opacity(ry.S, Comfort.flash(0.2 * smooth((age - OPEN) / 0.4) * held))
+			end
 			for i = 1, 12 do
 				local k = (i - 1) % 6
 				local s = if i <= 6 then 1 else -1
 				local start = -math.pi / 2 + s * k * part
 				local sweep = s * part
 				local w = 1 + 0.15 * math.cos(k) -- a slight swell along the ring, so it reads drawn, not compass-perfect
-				discArc(shadeArcs[i], centre + back * 0.5, side, UP, RING_R, start, sweep, 22 * w)
-				discArc(glowArcs[i], centre, side, UP, RING_R, start, sweep, 12 * w)
-				discArc(coreArcs[i], centre - back * 0.5, side, UP, RING_R, start, sweep, 2.6 * w * (0.6 + 0.4 * held))
-				opacity(shadeArcs[i], 0.35 * open * held)
-				opacity(glowArcs[i], Comfort.flash(0.4 * open * held))
+				discArc(shadeArcs[i], centre + back * 0.5, side, UP, RING_R, start, sweep, 30 * w)
+				discArc(haloArcs[i], centre + back * 0.25, side, UP, RING_R, start, sweep, 44 * w)
+				discArc(glowArcs[i], centre, side, UP, RING_R, start, sweep, 20 * w)
+				discArc(coreArcs[i], centre - back * 0.5, side, UP, RING_R, start, sweep, 3.4 * w * (0.6 + 0.4 * held))
+				opacity(shadeArcs[i], 0.45 * open * held)
+				opacity(haloArcs[i], Comfort.flash(0.22 * open * held))
+				opacity(glowArcs[i], Comfort.flash(0.6 * open * held))
 				opacity(coreArcs[i], Comfort.flash(0.85 * open * held))
 			end
 			for _, c in crawl do
 				local a = -math.pi / 2 + c.A + c.Speed * age
-				discArc(c.S, centre - back, side, UP, c.R + 3 * (1 - held), a, 0.5, 5)
-				opacity(c.S, Comfort.flash(0.8 * smooth((age - OPEN * 0.6) / 0.35) * held))
+				discArc(c.S, centre - back, side, UP, c.R + 3 * (1 - held), a, 0.5, 8)
+				opacity(c.S, Comfort.flash(0.9 * smooth((age - OPEN * 0.6) / 0.35) * held))
 			end
 			for _, e in smoke do e.Rate = if age < HOLD then count(3 * open) else 0 end
 			if trove and grade and not lifting and age >= HOLD then
