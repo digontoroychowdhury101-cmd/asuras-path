@@ -1216,9 +1216,20 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		if away.Magnitude < 1 and camera then away = Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z) end
 		local back = if away.Magnitude > 1e-3 then away.Unit else Vector3.zAxis
 		local side = back:Cross(UP).Unit
+		-- The bar is the player's camera (orchestrator): the eye stands behind the landing when the landing is within 35
+		-- degrees of the view, else straight ahead of the player, so it always takes their sky. The floor light follows it.
+		local eyeBack, focus = back, at
+		if camera then
+			local look = Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z)
+			if look.Magnitude > 1e-3 and look.Unit:Dot(back) < math.cos(math.rad(35)) then
+				eyeBack = look.Unit
+				focus = Vector3.new(camera.CFrame.Position.X, at.Y, camera.CFrame.Position.Z) + eyeBack * 60
+			end
+		end
+		local eyeSide = eyeBack:Cross(UP).Unit
 		local EYE_R, EYE_BACK = 190, 140
 		local WARM = HOT -- white-hot stays neutral: the kit never draws red (test_wyrm_kit), and the night grade is not blue
-		local base = at + back * EYE_BACK
+		local base = focus + eyeBack * EYE_BACK
 		local function centreAt(age: number): Vector3
 			return base + UP * EYE_R * (0.15 + 0.2 * smooth(age / HOLD)) -- it rises off the horizon as it holds
 		end
@@ -1262,7 +1273,7 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		local smokeAt: { { H: Part, U: number, V: number } } = {}
 		for i = 1, 12 do
 			local a = (i - 0.5) * math.pi / 6
-			local h = holder(root, "RingSmoke", centre + (side * math.cos(a) + UP * math.sin(a)) * EYE_R * 0.85)
+			local h = holder(root, "RingSmoke", centre + (eyeSide * math.cos(a) + UP * math.sin(a)) * EYE_R * 0.85)
 			smokeAt[i] = { H = h, U = math.cos(a) * 0.85, V = math.sin(a) * 0.85 }
 			smoke[i] = emitter(h, {
 				Texture = TEX.Smoke, Color = ColorSequence.new(IRON, CLOUD), LightInfluence = SMOKE_LIT, LightEmission = 0.2,
@@ -1276,16 +1287,16 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		local floor: { { S: Strip, P0: Vector3, P1: Vector3, W: number } } = {}
 		for i = 1, 5 do
 			local fan = (i - 3) * 0.16
-			local dir = (-back * math.cos(fan) + side * math.sin(fan)).Unit
-			local p0 = at + back * 70 + UP * 0.06
+			local dir = (-eyeBack * math.cos(fan) + eyeSide * math.sin(fan)).Unit
+			local p0 = focus + eyeBack * 70 + UP * 0.06
 			floor[i] = { S = strip(root, "StormFloor", TEX.FloorStreak, WARM, { FaceCamera = false, LightEmission = 0.7, LightInfluence = 0 }),
-				P0 = p0, P1 = p0 + dir * (150 + 25 * ((i * 37) % 3)), W = 22 + 6 * (i % 2) }
+				P0 = p0, P1 = p0 + dir * (150 + 25 * ((i * 37) % 3)), W = 44 + 10 * (i % 2) } -- wide and faint: light on stone, not rails (g3c read them as runway lines)
 		end
 		local pool = strip(root, "StormFloor", TEX.Glow, WARM, { FaceCamera = false, LightEmission = 0.6, LightInfluence = 0 })
-		flat(pool, at + back * 10 + UP * 0.05, at + back * 150 + UP * 0.05, 140, 180)
+		flat(pool, focus + eyeBack * 10 + UP * 0.05, focus + eyeBack * 150 + UP * 0.05, 140, 180)
 		local lamps = {}
 		for i = 1, 3 do
-			lamps[i] = light(holder(root, "StormLamp", at + back * (15 + 30 * i) + UP * 22), 60)
+			lamps[i] = light(holder(root, "StormLamp", focus + eyeBack * (15 + 30 * i) + UP * 22), 60)
 			lamps[i].Color = WARM
 		end
 		local trove, grade
@@ -1345,14 +1356,14 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 				if x > -0.4 and x < -0.05 and layers[bolts].I.ImageTransparency > 0.99 then layers[bolts].Turn = k * 97 end
 			end
 			for i, l in layers do
-				local c = centre + back * l.Back
-				l.P.CFrame = CFrame.lookAt(c, c - back)
+				local c = centre + eyeBack * l.Back
+				l.P.CFrame = CFrame.lookAt(c, c - eyeBack)
 				l.I.Rotation = l.Turn + l.Spin * age -- slow turns by the clock, not by the frame
 				local o = if i == bolts then 0.75 * beat * held else l.Max * open * held
 				l.I.ImageTransparency = 1 - (if l.Flash then Comfort.flash(o) else o)
 			end
 			layers[3].G.Brightness = 1 + Comfort.flash(0.15 * beat) -- the cloud lit from within, gently
-			for i, sa in smokeAt do sa.H.Position = centre + back * -5 + (side * sa.U + UP * sa.V) * EYE_R end
+			for i, sa in smokeAt do sa.H.Position = centre + eyeBack * -5 + (eyeSide * sa.U + UP * sa.V) * EYE_R end
 			local part = 2 * math.pi / 12 * open
 			for i = 1, 12 do
 				local k = (i - 1) % 6
@@ -1360,19 +1371,19 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 				local start = -math.pi / 2 + s * k * part
 				local sweep = s * part
 				local w = 1 + 0.15 * math.cos(k)
-				discArc(glowArcs[i], centre - back * 4, side, UP, RING_R, start, sweep, 9 * w)
-				discArc(coreArcs[i], centre - back * 5, side, UP, RING_R, start, sweep, 1.8 * w * (0.6 + 0.4 * held))
+				discArc(glowArcs[i], centre - eyeBack * 4, eyeSide, UP, RING_R, start, sweep, 9 * w)
+				discArc(coreArcs[i], centre - eyeBack * 5, eyeSide, UP, RING_R, start, sweep, 1.8 * w * (0.6 + 0.4 * held))
 				opacity(glowArcs[i], Comfort.flash(0.5 * open * held))
 				opacity(coreArcs[i], Comfort.flash(0.85 * open * held))
 			end
 			for _, c in crawl do
 				local a = -math.pi / 2 + c.A + c.Speed * age
-				discArc(c.S, centre - back * 6, side, UP, c.R, a, 0.45, 10)
+				discArc(c.S, centre - eyeBack * 6, eyeSide, UP, c.R, a, 0.45, 10)
 				opacity(c.S, Comfort.flash(0.7 * smooth((age - OPEN) / 0.4) * held))
 			end
 			for _, f in floor do
 				flat(f.S, f.P0, f.P0:Lerp(f.P1, 0.3 + 0.7 * open), f.W, f.W * 0.6)
-				opacity(f.S, Comfort.flash(0.4 * open * held))
+				opacity(f.S, Comfort.flash(0.2 * open * held))
 			end
 			opacity(pool, Comfort.flash(0.3 * open * held))
 			for _, l in lamps do l.Brightness = Comfort.flash(1.4 * open * held) end
