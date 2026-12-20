@@ -67,6 +67,9 @@ do
 	local dialogue = src(C .. "DialogueController.luau")
 	check("the Codex button is the forged plate in its HudLayout region", string.find(dialogue, 'Forge.plate(ui.Gui,"CodexButton","Codex",slot.Size[1],slot.Size[2])', 1, true) ~= nil
 		and not string.find(dialogue, "Kit.Palette.Ink", 1, true))
+	local controls = src(C .. "ControlsCard.luau")
+	check("the Controls pill is the same forged plate, key in its tab", string.find(controls, 'Forge.plate(ui.Gui, "ControlsPill", "Controls"', 1, true) ~= nil
+		and string.find(controls, 'FindFirstChild("KeyTab")', 1, true) ~= nil and not string.find(controls, "self.Pill.Text", 1, true))
 end
 
 -- The title sky: every face credited by its current ID (a re-upload that missed the credits, or

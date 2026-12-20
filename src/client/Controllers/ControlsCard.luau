@@ -2,12 +2,13 @@
 -- ModuleScript: StarterPlayer/StarterPlayerScripts/AsurasPath/Controllers/ControlsCard
 -- Device-aware controls reference. A centred overlay over a dim backdrop, in the band HudLayout
 -- reserves between the top strip and the action bar, so it never covers the combat row. Opens on
--- a fresh spawn, folds into a "Controls" pill (left utility column, beside Codex) after a while,
+-- a fresh spawn, folds into a forged "Controls" plate (left utility column, above the Codex plate) after a while,
 -- on any combat input, or with H / B / a tap. Rows, captions and the toggle key come from InputMap.
 local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
+local Forge = require(script.Parent:WaitForChild("HudForge") :: ModuleScript)
 local Layout = require(script.Parent:WaitForChild("HudLayout") :: ModuleScript)
 local Visibility = require(script.Parent:WaitForChild("HudVisibility") :: ModuleScript)
 local InputMap = require(Shared:WaitForChild("Shared"):WaitForChild("InputMap") :: ModuleScript)
@@ -60,13 +61,10 @@ function Controller.new(input: any, ui: any): ControlsCard
 		HudKit.make("UITextSizeConstraint", text, { MinTextSize = 10, MaxTextSize = 17 })
 		keys[row[1]] = key
 	end
+	-- The forged plate the Codex button uses, in the same column (20 Dec 2026: the flat Ink pill read as a placeholder).
 	local slot = Layout.Regions.ControlsPill
-	local pill = HudKit.make("TextButton", ui.Gui, {
-		Name = "ControlsPill", Position = UDim2.new(slot.At[1], slot.Offset[1], slot.At[2], slot.Offset[2]), Size = UDim2.fromOffset(slot.Size[1], slot.Size[2]),
-		BackgroundColor3 = P.Ink, BackgroundTransparency = 0.35, Font = HudKit.BodyFont, TextSize = 17, TextColor3 = P.Ivory, Visible = false,
-	}) :: TextButton
-	HudKit.make("UICorner", pill, { CornerRadius = UDim.new(1, 0) })
-	HudKit.make("UIStroke", pill, { Color = P.Edge, Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	local pill = Forge.plate(ui.Gui, "ControlsPill", "Controls", slot.Size[1], slot.Size[2])
+	pill.Position, pill.Visible = UDim2.new(slot.At[1], slot.Offset[1], slot.At[2], slot.Offset[2]), false
 
 	local self = setmetatable({ Input = input, Ui = ui, Card = card, Backdrop = backdrop, Pill = pill, Keys = keys, Open = true, Timer = AUTO_HIDE, Cleanup = {} }, Controller)
 	-- Size the card into the reserved band for the current viewport.
@@ -76,7 +74,6 @@ function Controller.new(input: any, ui: any): ControlsCard
 		scale.Scale, card.Position = s, UDim2.fromOffset(rect.X + rect.W / 2, rect.Y + rect.H / 2)
 	end
 	table.insert(self.Cleanup, HudKit.onViewport(place))
-	table.insert(self.Cleanup, HudKit.bindScale(pill, slot.Base))
 	-- Any combat command folds the reference away so it never sits over a fight. Only a card on
 	-- screen folds (F08): the Space or click that skips the prologue closed it before it was seen.
 	local previousCommand, previousDevice = input.OnCommand, input.OnDeviceChanged
@@ -115,7 +112,12 @@ function Controller.Refresh(self: ControlsCard)
 	for command, key in self.Keys do
 		key.Text = InputMap.label(command, device)
 	end
-	self.Pill.Text = if device == "Keyboard" then "[" .. InputMap.label("Controls", device) .. "]  Controls" else "Controls"
+	local tab = self.Pill:FindFirstChild("KeyTab") :: Frame?
+	if tab then
+		local key, label = InputMap.label("Controls", device), tab:FindFirstChild("Key") :: TextLabel
+		label.Text = key
+		tab.Visible = device == "Keyboard" and key ~= "" and key ~= "—"
+	end
 	local hint = self.Card:FindFirstChild("CloseHint") :: TextLabel?
 	if hint then
 		hint.Text = if device == "Keyboard" then "[" .. InputMap.label("Controls", device) .. "] close" elseif device == "Gamepad" then "[B] close" else "tap to close"

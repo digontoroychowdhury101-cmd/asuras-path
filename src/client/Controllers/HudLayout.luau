@@ -31,8 +31,8 @@ Layout.Regions = {
 	Spells = region({ 1, 1 }, { 1, 1 }, { -24, -24 }, Layout.SpellSize, Layout.SpellBase),
 	Minimap = region({ 0, 0 }, { 0, 0 }, { 20, 66 }, { 190, 190 }, 0.82),
 	Objective = region({ 1, 0 }, { 1, 0 }, { -20, 64 }, { 360, 98 }, 0.8),
-	Codex = region({ 0, 0 }, { 0, 0.55 }, { 28, 0 }, { 120, 30 }, 0), -- HudForge.plate; its seal juts 14 px left, so it lines up with the pill
-	ControlsPill = region({ 0, 0 }, { 0, 0.55 }, { 14, -40 }, { 150, 30 }, 0.85),
+	Codex = region({ 0, 0 }, { 0, 0.55 }, { 28, 0 }, { 150, 30 }, 0), -- HudForge.plate; its seal juts 14 px left of x
+	ControlsPill = region({ 0, 0 }, { 0, 0.55 }, { 28, -40 }, { 150, 30 }, 0), -- HudForge.plate too: seals and key tabs in one column
 	-- The training card (unscaled, grows with its text): right column, below the objective and above
 	-- the spell slots. F08: in the left column it covered the Codex button and the Controls pill.
 	Training = region({ 1, 0 }, { 1, 0 }, { -20, 172 }, { 360, 170 }, 0),

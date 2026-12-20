@@ -90,6 +90,9 @@ check("spell cluster: off touch only Arsenal, the bar's 1 and E carry the spells
 	and has(C .. "SpellHud.luau", "if s and cooling and touchLayout then"))
 check("codex button geometry (its HudLayout region)", has(C .. "DialogueController.luau", "local slot=Layout.Regions.Codex")
 	and has(C .. "DialogueController.luau", "codex.Position=UDim2.new(slot.At[1],slot.Offset[1],slot.At[2],slot.Offset[2])"))
+check("controls plate shares the Codex plate's column, width and scale", Layout.Regions.ControlsPill.Offset[1] == Layout.Regions.Codex.Offset[1]
+	and Layout.Regions.ControlsPill.Size[1] == Layout.Regions.Codex.Size[1]
+	and Layout.Regions.ControlsPill.Base == Layout.Regions.Codex.Base and Layout.Regions.ControlsPill.At[2] == Layout.Regions.Codex.At[2])
 check("card uses the reserved band", has(C .. "ControlsCard.luau", "Layout.modal") and not has(C .. "ControlsCard.luau", "UDim2.new(0.5, 0, 1, -16)"))
 check("vitals bound once (no competing scales)", not has(C .. "InterfaceController.luau", "frame.Destroying:Once(HudKit.bindScale(frame, 0.78))"))
 

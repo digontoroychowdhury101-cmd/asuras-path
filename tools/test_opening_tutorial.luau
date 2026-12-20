@@ -269,7 +269,7 @@ do
 	local guidance = false
 	local Visibility = { of = function() return { Guidance = guidance } end }
 	local Layout = { modal = function() return 1, { X = 0, Y = 0, W = 1, H = 1 } end, Regions = { ControlsPill = { At = { 0, 0 }, Offset = { 0, 0 }, Size = { 1, 1 } } } }
-	local modules = { HudKit = HudKit, HudLayout = Layout, HudVisibility = Visibility, InputMap = InputMap }
+	local modules = { HudKit = HudKit, HudForge = { plate = function() return stub() end }, HudLayout = Layout, HudVisibility = Visibility, InputMap = InputMap }
 	local named = function(name) return { Name = name, WaitForChild = function(self, n) return modules[n] or { Name = n, WaitForChild = self.WaitForChild } end } end
 	local scriptStub = { Parent = { WaitForChild = function(_, n) return modules[n] end } }
 	local env = setmetatable({ script = scriptStub, require = function(m) return m end, setmetatable = setmetatable, math = math, table = table, string = string,
