@@ -5,7 +5,7 @@ Play, title pass, wait for TerrainDone == TerrainTotal, then: stand at the stair
 server sets the read-only attribute WorldService sets after the gate (the gate itself is tested offline), and the scene's
 own camera films it while client frame time is read over 27 s. Nothing is saved.
 Output: work/canon_flash/take.json and the clip."""
-import json, subprocess, sys, time, os
+import base64, json, subprocess, sys, time, os
 M = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); OUT = os.path.join(M, "work", "canon_flash"); os.makedirs(OUT, exist_ok=True)
 sys.path.insert(0, os.path.join(M, "tools"))
 from studio_mcp import Client
@@ -37,6 +37,7 @@ while time.time() - t0 < 420:
     if d == tot and d != "nil" and "nosky" in s and s.endswith("true"): break
     time.sleep(3)
 note("ready", s + " " + load())
+t_ready = time.time()  # orchestrator 20 Dec: film only after terrain done + 60 s
 # The title sky lives on the client, so the server read above cannot see it: wait for the client's own Lighting too.
 TSKY = '''return game:GetService("Lighting"):FindFirstChild("AsuraTitleSky") and "TITLE UP" or "title gone"'''
 for _ in range(60):
@@ -107,6 +108,13 @@ local list = {}
 for _, d in (cast or workspace):GetDescendants() do if d:IsA("SurfaceAppearance") then table.insert(list, d) end; if #list >= 6 then break end end
 cp:PreloadAsync(list, function(_, st) if st == Enum.AssetFetchStatus.Success then ok += 1 else bad += 1 end end)
 return "maps ok " .. ok .. " failed " .. bad'''))
+time.sleep(max(0, 60 - (time.time() - t_ready)))
+_c = Client()
+try:
+    _c.call("screen_capture", {"studio_id": SID, "capture_id": "flash_texprop"})
+    for _i, _d in enumerate(_c.images): open(os.path.join(OUT, "texprop.png"), "wb").write(base64.b64decode(_d))
+    note("texprop", f"{len(_c.images)} image(s), a textured prop in this take")
+finally: _c.close()
 # rf5 (20 Dec): capture keeps ~30 s, so start it at the trigger, not 11 s early
 call("video_capture", {"studio_id": SID, "datamodel_type": "Client", "is_start": True})
 note("trigger", luau("Server", '''local pl = game:GetService("Players"):GetPlayers()[1]; pl:SetAttribute("AsuraFlashback", "FlashbackAbbot"); return "set"'''))

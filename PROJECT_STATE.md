@@ -1,3 +1,4 @@
+canon-world: rf61 filmed and saved v806; take scripts now wait for terrain plus 60 s and keep a textured-prop still. Sheet to orchestrator next, then park (pacing stage 2).
 Skarn storm-circle bolts sit ~5 dB under his arrival (styl g1r3b2); styl's g1r4 re-reads.
 styl-vfx: BossPhase bloom now fires at the cue's reveal and starts on the sphere round the boss's bounds, growing away (never through the body); Enrage/Teleport unchanged. Next: Gate 1 sheet, bloodline daylight takes, agy reads.
 Drust gait blend per boss: turn clip from 20 deg/s, gait fades 0.05 in / 0.1 out from and to a stand (Film 6 turn skate 1.1-1.7 studs); other bosses unchanged. Next: short re-film, pounce coil re-author, mesh rebuild.

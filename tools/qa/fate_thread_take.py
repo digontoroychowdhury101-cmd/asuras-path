@@ -36,6 +36,7 @@ while time.time() - t0 < 420:
     if d == tot and d != "nil" and "nosky" in s and s.endswith("true"): break
     time.sleep(3)
 note("ready", s + " " + load())
+t_ready = time.time()  # orchestrator 20 Dec: film only after terrain done + 60 s
 # The title sky lives on the client, so the server read above cannot see it: wait for the client's own Lighting too.
 TSKY = '''return game:GetService("Lighting"):FindFirstChild("AsuraTitleSky") and "TITLE UP" or "title gone"'''
 for _ in range(60):
@@ -64,7 +65,7 @@ def still(name):
     finally: c.close()
 still("lobby")
 # orchestrator 20 Dec: a textured prop from a still after 60 s in Play; clay means stop and tell, no film
-time.sleep(max(0, 60 - (time.time() - t_play))); still("texprobe")
+time.sleep(max(0, 60 - (time.time() - t_ready))); still("texprobe")
 tex = luau("Client", '''local cp, ok, bad, list = game:GetService("ContentProvider"), 0, 0, {}
 for _, d in workspace:GetDescendants() do if d:IsA("SurfaceAppearance") then table.insert(list, d) end; if #list >= 6 then break end end
 cp:PreloadAsync(list, function(_, st) if st == Enum.AssetFetchStatus.Success then ok += 1 else bad += 1 end end)
