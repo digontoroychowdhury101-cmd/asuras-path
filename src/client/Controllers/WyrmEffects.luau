@@ -824,7 +824,9 @@ local function strike(cue: Cue, at: Vector3, forward: Vector3, radius: number, t
 		-- the payoff is the first bolt, on the player's own spot, called by his roar; the circle round it carries the rhythm
 		local heavy = e ~= nil and cue.Time <= e.First + 0.05
 		strikeBolt = bolt(root, top, at, math.floor(at.X * 17 + at.Z * 13), if heavy then 4.6 else 3.2, if heavy then 0.34 else 0.24)
-		sound("Skarn_BoltStrike", at)
+		-- the circle's bolts sit about 5 dB under his arrival, which keeps full volume (styl take g1r3b2, 20 Dec: they landed
+		-- as loud as it, one 1.4 dB louder); the first, heavy bolt is the roar's payoff and stays full
+		sound("Skarn_BoltStrike", at, if heavy then nil else 0.55)
 	end
 	animate(root, cue.Time, ends, function()
 		local age = now() - cue.Time
