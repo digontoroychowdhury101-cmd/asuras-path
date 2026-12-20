@@ -615,6 +615,15 @@ SliceDressing.Glades = {
 	{ Id = "StoneRise", Arc = 700, Off = 62, R = 34 }, { Id = "LightShaft", Arc = 520, Off = 66, R = 30 },
 }
 
+-- Sun gaps (round 3, st8c): a strip of open sky over the view from eye (X, Z) along (DX, DZ), From..To studs ahead. No planted tree's crown
+-- reaches within Half of the strip: a tree beside it is planted smaller (never below its rule's least scale), else not at all. Sun reaches the road ahead and lights the mist (eye C is bright because its road is sunlit; A and B were 95-100% dark).
+SliceDressing.SunGaps = {
+	{ Id = "GapA", X = -3136, Z = -2234, DX = -110, DZ = -51, From = 30, To = 100, Half = 8 },
+	{ Id = "GapB", X = -3271, Z = -2316, DX = 1, DZ = -137, From = 30, To = 80, Half = 8 },
+} :: { any }
+-- The forest-look eyes A, B, C (work/forest_v): no tree's flared base (about 0.2 of its footprint width; Trunk is only the bole) within 12 studs.
+SliceDressing.LookEyes = { { -3136, -2234 }, { -3271, -2316 }, { -2651, -1650 } }
+
 -- Lines of sight kept free of anything that would block them: a placement is refused when its top stands above the ray (minus Margin)
 -- where it crosses a crown's reach of the line. From = world XZ, FromSpawn = an altar spawn, or FromNear = the route point nearest a hero; To = hero id (its top).
 SliceDressing.Sights = {
@@ -1203,6 +1212,12 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 		table.insert(sights, { Id = sp.Id, To = sp.To, X0 = fx, Z0 = fz, Y0 = Overworld.heightAt(fx, fz) + SliceDressing.Eye, X1 = target.X, Z1 = target.Z,
 			Y1 = target.Y + heightOf(P[target.Piece], target.Scale), Len = worldDist(fx, fz, target.X, target.Z), Margin = sp.Margin })
 	end
+	local sunGaps: { any } = {}
+	for _, g: any in SliceDressing.SunGaps do
+		local len = math.sqrt(g.DX * g.DX + g.DZ * g.DZ)
+		local ux, uz = g.DX / len, g.DZ / len
+		table.insert(sunGaps, { g.X + ux * g.From, g.Z + uz * g.From, g.X + ux * g.To, g.Z + uz * g.To, g.Half })
+	end
 	local glades: { any } = {}
 	for _, g: any in SliceDressing.Glades do
 		local px, pz, tx, tz = SliceDressing.pointAt(g.Arc)
@@ -1711,6 +1726,19 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 											if worldDist(x, z, g.X, g.Z) < g.R then fits = false end
 										end
 									end
+									for _, g in sunGaps do
+										local room = (segDist(g[1], g[2], g[3], g[4], x, z) - g[5]) / (piece.Crown or piece.Radius)
+										if room < scale then
+											scale = room
+											fits = fits and room >= rule.Scale[1] and not (nearRoad(x, z) < piece.Radius * scale and lift * scale < SliceDressing.RoadClearance)
+										end
+									end
+								end
+								if not SMALL[class] or class == "Sapling" then
+									local foot = if class == "Tree" then 0.21 * math.max(piece.Size[1], piece.Size[3]) else piece.Radius
+									for _, e in SliceDressing.LookEyes do
+										if worldDist(x, z, e[1], e[2]) < 12 + foot * scale then fits = false end
+									end
 								end
 								local radius, trunk = piece.Radius * scale, piece.Trunk * scale
 								if fits and not blocksSight(x, z, h, piece, scale) and (class == "Grass" or not crowded(x, z, class, radius, trunk)) then
@@ -1900,40 +1928,46 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 				table.remove(placements, i)
 			end
 		end
-		for _, s in { size, 1.05, 0.75 } do -- the fan goes where the bank lets it, smaller if it must
-			local r = (P[pick].Trunk * scale + P[root].Trunk * s) / 2 + 1.1
-			for _, turn in { 0, 180, 90, -90, 45, -45, 135, -135 } do
-				local a = angle + turn
-				if bank("Roots_" .. id, "Deadwood", root, x + r * math.cos(math.rad(a)), z + r * math.sin(math.rad(a)), s, a) then return true end
+		for _, k in { 1, 1.6, 2.2 } do -- the fan goes where the bank lets it, smaller or further out if it must
+			for _, s in { size, 1.05, 0.75 } do
+				local r = k * (P[pick].Trunk * scale + P[root].Trunk * s) / 2 + 1.1
+				for _, turn in { 0, 180, 90, -90, 45, -45, 135, -135 } do
+					local a = angle + turn
+					if bank("Roots_" .. id, "Deadwood", root, x + r * math.cos(math.rad(a)), z + r * math.sin(math.rad(a)), s, a) then return true end
+				end
 			end
 		end
 		return true
 	end
-	-- The near hero of each eye: a straight trunk about 26% of the frame wide (vertical FOV 70 at 1920x812), 14-20 studs ahead and 18+
-	-- off the road (outer bank), so it fills the side of the frame and runs out of the top. That needs a trunk 12+ studs wide: Canopy_Tree_A at 4.6-5.4x. Canopy_Tree_A, not Old_Gnarled_Tree: the gnarled
-	-- bark mesh carries limbs 86 studs across at 3.6x, which swept through the lens at A and over the road at B (st8, 20 Dec).
-	-- First spot the builder's checks pass, else the fallback.
-	local DEPTHS, LATS, CAP = { 15, 16, 14, 17, 18, 19, 20 }, { 18, -18, 19, -19, 20, -20, 21, -21, 22, -22 }, 5.4
+	-- The near hero of each eye: a straight Canopy_Tree_A at about 3x, 30-40 studs ahead on the outer bank (st8c, orchestrator 20 Dec).
+	-- FLARE = its bark radius at the ground at scale 1 (7.4, measured from the GLB; Trunk 2.6 is the bole): the flared base stays
+	-- off the road (8 half width) and 12+ studs from the lens. st8b at 5.16x put the camera inside the flare. Old_Gnarled_Tree is out:
+	-- its bark mesh carries limbs 86 studs across at 3.6x (st8). First spot the builder's checks pass, else the fallback.
+	local DEPTHS, LATS, SCALES, FLARE = { 30, 33, 36, 40 }, { 31, -31, 34, -34, 37, -37, 40, -40, 44, -44 }, { 3, 3.25, 2.75 }, 7.4
 	local TAN_H = math.tan(math.rad(35)) * 1920 / 812
 	local function heroNear(id: string, pick: string, ex: number, ez: number, lx: number, lz: number, root: string, size: number, fallback: { any })
 		local len = math.sqrt(lx * lx + lz * lz)
 		local fx, fz = lx / len, lz / len
-		for _, depth in DEPTHS do
-			local scale = math.min(CAP, 0.27 * 2 * depth * TAN_H / P[pick].Trunk)
-			for _, lat in LATS do
-				local x, z = ex + fx * depth - fz * lat, ez + fz * depth + fx * lat
-				if nearRoad(x, z) >= 18.5 and math.abs(lat) + P[pick].Trunk * scale / 2 <= depth * TAN_H
-					and hero(id, pick, x, z, scale, (depth * 37 + lat * 11) % 360, root, size, (if lat > 0 then 200 else 20)) then return end
+		local function spot(depth: number, lat: number, scale: number): (number, number, boolean)
+			local x, z = ex + fx * depth - fz * lat, ez + fz * depth + fx * lat
+			return x, z, nearRoad(x, z) >= 8 + FLARE * scale and math.abs(lat) + P[pick].Trunk * scale / 2 <= depth * TAN_H
+				and worldDist(x, z, ex, ez) >= 12 + FLARE * scale
+		end
+		for _, scale in SCALES do
+			for _, depth in DEPTHS do
+				for _, lat in LATS do
+					local x, z, ok = spot(depth, lat, scale)
+					if ok and hero(id, pick, x, z, scale, (depth * 37 + lat * 11) % 360, root, size, (if lat > 0 then 200 else 20)) then return end
+				end
 			end
 		end
 		-- Second pass: the hero takes the place of the trees whose trunks stand where its trunk goes (never rocks or structures).
 		-- They leave the occupancy grid for the try and come back if the hero still fails a check.
-		for _, depth in DEPTHS do
-			local scale = math.min(CAP, 0.27 * 2 * depth * TAN_H / P[pick].Trunk)
+		for _, scale in SCALES do for _, depth in DEPTHS do
 			local trunk = P[pick].Trunk * scale
 			for _, lat in LATS do
-				local x, z = ex + fx * depth - fz * lat, ez + fz * depth + fx * lat
-				if nearRoad(x, z) < 18.5 or math.abs(lat) + trunk / 2 > depth * TAN_H then continue end
+				local x, z, fine = spot(depth, lat, scale)
+				if not fine then continue end
 				local moved, ok = {}, true
 				local cx, cz = math.floor(x / GRID), math.floor(z / GRID)
 				for ix = cx - 2, cx + 2 do
@@ -1959,14 +1993,17 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 				end
 				for _, m in moved do table.insert(m[1], m[2]) end
 			end
-		end
+		end end
 		hero(id, fallback[1], fallback[2], fallback[3], fallback[4], fallback[5], root, size, fallback[6])
 	end
 	heroNear("Hero_A01", "Canopy_Tree_A", -3136, -2234, -110, -51, "Exposed_Roots_B", 1.5, { "Canopy_Tree_B", -3186.96, -2209.68, 3.6, 43, 53 })
-	hero("Hero_A02", "Canopy_Tree_B", -3252, -2320, 2.9, 214, "Exposed_Roots_B", 0.75, 54)
+	-- A02 stands 32+ studs from eye B: at its old spot its flare (19 at 2.9x) filled B's lens in st8b. First bank spot that takes it.
+	for _, at in { { -3239, -2326 }, { -3236, -2318 }, { -3244, -2335 }, { -3232, -2330 } } do
+		if hero("Hero_A02", "Canopy_Tree_B", at[1], at[2], 2.9, 214, "Exposed_Roots_B", 0.75, 54) then break end
+	end
 	heroNear("Hero_B01", "Canopy_Tree_A", -3271, -2316, 1, -137, "Exposed_Roots_B", 1.5, { "Old_Gnarled_Tree", -3236.32, -2340.25, 2.4, 147, 287 })
 	hero("Hero_B02", "Canopy_Tree_B", -3255, -2406, 3, 310, "Exposed_Roots_B", 1.05, 90)
-	heroNear("Hero_C01", "Canopy_Tree_A", -2651, -1650, -92, -175, "Exposed_Roots_B", 1.5, { "Old_Gnarled_Tree", -2636.39, -1679.15, 1.86, 250, 55 })
+	hero("Hero_C01", "Old_Gnarled_Tree", -2636.39, -1679.15, 1.86, 250, "Exposed_Roots_B", 1.5, 55) -- C is near the bar already: its st7 hero stays
 	hero("Hero_C02", "Canopy_Tree_B", -2684, -1756, 3, 66, "Exposed_Roots_A", 0.75, 43.5)
 
 	-- Bell Terrace verge, s 520..800. The left row stands behind the pavilion sight line.

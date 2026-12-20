@@ -282,7 +282,10 @@ check("start trees at least halved", current.Tree <= 124 / 2)
 -- 20 Dec 2026 (hero pass, after st8): 793 outside (was 792): the near heroes at A and B are straight Canopy_Tree_A trunks 14-20 studs
 -- ahead on the outer bank (the gnarled tree's limbs crossed the lens), trees under their trunks gave way and the root fans try other
 -- turns and sizes; no retained outside placement moved.
-check("outside placements match the start fade", outsideHash == 1739958381)
+-- 20 Dec 2026 (st8c, orchestrator ruling after st8b): 789 outside. Heroes at A and B are Canopy_Tree_A at about 3x, 30-40 studs ahead with
+-- the flare off the road and the lens; A02 moved 33 studs from eye B (its flare filled B's lens); sun-gap strips over A's and B's roads
+-- plant the bank trees beside them smaller or not at all; no tall piece within 12 studs of the look eyes.
+check("outside placements match the start fade", outsideHash == 107199804)
 do
 	-- 18 Dec: the art-less Basin and Snowfields dressing pieces stand on uploaded kit art (BiomeDressing.Slots), so their sizes and cells move.
 	local expected = { GoldenRavine = 961427719, AridBasin = 28456190, Snowfields = 600578196, MountainAscent = 900747979 }
@@ -640,32 +643,79 @@ do
 		print(key, "bank hits /126, left and right", beforeLeft, beforeRight, "->", cover[1], cover[2])
 		check(key .. " both banks covered", math.min(cover[1], cover[2]) / 126 >= 0.6)
 		if key == "A" then
-			print("A lowest crown", 13.09498976, "->", low)
-			check("A keeps its ceiling", near(low, 13.09498976))
+			-- 20 Dec 2026 (st8c): the sun gap over A's road lifts the lowest crown over it from 13.1 to 38.1 studs (ruling: open the canopy over the road).
+			print("A lowest crown", 38.091613640206305, "->", low)
+			check("A keeps its ceiling", near(low, 38.091613640206305))
 		elseif key == "C" then
 			local blocked = sky(x, y, z, dx, dz)
 			print("C upper frame", 100/256, "->", blocked)
 			check("C canopy closes the hillside", blocked >= 0.6)
 		end
+		-- Offline eye check (st8c): nothing tall within 12 studs of the lens. A tree's footprint is its measured bark flare at the ground
+		-- (GLB, scale 1; Trunk is only the bole), anything else its bounding circle.
+		local FLARE = { Canopy_Tree_A = 7.4, Canopy_Tree_B = 6.7, Canopy_Tree_C = 8, Canopy_Tree_D = 9.1, Old_Gnarled_Tree = 9.7 }
+		local closest, what = math.huge, "-"
+		for _, p in R.Placements do
+			if p.Class == "Grass" or p.Class == "Fern" or p.Class == "Flower" or p.Class == "Mushroom" or p.Class == "Reed" or p.Class == "Shrub" then continue end
+			local pc = S.Pieces[p.Piece]
+			local r = (FLARE[(p.Piece:gsub("_Far$", ""))] or pc.Radius) * p.Scale
+			local along, cross = (p.X-x)*dx + (p.Z-z)*dz, math.abs((p.X-x)*dz - (p.Z-z)*dx)
+			if along + r > 0 and cross - r * 1.2 < math.max(along + r, 0) * tanH then
+				local gap = dist(x, z, p.X, p.Z) - r
+				if gap < closest then closest, what = gap, p.Id end
+			end
+		end
+		print(key, "nearest tall piece in view", what, closest)
+		check(key .. " lens clear 12 studs", closest >= 12)
+		-- Floor light: share of floor points in view 10-120 studs ahead with no crown overhead (eye C is the bright one).
+		local open, all = 0, 0
+		for d = 10, 120, 5 do
+			for u = -0.9, 0.9, 0.15 do
+				local fx, fz = x + dx*d - dz*u*d*tanH, z + dz*d + dx*u*d*tanH
+				local gy, covered = O.heightAt(fx, fz), false
+				for _, p in trees do
+					local pc = S.Pieces[p.Piece]
+					if dist(fx, fz, p.X, p.Z) < pc.Crown*p.Scale and p.Y + pc.Occ[2][2]*p.Scale > gy then covered = true break end
+				end
+				all += 1
+				if not covered then open += 1 end
+			end
+		end
+		print(key, "floor open to the sky", open / all)
 		local nearest, fraction, clearance, count = math.huge, 0, 0, 0
+		-- Canopy_Tree_A bark radius by height (GLB p90, scale 1): the hero's mean width over the frame rows it fills.
+		local PROFILE = { { 0, 7.13 }, { 0.8, 6.52 }, { 1.9, 5.01 }, { 3.8, 2.92 }, { 15.3, 1.14 }, { 17.7, 1.2 } }
+		local function radiusAt(h)
+			for i = 2, #PROFILE do
+				local a, b = PROFILE[i-1], PROFILE[i]
+				if h <= b[1] then return a[2] + (b[2]-a[2]) * (h-a[1]) / (b[1]-a[1]) end
+			end
+			return 0
+		end
 		for _, p in trees do
 			if not p.Id:match("^Hero_" .. key) then continue end
 			local pc = S.Pieces[p.Piece]
 			local depth = (p.X-x)*dx + (p.Z-z)*dz
 			local width = pc.Trunk*p.Scale/(2*depth*tanH)
+			if p.Piece == "Canopy_Tree_A" then
+				local sum = 0
+				for row = 1, 32 do
+					local h = (y + depth*tanV*((row-0.5)/16 - 1) - p.Y) / p.Scale
+					if h >= 0 then sum += 2*radiusAt(h)*p.Scale/(2*depth*tanH) end
+				end
+				width = sum / 32
+			end
 			local above = p.Y + pc.Occ[2][2]*p.Scale - y - depth*tanV
 			local offset = roadDistance(p.X, p.Z)
-			print(p.Id, p.Piece, "scale", p.Scale, "width", width, "above", above, "offset", offset)
+			print(p.Id, p.Piece, "scale", p.Scale, "depth", depth, "frame share", width, "above", above, "offset", offset)
 			count += 1
-			check(p.Id .. " outer bank", offset >= 18 and offset <= 45)
+			check(p.Id .. " outer bank", offset >= 18 and offset <= 50)
 			check(p.Id .. " in frame", math.abs((p.Z-z)*dx - (p.X-x)*dz) + pc.Trunk*p.Scale/2 <= depth*tanH)
 			if depth < nearest then nearest, fraction, clearance = depth, width, above end
 		end
 		check(key .. " hero pair", count == 2)
 		check(key .. " nearest crown above frame", clearance > 0)
-		-- Keep the measured floor visible until the 25% target fits the protected views.
-		if fraction < 0.25 then print(key, "below 25% trunk target", fraction) end
-		check(key .. " foreground width regression", fraction >= minWidth and fraction <= 0.33)
+		check(key .. " foreground share", fraction >= minWidth and fraction <= 0.18)
 	end
 	local roots = 0
 	for _, p in R.Placements do
@@ -681,8 +731,8 @@ do
 	end
 	check("six mossy root fans", roots == 6)
 	local hut = "Altar_BellTerrace>F2_HermitHut"
-	view("A", hut, 319, -3136, -2234, -110, -51, 60, 61, 0.245)
-	view("B", hut, 481, -3271, -2316, 1, -137, 25, 22, 0.26)
+	view("A", hut, 319, -3136, -2234, -110, -51, 60, 61, 0.12)
+	view("B", hut, 481, -3271, -2316, 1, -137, 25, 22, 0.12)
 	view("C", "Altar_MonasteryGate>Altar_BellTerrace", 561, -2651, -1650, -92, -175, 0, 18, 0.145)
 end
 local nnCv = spacingCV(trees)
