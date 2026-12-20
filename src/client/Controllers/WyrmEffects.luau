@@ -35,6 +35,12 @@ local TEX = {
 	Streak = "rbxassetid://72864526467906", -- streak_tile_t: tileable crop of slash_strip, turned
 	Crack = "rbxassetid://127976703967127", -- crack_decal
 	CrackGlow = "rbxassetid://131825078404642", -- crack_decal_glow
+	-- Gate 1 round 3: local kit images only (work/styl-vfx/gen_eye.py, install_kit.ps1); uploading them is held for the creator
+	EyeMass = "rbxasset://textures/asuras/kit/storm_eye_mass.png",
+	EyeVeil = "rbxasset://textures/asuras/kit/storm_eye_veil.png",
+	EyeCore = "rbxasset://textures/asuras/kit/storm_eye_core.png",
+	EyeBolts = "rbxasset://textures/asuras/kit/storm_eye_bolts.png",
+	FloorStreak = "rbxasset://textures/asuras/kit/eye_floor_streak.png",
 	Smoke = "rbxasset://textures/particles/smoke_main.dds",
 	Ring = "rbxasset://textures/particles/explosion01_shockwave_main.dds",
 }
@@ -1197,10 +1203,11 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		for owned, owner in hazardAreas do
 			if owner == cue.Source and owned.Name == "WyrmDeparture" then owned:Destroy() end
 		end
-		-- Gate 1 (orchestrator, 20 Dec, against the rising-moon frames): the arrival was many small parts that each lived half a
-		-- second. It is now one authored shape that holds: a white-hot ring standing behind him as the target sees him, iron-grey
-		-- arcs crawling round it, the world graded down under it, then let go. The bolt, the scorch, the ash and the lamps stay.
-		local LIFE, OPEN, HOLD, RELEASE = 3.8, 0.5, 2.6, 0.9
+		-- Gate 1 round 3 (orchestrator, 20 Dec, against the rising-moon frames: "the moon is not a shape drawn in the sky, it is
+		-- the sky"). A storm eye takes the sky over behind him as the target sees him: layered lit cloud at different distances,
+		-- each turning slowly, lightning moving inside it, a white-hot core and an iron-grey body; the floor takes its light and
+		-- he and the pillars stand dark against it. Line work comes last, on the mass. Then it lets go.
+		local LIFE, OPEN, HOLD, RELEASE = 4.4, 0.8, 3.2, 1.2
 		local root = group(cue, "WyrmArrival", at, cue.Time + LIFE, trackArea)
 		if not root then return end
 		local landing = bolt(root, at + Vector3.new(3, 52, -4), at, math.floor(at.Z), 7, 0.34)
@@ -1209,69 +1216,84 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		if away.Magnitude < 1 and camera then away = Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z) end
 		local back = if away.Magnitude > 1e-3 then away.Unit else Vector3.zAxis
 		local side = back:Cross(UP).Unit
-		-- g2 (20 Dec, against the moon): a full ring 30 studs back read as one thin line clipped by the player's camera. It now
-		-- stands 70 back and rises like the moon off the horizon, its foot sunk behind the court, with a dark storm eye inside.
-		local RING_R, RING_BACK = 52, 70
-		local RING_WARM = Color3.fromRGB(255, 244, 226) -- the core leans warm so the night grade never cools it toward blue
-		local base = at + back * RING_BACK
+		local EYE_R, EYE_BACK = 190, 140
+		local WARM = HOT -- white-hot stays neutral: the kit never draws red (test_wyrm_kit), and the night grade is not blue
+		local base = at + back * EYE_BACK
 		local function centreAt(age: number): Vector3
-			return base + UP * RING_R * (0.25 + 0.25 * smooth(age / HOLD))
+			return base + UP * EYE_R * (0.15 + 0.2 * smooth(age / HOLD)) -- it rises off the horizon as it holds
 		end
 		local centre = centreAt(0)
-		-- four layers on one circle, each 12 arcs: a wide faint halo, a soft glow for body, a warm white-hot core band, and a
-		-- soot falloff outside it so the ring holds on a bright sky (round 3 of the crown taught the same)
-		local glowArcs, coreArcs, shadeArcs, haloArcs = {}, {}, {}, {}
+		-- the sky layers: image cards facing him from behind, nearest last. Local kit images (held upload, see gen_eye.py).
+		local layers: { { P: Part, I: ImageLabel, G: SurfaceGui, Back: number, R: number, Spin: number, Max: number, Flash: boolean, Turn: number } } = {}
+		local function sky(name: string, image: string, backBy: number, radius: number, color: Color3, spin: number, max: number, flash: boolean, turn: number)
+			local p = holder(root, name, centre, Vector3.new(radius * 2, radius * 2, 0.05))
+			local gui = Instance.new("SurfaceGui")
+			gui.Face, gui.LightInfluence, gui.Brightness = Enum.NormalId.Front, 0, 1 -- self-lit, emissive 1 at rest
+			gui.SizingMode, gui.CanvasSize = Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(1024, 1024)
+			gui.Parent = p
+			local img = Instance.new("ImageLabel")
+			img.BackgroundTransparency, img.Size, img.Image = 1, UDim2.fromScale(1, 1), TEX[image]
+			img.ImageColor3, img.ImageTransparency, img.Rotation = color, 1, turn
+			img.Parent = gui
+			table.insert(layers, { P = p, I = img, G = gui, Back = backBy, R = radius, Spin = spin, Max = max, Flash = flash, Turn = turn })
+		end
+		sky("StormVeil", "EyeVeil", 50, EYE_R * 1.3, IRON, -2.5, 0.55, false, 40)
+		sky("StormCore", "EyeCore", 10, EYE_R * 0.7, WARM, 0, 0.9, true, 0)
+		sky("StormMass", "EyeMass", 0, EYE_R, HOT, 3.5, 0.95, true, 0)
+		local bolts = #layers + 1
+		sky("StormBolts", "EyeBolts", -2, EYE_R * 0.92, WARM, 3.5, 0, true, 0)
+		sky("StormMassNear", "EyeMass", -40, EYE_R * 1.12, IRON, 5, 0.35, false, 120)
+		-- line work on the mass: a white-hot ring on the eye's inner wall, iron arcs crawling over the body
+		local RING_R = EYE_R * 0.2
+		local glowArcs, coreArcs = {}, {}
 		for i = 1, 12 do
-			shadeArcs[i] = strip(root, "RingShade", TEX.Glow, SCORCH, { FaceCamera = false, Segments = 10, LightEmission = 0 })
-			haloArcs[i] = strip(root, "RingHalo", TEX.Glow, HOT, { FaceCamera = false, Segments = 10, LightEmission = 0.5 })
 			glowArcs[i] = strip(root, "RingGlow", TEX.Glow, HOT, { FaceCamera = false, Segments = 10, LightEmission = 0.8 })
-			coreArcs[i] = strip(root, "RingCore", TEX.Band, RING_WARM, { FaceCamera = false, Segments = 10, Brightness = 2 })
-		end
-		-- the eye: soft dark chords across the disc (the glow disc's falloff feathers each end into the ring), storm smoke in it
-		local EYE_CHORDS = 7
-		local eye = {}
-		for i = 1, EYE_CHORDS do
-			eye[i] = strip(root, "RingEye", TEX.Glow, SCORCH, { FaceCamera = false, Segments = 4, LightEmission = 0, LightInfluence = 0 })
-		end
-		-- rays standing off the ring, as the moon's halo throws them; uneven lengths so it never reads as a gear. Soft spindles
-		-- (the glow disc fades both ends): the thunder's flat rays read as hard white wedges (11 Dec)
-		local rays: { { S: Strip, A: number, L: number } } = {}
-		local rayRandom = Random.new(math.floor(at.Z * 5 + at.X))
-		for i = 1, 12 do
-			rays[i] = { S = strip(root, "RingRay", TEX.Glow, HOT, { FaceCamera = false, Segments = 2, LightEmission = 0.6 }),
-				A = (i - 0.5) * math.pi / 6 + rayRandom:NextNumber(-0.12, 0.12), L = rayRandom:NextNumber(8, 20) }
+			coreArcs[i] = strip(root, "RingCore", TEX.Band, WARM, { FaceCamera = false, Segments = 10, Brightness = 1 })
 		end
 		local crawl: { { S: Strip, A: number, Speed: number, R: number } } = {}
 		local arcRandom = Random.new(math.floor(at.X * 3 + at.Z))
 		for i = 1, 8 do
-			crawl[i] = { S = strip(root, "RingArc", TEX.Bolt[1 + i % 3], IRON, { FaceCamera = false, Segments = 12, Brightness = 3, TextureSpeed = 1.2 }),
-				A = (i - 1) * math.pi / 4 + arcRandom:NextNumber(-0.2, 0.2), Speed = arcRandom:NextNumber(0.25, 0.45) * (if i % 2 == 0 then 1 else -1),
-				R = RING_R + arcRandom:NextNumber(-5, 5) }
+			crawl[i] = { S = strip(root, "RingArc", TEX.Bolt[1 + i % 3], IRON, { FaceCamera = false, Segments = 12, Brightness = 1, TextureSpeed = 1.2 }),
+				A = (i - 1) * math.pi / 4 + arcRandom:NextNumber(-0.2, 0.2), Speed = arcRandom:NextNumber(0.06, 0.12) * (if i % 2 == 0 then 1 else -1),
+				R = EYE_R * arcRandom:NextNumber(0.35, 0.6) }
 		end
-		-- volume: storm smoke lit by the ring, locked to its circle
+		-- volume at the eye's edge: storm smoke on its rim, lit by it
 		local smoke: { ParticleEmitter } = {}
 		local smokeAt: { { H: Part, U: number, V: number } } = {}
-		for i = 1, 18 do
-			-- 12 on the circle, 6 inside it at half radius for the eye's own weather
-			local inner = i > 12
-			local a = if inner then (i - 12.5) * math.pi / 3 else (i - 0.5) * math.pi / 6
-			local r = if inner then 0.5 else 1
-			local h = holder(root, "RingSmoke", centre + (side * math.cos(a) + UP * math.sin(a)) * RING_R * r)
-			smokeAt[i] = { H = h, U = math.cos(a) * r, V = math.sin(a) * r }
+		for i = 1, 12 do
+			local a = (i - 0.5) * math.pi / 6
+			local h = holder(root, "RingSmoke", centre + (side * math.cos(a) + UP * math.sin(a)) * EYE_R * 0.85)
+			smokeAt[i] = { H = h, U = math.cos(a) * 0.85, V = math.sin(a) * 0.85 }
 			smoke[i] = emitter(h, {
-				Texture = TEX.Smoke, Color = if inner then ColorSequence.new(CLOUD, SCORCH) else ColorSequence.new(IRON, CLOUD),
-				LightInfluence = SMOKE_LIT, LightEmission = if inner then 0.1 else 0.25,
-				Size = seq({ { 0, 14 }, { 1, 26 } }), Transparency = seq({ { 0, 1 }, { 0.3, if inner then 0.45 else 0.55 }, { 1, 1 } }),
-				Lifetime = NumberRange.new(1.4, 2.0), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(180, 180),
-				Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-15, 15), Drag = 1,
+				Texture = TEX.Smoke, Color = ColorSequence.new(IRON, CLOUD), LightInfluence = SMOKE_LIT, LightEmission = 0.2,
+				Size = seq({ { 0, 30 }, { 1, 60 } }), Transparency = seq({ { 0, 1 }, { 0.3, 0.6 }, { 1, 1 } }),
+				Lifetime = NumberRange.new(2.0, 3.0), Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(180, 180),
+				Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-8, 8), Drag = 1,
 			})
+		end
+		-- the floor answers: streaks of the eye's light running from its foot toward the target, a pool under it, and warm
+		-- lamps behind him so he and the pillars stand dark against it
+		local floor: { { S: Strip, P0: Vector3, P1: Vector3, W: number } } = {}
+		for i = 1, 5 do
+			local fan = (i - 3) * 0.16
+			local dir = (-back * math.cos(fan) + side * math.sin(fan)).Unit
+			local p0 = at + back * 70 + UP * 0.06
+			floor[i] = { S = strip(root, "StormFloor", TEX.FloorStreak, WARM, { FaceCamera = false, LightEmission = 0.7, LightInfluence = 0 }),
+				P0 = p0, P1 = p0 + dir * (150 + 25 * ((i * 37) % 3)), W = 22 + 6 * (i % 2) }
+		end
+		local pool = strip(root, "StormFloor", TEX.Glow, WARM, { FaceCamera = false, LightEmission = 0.6, LightInfluence = 0 })
+		flat(pool, at + back * 10 + UP * 0.05, at + back * 150 + UP * 0.05, 140, 180)
+		local lamps = {}
+		for i = 1, 3 do
+			lamps[i] = light(holder(root, "StormLamp", at + back * (15 + 30 * i) + UP * 22), 60)
+			lamps[i].Color = WARM
 		end
 		local trove, grade
 		if Screen and Kit then
 			-- the world falls under the ring (darkening is free under the flash rule) and comes back as it lets go
 			trove = Kit.trove()
 			grade = Screen.grade(trove)
-			Screen.settle(trove, grade, { Brightness = -0.06, Contrast = 0.12, Saturation = -0.35 }, 0.4)
+			Screen.settle(trove, grade, { Brightness = -0.08, Contrast = 0.16, Saturation = -0.45 }, 0.6)
 			root.Destroying:Connect(function() Kit.clean(trove) end)
 		end
 		local wallHolder = holder(root, "ArrivalWall", at + UP * 1, Vector3.new(6, 1, 6))
@@ -1310,53 +1332,51 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		animate(root, cue.Time, cue.Time + LIFE, function()
 			local age = now() - cue.Time
 			drawBolt(landing, age)
-			-- the ring draws up both sides from its foot to meet at the top over OPEN, holds, then thins and lets go
 			local open = smooth(age / OPEN)
 			local held = if age < HOLD then 1 else 1 - smooth((age - HOLD) / RELEASE)
-			local part = 2 * math.pi / 12 * open
 			centre = centreAt(age)
-			for i, sa in smokeAt do sa.H.Position = centre + (side * sa.U + UP * sa.V) * RING_R end
-			for i = 1, EYE_CHORDS do
-				-- chord heights spread over the disc; each spans the circle at its height and overlaps its neighbours
-				local hgt = ((i - 0.5) / EYE_CHORDS * 2 - 1) * RING_R * 0.92
-				local half = math.sqrt(math.max(RING_R * RING_R - hgt * hgt, 0))
-				local mid = centre + back * 1 + UP * hgt
-				eye[i].A.WorldCFrame = CFrame.fromMatrix(mid - side * half, side, UP)
-				eye[i].B.WorldCFrame = CFrame.fromMatrix(mid + side * half, side, UP)
-				local w = RING_R * 2 / EYE_CHORDS * 1.8
-				eye[i].Beam.Width0, eye[i].Beam.Width1 = w, w
-				opacity(eye[i], 0.5 * smooth((age - OPEN * 0.5) / 0.6) * held) -- darkening is free under the flash rule
+			-- lightning moving inside the cloud: three beats, each eased in 0.35 s and out 0.5 s; the bolt card turns to a new
+			-- angle only while unseen, so no geometry re-cuts in view (MinRecut)
+			local beat = 0
+			for k, t0 in { 0.9, 1.75, 2.6 } do
+				local x = age - t0
+				local b = if x < 0 then 0 elseif x < 0.35 then smooth(x / 0.35) else smooth(1 - (x - 0.35) / 0.5)
+				if b > beat then beat = b end
+				if x > -0.4 and x < -0.05 and layers[bolts].I.ImageTransparency > 0.99 then layers[bolts].Turn = k * 97 end
 			end
-			for _, ry in rays do
-				local radial = side * math.cos(ry.A) + UP * math.sin(ry.A)
-				local tangent = UP * math.cos(ry.A) - side * math.sin(ry.A)
-				local r0 = RING_R + 4
-				ry.S.A.WorldCFrame = CFrame.fromMatrix(centre - back * 0.2 + radial * r0, radial, tangent)
-				ry.S.B.WorldCFrame = CFrame.fromMatrix(centre - back * 0.2 + radial * (r0 + ry.L * open), radial, tangent)
-				ry.S.Beam.Width0, ry.S.Beam.Width1 = 4, 4
-				opacity(ry.S, Comfort.flash(0.2 * smooth((age - OPEN) / 0.4) * held))
+			for i, l in layers do
+				local c = centre + back * l.Back
+				l.P.CFrame = CFrame.lookAt(c, c - back)
+				l.I.Rotation = l.Turn + l.Spin * age -- slow turns by the clock, not by the frame
+				local o = if i == bolts then 0.75 * beat * held else l.Max * open * held
+				l.I.ImageTransparency = 1 - (if l.Flash then Comfort.flash(o) else o)
 			end
+			layers[3].G.Brightness = 1 + Comfort.flash(0.15 * beat) -- the cloud lit from within, gently
+			for i, sa in smokeAt do sa.H.Position = centre + back * -5 + (side * sa.U + UP * sa.V) * EYE_R end
+			local part = 2 * math.pi / 12 * open
 			for i = 1, 12 do
 				local k = (i - 1) % 6
 				local s = if i <= 6 then 1 else -1
 				local start = -math.pi / 2 + s * k * part
 				local sweep = s * part
-				local w = 1 + 0.15 * math.cos(k) -- a slight swell along the ring, so it reads drawn, not compass-perfect
-				discArc(shadeArcs[i], centre + back * 0.5, side, UP, RING_R, start, sweep, 30 * w)
-				discArc(haloArcs[i], centre + back * 0.25, side, UP, RING_R, start, sweep, 44 * w)
-				discArc(glowArcs[i], centre, side, UP, RING_R, start, sweep, 20 * w)
-				discArc(coreArcs[i], centre - back * 0.5, side, UP, RING_R, start, sweep, 3.4 * w * (0.6 + 0.4 * held))
-				opacity(shadeArcs[i], 0.45 * open * held)
-				opacity(haloArcs[i], Comfort.flash(0.22 * open * held))
-				opacity(glowArcs[i], Comfort.flash(0.6 * open * held))
+				local w = 1 + 0.15 * math.cos(k)
+				discArc(glowArcs[i], centre - back * 4, side, UP, RING_R, start, sweep, 9 * w)
+				discArc(coreArcs[i], centre - back * 5, side, UP, RING_R, start, sweep, 1.8 * w * (0.6 + 0.4 * held))
+				opacity(glowArcs[i], Comfort.flash(0.5 * open * held))
 				opacity(coreArcs[i], Comfort.flash(0.85 * open * held))
 			end
 			for _, c in crawl do
 				local a = -math.pi / 2 + c.A + c.Speed * age
-				discArc(c.S, centre - back, side, UP, c.R + 3 * (1 - held), a, 0.5, 8)
-				opacity(c.S, Comfort.flash(0.9 * smooth((age - OPEN * 0.6) / 0.35) * held))
+				discArc(c.S, centre - back * 6, side, UP, c.R, a, 0.45, 10)
+				opacity(c.S, Comfort.flash(0.7 * smooth((age - OPEN) / 0.4) * held))
 			end
-			for _, e in smoke do e.Rate = if age < HOLD then count(3 * open) else 0 end
+			for _, f in floor do
+				flat(f.S, f.P0, f.P0:Lerp(f.P1, 0.3 + 0.7 * open), f.W, f.W * 0.6)
+				opacity(f.S, Comfort.flash(0.4 * open * held))
+			end
+			opacity(pool, Comfort.flash(0.3 * open * held))
+			for _, l in lamps do l.Brightness = Comfort.flash(1.4 * open * held) end
+			for _, e in smoke do e.Rate = if age < HOLD then count(2 * open) else 0 end
 			if trove and grade and not lifting and age >= HOLD then
 				lifting = true
 				Screen.settle(trove, grade, { Brightness = 0, Contrast = 0, Saturation = 0 }, 1.2)

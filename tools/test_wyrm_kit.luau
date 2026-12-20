@@ -305,17 +305,17 @@ for _, c in wyrmCues do
 end
 check("marks, strikes, the breath sweep and the vanish all draw", stagesDrawn.mark and stagesDrawn.strike and stagesDrawn.sweep
 	and stagesDrawn.depart and stagesDrawn.arrive)
--- Gate 1 (20 Dec): the arrival lands as one bolt and leaves a scar and ash, and holds one authored shape: a white-hot
--- ring of 12 core arcs over a glow, a halo and a soot falloff, eight iron arcs crawling round it, a dark eye inside, soft rays
--- off it, and the world graded down under it (g2: it rises behind him like the moon off the horizon)
+-- Gate 1 round 3 (20 Dec): the arrival lands as one bolt and leaves a scar and ash, and a storm eye takes the sky behind
+-- him: layered lit cloud cards, lightning inside, a thin ring and iron arcs on the mass, its light on the floor, then release
 local arrival = camera:FindFirstChild("WyrmArrival", true)
 local arrivalCount = {}
 for _, s in (if arrival then arrival:GetDescendants() else {}) do arrivalCount[s.Name] = (arrivalCount[s.Name] or 0) + 1 end
 check("the arrival strikes and leaves a scar and ash", arrival ~= nil and (arrivalCount.BoltCore or 0) >= 3
 	and arrivalCount.ArrivalScar == 5 and arrivalCount.ArrivalAsh == 1 and arrivalCount.ArrivalWall == 1)
-check("the arrival holds one ring: 12 core, halo, glow and shade arcs, 8 crawling iron arcs, a 7-chord eye, 12 rays, 18 smokes, no column or ground ring",
-	arrivalCount.RingCore == 12 and arrivalCount.RingGlow == 12 and arrivalCount.RingShade == 12 and arrivalCount.RingHalo == 12
-	and arrivalCount.RingArc == 8 and arrivalCount.RingEye == 7 and arrivalCount.RingRay == 12 and arrivalCount.RingSmoke == 18
+check("the arrival takes the sky: five eye layers (veil, core, mass, bolts, near mass), a 12-arc ring on its inner wall, 8 crawling iron arcs, 12 rim smokes, 6 floor lights, 3 lamps, no column or ground ring",
+	arrivalCount.StormVeil == 1 and arrivalCount.StormCore == 1 and arrivalCount.StormMass == 1 and arrivalCount.StormBolts == 1
+	and arrivalCount.StormMassNear == 1 and arrivalCount.RingCore == 12 and arrivalCount.RingGlow == 12 and arrivalCount.RingArc == 8
+	and arrivalCount.RingSmoke == 12 and arrivalCount.StormFloor == 6 and arrivalCount.StormLamp == 3 and arrivalCount.RingShade == nil
 	and arrivalCount.ArrivalColumn == nil and arrivalCount.ArrivalWave == nil and arrivalCount.ArrivalHaze == nil)
 -- The thunder's layers (orchestrator, 11 Dec): dark body and sleeve, a white-hot core (no flat rays: they read as hard
 -- white wedges in Studio), the bolt's 16 legs, and the sky light the mark's lamp hands on to. Over the volley one storm eye
