@@ -1,3 +1,4 @@
+20 Dec: own-hat camera fade and PERILOUS warning at 0.70 landed (film 10 rulings); next: shen10e films hat, banner over a toast, FlowingJian and the perilous sting.
 Wu 20 Dec: Hester P1 set caps its 72 small open ends (export_p1_set.cap, glb e9bf35ff 19.12 MiB, not uploaded). Stage 1 Play take filmed with local clips: both Transforms play in full; first-blink preload still not firing in the court harness.
 Perilous warning sting (placeholder TelegraphDeflect) + 7 dB score duck landed; next: Combat's shen10e measures it; TelegraphPerilous on the held list.
 20 Dec expansion: court gate veil v2 landed (rate 7, transparency 0.74, size 10-15), approved on the Play stills. Next: robbers r2 refilm after the Studio relaunch, Clapper film 10.

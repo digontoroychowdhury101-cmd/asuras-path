@@ -11,6 +11,7 @@ local Callouts = {}
 local MAX_POPUPS, POPUP_TIME, CALLOUT_TIME = 16, 0.85, 0.75
 local DAMAGE_KINDS = { Hit = true, CounterHit = true, BleedProc = true, Deathblow = true, Armored = true } -- Armored: a hit hyper armour took without a stagger
 local WARNING, CRITICAL, INFO = 3, 2, 1
+Callouts.WarnLine = 0.70 -- perilous warnings sit in the lower third: on 0.34 they covered the foe they warn of (film 10); 0.72 pushed the toast into the vitals at 720p (game-ui)
 export type View = {
 	Gui: ScreenGui, State: any, Text: TextLabel, Pop: UIScale, Until: number, Live: number, Priority: number, WarnUntil: number,
 	Guard: Frame, GuardStroke: UIStroke, GuardFill: Frame, OwnState: string, TextLimit: UITextSizeConstraint, Stroke: UIStroke,
@@ -39,7 +40,7 @@ local function shout(view: View, text: string, color: Color3, size: number?, pri
 	local rank = priority or INFO
 	if os.clock() < view.Until and rank < view.Priority then return end
 	view.Priority = rank
-	if view.Text.AnchorPoint.X == 0.5 then view.Text.Position = DuoBars.below(view.Gui) or UDim2.fromScale(0.5, 0.34) end
+	if view.Text.AnchorPoint.X == 0.5 then view.Text.Position = DuoBars.below(view.Gui) or UDim2.fromScale(0.5, 0.34); if rank == WARNING then view.Text.Position = UDim2.fromScale(0.5, Callouts.WarnLine) end end
 	view.Text.Text, view.Text.TextColor3, view.TextLimit.MaxTextSize = text, color, size or 40
 	view.Text.BackgroundTransparency, view.Text.BorderSizePixel = if rank == WARNING then 0.08 else 1, if rank == WARNING then 1 else 0
 	view.Text.TextTransparency, view.Text.TextStrokeTransparency, view.Stroke.Transparency = 0, 0.1, 0.1
@@ -124,7 +125,6 @@ function Callouts.warn(view: View, counter: string, seconds: number, hint: strin
 	view.WarnUntil = os.clock() + hold
 	shout(view, "▲ PERILOUS — " .. string.upper(counter) .. (if hint then "  ·  " .. hint else "") .. " ▲", C.Danger, if hint then 30 else 38, WARNING, hold)
 end
-
 function Callouts.step(view: View, dt: number, snapshot: any?, hidden: boolean)
 	if hidden then -- nothing from the fight survives into death, prologue or dialogue
 		view.Until, view.WarnUntil, view.Priority = 0, 0, 0

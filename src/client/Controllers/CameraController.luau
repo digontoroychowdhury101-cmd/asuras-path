@@ -579,7 +579,7 @@ function Controller.Update(self: CameraController, dt: number)
 	camera.Focus = CFrame.new(pivot)
 	local bodies = hostileBodies(self, own)
 	Clearance.step(bodies, position + shake, root.Position, dt)
-	Clearance.own(own.Model, (position - pivot).Magnitude)
+	Clearance.own(own.Model, (position - pivot).Magnitude, position + shake, dt)
 	Clearance.roofs(position + shake, pivot)
 	local fov = math.clamp(self.Fov + self.MovementFov.Value + self.FovPunch.Value - self.FovClamp, Config.Camera.MinFOV - 20, Config.Camera.MaxFOV + 10)
 	camera.FieldOfView = fov

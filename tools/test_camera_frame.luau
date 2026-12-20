@@ -167,9 +167,9 @@ end
 
 -- A world: a DataModel, services, a virtual clock and fresh copies of both modules built from `sources`.
 local OFFSETS = { HumanoidRootPart = V3.zero, UpperTorso = V3.zero, Head = V3.new(0, 1.7, 0), LeftHand = V3.new(-1.4, -0.6, 0),
-	RightHand = V3.new(1.4, -0.6, 0), Sword = V3.new(1.4, -0.6, -1.5) }
+	RightHand = V3.new(1.4, -0.6, 0), Sword = V3.new(1.4, -0.6, -1.5), Handle = V3.new(0, 2.5, 0) }
 local SIZES = { HumanoidRootPart = V3.new(2, 2, 1), UpperTorso = V3.new(2, 1.6, 1), Head = V3.new(1.2, 1.2, 1.2), LeftHand = V3.new(0.4, 0.4, 0.4),
-	RightHand = V3.new(0.4, 0.4, 0.4), Sword = V3.new(0.3, 0.3, 3) }
+	RightHand = V3.new(0.4, 0.4, 0.4), Sword = V3.new(0.3, 0.3, 3), Handle = V3.new(3, 0.4, 3) }
 
 local function newWorld(sources)
 	local w = { Frame = 0, Now = 0, Work = { [0] = {} }, Looks = {}, Extra = {}, Events = {}, Seq = 0, InCamera = false, Registered = false,
@@ -514,11 +514,14 @@ local function scene(w, expect)
 	local gallery = w.roof("Gallery", { { "FarSlab", V3.new(4, 1, 2), V3.new(1, 6.5, -12) } })
 	w.tag(gallery, TAG, true)
 	local hero = w.rig("Hero", 1, "Player", V3.new(0, 3, 0))
+	local hatAccessory = w.New("Accessory", { Name = "StrawHat" }) -- a wide brim over the head, as the straw hat in film 10
+	hatAccessory.Parent = hero.Model
+	local hat = w.part("Handle", hero.At, hatAccessory)
 	local bandit = w.rig("Bandit", 2, "Enemy", V3.new(6, 3, -8))
 	local view = w.Controller.new(w.State)
 	view.OnLockChanged = function(id) table.insert(w.Extra, "lock " .. tostring(id)) end
 	w.View = view
-	local lurker, crosser, passer, lostHand, newHand, sword
+	local lurker, crosser, passer, lostHand, newHand, sword, behind
 	local function fade(part): number return prop(part, "LocalTransparencyModifier") end
 
 	w.at(0.2, function() lurker = w.rig("Lurker", 4, "Enemy", V3.new(-0.5, 3, 8)) end)
@@ -599,6 +602,16 @@ local function scene(w, expect)
 		w.View = nil
 	end)
 
+	-- film 10 (20 Dec): Shen stood beyond the player on the lens line and the player's own hat hid him through his warning.
+	w.at(1.5, function() behind = w.rig("Behind", 6, "Enemy", V3.new(0, 3, -10)) end)
+	w.at(1.53, function()
+		expect("the player's hat eases toward see-through when it hides a foe behind them", fade(hat) > 0 and fade(hat) < Clearance.Fade, fade(hat))
+	end)
+	w.at(1.8, function()
+		expect("and holds at Fade, never invisible, the body left solid", fade(hat) == Clearance.Fade and fade(hero.Model.Head) == 0, fade(hat))
+	end)
+	w.at(3, function() w.place(behind, V3.new(14, 3, -10)) end)
+	w.at(3.3, function() expect("the hat is solid again once the line clears", fade(hat) == 0, fade(hat)) end)
 	w.at(0.25, function() -- film 10 (20 Dec): a one-frame switch read as a pop, so the fade eases in over Clearance.Ease
 		expect("a foe stepping into the lens eases in, not at once", fade(lurker.Model.UpperTorso) > 0 and fade(lurker.Model.UpperTorso) < Clearance.Fade, fade(lurker.Model.UpperTorso))
 	end)

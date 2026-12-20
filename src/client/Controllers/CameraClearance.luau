@@ -45,6 +45,10 @@ type Record = {
 
 local records: { [Model]: Record } = {}
 local frame = 0
+local sights: { Vector3 } = {} -- this frame's hostile roots and heads within Range, for the player's own hat (Clearance.own)
+local ownModel: Model?, ownValue = nil, 0 -- the player's own fade (Clearance.own), declared here for Clearance.clear
+local ownHats: { BasePart } = {} -- the accessory handles among the player's parts
+local hatAmount = 0 -- 0 solid .. 1 at Fade, eased over Clearance.Ease like a body's
 
 local function gather(root: Instance, into: { BasePart })
 	table.clear(into)
@@ -132,9 +136,15 @@ end
 -- Called once per camera frame with the hostile, living bodies the camera knows about; dt eases the fade (nil: at once).
 function Clearance.step(bodies: { Body }, cameraPosition: Vector3, playerPosition: Vector3, dt: number?)
 	frame += 1
+	table.clear(sights)
 	local toPlayer = (playerPosition - cameraPosition).Magnitude
 	for _, body in bodies do
 		local model, position = body.Model, body.Root.Position
+		if (position - playerPosition).Magnitude <= Clearance.Range then
+			table.insert(sights, position)
+			local head = model:FindFirstChild("Head")
+			if head and head:IsA("BasePart") then table.insert(sights, head.Position) end
+		end
 		local record = records[model]
 		local toBody = (position - cameraPosition).Magnitude
 		if Clearance.shouldFade(toBody, toPlayer, (position - playerPosition).Magnitude, body.Locked) then
@@ -161,6 +171,10 @@ function Clearance.clear()
 	for model, record in records do
 		forget(model, record)
 	end
+	if hatAmount > 0 then
+		hatAmount = 0
+		for _, part in ownHats do part.LocalTransparencyModifier = ownValue end
+	end
 end
 
 -- Post-F26 step 6. Crane: the extra downward pitch (radians) for a boom squeezed to `ratio` of its
@@ -177,29 +191,56 @@ function Clearance.ownFade(lensToPivot: number): number
 	return 0.7 * math.clamp((Clearance.OwnNear - lensToPivot) / 2.5, 0, 1)
 end
 -- The player's BaseParts are cached like a body's and written only when the quantised fade changes.
-local ownModel: Model?, ownValue = nil, 0
 local ownParts: { BasePart } = {}
 local ownStale = true
 local ownLinks: { RBXScriptConnection } = {}
 local function ownChanged(d: Instance)
 	if d:IsA("BasePart") then ownStale = true end
 end
-function Clearance.own(model: Model, lensToPivot: number)
+-- Whether an accessory handle crosses the line from the lens to a hostile in Range (film 10, 20 Dec: the player's
+-- straw hat hid Shen from behind through his whole warning).
+local function hatCovers(lens: Vector3): boolean
+	for _, part in ownHats do
+		local cf, h = part.CFrame, part.Size * 0.5
+		local a, b, c = cf.RightVector * h.X, cf.UpVector * h.Y, cf.LookVector * h.Z
+		local ext = Vector3.new(math.abs(a.X) + math.abs(b.X) + math.abs(c.X), math.abs(a.Y) + math.abs(b.Y) + math.abs(c.Y), math.abs(a.Z) + math.abs(b.Z) + math.abs(c.Z))
+		for _, sight in sights do
+			if Clearance.crosses(lens, sight, cf.Position - ext, cf.Position + ext) then return true end
+		end
+	end
+	return false
+end
+-- `lens` (the camera position) and dt drive the hat fade; Clearance.step must run first this frame for its sights.
+function Clearance.own(model: Model, lensToPivot: number, lens: Vector3?, dt: number?)
 	local value = math.floor(Clearance.ownFade(lensToPivot) * 20 + 0.5) / 20
-	if model == ownModel and value == ownValue then return end
 	if model ~= ownModel then
 		for _, link in ownLinks do link:Disconnect() end
 		ownLinks[1] = model.DescendantAdded:Connect(ownChanged)
 		ownLinks[2] = model.DescendantRemoving:Connect(ownChanged)
-		ownStale = true
+		ownStale, hatAmount = true, 0
 	end
+	local changed = model ~= ownModel or value ~= ownValue or ownStale
 	ownModel, ownValue = model, value
 	if ownStale then
 		ownStale = false
 		gather(model, ownParts)
+		table.clear(ownHats)
+		for _, part in ownParts do
+			if part.Parent and part.Parent:IsA("Accessory") then table.insert(ownHats, part) end
+		end
 	end
+	local target = if lens and #ownHats > 0 and hatCovers(lens) then 1 else 0
+	if hatAmount ~= target then
+		local step = (dt or math.huge) / Clearance.Ease
+		hatAmount = if target > hatAmount then math.min(target, hatAmount + step) else math.max(target, hatAmount - step)
+		changed = true
+	end
+	if not changed then return end
+	local hat = math.max(value, Clearance.Fade * hatAmount) -- local only: other players still see the hat solid
 	for _, part in ownParts do
-		if part.Name ~= "HumanoidRootPart" then part.LocalTransparencyModifier = value end
+		if part.Name ~= "HumanoidRootPart" then
+			part.LocalTransparencyModifier = if part.Parent and part.Parent:IsA("Accessory") then hat else value
+		end
 	end
 end
 

@@ -124,6 +124,7 @@ later(view)
 Callouts.warn(view, "Deflect", 1.5, nil)
 Callouts.event(view, { Kind = "CounterHit", Source = 1, Target = 9, Value = 20 })
 check(string.find(view.Text.Text, "PERILOUS", 1, true) ~= nil, "a held perilous warning is not overwritten by COUNTER")
+check(view.Text.Position.Y.Scale == Callouts.WarnLine and Callouts.WarnLine > 2 / 3, "the perilous warning sits in the lower third, off the foe it warns of")
 
 -- 6. A live CRITICAL line (PARRY!, POSTURE BROKEN) is not replaced by COUNTER; once it has gone, COUNTER shows.
 later(view)
