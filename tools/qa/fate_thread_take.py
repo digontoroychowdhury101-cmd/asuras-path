@@ -13,7 +13,7 @@ def call(tool, args):
     try: return c.call(tool, args)
     finally: c.close()
 def T(): return time.strftime("%H:%M:%S")
-SID = next(s["id"] for s in json.loads(call("list_roblox_studios", {})[1])["studios"] if s.get("placeId") == 118614906972571)
+SID = os.environ.get("ASURA_SID") or next(s["id"] for s in json.loads(call("list_roblox_studios", {})[1])["studios"] if s.get("placeId") == 118614906972571)  # the runner passes its id: the lookup can miss while Play is up
 def luau(dm, code): return call("execute_luau", {"studio_id": SID, "datamodel_type": dm, "code": code})[1]
 def load():
     r = subprocess.run(["powershell", "-NoProfile", "-Command", "$c=(Get-CimInstance Win32_Processor|Measure-Object LoadPercentage -Average).Average; $m=[math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB,1); \"cpu $c% free ${m}GB\""], capture_output=True, text=True)
@@ -22,7 +22,7 @@ log = {"start": T()}
 def note(k, v): log[k] = v; print(k, T(), str(v)[:1200], flush=True)
 FOCUS = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(M, "work", "wu_anim", "focus_studio.ps1")]
 subprocess.run(FOCUS)
-call("start_stop_play", {"studio_id": SID, "is_start": True})
+call("start_stop_play", {"studio_id": SID, "is_start": True}); t_play = time.time()
 title = subprocess.Popen([sys.executable, os.path.join(M, "tools", "qa", "pass_title.py"), SID, "300"], cwd=M)
 PEEK = '''local p = game:GetService("ReplicatedStorage"):FindFirstChild("AsurasPath"); p = p and p:FindFirstChild("Perf")
 local sky = game:GetService("Lighting"):FindFirstChild("AsuraTitleSky")
@@ -31,6 +31,7 @@ return tostring(p and p:GetAttribute("TerrainDone")) .. "/" .. tostring(p and p:
 t0, s = time.time(), ""
 while time.time() - t0 < 420:
     s = luau("Server", PEEK).strip().splitlines()[-1]
+    if s.count("|") != 2 or "/" not in s.split("|")[0]: time.sleep(3); continue  # a garbled MCP read, poll again
     d, tot = s.split("|")[0].split("/")
     if d == tot and d != "nil" and "nosky" in s and s.endswith("true"): break
     time.sleep(3)
@@ -62,6 +63,16 @@ def still(name):
         note("shot_" + name, f"{len(c.images)} image(s)")
     finally: c.close()
 still("lobby")
+# orchestrator 20 Dec: a textured prop from a still after 60 s in Play; clay means stop and tell, no film
+time.sleep(max(0, 60 - (time.time() - t_play))); still("texprobe")
+tex = luau("Client", '''local cp, ok, bad, list = game:GetService("ContentProvider"), 0, 0, {}
+for _, d in workspace:GetDescendants() do if d:IsA("SurfaceAppearance") then table.insert(list, d) end; if #list >= 6 then break end end
+cp:PreloadAsync(list, function(_, st) if st == Enum.AssetFetchStatus.Success then ok += 1 else bad += 1 end end)
+return "maps ok " .. ok .. " failed " .. bad''')
+note("textures", tex)
+if "failed 0" not in tex:  # "ok 0 failed 0" means none streamed near the lobby, not clay (20 Dec still showed textures)
+    note("CLAY", "textures did not load: no film"); call("start_stop_play", {"studio_id": SID, "is_start": False})
+    json.dump(log, open(os.path.join(OUT, "take.json"), "w"), indent=1); sys.exit(5)
 # Stand at the glade altar's spawn, facing the road, so the thread starts at a known place.
 note("place", luau("Server", '''local O = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Overworld)
 local a = O.Altars.Altar_MonasteryGate.Spawn; local b = O.Altars.Altar_BellTerrace.Placement

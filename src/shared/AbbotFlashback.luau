@@ -31,7 +31,7 @@ Kit.Length = 26
 Kit.Leave = 150
 Kit.MaxParts = 20 -- props (Rows); the figures are rigs, at most MaxFigures of them
 Kit.MaxFigures = 5
-Kit.Ghost = 0.2 -- transparency of a shown ghost (lit SmoothPlastic under a soft Highlight glow); flames are Neon and show at Flame
+Kit.Ghost = 0.35 -- transparency of a shown ghost (lit SmoothPlastic under a soft Highlight glow); flames are Neon and show at Flame
 -- The shot (stage-local studs): low and about 10 studs back up the stair from the action's middle, looking at chest
 -- height on the bell's line, pushing a tenth of the way in over the scene.
 Kit.Camera = table.freeze({ X = -2.5, Z = 10, Height = 3.5, FocusY = 2.8, Push = 0.1 })
@@ -82,10 +82,11 @@ Kit.Poses = table.freeze({
 	Offer = { RightShoulder = { 45, 0, 0 }, RightElbow = { 10, 0, 0 }, Waist = { -25, 0, 0 }, Neck = { -15, 0, 0 } },
 	Kneel = { Waist = { -12, 0, 0 }, Neck = { -20, 0, 0 }, RightHip = { 90, 0, 0 }, RightKnee = { -90, 0, 0 }, LeftHip = { -5, 0, 0 },
 		LeftKnee = { -90, 0, 0 }, LeftShoulder = { 8, 0, 0 }, RightShoulder = { 8, 0, 0 } },
-	Hunch = { Waist = { -20, 0, 0 }, Neck = { 10, 0, 0 }, LeftShoulder = { 25, 0, 0 }, RightShoulder = { 25, 0, 0 }, LeftElbow = { 40, 0, 0 }, RightElbow = { 40, 0, 0 } },
-	Eat = { Waist = { -8, 0, 0 }, Neck = { 28, 0, 0 }, RightShoulder = { 110, 0, 0 }, RightElbow = { 70, 0, 0 } },
+	-- Root tilts the whole body: Anselm's skin is bound to his root, so only Root moves him (agy rf5: a frozen statue)
+	Hunch = { Root = { -10, 0, 0 }, Waist = { -20, 0, 0 }, Neck = { 10, 0, 0 }, LeftShoulder = { 25, 0, 0 }, RightShoulder = { 25, 0, 0 }, LeftElbow = { 40, 0, 0 }, RightElbow = { 40, 0, 0 } },
+	Eat = { Root = { 7, 0, 0 }, Waist = { -8, 0, 0 }, Neck = { 28, 0, 0 }, RightShoulder = { 110, 0, 0 }, RightElbow = { 70, 0, 0 } },
 	Lift = { LeftShoulder = { 160, 0, 0 }, RightShoulder = { 160, 0, 0 }, LeftElbow = { 15, 0, 0 }, RightElbow = { 15, 0, 0 }, Neck = { 12, 0, 0 } },
-	Bowed = { Waist = { -35, 0, 0 }, Neck = { -25, 0, 0 }, RightHip = { 90, 0, 0 }, RightKnee = { -90, 0, 0 }, LeftHip = { -5, 0, 0 },
+	Bowed = { Root = { -26, 0, 0 }, Waist = { -35, 0, 0 }, Neck = { -25, 0, 0 }, RightHip = { 90, 0, 0 }, RightKnee = { -90, 0, 0 }, LeftHip = { -5, 0, 0 },
 		LeftKnee = { -90, 0, 0 }, LeftShoulder = { -10, 0, 0 }, RightShoulder = { -10, 0, 0 } },
 })
 

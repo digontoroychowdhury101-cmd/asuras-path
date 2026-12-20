@@ -1,3 +1,4 @@
+- 2026-12-20 canon-world: flashback round 6 after agy 4/10: fainter ghosts with no outline, the Abbot leans, eats and bows, capture starts at the trigger. Next: refilm rf6 and an agy blind read.
 20 Dec landmark-biome: Bellwood Hollow outer Rock skin weathered with 15 crown crags (orchestrator approved on the Studio before/after); inner vault unchanged, build no slower, 60 fps. Next: ridgenight slot Play-checks it and saves; haze near Bellwood still flattens its face (card for later).
 20 Dec Titan: Cairn rock clips gain Sfx markers (RockGrow, HammerBite, RipHeave) for sfx's hook; poses unchanged. Next: upload ask with the creator's yes; Drust fur gate A sheet; Skarn neck DoubleSided frame cost in Film 6.
 20 Dec: Skarn arrival sounds +4 dB; clip Sfx marker hook for Cairn's rock sounds (Titan adds markers). Not yet heard in Play.

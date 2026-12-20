@@ -129,7 +129,8 @@ local CORNERS = { Vector3.new(1, 1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, -1
 -- lowest point meets the ground under it (planted feet or knees, never sunk, never floating).
 local function pose(g: Ghost, frame: CFrame, x: number, z: number, yaw: number, angles: { [string]: { number } })
 	local at = frame * CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(yaw), 0)
-	local cfs: { [BasePart]: CFrame } = { [g.Root] = at * CFrame.new(0, 3, 0) }
+	local tilt = angles.Root or { 0, 0, 0 } -- whole-body lean, about the hips
+	local cfs: { [BasePart]: CFrame } = { [g.Root] = at * CFrame.new(0, 3, 0) * CFrame.Angles(math.rad(tilt[1]), math.rad(tilt[2]), math.rad(tilt[3])) }
 	for _, j in g.Joints do
 		local r = angles[j.Name]
 		local turn = if r then CFrame.Angles(math.rad(r[1]), math.rad(r[2]), math.rad(r[3])) else CFrame.identity
@@ -279,7 +280,7 @@ local function step()
 		for _, part in g.Parts do part.Transparency = if part == g.Root or dressed then 1 else see end
 		for _, w in g.Worn do w.Part.Transparency = see end
 		local glow = g.Model:FindFirstChildOfClass("Highlight")
-		if glow then glow.FillTransparency, glow.OutlineTransparency = 0.7 + 0.3 * hidden, 0.45 + 0.55 * hidden end
+		if glow then glow.FillTransparency = 0.88 + 0.12 * hidden end -- a faint fill keeps the body's shading; no outline (ruling)
 		if g.Hand then hands[fig.Name] = g.Hand end
 	end
 	for i, r in Kit.Rows do
