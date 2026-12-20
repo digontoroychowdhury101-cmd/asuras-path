@@ -423,7 +423,17 @@ end
 local ai = fs.readFile("src/server/Services/AIService.luau")
 check("AIService sets the limits from the boss definition at spawn",
 	string.find(ai, "local moveCap, turnRate, neutralTurn = (boss :: any).MoveSpeedCap, (boss :: any).TurnRate, (boss :: any).NeutralTurnRate", 1, true) ~= nil
-		and string.find(ai, "Characters.SetMotionLimits(id, moveCap, turnRate, (boss :: any).Colossal == true, neutralTurn)", 1, true) ~= nil)
+		and string.find(ai, "Characters.SetMotionLimits(id, moveCap, turnRate, (boss :: any).Colossal == true, neutralTurn, (boss :: any).MotionRamp)", 1, true) ~= nil)
+local cs = fs.readFile("src/server/CharacterService.luau")
+check("CharacterService: a MotionRamp eases walk speed and turn rate up from a stand (text)",
+	string.find(cs, "e.MotionRamp = if type(ramp) == \"number\" and ramp > 0 then ramp else nil", 1, true) ~= nil
+		and string.find(cs, "math.rad(limit) * TICK * ramp", 1, true) ~= nil
+		and string.find(cs, "if e.MotionRamp and Strike.turnStep(f.State, 0, 0, 1) == math.huge then", 1, true) ~= nil -- windups keep full tracking
+		and string.find(cs, "> e.MotionRamp then e.TurnSince = simTime end", 1, true) ~= nil -- small corrections do not restart it
+		and string.find(cs, "if e.MotionRamp and free and speed > 0 then", 1, true) ~= nil
+		and string.find(cs, "speed *= math.clamp((simTime - (e.MoveSince or -math.huge) + TICK) / e.MotionRamp, 0, 1)", 1, true) ~= nil)
+check("BossRoster: Baize eases to full speed and turn rate over 0.3 s (MotionRamp)",
+	string.find(fs.readFile("src/shared/BossRoster.luau"), "world.Bosses.VenerableBaize.MotionRamp = 0.3", 1, true) ~= nil)
 local _, plantedGuards = string.gsub(ai, "if not planted and ", "")
 check("AIService: a Planted boss neither recomposes, dashes away nor strafes; a turn cap alone leaves them (text)",
 	string.find(ai, "local planted = agent.Boss ~= nil and (agent.Boss :: any).Planted == true", 1, true) ~= nil and plantedGuards == 4)

@@ -1,3 +1,4 @@
+20 Dec: Baize MotionRamp (0.3 s walk/turn ease from a stand, neutral only) landed for Drust's paw slide; next: Titan films once to settle it.
 20 Dec perf: snow refuge biome spot fails the floor (42 fps, 550 ms hitches, render p95 8.3); cause unmeasured, needs a profiler capture. Other scenes pass. perf-lag parked (pacing).
 canon-world: rf61 filmed and saved v806; take scripts now wait for terrain plus 60 s and keep a textured-prop still. Sheet to orchestrator next, then park (pacing stage 2).
 Skarn storm-circle bolts sit ~5 dB under his arrival (styl g1r3b2); styl's g1r4 re-reads.

@@ -87,6 +87,10 @@ export type Entity = {
 	MoveCap: number?, -- a boss body's fastest ground speed, studs per second (SetMotionLimits)
 	TurnLimit: number?, -- a boss body's fastest turn, degrees per second (SetMotionLimits)
 	NeutralTurnLimit: number?, -- the same, outside its attacks only: they keep the shared windup turn (SetMotionLimits)
+	MotionRamp: number?, -- seconds a boss body takes to reach its full walk speed and turn rate from a stand (SetMotionLimits)
+	MoveSince: number?, -- when it last started walking from a stand, and when its turn last began and last stepped (MotionRamp)
+	TurnSince: number?,
+	TurnedAt: number?,
 	StrikeLow: boolean?, -- a colossus's blows sweep at a standing player's height, not at his own root (SetMotionLimits)
 	FaceAim: Vector3?, -- where Face last told a turn-limited body to look, and when (stepTurn)
 	FaceAimAt: number?,
@@ -426,10 +430,18 @@ local function stepTurn(e: Entity)
 	local direction = flatUnit(aim - origin)
 	if direction.Magnitude == 0 then return end
 	local startup = if f.Move then f.Move.Timing.StartupSeconds else 0
-	local step = math.min(Strike.turnStep(f.State, simTime - f.StateStart, startup, TICK), math.rad(limit) * TICK)
+	-- A body with a MotionRamp eases into each neutral turn, so its planted paws are not dragged before its turn clip steps them
+	-- round. Windups keep their full tracking (tells stay as fair as before); only a turn after a full ramp's stillness restarts it.
+	local ramp = 1
+	if e.MotionRamp and Strike.turnStep(f.State, 0, 0, 1) == math.huge then
+		if simTime - (e.TurnedAt or -math.huge) > e.MotionRamp then e.TurnSince = simTime end
+		ramp = math.clamp((simTime - (e.TurnSince :: number) + TICK) / e.MotionRamp, 0, 1)
+	end
+	local step = math.min(Strike.turnStep(f.State, simTime - f.StateStart, startup, TICK), math.rad(limit) * TICK * ramp)
 	local from = yawOf(e.Root.CFrame)
 	local yaw = Strike.turn(from, Strike.yaw(direction.X, direction.Z) :: number, step)
 	if math.abs(yaw - from) < 1e-5 then return end
+	e.TurnedAt = simTime
 	e.Root.CFrame = CFrame.new(origin) * CFrame.Angles(0, yaw, 0)
 	-- Writing the root CFrame cancels the Humanoid's MoveTo (see Face): keep the walk going through the turn.
 	local goal = e.LastMoveTo
@@ -1638,6 +1650,11 @@ local function applyLocomotion(e: Entity)
 	else
 		e.PivotSince = nil -- an attack, a stun or a rooted beat ends the stand; the next one is timed afresh
 	end
+	-- A body with a MotionRamp eases from a stand to its walk, so its gait clip's first steps carry it instead of a slide.
+	if e.MotionRamp and free and speed > 0 then
+		if e.WalkSpeed <= 0.01 then e.MoveSince = simTime end
+		speed *= math.clamp((simTime - (e.MoveSince or -math.huge) + TICK) / e.MotionRamp, 0, 1)
+	end
 	if math.abs(speed - e.WalkSpeed) > 0.01 then
 		e.WalkSpeed = speed
 		e.Humanoid.WalkSpeed = speed
@@ -2032,13 +2049,15 @@ end
 -- and the fastest it turns (degrees per second; this replaces the skin's AsuraTurnRate for it). nil leaves a limit off. Its attacks'
 -- reach, timing and damage do not change. Set once at spawn (AIService, from the boss definition's MoveSpeedCap and TurnRate).
 -- `neutralTurnRate` caps the turn outside its attacks only (NeutralTurnRate): its windups keep the turn they have.
-function Service.SetMotionLimits(id: number, moveCap: number?, turnRate: number?, strikeLow: boolean?, neutralTurnRate: number?)
+-- `ramp` (MotionRamp, seconds) eases walk speed and turn rate up from a stand; nil starts at full rate.
+function Service.SetMotionLimits(id: number, moveCap: number?, turnRate: number?, strikeLow: boolean?, neutralTurnRate: number?, ramp: number?)
 	local e = entities[id]
 	if e and e.Kind == "Enemy" then
 		e.StrikeLow = if strikeLow == true then true else nil
 		e.MoveCap = if type(moveCap) == "number" and moveCap > 0 then moveCap else nil
 		e.TurnLimit = if type(turnRate) == "number" and turnRate > 0 then turnRate else nil
 		e.NeutralTurnLimit = if type(neutralTurnRate) == "number" and neutralTurnRate > 0 then neutralTurnRate else nil
+		e.MotionRamp = if type(ramp) == "number" and ramp > 0 then ramp else nil
 	end
 end
 

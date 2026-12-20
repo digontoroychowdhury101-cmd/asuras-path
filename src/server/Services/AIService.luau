@@ -1732,7 +1732,7 @@ local function spawnBoss(bossId: string, awaitingEntry: boolean): number?
 	-- A boss whose clips plant its feet names its own top speed and turn rate (BossRoster); most name neither.
 	local moveCap, turnRate, neutralTurn = (boss :: any).MoveSpeedCap, (boss :: any).TurnRate, (boss :: any).NeutralTurnRate
 	if moveCap or turnRate or neutralTurn or (boss :: any).Colossal then
-		Characters.SetMotionLimits(id, moveCap, turnRate, (boss :: any).Colossal == true, neutralTurn)
+		Characters.SetMotionLimits(id, moveCap, turnRate, (boss :: any).Colossal == true, neutralTurn, (boss :: any).MotionRamp)
 	end
 	bossLedgers[bossId] = agent.Ledger
 	agent.AwaitingEntry = awaitingEntry
