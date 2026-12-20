@@ -50,9 +50,9 @@ local function bus(track: Sound)
 	track.SoundGroup = group
 end
 
--- A stinger's cut: the score drops `decibels` at once, holds for `seconds` and comes back over 30 ms. The newest duck
--- wins. Nothing happens while no score plays.
-function Music.duck(score: Score, decibels: number, seconds: number)
+-- A stinger's cut: the score drops `decibels` at once, holds for `seconds` and comes back over `release` seconds (30 ms
+-- by default; the perilous sting's duck comes back slowly). The newest duck wins. Nothing happens while no score plays.
+function Music.duck(score: Score, decibels: number, seconds: number, release: number?)
 	local group = duckGroup
 	if not group or not score.Track then return end
 	duckToken += 1
@@ -60,7 +60,7 @@ function Music.duck(score: Score, decibels: number, seconds: number)
 	group.Volume = Rules.duckVolume(1, decibels)
 	task.delay(seconds, function()
 		if duckToken ~= token then return end
-		TweenService:Create(group, TweenInfo.new(0.03), { Volume = 1 }):Play()
+		TweenService:Create(group, TweenInfo.new(release or 0.03), { Volume = 1 }):Play()
 	end)
 end
 

@@ -54,6 +54,17 @@ function Player.start(state: any, ui: any): () -> ()
 				or boss == ui.BossId or boss == player:GetAttribute("AsuraEncounter")
 			if not mine then return end
 			if not fetched[boss] and Cues.Preload[boss] then fetched[boss] = true; Audio.preload(Cues.Preload[boss]) end
+			if cue.Kind == "Telegraph" and data.class == "Perilous" and (data.pulse == nil or data.pulse == 1) then
+				local impact = tonumber(data.impact)
+				local delay = if impact then impact - Cues.Perilous.Lead - Workspace:GetServerTimeNow() else -1
+				if delay >= -0.25 then
+					task.delay(math.max(delay, 0), function()
+						local p = Cues.Perilous
+						Audio.play(p.Key, SoundService, p.Volume, false, 1, "ClipLength")
+						if ui.BossScore then BossMusic.duck(ui.BossScore, p.DuckDb, p.Hold, p.Release) end
+					end)
+				end
+			end
 			local key, peakAt = Cues.boss(cue.Kind, boss, data)
 			if key then play(key, peakAt) end
 		end

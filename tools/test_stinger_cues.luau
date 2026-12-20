@@ -63,6 +63,13 @@ for boss, keys in Cues.Preload do
 	check(boss .. " preload is a roster boss", isBoss(boss))
 	for _, key in keys do check(key .. " preload key is an uploaded sound", assets:find(key .. ' = "rbxassetid://', 1, true) ~= nil) end
 end
+local P = Cues.Perilous
+check("the perilous sting is an uploaded sound", assets:find(P.Key .. ' = "rbxassetid://', 1, true) ~= nil)
+check("the perilous sting leads the hit by about 0.5 s", P.Lead >= 0.4 and P.Lead <= 0.6)
+check("the perilous duck is 6-8 dB for about 0.6 s", P.DuckDb >= 6 and P.DuckDb <= 8 and math.abs(P.Hold + P.Release - 0.6) <= 0.15)
+check("StingerPlayer sounds the first perilous pulse", player:find('data.class == "Perilous"', 1, true) ~= nil and player:find("data.pulse == 1", 1, true) ~= nil)
+check("StingerPlayer ducks the score for it", player:find("BossMusic.duck(ui.BossScore, p.DuckDb, p.Hold, p.Release)", 1, true) ~= nil)
+check("BossMusic.duck takes a release", fs.readFile("src/client/Controllers/BossMusic.luau"):find("TweenInfo.new(release or 0.03)", 1, true) ~= nil)
 check("StingerPlayer fetches each boss's preload", player:find("Audio.preload(Cues.Preload[boss])", 1, true) ~= nil)
 check("SpatialAudio has preload", fs.readFile("src/client/Controllers/SpatialAudio.luau"):find("function Audio.preload", 1, true) ~= nil)
 check("Bootstrap starts the player", fs.readFile("src/client/Bootstrap.client.luau"):find("StingerPlayer.start(state, ui)", 1, true) ~= nil)

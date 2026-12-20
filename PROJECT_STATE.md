@@ -1,3 +1,4 @@
+Perilous warning sting (placeholder TelegraphDeflect) + 7 dB score duck landed; next: Combat's shen10e measures it; TelegraphPerilous on the held list.
 20 Dec expansion: court gate veil v2 landed (rate 7, transparency 0.74, size 10-15), approved on the Play stills. Next: robbers r2 refilm after the Studio relaunch, Clapper film 10.
 20 Dec perf reread: all scenes 60 fps; basin render p95 8.5 ms (0.2 over the 120 aim); no look-neutral shadow cut. Biome dressing cheap (mountain/basin). Next: snow reread (bwb2).
 - 2026-12-20 canon-world: flashback round 6 after agy 4/10: fainter ghosts with no outline, the Abbot leans, eats and bows, capture starts at the trigger. Next: refilm rf6 and an agy blind read.
