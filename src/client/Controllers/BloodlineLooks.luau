@@ -19,6 +19,11 @@ local TEX = {
 	Spark = "rbxassetid://101037897911108",
 	Streak = "rbxassetid://72864526467906",
 	Smoke = "rbxasset://textures/particles/smoke_main.dds",
+	-- r7 painted crown (local kit copies, work/styl-vfx/gen_crown.py; uploads wait for the creator's yes)
+	CrownTines = { "rbxasset://textures/asuras/kit/crown_tine_f0_beam.png", "rbxasset://textures/asuras/kit/crown_tine_f1_beam.png",
+		"rbxasset://textures/asuras/kit/crown_tine_f2_beam.png", "rbxasset://textures/asuras/kit/crown_tine_f3_beam.png" },
+	CrownBacking = "rbxasset://textures/asuras/kit/crown_backing_beam.png",
+	CrownTrail = "rbxasset://textures/asuras/kit/crown_trail.png",
 }
 local HOT = Color3.fromRGB(252, 252, 252)
 local IRON = Color3.fromRGB(168, 168, 170)
@@ -178,113 +183,68 @@ local function stormcrowned(character: Model): Handle
 	-- crackle at 15 and vanished at 40. A crown reads by its points, so it is now a small band just over the head's top
 	-- with eight tapered tines standing up from it, tall and short in turn, each on a soft soot falloff drawn behind it
 	-- (darkness first, then brightness). The bolt crackle runs between the tine tips in combat only. Neutral white.
-	local R, N = 1.25, 8
-	local base: { Attachment } = {}
-	local tips: { Attachment } = {}
-	local cores: { Beam } = {}
-	local glows: { Beam } = {}
-	local shades: { Beam } = {}
-	local arcs: { Beam } = {}
-	local function point(name: string): Attachment
-		local p = Instance.new("Attachment")
-		p.Name, p.Parent = name, head
-		return p
+	-- r7 (orchestrator, 20 Dec: rethink approved): a painted crown, not built from strips. Four drawn frames of straight
+	-- jagged violet-white tines on a band, cross-faded in turn (no frame ever cuts in), over a violet-black backing that
+	-- gives the light a dark edge on bright sand. Each is a camera-facing Beam from a foot attachment to a top one, so the
+	-- painted image turns to face the player; both stand a stud toward the camera so the hat never hides the band.
+	-- Band width 1.75x the head (the image band is 0.586 of its width). Local kit images until the creator's yes.
+	local SIZE = 1.75 * head.Size.X / 0.586
+	local BAND = 0.234 -- the band sits this far up the image
+	local foot, top = Instance.new("Attachment"), Instance.new("Attachment")
+	foot.Name, top.Name = "CrownFoot", "CrownTop"
+	foot.Parent, top.Parent = head, head
+	local back = beam(foot, top, TEX.CrownBacking, ColorSequence.new(Color3.new(1, 1, 1)),
+		{ Width0 = SIZE, Width1 = SIZE, LightEmission = 0, Segments = 1, ZOffset = -0.05, Name = "CrownBacking" })
+	local frames: { Beam } = {}
+	for f = 1, 4 do
+		frames[f] = beam(foot, top, TEX.CrownTines[f], ColorSequence.new(Color3.new(1, 1, 1)),
+			{ Width0 = SIZE, Width1 = SIZE, LightEmission = 1, Segments = 1, Name = "CrownTines" })
 	end
-	local rest: { Vector3 } = {}
-	local lag: { Vector3 } = {}
-	for i = 1, N do
-		base[i], tips[i] = point("CrownPoint"), point("CrownTip")
-		rest[i], lag[i] = Vector3.zero, Vector3.zero
-	end
-	for i = 1, N do
-		local a, b, tall = base[i], base[i % N + 1], i % 2 == 1
-		-- the band: a solid white-hot line on its falloff
-		table.insert(shades, beam(a, b, TEX.Glow, ColorSequence.new(SOOT), { Width0 = 1.4, Width1 = 1.4, LightEmission = 0, ZOffset = -0.4, Name = "CrownShade" }))
-		table.insert(cores, beam(a, b, TEX.Glow, ColorSequence.new(HOT), { Width0 = 0.5, Width1 = 0.5, LightEmission = 0.8, Name = "CrownBand" }))
-		-- the tine: wide at its foot, tapering to a point
-		-- round 6 (agy 4-5/10, 'sharp rigid spikes'): a soft flame of glow, not a tapered hard band ending in a point
-		local w = if tall then 0.6 else 0.48
-		table.insert(shades, beam(a, tips[i], TEX.Glow, ColorSequence.new(SOOT), { Width0 = 1.8, Width1 = 0.9, LightEmission = 0, ZOffset = -0.4, Name = "CrownShade" }))
-		table.insert(glows, beam(a, tips[i], TEX.Glow, ColorSequence.new(HOT), { Width0 = 1.4, Width1 = 0.5, LightEmission = 1, ZOffset = -0.1, Name = "CrownHalo" }))
-		table.insert(cores, beam(a, tips[i], TEX.Glow, ColorSequence.new(HOT), { Width0 = w, Width1 = 0.2, LightEmission = 0.8, Name = "CrownTine" }))
-		-- arcs as soft bowed streaks (the zigzag bolt sheet read as ink, agy row 3)
-		arcs[i] = beam(tips[i], tips[(i + 1) % N + 1], TEX.Streak, ColorSequence.new(HOT, IRON), { Width0 = 0.45, Width1 = 0.45,
-			LightEmission = 1, CurveSize0 = 0.6, CurveSize1 = -0.6, Name = "CrownArc" })
-	end
-	-- one soft bloom over the whole crown, so 40 studs shows a lit head (agy: 'does not read at all' at 40)
-	local bloomAt = point("CrownBloomAt")
-	emitter(bloomAt, { Name = "CrownBloom", Texture = TEX.Glow, Color = ColorSequence.new(HOT), LightEmission = 1,
-		Size = NumberSequence.new(4.5), LockedToPart = true, Transparency = seq({ { 0, 1 }, { 0.3, 0.72 }, { 0.7, 0.72 }, { 1, 1 } }),
-		Lifetime = NumberRange.new(1.2, 1.6), Speed = NumberRange.new(0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-8, 8), Rate = 3 })
 	local crownLight = Instance.new("PointLight")
-	crownLight.Name, crownLight.Color, crownLight.Range, crownLight.Shadows = "CrownLight", HOT, 5, false
-	local lightAt = point("CrownLightAt")
-	crownLight.Parent = lightAt
-	local function place()
-		local y = headTop(character, head) + 0.25
-		for i = 1, N do
-			local t = (i - 1) * 2 * math.pi / N
-			local out = Vector3.new(math.cos(t) * R, y, math.sin(t) * R)
-			base[i].Position = out
-			rest[i] = out * Vector3.new(1.12, 1, 1.12) + Vector3.yAxis * (if i % 2 == 1 then 1.3 else 0.75) -- leaning out a touch
-			tips[i].Position = rest[i] + lag[i]
-		end
-		lightAt.Position = Vector3.new(0, y + 0.5, 0)
-		bloomAt.Position = Vector3.new(0, y + 0.8, 0)
-	end
+	crownLight.Name, crownLight.Color, crownLight.Range, crownLight.Shadows = "CrownLight", Color3.fromRGB(196, 170, 255), 5, false
+	crownLight.Parent = top
+	local y = 0
+	local function place() y = headTop(character, head) + 0.05 end
 	place()
 	local worn = character.ChildAdded:Connect(function() task.defer(place) end)
 	local unworn = character.ChildRemoved:Connect(place)
 	-- rarest tier: present the whole time, clear at rest and full in combat, eased both ways, never a pop
-	local combat, level = false, 0
-	-- a live crown, not a fixed hat ornament (orchestrator, 20 Dec: swing 5/10): each tip trails its own motion, so the tines
-	-- lean back as the head turns and the body swings; the glow wavers slowly and unevenly; on each swing one arc jumps
-	-- to another tine and fades. Slow noise and one jump per 0.35 s keep it inside the photosensitivity rules.
-	local prev: { Vector3 } = {}
-	local jump: { number } = {}
-	for i = 1, N do jump[i] = 0 end
+	local combat, level, surge = false, 0, 0
 	local lastTip: Vector3? = nil
-	local lastJump, hits = -1, 0
+	local lastJump = -1
+	local FRAME = 0.5 -- each frame holds 0.5 s and hands over across all of it, inside MinRamp 0.35
 	local live = RunService.RenderStepped:Connect(function(dt)
 		dt = math.max(dt, 1 / 240)
 		level = math.clamp(level + (if combat then dt else -dt) / 0.4, 0, 1)
-		local k = smooth(level)
 		local now = os.clock()
-		local cf = head.CFrame
-		for i = 1, N do
-			local at = cf * rest[i]
-			local want = if prev[i] then -(at - prev[i]) / dt * 0.03 else Vector3.zero
-			if want.Magnitude > 0.5 then want = want.Unit * 0.5 end
-			local scale = if i % 2 == 1 then 1 else 0.7
-			lag[i] = lag[i]:Lerp(cf:VectorToObjectSpace(want) * scale, math.min(1, dt * 9))
-			prev[i] = at
-			tips[i].Position = rest[i] + lag[i]
-		end
+		local k = smooth(level)
+		local cam = Workspace.CurrentCamera
+		local toCam = if cam then head.CFrame:VectorToObjectSpace(cam.CFrame.Position - head.Position) else Vector3.zAxis
+		toCam = Vector3.new(toCam.X, 0, toCam.Z)
+		toCam = if toCam.Magnitude > 0.01 then toCam.Unit else Vector3.zAxis
+		local bottom = Vector3.new(0, y - BAND * SIZE, 0) + toCam
+		foot.Position, top.Position = bottom, bottom + Vector3.new(0, SIZE, 0)
 		local weapon = character:FindFirstChild("AsuraWeapon")
 		if weapon and weapon:IsA("BasePart") then
 			local speed = if lastTip then (weapon.Position - lastTip).Magnitude / dt else 0
 			lastTip = weapon.Position
-			if combat and speed > 30 and now - lastJump > 0.35 then
-				lastJump = now
-				hits += 1 -- a fixed walk round the crown: nothing random re-strikes (test_bloodline_looks)
-				local i = (hits * 3) % N + 1
-				arcs[i].Attachment1 = tips[(i + 1 + hits % 3) % N + 1]
-				jump[i] = 1
-			end
+			if combat and speed > 30 and now - lastJump > 0.35 then lastJump, surge = now, 1 end
 		end
-		for j, b in cores do opacity(b, Comfort.flash((0.85 + 0.15 * k) * (0.9 + 0.1 * math.noise(j * 1.7, now * 1.1)))) end
-		for j, b in glows do opacity(b, Comfort.flash((0.25 + 0.2 * k) * (0.8 + 0.3 * math.noise(j * 2.3, now * 0.9)))) end
-		for _, b in shades do opacity(b, 0.4 + 0.15 * k) end
-		for i, b in arcs do
-			jump[i] = math.max(0, jump[i] - dt / 0.4)
-			opacity(b, Comfort.flash(math.max(0.35 * k, 0.95 * jump[i] * k)))
+		surge = math.max(0, surge - dt / 0.5)
+		local o = Comfort.flash(0.8 + 0.15 * k + 0.05 * smooth(surge))
+		local phase = (now / FRAME) % 4
+		for f, b in frames do
+			local d = math.abs(phase - (f - 1))
+			d = math.min(d, 4 - d)
+			opacity(b, o * math.max(0, 1 - d)) -- two neighbours share the light, so the crown's total never pulses
 		end
-		crownLight.Brightness = Comfort.flash(0.8 + 0.5 * k)
+		opacity(back, 0.9)
+		crownLight.Brightness = Comfort.flash(0.6 + 0.5 * k)
 	end)
-	-- a white-hot filament on a soft soot falloff so the sweep reads on a bright sky (round 3's iron band read as a flat card)
+	-- the swing: the painted wake, violet-black smoke under a violet-white bolt edge, drawn twice (dark, then lit)
 	local trails = bladeTrails(character, {
-		{ texture = TEX.Glow, color = ColorSequence.new(SOOT), light = 0, alpha = 0.4, width = 1.0, life = 0.4 },
-		{ texture = TEX.Streak, color = ColorSequence.new(HOT, IRON), light = 1, alpha = 1, width = 0.55, head = 0.8, life = 0.4 },
+		{ texture = TEX.CrownTrail, color = ColorSequence.new(Color3.new(1, 1, 1)), light = 0, alpha = 1, width = 1.0, life = 0.4 },
+		{ texture = TEX.CrownTrail, color = ColorSequence.new(Color3.new(1, 1, 1)), light = 1, alpha = 0.6, width = 1.0, life = 0.4 },
 	})
 	local hum = bed("Bloodline_Stormcrowned_CrownHum", head, 0.3) -- looped like Ashpalm's smoulder (sfx, 20 Dec): a one-shot went quiet after combat began
 	return {
@@ -348,9 +308,8 @@ local function stormcrowned(character: Model): Handle
 			trails.destroy()
 			worn:Disconnect()
 			unworn:Disconnect()
-			for i = 1, N do base[i]:Destroy() tips[i]:Destroy() end
-			lightAt:Destroy()
-			bloomAt:Destroy()
+			foot:Destroy()
+			top:Destroy()
 		end,
 	}
 end
