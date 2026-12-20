@@ -54,3 +54,33 @@ Valid: CPU 15-56% before each read (under the 80% void line), free RAM 3.0-3.7 G
 - The west burst did not come back (6.0 against 14.9), so the bwf3 figure was a one-off: likely streaming or a background task during that read. West now meets the aim.
 - Ranked cause: again the shadow pass. At the temple basin it draws 16.8M triangles and 2,521 calls for a view whose visible opaque pass is 0.89M / 89. On the approach it draws 6.35M / 1,478, against 2.07M / 318 visible. This machine has the headroom: the GPU spends 4.7 ms. Weaker GPUs will feel it first, and it is the one big lever left. Scripts, physics and effects are not causes anywhere.
 - Fix: none yet. Turning off CastShadow changes the look unless the piece's shadow can't be seen (buried, inside other geometry, or under a canopy that is already in shadow). Finding those needs a caster census by model at the basin. That is the next step.
+
+## Reread after the 17-19 Dec landings (bws1, 20 Dec 07:55-08:00)
+
+Valid: idle 60 fps at every spot (well above the 30 void line), CPU 18-50% before each read, free RAM 2.9-4.8 GB, Studio in front, read after WORLD_BUILT. Place v774, origin 502c8662. Same positions and method as bwp1.
+
+| Place | fps | p95 / max ms | render CPU p95 | GPU p95 | tris / calls | Shadows pass | heartbeat / physics p95 | CPU / free RAM |
+|---|---|---|---|---|---|---|---|---|
+| Bellwood temple basin | 59.7 | 19.1 / 41.9 | **8.5** | 4.9 | 1,409k / 356 | **17,694k / 2,603** | 0.7 / 1.0 | 39% / 3.6 GB |
+| Bellwood approach | 60 | 18.6 / 24.2 | 7.5 | 5.9 | 3,257k / 933 | 7,286k / 1,648 | 0.7 / 0.6 | 18% / 3.9 GB |
+| Lobby | 60 | 18.5 / 19.2 | 6.9 | 2.2 | 1,260k / 442 | 537k / 159 | 0.5 / 0.5 | 34% / 3.8 GB |
+| Forest W | 60 | 18.6 / 19.8 | 7.6 | 4.4 | 1,598k / 658 | 1,849k / 726 | 0.7 / 0.7 | 50% / 2.9 GB |
+
+- All four pass the 60 fps floor: p95 at most 19.1 ms, nothing over 50 ms.
+- Three of four meet the 120 aim. The basin misses it by 0.2 ms (8.5 against 8.3). Render CPU p95 rose 0.9-2.3 ms at every place since 16 Dec. The approach drew 0.6M more triangles and 130 more calls, from the 17-19 Dec landings.
+- Basin shadow test: the enclosed-caster finder found 0 of the 158 Landmark_Bellwood casters that no upward ray reaches. Every caster's shadow can be seen, so there is no look-neutral CastShadow cut, and nothing was landed. The before and after reads differ only by noise (17.69M against 17.51M shadow triangles).
+- Ranked cause, unchanged: the basin shadow pass, 17.7M triangles and 2,603 calls, against a visible opaque pass of 0.89M / 87. Any further cut there changes the look, which is the creator's call.
+- Biome-dressing spot: no read. densest.luau found no pieces, because BiomeDressingService builds a region only when a player is inside its range. A second short take (bwb1) reads the mountain, snow and basin clusters.
+
+## Biome dressing (99e54cfa), second short take (bwb1, 20 Dec 13:01-13:06)
+
+The view stands 140 studs east of the densest cell of the 23 new biome-dressing slots near each cluster, after waiting for the region to build. Studio was in front, the world was built, and the frame rate was 60 between reads.
+
+| Spot | pieces in cell | fps | p95 / max ms | render CPU p95 | GPU p95 | tris / calls | Shadows pass | CPU / free RAM |
+|---|---|---|---|---|---|---|---|---|
+| Mountain refuge (-7694, -6584) | 12 | 60 | 18.2 / 19.1 | 3.3 | 1.5 | 296k / 300 | 680k / 376 | 20% / 3.0 GB |
+| Snow refuge (-3429, -6400) | 1 | *void* | 18.5 / 468.7 | 4.9 | 2.6 | 1,162k / 295 | 2,644k / 703 | **95%** / 2.2 GB |
+| Basin dune ruin (-9510, -1399) | 9 | 60 | 18.3 / 19.5 | 5.1 | 1.6 | 350k / 399 | 558k / 379 | 35% / 2.7 GB |
+
+- The mountain and basin clusters pass the floor and the 120 aim, with render CPU p95 at most 5.1 ms. The new kit meshes are not a frame-cost risk there.
+- The snow read is void: CPU was at 95% before it, and only 1 piece had built. Its single 469 ms frame cannot be told apart from the machine load. It is being reread (bwb2) at the refuge and the pass cairn ring, after waiting for at least 4 pieces to build.
