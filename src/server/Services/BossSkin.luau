@@ -91,8 +91,10 @@ local STAGED = "AsuraBossSkinStaged"
 -- (19 Dec) Skarn's wing membranes are single sheets: from behind or below the near wing vanished (W41 probe, pair_fill)
 -- (20 Dec) all 16 of Skarn's chunks double-sided cost up to 1.6 ms render CPU (W42): only the six that are mostly membrane
 -- (rig chunks SM_06, 08-12 by wing-bone weight share, imported as these names) draw their back faces
+-- (20 Dec) plus his neck chunks SM_04/05 (model.005/006): the most decimation holes over 3 px of any single-sided chunk;
+-- stopgap until the closed jaw rig (work/wyrm_v/jaw/upload4) replaces the skin
 local DOUBLE_SIDED = { AsuraBoss_SlumberingTitan_P1 = true, AsuraBoss_AzureWyrm_P1 = {
-	["model.007"] = true, ["model.009"] = true, ["model.010"] = true, ["model.011"] = true, ["model.012"] = true, ["model.013"] = true } }
+	["model.005"] = true, ["model.006"] = true, ["model.007"] = true, ["model.009"] = true, ["model.010"] = true, ["model.011"] = true, ["model.012"] = true, ["model.013"] = true } }
 
 -- A clone of the template, scaled to the actor and bound to its limbs; nil and the reason if a piece cannot be bound.
 local function bindClone(actor: Model, template: Model): (Model?, string?, boolean, boolean)

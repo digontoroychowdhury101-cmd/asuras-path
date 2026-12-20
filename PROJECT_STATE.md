@@ -1,3 +1,4 @@
+Skarn neck chunks model.005/006 draw back faces (BossSkin DOUBLE_SIDED stopgap; Film 6 measured +0.07 ms CPU, 0 GPU at 25 studs) until the closed jaw rig replaces his skin. Next: Drust mesh re-derivation plan, Film 6 review.
 20 Dec: own-hat camera fade and PERILOUS warning at 0.70 landed (film 10 rulings); next: shen10e films hat, banner over a toast, FlowingJian and the perilous sting.
 Wu 20 Dec: Hester P1 set caps its 72 small open ends (export_p1_set.cap, glb e9bf35ff 19.12 MiB, not uploaded). Stage 1 Play take filmed with local clips: both Transforms play in full; first-blink preload still not firing in the court harness.
 Perilous warning sting (placeholder TelegraphDeflect) + 7 dB score duck landed; next: Combat's shen10e measures it; TelegraphPerilous on the held list.
