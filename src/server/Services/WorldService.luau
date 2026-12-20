@@ -667,9 +667,9 @@ local function buildGate(gate: FogGate, parent: Folder)
 		veil.Texture = assets.Textures.Smoke
 		veil.Shape, veil.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
 		veil.Color = ColorSequence.new(Color3.fromRGB(128, 130, 132), Color3.fromRGB(186, 186, 182))
-		veil.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 0.88), NumberSequenceKeypoint.new(1, 1) })
-		veil.Size = NumberSequence.new(7, 12)
-		veil.Lifetime, veil.Rate, veil.Speed = NumberRange.new(7, 10), 3, NumberRange.new(0.2, 0.5)
+		veil.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 0.74), NumberSequenceKeypoint.new(1, 1) })
+		veil.Size = NumberSequence.new(10, 15)
+		veil.Lifetime, veil.Rate, veil.Speed = NumberRange.new(7, 10), 7, NumberRange.new(0.2, 0.5)
 		veil.Acceleration, veil.Drag = Vector3.new(0, 0.12, 0), 0.4
 		veil.Rotation, veil.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-6, 6)
 		veil.LightEmission, veil.LightInfluence = 0, 1 -- lit by the scene: dim in dim light, never a glow
