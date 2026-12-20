@@ -1004,6 +1004,27 @@ do
 	Warm.sync(drust)
 	check("prewarm runs once per actor", #preloaded == count)
 end
+-- A flying look's gait (BossFlight) is preloaded too: Skarn is not in Rules.Locomotion, so his first run played on the idle
+-- for 1.0 s while RunForward downloaded, the body covering 14 studs (W49b, 20 Dec 2026).
+do
+	local preloaded = {}
+	local services = { AsurasPath = { Shared = { BossAnimationRules = AnimRules, BossFlight = require("../src/shared/BossFlight"),
+		BossEncounterRules = BossRules }, Simulation = { AnimationTiming = { MAX_RATE = 1.5 } } },
+		PreloadAsync = function(_, list) for _, clip in list do table.insert(preloaded, clip.AnimationId) end end }
+	local Warm = Scene.load("src/client/Controllers/BossAnimations.luau", {
+		game = { GetService = function() return services end },
+		script = { Parent = { PlaybackScale = { of = function() return 1, 1 end }, WyrmSoundPlayer = { step = function() end } } },
+		Instance = { new = function() return { Destroy = function() end } end },
+		task = { spawn = function(f, ...) f(...) end },
+		Enum = { HumanoidRigType = { R6 = "R6" }, AnimationPriority = { Idle = 1, Movement = 2, Action = 3, Action4 = 4 } } })
+	local gait = { "WalkForward", "RunForward", "Hover", "FlyForward", "Glide", "Takeoff", "Land" }
+	local attrs = { AsuraBossPhase = 1, AsuraBossPhases = 1, AsuraAnimationStatus = "Authored" }
+	for n, key in gait do attrs["AsuraBossAnimation_AzureWyrm_P1_" .. key] = "rbxassetid://30" .. n end
+	Warm.sync(fakeActor("AzureWyrm", "Creature", attrs))
+	local missing = {}
+	for n, key in gait do if not table.find(preloaded, "rbxassetid://30" .. n) then table.insert(missing, key) end end
+	check("prewarm preloads a flying look's ground and flight gait", #missing == 0, table.concat(missing, ","))
+end
 
 -- 12. The Twins flank instead of sharing one engage point (F10: 0.6 studs apart in Studio).
 do

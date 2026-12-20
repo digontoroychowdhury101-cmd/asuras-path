@@ -135,8 +135,10 @@ for region, values in combat do
 	byKey["Combat:" .. region] = values
 	byKey["Unbound:" .. region] = unbound(values)
 end
+-- Light B (orchestrator, 20 Dec, W49b cards): exposure 0.45 and mist and cloud at 70% lift a mid-grey card from 93/81 to
+-- 113/101 (sun/camera face); the base exposure left the camera face under 90.
 local wyrmStorm = profile(13.6, rgb(72, 82, 100), rgb(112, 124, 143), rgb(216, 230, 250),
-	rgb(137, 155, 180), 0.27, 1.65, -0.06, 0, -0.23)
+	rgb(96, 109, 126), 0.27, 1.65, 0.45, 0, -0.23)
 wyrmStorm.Lighting.Brightness = 1.18
 wyrmStorm.Lighting.EnvironmentDiffuseScale = 0.65
 wyrmStorm.Lighting.EnvironmentSpecularScale = 0.45
@@ -145,7 +147,7 @@ wyrmStorm.CB_ColorCorrection.Contrast = 0.12
 wyrmStorm.CB_Bloom.Intensity = 0.08
 byKey["Combat:AzureWyrm"] = wyrmStorm
 Profiles.WyrmApex = table.freeze({
-	Cover = 0.96, Density = 0.81, Cloud = rgb(100, 116, 138), WindGain = 1.7,
+	Cover = 0.96, Density = 0.81, Cloud = rgb(70, 81, 97), WindGain = 1.7, -- light B: 70% of rgb(100, 116, 138)
 	Sea = rgb(181, 197, 218), Lightning = rgb(176, 180, 188), LightningCore = rgb(242, 245, 250), -- white-hot core, iron-grey arcs, never blue (BOSS_SHEETS 6)
 })
 Profiles.Biomes = table.freeze(table.clone(combat))

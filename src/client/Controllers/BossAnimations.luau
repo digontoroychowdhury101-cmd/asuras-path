@@ -295,6 +295,13 @@ local function prewarm(model: Model)
 	local function queueMotion(index: number)
 		for action in Rules.Locomotion[look .. "_P" .. index] or Rules.Locomotion[look] or {} do queue(index, action) end
 		if Rules.Turns[look] then queue(index, "TurnLeft"); queue(index, "TurnRight") end
+		-- a flying look's gait lives in BossFlight, not Rules.Locomotion: Skarn's first run skated 1.0 s on the idle (W49b, 20 Dec)
+		local flying = Flight.Looks[look]
+		if flying then
+			for action in flying.Ground do queue(index, action) end
+			for action in Flight.Beating do queue(index, action) end
+			queue(index, "Takeoff"); queue(index, "Land")
+		end
 		for _, action in Rules.Reactions do queue(index, action) end
 	end
 	-- This phase's gait first: a first walk or turn held the paws in the idle pose while its clip downloaded, so the body

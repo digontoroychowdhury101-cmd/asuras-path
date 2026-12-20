@@ -62,6 +62,9 @@ do
 	check("Azure Wyrm storm holds the combat lighting floor",
 		L(l.Ambient) >= F.Ambient and L(l.OutdoorAmbient) >= F.Outdoor and l.ExposureCompensation >= F.Exposure
 		and a.Density <= F.Density and a.Haze <= F.Haze)
+	-- light B (W49b): base exposure left a mid-grey card's camera face at 81, under 90; B read 113/101
+	check("Azure Wyrm court uses light B", l.ExposureCompensation == 0.45 and a.Color == roblox.Color3.fromRGB(96, 109, 126)
+		and Profiles.WyrmApex.Cloud == roblox.Color3.fromRGB(70, 81, 97))
 	local Overworld = load("src/shared/Overworld.luau")
 	local court = Overworld.Courts.AzureWyrm
 	local V = roblox.Vector3.new
