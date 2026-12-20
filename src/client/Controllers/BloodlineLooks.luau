@@ -171,7 +171,7 @@ end
 export type Handle = { setCombat: (boolean) -> (), finisher: (Vector3) -> (), cast: (Vector3) -> (), destroy: () -> () }
 
 -- Stormcrowned (Legendary): an arc crown present at rest and full in combat, a lightning filament on the blade, and the finisher a rising
--- thunder column at the Skarn Thunder bar. Sounds: Bloodline_Stormcrowned_CrownHum (crown, low), _Crack and _Roll (finisher).
+-- thunder column at the Skarn Thunder bar. Sounds: Bloodline_Stormcrowned_CrownHum (crown, low, looped), _Crack and _Roll (finisher).
 local function stormcrowned(character: Model): Handle
 	local head = character:WaitForChild("Head") :: BasePart
 	-- Round 4 (blood4 take, 20 Dec): a 5-stud ring seen near edge-on from the player's camera collapsed into a line of
@@ -286,9 +286,9 @@ local function stormcrowned(character: Model): Handle
 		{ texture = TEX.Glow, color = ColorSequence.new(SOOT), light = 0, alpha = 0.4, width = 1.0, life = 0.4 },
 		{ texture = TEX.Streak, color = ColorSequence.new(HOT, IRON), light = 1, alpha = 1, width = 0.55, head = 0.8, life = 0.4 },
 	})
+	local hum = bed("Bloodline_Stormcrowned_CrownHum", head, 0.3) -- looped like Ashpalm's smoulder (sfx, 20 Dec): a one-shot went quiet after combat began
 	return {
 		setCombat = function(on: boolean)
-			if on and not combat then sound("Bloodline_Stormcrowned_CrownHum", head.Position, 0.3) end
 			combat = on
 			trails.set(on)
 		end,
@@ -343,6 +343,7 @@ local function stormcrowned(character: Model): Handle
 		end,
 		cast = function(_at: Vector3) end,
 		destroy = function()
+			if Audio and hum then Audio.stop(hum) end
 			live:Disconnect()
 			trails.destroy()
 			worn:Disconnect()
