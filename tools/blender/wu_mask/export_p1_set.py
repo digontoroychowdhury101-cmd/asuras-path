@@ -286,11 +286,44 @@ def check(ob):
     assert bare == 0 and most <= 4 and root == 0, (ob.name, bare, most, root)
 
 
+def cap(g, low, most=16, span=0.01):
+    """Fill every small open end (tube, cord and bead-neck ends: at most `most` rim vertices, under `span` across) with one
+    face. The rim's own UVs, material and piece go on it, so the bake is unaffected and the glb gains no vertex. The crown
+    band's two 70-vertex rims stay open: the closed core fills them from inside."""
+    bm = bmesh.new(); bm.from_mesh(low.data)
+    uv, pc = bm.loops.layers.uv.active, bm.faces.layers.int["piece"]
+    rims, seen = [], set()
+    for e in bm.edges:
+        if not e.is_boundary or e in seen:
+            continue
+        rim, st = [], [e]
+        while st:
+            x = st.pop()
+            if x in seen:
+                continue
+            seen.add(x); rim.append(x)
+            st += [y for v in x.verts for y in v.link_edges if y.is_boundary and y not in seen]
+        co = [v.co for x in rim for v in x.verts]
+        ext = max(max(c[i] for c in co) - min(c[i] for c in co) for i in range(3))
+        if len(rim) <= most and ext < span:
+            rims.append(rim)
+    made = bmesh.ops.holes_fill(bm, edges=[x for r in rims for x in r], sides=0)["faces"]
+    for f in made:
+        near = next(x.face for x in f.loops[0].vert.link_loops if x.face is not f)
+        f.material_index, f[pc], f.smooth = near.material_index, near[pc], True
+        for l in f.loops:
+            l[uv].uv = next(x for x in l.vert.link_loops if x.face is not f and x.face not in made)[uv].uv
+    bm.to_mesh(low.data); bm.free()
+    print("SET cap", g, "rims", len(rims), "faces", len(made))
+    assert len(made) == len(rims), (len(made), len(rims))
+
+
 subs = []
 for g in ("Regalia", "Mask"):
     low, names = low_group(g)
     atlas(low)
     bake(g, low)
+    cap(g, low)
     subs += split(g, low, names)
     bpy.data.objects.remove(low)
 for o in high["Regalia"] + high["Mask"] + pieces:

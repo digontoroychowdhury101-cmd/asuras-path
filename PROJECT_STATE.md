@@ -1,3 +1,4 @@
+Wu 20 Dec: Hester P1 set caps its 72 small open ends (export_p1_set.cap, glb e9bf35ff 19.12 MiB, not uploaded). Stage 1 Play take filmed with local clips: both Transforms play in full; first-blink preload still not firing in the court harness.
 Perilous warning sting (placeholder TelegraphDeflect) + 7 dB score duck landed; next: Combat's shen10e measures it; TelegraphPerilous on the held list.
 20 Dec expansion: court gate veil v2 landed (rate 7, transparency 0.74, size 10-15), approved on the Play stills. Next: robbers r2 refilm after the Studio relaunch, Clapper film 10.
 20 Dec perf reread: all scenes 60 fps; basin render p95 8.5 ms (0.2 over the 120 aim); no look-neutral shadow cut. Biome dressing cheap (mountain/basin). Next: snow reread (bwb2).
