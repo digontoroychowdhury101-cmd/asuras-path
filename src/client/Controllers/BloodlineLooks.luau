@@ -102,7 +102,7 @@ end
 
 -- The weapon layer: Trails on the held blade itself (tip to guard), 0.3 s, live while in combat. The server's strike arcs
 -- are Combat's and stay untouched. Rebuilt when the weapon part is swapped.
-type Stroke = { texture: string, color: ColorSequence, light: number, alpha: number, width: number, head: number? }
+type Stroke = { texture: string, color: ColorSequence, light: number, alpha: number, width: number, head: number?, life: number? }
 type Blade = { set: (boolean) -> (), destroy: () -> () }
 local TRAIL_LIFE = 0.3
 local function bladeTrails(character: Model, strokes: { Stroke }, grain: { [string]: any }?): Blade
@@ -126,7 +126,7 @@ local function bladeTrails(character: Model, strokes: { Stroke }, grain: { [stri
 			t.Name, t.Attachment0, t.Attachment1 = "BloodlineTrail", tip, guard
 			t.Texture, t.TextureMode, t.Color = st.texture, Enum.TextureMode.Stretch, st.color
 			t.LightEmission, t.LightInfluence, t.FaceCamera = st.light, 0, true
-			t.Lifetime, t.MinLength = TRAIL_LIFE, 0.05
+			t.Lifetime, t.MinLength = st.life or TRAIL_LIFE, 0.05
 			t.WidthScale = seq({ { 0, st.head or 1 }, { 1, st.width } })
 			-- the newest edge eases in off the blade, so a slow swing never shows the strip's hard square end
 			t.Transparency = seq({ { 0, 1 }, { 0.12, 1 - st.alpha }, { 1, 1 } })
@@ -199,16 +199,23 @@ local function stormcrowned(character: Model): Handle
 	for i = 1, N do
 		local a, b, tall = base[i], base[i % N + 1], i % 2 == 1
 		-- the band: a solid white-hot line on its falloff
-		table.insert(shades, beam(a, b, TEX.Glow, ColorSequence.new(SOOT), { Width0 = 0.9, Width1 = 0.9, LightEmission = 0, ZOffset = -0.4, Name = "CrownShade" }))
-		table.insert(cores, beam(a, b, TEX.Band, ColorSequence.new(HOT), { Width0 = 0.16, Width1 = 0.16, LightEmission = 0.6, Name = "CrownBand" }))
+		table.insert(shades, beam(a, b, TEX.Glow, ColorSequence.new(SOOT), { Width0 = 1.4, Width1 = 1.4, LightEmission = 0, ZOffset = -0.4, Name = "CrownShade" }))
+		table.insert(cores, beam(a, b, TEX.Glow, ColorSequence.new(HOT), { Width0 = 0.5, Width1 = 0.5, LightEmission = 0.8, Name = "CrownBand" }))
 		-- the tine: wide at its foot, tapering to a point
-		local w = if tall then 0.3 else 0.24
-		table.insert(shades, beam(a, tips[i], TEX.Glow, ColorSequence.new(SOOT), { Width0 = 1.0, Width1 = 0.3, LightEmission = 0, ZOffset = -0.4, Name = "CrownShade" }))
-		table.insert(glows, beam(a, tips[i], TEX.Glow, ColorSequence.new(HOT), { Width0 = 0.7, Width1 = 0.12, LightEmission = 1, ZOffset = -0.1, Name = "CrownHalo" }))
-		table.insert(cores, beam(a, tips[i], TEX.Band, ColorSequence.new(HOT), { Width0 = w, Width1 = 0.02, LightEmission = 0.6, Name = "CrownTine" }))
-		arcs[i] = beam(tips[i], tips[(i + 1) % N + 1], TEX.Bolt[1 + i % 3], ColorSequence.new(HOT, IRON), { Width0 = 0.25, Width1 = 0.25,
-			LightEmission = 0.6, TextureSpeed = 0.35 + 0.05 * (i % 4), Name = "CrownArc" })
+		-- round 6 (agy 4-5/10, 'sharp rigid spikes'): a soft flame of glow, not a tapered hard band ending in a point
+		local w = if tall then 0.6 else 0.48
+		table.insert(shades, beam(a, tips[i], TEX.Glow, ColorSequence.new(SOOT), { Width0 = 1.8, Width1 = 0.9, LightEmission = 0, ZOffset = -0.4, Name = "CrownShade" }))
+		table.insert(glows, beam(a, tips[i], TEX.Glow, ColorSequence.new(HOT), { Width0 = 1.4, Width1 = 0.5, LightEmission = 1, ZOffset = -0.1, Name = "CrownHalo" }))
+		table.insert(cores, beam(a, tips[i], TEX.Glow, ColorSequence.new(HOT), { Width0 = w, Width1 = 0.2, LightEmission = 0.8, Name = "CrownTine" }))
+		-- arcs as soft bowed streaks (the zigzag bolt sheet read as ink, agy row 3)
+		arcs[i] = beam(tips[i], tips[(i + 1) % N + 1], TEX.Streak, ColorSequence.new(HOT, IRON), { Width0 = 0.45, Width1 = 0.45,
+			LightEmission = 1, CurveSize0 = 0.6, CurveSize1 = -0.6, Name = "CrownArc" })
 	end
+	-- one soft bloom over the whole crown, so 40 studs shows a lit head (agy: 'does not read at all' at 40)
+	local bloomAt = point("CrownBloomAt")
+	emitter(bloomAt, { Name = "CrownBloom", Texture = TEX.Glow, Color = ColorSequence.new(HOT), LightEmission = 1,
+		Size = NumberSequence.new(4.5), LockedToPart = true, Transparency = seq({ { 0, 1 }, { 0.3, 0.72 }, { 0.7, 0.72 }, { 1, 1 } }),
+		Lifetime = NumberRange.new(1.2, 1.6), Speed = NumberRange.new(0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-8, 8), Rate = 3 })
 	local crownLight = Instance.new("PointLight")
 	crownLight.Name, crownLight.Color, crownLight.Range, crownLight.Shadows = "CrownLight", HOT, 5, false
 	local lightAt = point("CrownLightAt")
@@ -223,6 +230,7 @@ local function stormcrowned(character: Model): Handle
 			tips[i].Position = rest[i] + lag[i]
 		end
 		lightAt.Position = Vector3.new(0, y + 0.5, 0)
+		bloomAt.Position = Vector3.new(0, y + 0.8, 0)
 	end
 	place()
 	local worn = character.ChildAdded:Connect(function() task.defer(place) end)
@@ -275,8 +283,8 @@ local function stormcrowned(character: Model): Handle
 	end)
 	-- a white-hot filament on a soft soot falloff so the sweep reads on a bright sky (round 3's iron band read as a flat card)
 	local trails = bladeTrails(character, {
-		{ texture = TEX.Glow, color = ColorSequence.new(SOOT), light = 0, alpha = 0.3, width = 0.7 },
-		{ texture = TEX.Bolt[2], color = ColorSequence.new(HOT, IRON), light = 0.6, alpha = 1, width = 0.4 },
+		{ texture = TEX.Glow, color = ColorSequence.new(SOOT), light = 0, alpha = 0.4, width = 1.0, life = 0.4 },
+		{ texture = TEX.Streak, color = ColorSequence.new(HOT, IRON), light = 1, alpha = 1, width = 0.55, head = 0.8, life = 0.4 },
 	})
 	return {
 		setCombat = function(on: boolean)
@@ -341,6 +349,7 @@ local function stormcrowned(character: Model): Handle
 			unworn:Disconnect()
 			for i = 1, N do base[i]:Destroy() tips[i]:Destroy() end
 			lightAt:Destroy()
+			bloomAt:Destroy()
 		end,
 	}
 end
@@ -361,19 +370,19 @@ local function ashpalm(character: Model): Handle
 			-- a steady plume of crisp sparks rising about 4 studs off each palm (round 3 at rest read only at 15 studs): many and
 			-- small, so 15 studs reads and 40 shows a rising thread, never a blob
 			table.insert(idle, emitter(grip, { Name = "AshpalmEmbers", Texture = TEX.Spark, Color = ColorSequence.new(EMBER, EMBER_DIM),
-				LightEmission = 1, Brightness = Comfort.flash(2.5), Size = seq({ { 0, 0.3 }, { 1, 0.06 } }),
+				LightEmission = 1, Brightness = Comfort.flash(3), Size = seq({ { 0, 0.45 }, { 1, 0.08 } }),
 				Transparency = seq({ { 0, 0.05 }, { 0.7, 0.4 }, { 1, 1 } }), Lifetime = NumberRange.new(1.1, 1.5),
 				Speed = NumberRange.new(2, 3), SpreadAngle = Vector2.new(18, 18), Acceleration = Vector3.new(0, 0.8, 0),
-				Rotation = NumberRange.new(0, 360), Rate = 28 }))
+				Rotation = NumberRange.new(0, 360), Rate = 36 }))
 			-- grey ash lifting with them: the 'ash' half of the name, and a soft column that holds the rise at 40 studs
-			table.insert(idle, emitter(grip, { Name = "AshpalmWisp", Texture = TEX.Smoke, Color = ColorSequence.new(ASH, EMBER_DIM),
-				LightInfluence = 0.8, Size = seq({ { 0, 0.5 }, { 1, 1.6 } }), Transparency = seq({ { 0, 1 }, { 0.2, 0.72 }, { 1, 1 } }),
+			table.insert(idle, emitter(grip, { Name = "AshpalmWisp", Texture = TEX.Smoke, Color = ColorSequence.new(SOOT, ASH),
+				LightInfluence = 0.3, Size = seq({ { 0, 0.6 }, { 1, 2 } }), Transparency = seq({ { 0, 1 }, { 0.2, 0.55 }, { 1, 1 } }),
 				Lifetime = NumberRange.new(1.4, 2.0), Speed = NumberRange.new(1.2, 1.8), SpreadAngle = Vector2.new(10, 10),
 				Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-20, 20), Rate = 4 }))
 			-- the palm's own soft glow: a warm sprite on the hand, and a short light that warms the forearm, not the floor
 			table.insert(idle, emitter(grip, { Name = "AshpalmHalo", Texture = TEX.Glow, Color = ColorSequence.new(EMBER),
-				LightEmission = 1, Brightness = Comfort.flash(0.8), Size = NumberSequence.new(1.2), LockedToPart = true,
-				Transparency = seq({ { 0, 1 }, { 0.3, 0.8 }, { 1, 1 } }), Lifetime = NumberRange.new(0.8, 1.1), Speed = NumberRange.new(0),
+				LightEmission = 1, Brightness = Comfort.flash(1.5), Size = NumberSequence.new(2.2), LockedToPart = true,
+				Transparency = seq({ { 0, 1 }, { 0.3, 0.5 }, { 1, 1 } }), Lifetime = NumberRange.new(0.8, 1.1), Speed = NumberRange.new(0),
 				Rotation = NumberRange.new(0, 360), Rate = 6 }))
 			local glow = Instance.new("PointLight")
 			glow.Name, glow.Color, glow.Range, glow.Shadows = "AshpalmGlow", EMBER, 3, false
@@ -386,10 +395,11 @@ local function ashpalm(character: Model): Handle
 	local trails = bladeTrails(character, {
 		-- round 4 was too faint to see (agy: swing 4/10): a soot falloff under a tapering ember streak reads on a bright sky
 		-- without the round-3 card, whose 0.9 full-width head was the fault
-		{ texture = TEX.Glow, color = ColorSequence.new(SOOT), light = 0, alpha = 0.25, width = 0.6, head = 0.5 },
-		{ texture = TEX.Streak, color = ColorSequence.new(EMBER, EMBER_DIM), light = 1, alpha = 0.85, width = 0.3, head = 0.6 },
+		-- round 6 (agy 3/10 day, 'washes out on sand'): a wider, darker soot backing and a broad bright ember core, held longer
+		{ texture = TEX.Glow, color = ColorSequence.new(SOOT), light = 0, alpha = 0.5, width = 1.2, head = 0.7, life = 0.45 },
+		{ texture = TEX.Streak, color = ColorSequence.new(EMBER, EMBER_DIM), light = 1, alpha = 1, width = 0.6, head = 0.9, life = 0.45 },
 	}, { Name = "AshpalmGrain", Texture = TEX.Spark, Color = ColorSequence.new(EMBER, EMBER_DIM), LightEmission = 1,
-		Brightness = Comfort.flash(2.5), Size = seq({ { 0, 0.28 }, { 1, 0.05 } }), Transparency = seq({ { 0, 0.05 }, { 1, 1 } }),
+		Brightness = Comfort.flash(3), Size = seq({ { 0, 0.4 }, { 1, 0.06 } }), Transparency = seq({ { 0, 0.05 }, { 1, 1 } }),
 		Lifetime = NumberRange.new(0.35, 0.5), Speed = NumberRange.new(0.5, 1.5), SpreadAngle = Vector2.new(180, 180),
 		Acceleration = Vector3.new(0, 2, 0), Rate = 90 })
 	return {
