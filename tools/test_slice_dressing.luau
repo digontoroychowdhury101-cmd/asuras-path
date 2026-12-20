@@ -285,7 +285,9 @@ check("start trees at least halved", current.Tree <= 124 / 2)
 -- 20 Dec 2026 (st8c, orchestrator ruling after st8b): 789 outside. Heroes at A and B are Canopy_Tree_A at about 3x, 30-40 studs ahead with
 -- the flare off the road and the lens; A02 moved 33 studs from eye B (its flare filled B's lens); sun-gap strips over A's and B's roads
 -- plant the bank trees beside them smaller or not at all; no tall piece within 12 studs of the look eyes.
-check("outside placements match the start fade", outsideHash == 107199804)
+-- 20 Dec 2026 (st8d, orchestrator ruling after st8c): 872 outside. Tread cover on the road paint at the look eyes (bare walk strip
+-- 4.5-5 studs each side of the centreline), root collars and arms at the heroes, snags down A's road and walls on B's and C's left banks.
+check("outside placements match the start fade", outsideHash == 1146997781)
 do
 	-- 18 Dec: the art-less Basin and Snowfields dressing pieces stand on uploaded kit art (BiomeDressing.Slots), so their sizes and cells move.
 	local expected = { GoldenRavine = 961427719, AridBasin = 28456190, Snowfields = 600578196, MountainAscent = 900747979 }
@@ -488,9 +490,12 @@ for _, p in keepChecks do
 			if not (p.Floor and c.Altar) and dist(p.X, p.Z, c.X, c.Z) < classKeep(c.Keep, cls) - 1e-6 then table.insert(violations, p.Id .. " inside a circle at " .. c.X .. "," .. c.Z) end
 		end
 		local edge = p.Id:match("^LaneEdge_") and O.laneDress(p.X, p.Z) > 0
+		-- st8d: the look eyes' tread cover, hero root arms and collars stand on the road paint by design; they keep the bare walk strip instead.
+		local tread = p.Id:match("^Tread") ~= nil or p.Id:match("^RootArm_") ~= nil or p.Id:match("^Collar_") ~= nil
 		local nearest, road = math.huge, nil
 		for _, s in roads do
 			local d = S.segDist(s[1][1], s[1][2], s[2][1], s[2][2], p.X, p.Z)
+			if tread then nearest = math.min(nearest, d) continue end
 			if edge and laneAtSegment[s[1]] then
 				if d < nearest then nearest, road = d, laneAtSegment[s[1]] end
 				continue
@@ -510,7 +515,7 @@ for _, p in keepChecks do
 		local sx, sz = (O.heightAt(p.X + 4, p.Z) - h) / 4, (O.heightAt(p.X, p.Z + 4) - h) / 4
 		local slope = math.sqrt(sx * sx + sz * sz)
 		local mat = O.materialAt(p.X, p.Z, h, slope, roadW, channelW, chasmW)
-		local hero = p.Id:find("Hero_", 1, true) ~= nil -- 20 Dec: hero trunks and their root fans stand on the bank (SliceDressing hero())
+		local hero = p.Id:find("Hero_", 1, true) ~= nil or p.Id:match("^Wall") ~= nil -- 20 Dec: hero trunks, their root fans and the st8d walls stand on the bank (SliceDressing hero(), WALLS)
 		if slope >= (if hero then 0.72 else S.Scatter[cls].MaxSlope) then table.insert(violations, p.Id .. " too steep") end
 		if edge then
 			local piece = S.Pieces[p.Piece]
@@ -519,8 +524,12 @@ for _, p in keepChecks do
 			end
 			borders[road] = (borders[road] or 0) + 1
 		end
-		if channelW >= 0.05 or chasmW >= 0.01 or h <= 3 or (roadW >= 0.5 and not edge) then table.insert(violations, p.Id .. " in water, channel, chasm or road") end
-		if not p.Floor and not hero and (S.Scatter[if cls == "Giant" then "Tree" else cls].Material[mat] or 0) <= 0 then table.insert(violations, p.Id .. " on " .. mat) end
+		if tread then
+			local piece = S.Pieces[p.Piece]
+			if nearest < 4.5 + piece.Radius * p.Scale or piece.Structure then table.insert(violations, p.Id .. " obstructs the trodden line") end
+		end
+		if channelW >= 0.05 or chasmW >= 0.01 or h <= 3 or (roadW >= 0.5 and not edge and not tread) then table.insert(violations, p.Id .. " in water, channel, chasm or road") end
+		if not p.Floor and not hero and not tread and (S.Scatter[if cls == "Giant" then "Tree" else cls].Material[mat] or 0) <= 0 then table.insert(violations, p.Id .. " on " .. mat) end
 	end
 end
 for _, lane in O.Lanes do
@@ -537,8 +546,8 @@ for i = 1, #trees do
 	for j = i + 1, #trees do
 		local a, b = trees[i], trees[j]
 		local ra, rb = S.Pieces[a.Piece].Radius * a.Scale, S.Pieces[b.Piece].Radius * b.Scale
-		-- a hero crown stands over the canopy (20 Dec): heroes keep trunk clearance only
-		local heroPair = a.Id:match("^Hero_") or b.Id:match("^Hero_")
+		-- a hero crown stands over the canopy (20 Dec): heroes, and st8d's look-eye walls, keep trunk clearance only
+		local heroPair = a.Id:match("^Hero_") or b.Id:match("^Hero_") or a.Id:match("^Wall") or b.Id:match("^Wall")
 		local need = if heroPair then 0.5 * (S.Pieces[a.Piece].Trunk * a.Scale + S.Pieces[b.Piece].Trunk * b.Scale) + 1 else S.CrownSpacing * (ra + rb)
 		if dist(a.X, a.Z, b.X, b.Z) < need - 1e-6 then tight += 1 end
 	end
@@ -644,8 +653,9 @@ do
 		check(key .. " both banks covered", math.min(cover[1], cover[2]) / 126 >= 0.6)
 		if key == "A" then
 			-- 20 Dec 2026 (st8c): the sun gap over A's road lifts the lowest crown over it from 13.1 to 38.1 studs (ruling: open the canopy over the road).
-			print("A lowest crown", 38.091613640206305, "->", low)
-			check("A keeps its ceiling", near(low, 38.091613640206305))
+			-- 20 Dec 2026 (st8d): the gap moves 60-150 studs ahead so the near road is in deep shade again: 38.1 -> 17.5 (still above RoadClearance 14).
+			print("A lowest crown", 17.45804358891033, "->", low)
+			check("A keeps its ceiling", near(low, 17.45804358891033))
 		elseif key == "C" then
 			local blocked = sky(x, y, z, dx, dz)
 			print("C upper frame", 100/256, "->", blocked)
@@ -658,6 +668,7 @@ do
 		for _, p in R.Placements do
 			if p.Class == "Grass" or p.Class == "Fern" or p.Class == "Flower" or p.Class == "Mushroom" or p.Class == "Reed" or p.Class == "Shrub" then continue end
 			local pc = S.Pieces[p.Piece]
+			if pc.Size[2] * p.Scale < 3 then continue end -- st8d tread cover (roots, scree) lies below the 5 stud eye
 			local r = (FLARE[(p.Piece:gsub("_Far$", ""))] or pc.Radius) * p.Scale
 			local along, cross = (p.X-x)*dx + (p.Z-z)*dz, math.abs((p.X-x)*dz - (p.Z-z)*dx)
 			if along + r > 0 and cross - r * 1.2 < math.max(along + r, 0) * tanH then

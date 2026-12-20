@@ -30,7 +30,9 @@ SliceDressing.Cell = 128 -- studs: the terrain tile size, so a cell key "i,j" is
 -- NOT Studio-profiled: +1% tris; re-profile with the enlarged 1400 x 1120 basin.
 -- TrisLod +0.1M 2026-12-15 (forest-look stage 2b): the sunken lane's woodland (77 trees in its band, was 11; 5.20M+). Profiled in the
 -- stage-2b take: render CPU / GPU at the two lane eyes, uncapped, before and after (PROJECT_STATE 15 Dec).
-SliceDressing.Budget = { MeshParts = 3200, PlaceholderParts = 3900, Tris = 9600000, TrisLod = 5300000, Placements = 1900 }
+-- MeshParts +200, PlaceholderParts +400, TrisLod +0.4M 2026-12-20 (forest-look st8d): tread cover, root collars and bank walls at the three
+-- look eyes (+~285 placements, about 3375 / 4240 / 5.63M). Profiled in the st8d take against st8c at the same eyes (render CPU 4.5-5.3, GPU 4.1-5.8 ms).
+SliceDressing.Budget = { MeshParts = 3400, PlaceholderParts = 4300, Tris = 9600000, TrisLod = 5700000, Placements = 1900 }
 
 -------------------------------------------------------------------------------------------------
 -- Pieces. Sub = one kit sub-mesh (Piece__Name). B = placeholder boxes { cx, cz, y0, y1, w, d } as fractions of the piece
@@ -618,11 +620,24 @@ SliceDressing.Glades = {
 -- Sun gaps (round 3, st8c): a strip of open sky over the view from eye (X, Z) along (DX, DZ), From..To studs ahead. No planted tree's crown
 -- reaches within Half of the strip: a tree beside it is planted smaller (never below its rule's least scale), else not at all. Sun reaches the road ahead and lights the mist (eye C is bright because its road is sunlit; A and B were 95-100% dark).
 SliceDressing.SunGaps = {
-	{ Id = "GapA", X = -3136, Z = -2234, DX = -110, DZ = -51, From = 30, To = 100, Half = 8 },
+	{ Id = "GapA", X = -3136, Z = -2234, DX = -110, DZ = -51, From = 60, To = 150, Half = 8 }, -- st8d: the bright gap sits down the road, the near road stays in shade
 	{ Id = "GapB", X = -3271, Z = -2316, DX = 1, DZ = -137, From = 30, To = 80, Half = 8 },
 } :: { any }
 -- The forest-look eyes A, B, C (work/forest_v): no tree's flared base (about 0.2 of its footprint width; Trunk is only the bole) within 12 studs.
 SliceDressing.LookEyes = { { -3136, -2234 }, { -3271, -2316 }, { -2651, -1650 } }
+-- Tread (st8d, orchestrator 20 Dec): no flat road plane in the look eyes' view. Low cover (kit plants, roots and scree carry no collision)
+-- on the road paint from Keep studs off the centreline out to Out, From..To ahead in the frame; inside Keep the trodden line stays bare and
+-- walkable (the fate thread runs on it). C's paint blends out 40 studs to the left, so its band is wide. Pieces = { class, piece, lo, hi, weight, min off }.
+SliceDressing.Tread = {
+	{ Id = "TreadA", X = -3136, Z = -2234, DX = -110, DZ = -51, From = 7, To = 130, Keep = 4.5, Out = 13, Spacing = 4 },
+	{ Id = "TreadB", X = -3271, Z = -2316, DX = 1, DZ = -137, From = 7, To = 110, Keep = 4.5, Out = 13, Spacing = 4 },
+	{ Id = "TreadC", X = -2651, Z = -1650, DX = -92, DZ = -175, From = 7, To = 120, Keep = 5, Out = 44, Spacing = 5 },
+} :: { any }
+SliceDressing.TreadPieces = {
+	{ "Grass", "Grass_Lush", 0.55, 0.9, 0.32, 0 }, { "Scree", "Scree_Patch_A", 0.3, 0.5, 0.14, 0 },
+	{ "Deadwood", "Exposed_Roots_A", 0.22, 0.34, 0.14, 0 }, { "Deadwood", "Exposed_Roots_B", 0.22, 0.34, 0.14, 0 }, { "Fern", "Fern_Bracken", 0.32, 0.5, 0.1, 3 },
+	{ "Mushroom", "Mushroom_Cluster", 0.4, 0.6, 0.05, 2 },
+} :: { any }
 
 -- Lines of sight kept free of anything that would block them: a placement is refused when its top stands above the ray (minus Margin)
 -- where it crosses a crown's reach of the line. From = world XZ, FromSpawn = an altar spawn, or FromNear = the route point nearest a hero; To = hero id (its top).
@@ -1903,10 +1918,10 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 		local radius, trunk = piece.Radius * scale, piece.Trunk * scale
 		local d = nearRoad(x, z)
 		if d < math.max(12, 8 + (if class == "Tree" then trunk / 2 else radius)) or gladeWeight(x, z) > 0
-			or hostile(x, z, class, list, roadSegs, lanes, rule.Tall == true) or crowded(x, z, class, radius, trunk, id:match("^Hero_") ~= nil) then return false end -- a hero crown stands over the canopy: trunks only
+			or hostile(x, z, class, list, roadSegs, lanes, rule.Tall == true) or crowded(x, z, class, radius, trunk, id:match("^Hero_") ~= nil or id:match("^Wall") ~= nil) then return false end -- a hero (or st8d wall) crown stands over the canopy: trunks only
 		local h, paint, channel, chasm = Overworld.sampleAt(x, z)
 		local slope = math.sqrt((Overworld.heightAt(x + 4, z) - h)^2 + (Overworld.heightAt(x, z + 4) - h)^2) / 4
-		local hero = id:find("Hero_", 1, true) ~= nil -- a hero (and its root fan) stands on the bank itself, the fan over the downhill side
+		local hero = id:find("Hero_", 1, true) ~= nil or id:match("^Wall") ~= nil -- a hero (and its root fan, and the st8d walls) stands on the bank itself, the fan over the downhill side
 		if paint >= 0.5 or h <= 3 or channel >= 0.05 or chasm >= 0.01 or slope >= (if hero then 0.72 else rule.MaxSlope)
 			or not (rule.Material[Overworld.materialAt(x, z, h, slope, paint, channel, chasm)] or hero)
 			or blocksSight(x, z, h, piece, scale) then return false end
@@ -1998,13 +2013,117 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 	end
 	heroNear("Hero_A01", "Canopy_Tree_A", -3136, -2234, -110, -51, "Exposed_Roots_B", 1.5, { "Canopy_Tree_B", -3186.96, -2209.68, 3.6, 43, 53 })
 	-- A02 stands 32+ studs from eye B: at its old spot its flare (19 at 2.9x) filled B's lens in st8b. First bank spot that takes it.
-	for _, at in { { -3239, -2326 }, { -3236, -2318 }, { -3244, -2335 }, { -3232, -2330 } } do
+	-- st8d: its 19.4 stud flare walled B's right third from 33 studs; these spots are 39+ from eye B (20 of clearance).
+	for _, at in { { -3228, -2318 }, { -3226, -2326 }, { -3231, -2308 }, { -3222, -2312 } } do
 		if hero("Hero_A02", "Canopy_Tree_B", at[1], at[2], 2.9, 214, "Exposed_Roots_B", 0.75, 54) then break end
 	end
 	heroNear("Hero_B01", "Canopy_Tree_A", -3271, -2316, 1, -137, "Exposed_Roots_B", 1.5, { "Old_Gnarled_Tree", -3236.32, -2340.25, 2.4, 147, 287 })
 	hero("Hero_B02", "Canopy_Tree_B", -3255, -2406, 3, 310, "Exposed_Roots_B", 1.05, 90)
 	hero("Hero_C01", "Old_Gnarled_Tree", -2636.39, -1679.15, 1.86, 250, "Exposed_Roots_B", 1.5, 55) -- C is near the bar already: its st7 hero stays
 	hero("Hero_C02", "Canopy_Tree_B", -2684, -1756, 3, 66, "Exposed_Roots_A", 0.75, 43.5)
+
+	-- st8d (orchestrator 20 Dec): the ground and banks at the look eyes. Everything here keeps 12 studs plus its footprint off a look eye.
+	local function offEyes(x: number, z: number, r: number): boolean
+		for _, e in SliceDressing.LookEyes do
+			if worldDist(x, z, e[1], e[2]) < 12 + r then return false end
+		end
+		return true
+	end
+	local function heroAt(id: string): any
+		for i = #placements, 1, -1 do
+			if placements[i].Id == id then return placements[i] end
+		end
+		return nil
+	end
+	-- Root collar: an Exposed_Roots_A centred on each near hero hides the hard seam where the flare meets the bole (about 3.8 studs up at
+	-- scale 1, so 11 at 3x; the roots stand 5.9 at scale 1). Then one root arm reaches from the flare across the verge toward the road.
+	for _, id in { "Hero_A01", "Hero_A02", "Hero_B01", "Hero_B02", "Hero_C02" } do
+		local hp = heroAt(id)
+		if not hp then continue end
+		local s, flare = hp.Scale, (if hp.Piece == "Canopy_Tree_A" then 7.4 else 6.7) * hp.Scale
+		if nearAnyRoad(hp.X, hp.Z) - P.Exposed_Roots_A.Radius * 0.63 * s >= 4.5 and not blocksSight(hp.X, hp.Z, hp.Y, P.Exposed_Roots_A, 0.63 * s) then
+			accept("Deadwood", "Collar_" .. id, "Exposed_Roots_A", hp.X, hp.Z, hp.Y, 0.63 * s, rand(math.floor(hp.X), math.floor(hp.Z), 931), 0, 0, false)
+		end
+		local best, bx, bz = math.huge, 0, 0
+		for k = 0, 15 do
+			local a = k * math.pi / 8
+			local x, z = hp.X + math.cos(a) * (flare + 4), hp.Z + math.sin(a) * (flare + 4)
+			local d = nearAnyRoad(x, z)
+			if d < best then best, bx, bz = d, x, z end
+		end
+		local r = P.Exposed_Roots_A.Radius * 0.5
+		if best - r >= 4.5 and offEyes(bx, bz, r) and not blocksSight(bx, bz, Overworld.heightAt(bx, bz), P.Exposed_Roots_A, 0.5) then
+			accept("Deadwood", "RootArm_" .. id, "Exposed_Roots_A", bx, bz, Overworld.heightAt(bx, bz), 0.5, math.deg(math.atan2(bz - hp.Z, bx - hp.X)) / 360, r, 0, false)
+		end
+	end
+	-- Tread: low cover over the road edges, the centre Keep studs left bare. Roads' keeps are skipped on purpose; every other exclusion stays.
+	local treadTotal = 0
+	for _, e in SliceDressing.TreadPieces do treadTotal += e[5] end
+	for ti, t in SliceDressing.Tread do
+		local len = math.sqrt(t.DX * t.DX + t.DZ * t.DZ)
+		local fx, fz, S = t.DX / len, t.DZ / len, t.Spacing
+		local n = 0
+		for di = math.floor(t.From / S), math.ceil(t.To / S) do
+			for li = -math.ceil((t.To * TAN_H + 4) / S), math.ceil((t.To * TAN_H + 4) / S) do
+				step()
+				local depth = (di + rand(di, li, 940 + ti)) * S
+				local lat = (li + rand(di, li, 950 + ti) - 0.5) * S
+				if depth < t.From or depth > t.To or math.abs(lat) > depth * TAN_H + 4 or rand(di, li, 960 + ti) > 0.62 then continue end
+				local x, z = t.X + fx * depth - fz * lat, t.Z + fz * depth + fx * lat
+				local d = nearAnyRoad(x, z)
+				if d > t.Out then continue end
+				local roll, cum, e = rand(di, li, 970 + ti) * treadTotal, 0, SliceDressing.TreadPieces[1]
+				for _, c in SliceDressing.TreadPieces do
+					cum += c[5]
+					e = c
+					if roll <= cum then break end
+				end
+				local class, pick = e[1], e[2]
+				local piece = P[pick]
+				local scale = e[3] + (e[4] - e[3]) * rand(di, li, 980 + ti)
+				local radius, trunk = piece.Radius * scale, piece.Trunk * scale
+				local h, _, channel, chasm = Overworld.sampleAt(x, z)
+				local slope = math.sqrt((Overworld.heightAt(x + 4, z) - h) ^ 2 + (Overworld.heightAt(x, z + 4) - h) ^ 2) / 4
+				if d - radius < t.Keep + e[6] or h <= 3 or slope >= (SliceDressing.Scatter :: any)[class].MaxSlope or channel >= 0.05 or chasm >= 0.01 or not offEyes(x, z, if class == "Grass" then -6 else radius)
+					or hostile(x, z, class, list, {}, lanes, false) or blocksSight(x, z, h, piece, scale)
+					or (class ~= "Grass" and crowded(x, z, class, radius, trunk)) then continue end
+				n += 1
+				accept(class, string.format("%s_%03d", t.Id, n), pick, x, z, h, scale, rand(di, li, 990 + ti), radius, trunk, false)
+			end
+		end
+	end
+	-- Walls: per eye, a region (depth d0..d1, lateral l0..l1, + right, in steps) searched nearest first; at each spot the first piece that
+	-- stands is kept, up to Max per region. Walls keep trunks apart only (like heroes) and take the hero slope.
+	-- A: bare snags recede either side of the sun gap down the road (agy: no trunk layers in the centre mist); crowned trees further out.
+	-- B: its bright, bare left bank closes with trees, thicket and mossy rock. C: its bare left is the kept Pavilion sight (tall pieces
+	-- refused there out to 100 studs): its trees stand on the right bank and down the road, and only low logs, stumps, rock and thicket on the left.
+	local WALLS = {
+		{ "A", -3136, -2234, -110, -51, 58, 170, -32, -18, 7, 6, { { "Deadwood", "Dead_Standing_Trunk", 1.1 }, { "Deadwood", "Dead_Standing_Trunk", 0.85 }, { "Deadwood", "Tree_Stump_B", 1 } } },
+		{ "A", -3136, -2234, -110, -51, 58, 170, 12, 26, 7, 6, { { "Deadwood", "Dead_Standing_Trunk", 1.1 }, { "Deadwood", "Dead_Standing_Trunk", 0.85 }, { "Deadwood", "Tree_Stump_B", 1 } } },
+		{ "A", -3136, -2234, -110, -51, 70, 170, -48, -36, 9, 3, { { "Tree", "Canopy_Tree_C", 1.1 }, { "Tree", "Canopy_Tree_C", 0.9 } } },
+		{ "A", -3136, -2234, -110, -51, 70, 170, 30, 42, 9, 3, { { "Tree", "Canopy_Tree_C", 1.1 }, { "Tree", "Canopy_Tree_C", 0.9 } } },
+		{ "B", -3271, -2316, 1, -137, 16, 90, -34, -20, 6, 8, { { "Tree", "Canopy_Tree_D", 1.3 }, { "Tree", "Canopy_Tree_C", 1.1 }, { "Shrub", "Shrub_Thicket", 1.1 }, { "Outcrop", "Outcrop_Mossy", 0.9 }, { "Fern", "Fern_Sword", 0.7 } } },
+		{ "C", -2651, -1650, -92, -175, 14, 110, -100, -52, 8, 8, { { "Tree", "Canopy_Tree_A", 1.5 }, { "Tree", "Canopy_Tree_D", 1.3 }, { "Shrub", "Shrub_Thicket", 1.1 }, { "Outcrop", "Outcrop_Mossy", 1 } } },
+		{ "C", -2651, -1650, -92, -175, 30, 120, 18, 50, 8, 6, { { "Tree", "Canopy_Tree_A", 1.5 }, { "Tree", "Canopy_Tree_D", 1.3 }, { "Tree", "Canopy_Tree_C", 1.1 } } },
+		{ "C", -2651, -1650, -92, -175, 110, 190, -40, 30, 10, 5, { { "Tree", "Canopy_Tree_A", 1.5 }, { "Tree", "Canopy_Tree_D", 1.3 }, { "Deadwood", "Dead_Standing_Trunk", 1.1 } } },
+		{ "C", -2651, -1650, -92, -175, 14, 90, -44, -22, 7, 6, { { "Deadwood", "Fallen_Log_A", 0.8 }, { "Deadwood", "Tree_Stump_A", 0.9 }, { "Outcrop", "Outcrop_Mossy", 0.8 }, { "Shrub", "Shrub_Hazel", 1 } } },
+	}
+	for wi, w in WALLS do
+		local len = math.sqrt(w[4] * w[4] + w[5] * w[5])
+		local fx, fz, got, si = w[4] / len, w[5] / len, 0, 0
+		for depth = w[6], w[7], w[10] do
+			for lat = w[8], w[9], w[10] do
+				if got >= w[11] then break end
+				si += 1
+				local x, z = w[2] + fx * depth - fz * lat, w[3] + fz * depth + fx * lat
+				for _, c in w[12] do
+					local piece = P[c[2]]
+					local foot = if c[1] == "Tree" then 0.21 * math.max(piece.Size[1], piece.Size[3]) else piece.Radius
+					if offEyes(x, z, foot * c[3]) and bank(string.format("Wall%s_%d_%d", w[1], wi, si), c[1], c[2], x, z, c[3], rand(wi, si, 995) * 360) then got += 1 break end
+				end
+			end
+		end
+	end
 
 	-- Bell Terrace verge, s 520..800. The left row stands behind the pavilion sight line.
 	for i, site in {
