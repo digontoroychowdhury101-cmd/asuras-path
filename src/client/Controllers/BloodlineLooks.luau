@@ -174,42 +174,51 @@ export type Handle = { setCombat: (boolean) -> (), finisher: (Vector3) -> (), ca
 -- thunder column at the Skarn Thunder bar. Sounds: Bloodline_Stormcrowned_CrownHum (crown, low), _Crack and _Roll (finisher).
 local function stormcrowned(character: Model): Handle
 	local head = character:WaitForChild("Head") :: BasePart
-	-- a ring of five arcs 2.6 studs out (clear of a wide brim) and 0.9 studs above the head's own top (hat, hair, horns).
-	-- Round 2 was additive white on a bright sky and vanished; the core now carries its own body (LightEmission 0.6), and
-	-- a soft dark falloff behind each arc (the kit's soft glow sprite, tinted soot; no edge, never an outline) holds it
-	-- against sky, while on a dark interior the core's own light carries it.
-	-- Round 3 (agy): five loose arcs read as scribbles and vanished at 40 studs. Ten arcs now close one ring whose points
-	-- alternate 0.3 studs up, so it reads as a crown, with a soft white-hot halo under each arc for body at range and a
-	-- short light that touches the brim. Neutral white throughout, never blue.
-	local R, N = 2.6, 10
-	local points: { Attachment } = {}
-	local arcs: { Beam } = {}
-	local halos: { Beam } = {}
+	-- Round 4 (blood4 take, 20 Dec): a 5-stud ring seen near edge-on from the player's camera collapsed into a line of
+	-- crackle at 15 and vanished at 40. A crown reads by its points, so it is now a small band just over the head's top
+	-- with eight tapered tines standing up from it, tall and short in turn, each on a soft soot falloff drawn behind it
+	-- (darkness first, then brightness). The bolt crackle runs between the tine tips in combat only. Neutral white.
+	local R, N = 1.25, 8
+	local base: { Attachment } = {}
+	local tips: { Attachment } = {}
+	local cores: { Beam } = {}
+	local glows: { Beam } = {}
 	local shades: { Beam } = {}
-	for i = 1, N do
+	local arcs: { Beam } = {}
+	local function point(name: string): Attachment
 		local p = Instance.new("Attachment")
-		p.Name, p.Parent = "CrownPoint", head
-		points[i] = p
+		p.Name, p.Parent = name, head
+		return p
 	end
 	for i = 1, N do
-		local a, b = points[i], points[i % N + 1]
-		shades[i] = beam(a, b, TEX.Glow, ColorSequence.new(SOOT), { Width0 = 1.8, Width1 = 1.8, LightEmission = 0, Name = "CrownShade" })
-		halos[i] = beam(a, b, TEX.Glow, ColorSequence.new(HOT), { Width0 = 1.1, Width1 = 1.1, LightEmission = 1, Name = "CrownHalo" })
-		arcs[i] = beam(a, b, TEX.Bolt[1 + i % 3], ColorSequence.new(HOT, IRON), { Width0 = 0.45, Width1 = 0.45, LightEmission = 0.6,
-			TextureSpeed = 0.35 + 0.05 * (i % 4), Name = "CrownArc" })
+		base[i], tips[i] = point("CrownPoint"), point("CrownTip")
+	end
+	for i = 1, N do
+		local a, b, tall = base[i], base[i % N + 1], i % 2 == 1
+		-- the band: a solid white-hot line on its falloff
+		table.insert(shades, beam(a, b, TEX.Glow, ColorSequence.new(SOOT), { Width0 = 0.9, Width1 = 0.9, LightEmission = 0, ZOffset = -0.4, Name = "CrownShade" }))
+		table.insert(cores, beam(a, b, TEX.Band, ColorSequence.new(HOT), { Width0 = 0.16, Width1 = 0.16, LightEmission = 0.6, Name = "CrownBand" }))
+		-- the tine: wide at its foot, tapering to a point
+		local w = if tall then 0.3 else 0.24
+		table.insert(shades, beam(a, tips[i], TEX.Glow, ColorSequence.new(SOOT), { Width0 = 1.0, Width1 = 0.3, LightEmission = 0, ZOffset = -0.4, Name = "CrownShade" }))
+		table.insert(glows, beam(a, tips[i], TEX.Glow, ColorSequence.new(HOT), { Width0 = 0.7, Width1 = 0.12, LightEmission = 1, ZOffset = -0.1, Name = "CrownHalo" }))
+		table.insert(cores, beam(a, tips[i], TEX.Band, ColorSequence.new(HOT), { Width0 = w, Width1 = 0.02, LightEmission = 0.6, Name = "CrownTine" }))
+		arcs[i] = beam(tips[i], tips[(i + 1) % N + 1], TEX.Bolt[1 + i % 3], ColorSequence.new(HOT, IRON), { Width0 = 0.25, Width1 = 0.25,
+			LightEmission = 0.6, TextureSpeed = 0.35 + 0.05 * (i % 4), Name = "CrownArc" })
 	end
 	local crownLight = Instance.new("PointLight")
 	crownLight.Name, crownLight.Color, crownLight.Range, crownLight.Shadows = "CrownLight", HOT, 5, false
-	local lightAt = Instance.new("Attachment")
-	lightAt.Name, lightAt.Parent = "CrownLightAt", head
+	local lightAt = point("CrownLightAt")
 	crownLight.Parent = lightAt
 	local function place()
-		local y = headTop(character, head) + 0.9
-		for i, p in points do
+		local y = headTop(character, head) + 0.25
+		for i = 1, N do
 			local t = (i - 1) * 2 * math.pi / N
-			p.Position = Vector3.new(math.cos(t) * R, y + 0.3 * (i % 2), math.sin(t) * R)
+			local out = Vector3.new(math.cos(t) * R, y, math.sin(t) * R)
+			base[i].Position = out
+			tips[i].Position = out * Vector3.new(1.12, 1, 1.12) + Vector3.yAxis * (if i % 2 == 1 then 1.3 else 0.75) -- leaning out a touch
 		end
-		lightAt.Position = Vector3.new(0, y + 0.4, 0)
+		lightAt.Position = Vector3.new(0, y + 0.5, 0)
 	end
 	place()
 	local worn = character.ChildAdded:Connect(function() task.defer(place) end)
@@ -219,11 +228,10 @@ local function stormcrowned(character: Model): Handle
 	local live = RunService.RenderStepped:Connect(function(dt)
 		level = math.clamp(level + (if combat then dt else -dt) / 0.4, 0, 1)
 		local k = smooth(level)
-		for i, b in arcs do
-			opacity(b, Comfort.flash(0.7 + 0.3 * k))
-			opacity(halos[i], Comfort.flash(0.3 + 0.15 * k))
-			opacity(shades[i], 0.3 + 0.15 * k)
-		end
+		for _, b in cores do opacity(b, Comfort.flash(0.85 + 0.15 * k)) end
+		for _, b in glows do opacity(b, Comfort.flash(0.25 + 0.2 * k)) end
+		for _, b in shades do opacity(b, 0.4 + 0.15 * k) end
+		for _, b in arcs do opacity(b, Comfort.flash(0.7 * k)) end
 		crownLight.Brightness = Comfort.flash(0.8 + 0.5 * k)
 	end)
 	-- a white-hot filament on a soft soot falloff so the sweep reads on a bright sky (round 3's iron band read as a flat card)
@@ -292,7 +300,7 @@ local function stormcrowned(character: Model): Handle
 			trails.destroy()
 			worn:Disconnect()
 			unworn:Disconnect()
-			for _, p in points do p:Destroy() end
+			for i = 1, N do base[i]:Destroy() tips[i]:Destroy() end
 			lightAt:Destroy()
 		end,
 	}
