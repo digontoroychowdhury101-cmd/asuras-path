@@ -253,16 +253,16 @@ end
 
 -- Added on top of the deep wood along a sunken lane (compose input.Lane). The 16 Dec take sank trunks and ferns to near-black at
 -- noon: the lane lifts the shade fill and exposure, and its haze is pale, so the second and third rows of trunks fade lighter than the first.
-Profiles.LaneMist = table.freeze({ Density = 0.08, Haze = 0.6, Color = rgb(190, 200, 190), Decay = rgb(150, 164, 152),
+Profiles.LaneMist = table.freeze({ Density = 0.08, Haze = 0.6, Color = rgb(184, 192, 198), Decay = rgb(140, 150, 160),
 	OutdoorAmbient = rgb(150, 168, 150), Exposure = 0.2, Saturation = -0.08, Tint = rgb(222, 234, 236) }) -- cooler, damper grade (16 Dec: slopes read warm lawn)
 Profiles.DeepWood = {
-	CB_Atmosphere = { Density = 0.42, Haze = 1.6, Color = rgb(160, 168, 172), Decay = rgb(84, 94, 98) },
+	CB_Atmosphere = { Density = 0.46, Haze = 2.2, Offset = 0.05, Color = rgb(168, 176, 184), Decay = rgb(88, 96, 106) },
 	-- The dim comes from the mist and softer sun, not from the fill: at 96/108/104 fill, 0.6 sky light, -0.25 exposure and +0.18
 	-- contrast whole trees crushed to flat black (stills, 12 Dec); the reference keeps shade a lit grey-green with bark readable.
-	Lighting = { BrightnessReduction = 0.18, ExposureCompensation = -0.05, ShadowSoftness = 0.8,
+	Lighting = { BrightnessReduction = 0.18, ExposureCompensation = 0.35, ShadowSoftness = 0.8,
 		OutdoorAmbient = rgb(132, 148, 134), EnvironmentDiffuseScale = 0.9,
 		ColorShift_Top = rgb(220, 228, 210), ColorShift_Bottom = rgb(58, 70, 60) },
-	CB_ColorCorrection = { Saturation = -0.15, Contrast = 0.02, Brightness = 0.01, TintColor = rgb(232, 240, 230) },
+	CB_ColorCorrection = { Saturation = -0.22, Contrast = 0.12, Brightness = 0.01, TintColor = rgb(228, 236, 240) },
 	CB_SunRays = { Intensity = 0.12, Spread = 0.6 },
 }
 
@@ -502,6 +502,7 @@ function Profiles.compose(input: any): (any?, any)
 		-- Blend the clear air so rain still adds its full mist under the trees.
 		fog.Density += (air.Density - density) * canopy
 		fog.Haze += (air.Haze - haze) * canopy
+		fog.Offset += (air.Offset - fog.Offset) * canopy
 		fog.Color = fog.Color:Lerp(air.Color, canopy)
 		fog.Decay = fog.Decay:Lerp(air.Decay, canopy)
 		local light, target = p.Lighting, wood.Lighting

@@ -1632,6 +1632,8 @@ local function data(): any
 				for k = 2, #pts do
 					local s = segment(pts[k - 1][1], pts[k - 1][2], pts[k][1], pts[k][2], pts[k - 1][3], pts[k][3])
 					s.along = along
+					s.bellwood = (e.A == "Altar_MonasteryGate" and e.B == "Altar_BellTerrace")
+						or (e.A == "Altar_BellTerrace" and e.B == "F2_HermitHut")
 					along += math.sqrt(s.len2)
 					table.insert(roadSegs, s)
 				end
@@ -2555,6 +2557,17 @@ local function regionMaterial(id: string, x: number, z: number, h: number, slope
 			return "Limestone"
 		end
 	elseif roadW > roadEdge then
+		if id == "Forest" then
+			-- The tile writer keeps only the weight, which is flat across the inner eight studs.
+			local dmin, bellwood = math.huge, false
+			for _, s in near((built or data()).roadIndex, x, z) do
+				local d = segDist(s, x, z)
+				if d < dmin then dmin, bellwood = d, s.bellwood end
+			end
+			if bellwood then
+				return if dmin <= 3 + dither(x, z, 2.4) - 0.5 then "Mud" else "LeafyGrass"
+			end
+		end
 		return ROAD_MATERIAL[id]
 	end
 	if id == "Forest" then

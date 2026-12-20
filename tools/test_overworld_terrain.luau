@@ -12,6 +12,44 @@ end
 local F = O.Frame
 local D = O.terrainData()
 local def = O.TerrainDef
+-- st9 (20 Dec): road trodden line
+do
+	local roads = {}
+	for _, road in D.Roads do roads[road.A .. ">" .. road.B] = road.Points end
+	local function section(key, x, z, dx, dz, road)
+		local step = 40 / math.sqrt(dx^2 + dz^2)
+		x, z = x + step * dx, z + step * dz
+		-- Project the sightline onto the bend before measuring perpendicular offsets.
+		local best, cx, cz, nx, nz = math.huge
+		local points = roads[road]
+		for i = 2, #points do
+			local a, b = points[i-1], points[i]
+			local u, v = b[1]-a[1], b[2]-a[2]
+			local len = math.sqrt(u^2 + v^2)
+			local t = math.clamp(((x-a[1])*u + (z-a[2])*v) / len^2, 0, 1)
+			local px, pz = a[1]+t*u, a[2]+t*v
+			local d = (px-x)^2 + (pz-z)^2
+			if d < best then best, cx, cz, nx, nz = d, px, pz, -v/len, u/len end
+		end
+		for _, off in { 0, -5, 5, -7, 7 } do
+			local xx, zz = cx + nx*off, cz + nz*off
+			local h, w, channel, chasm = O.sampleAt(xx, zz)
+			local _, mat, slope = O.surfaceAt(xx, zz)
+			local paint = O.materialAt(xx, zz, h, slope, w, channel, chasm, true)
+			local want = if off == 0 then "Mud" else "LeafyGrass"
+			check(key .. " road at " .. off .. " got " .. mat .. "/" .. paint, mat == want and paint == want)
+		end
+	end
+	local hut = "Altar_BellTerrace>F2_HermitHut"
+	section("A", -3136, -2234, -110, -51, hut)
+	section("B", -3271, -2316, 1, -137, hut)
+	section("C", -2651, -1650, -92, -175, "Altar_MonasteryGate>Altar_BellTerrace")
+	for road, want in { ["Altar_SnowRefuge>S5_WhitePass"] = "Slate", ["Altar_MonasteryGate>F3_RiverRavine"] = "Ground" } do
+		local points = roads[road]
+		local p = points[if want == "Ground" then 10 else math.ceil(#points/2)] -- River Ravine's midpoint is a grass clearing
+		check(road .. " keeps " .. want, select(2, O.surfaceAt(p[1], p[2])) == want)
+	end
+end
 do
 	local hash = 0
 	for x = -2328, -2072 do

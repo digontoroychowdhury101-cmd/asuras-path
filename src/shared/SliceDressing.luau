@@ -1349,12 +1349,13 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 		end
 		return w
 	end
-	local function nearRoad(x: number, z: number): number
-		local d = math.huge
+	local function nearRoad(x: number, z: number): (number, any)
+		local d, segment = math.huge, nil
 		for _, s in roadSegs do
-			d = math.min(d, segDist(s[1], s[2], s[3], s[4], x, z))
+			local distance = segDist(s[1], s[2], s[3], s[4], x, z)
+			if distance < d then d, segment = distance, s end
 		end
-		return d
+		return d, segment
 	end
 
 	-- Scale draw r (0..1) for a plant at (x, z): the rule's Scale, except trees within RoadMin[1] of a road start at RoadMin[2] (big crowns that reach over it),
@@ -1512,6 +1513,9 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 		return worldDist(x, z, gate.X, gate.Z) <= SliceDressing.StartRadius and Overworld.regionAt(x, gate.Y, z) == "Forest"
 	end
 	local SMALL = { Fern = true, Grass = true, Shrub = true, Flower = true, Mushroom = true, Reed = true, Sapling = true }
+	local function treeSpacing(radius: number, trunk: number, otherRadius: number, otherTrunk: number, hero: boolean?): number
+		return if hero then 0.5 * (trunk + otherTrunk) + 1 else SliceDressing.CrownSpacing * (radius + otherRadius)
+	end
 	local function crowded(x: number, z: number, cls: string, radius: number, trunk: number, trunkOnly: boolean?): boolean
 		local reach = math.ceil(40 / GRID)
 		local cx, cz = math.floor(x / GRID), math.floor(z / GRID)
@@ -1520,7 +1524,8 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 				for _, o in occ[occKey(ix, iz)] or {} do
 					if trunkOnly and SMALL[o.Class] then continue end -- a hero clears the ground plants under its trunk itself
 					local d = worldDist(x, z, o.X, o.Z)
-					local need = if cls == "Tree" and o.Class == "Tree" and not trunkOnly then SliceDressing.CrownSpacing * (radius + o.R) else 0.5 * (trunk + o.T) + 1
+					local need = if cls == "Tree" and o.Class == "Tree" then treeSpacing(radius, trunk, o.R, o.T, trunkOnly)
+						else 0.5 * (trunk + o.T) + 1
 					if cls == "Tree" and o.Class == "Giant" then need = 30 end
 					if d < need then
 						return true
@@ -1897,19 +1902,27 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 			table.remove(placements, i)
 		end
 	end
-	local function bank(id: string, class: string, pick: string, x: number, z: number, scale: number, yaw: number)
-		step()
+	local function bankGround(id: string, class: string, pick: string, x: number, z: number, scale: number): number?
 		local piece, rule = P[pick], (SliceDressing.Scatter :: any)[class]
 		local radius, trunk = piece.Radius * scale, piece.Trunk * scale
 		local d = nearRoad(x, z)
 		if d < math.max(12, 8 + (if class == "Tree" then trunk / 2 else radius)) or gladeWeight(x, z) > 0
-			or hostile(x, z, class, list, roadSegs, lanes, rule.Tall == true) or crowded(x, z, class, radius, trunk, id:match("^Hero_") ~= nil) then return false end -- a hero crown stands over the canopy: trunks only
+			or hostile(x, z, class, list, roadSegs, lanes, rule.Tall == true) then return nil end
 		local h, paint, channel, chasm = Overworld.sampleAt(x, z)
 		local slope = math.sqrt((Overworld.heightAt(x + 4, z) - h)^2 + (Overworld.heightAt(x, z + 4) - h)^2) / 4
 		local hero = id:find("Hero_", 1, true) ~= nil -- a hero (and its root fan) stands on the bank itself, the fan over the downhill side
 		if paint >= 0.5 or h <= 3 or channel >= 0.05 or chasm >= 0.01 or slope >= (if hero then 0.72 else rule.MaxSlope)
 			or not (rule.Material[Overworld.materialAt(x, z, h, slope, paint, channel, chasm)] or hero)
-			or blocksSight(x, z, h, piece, scale) then return false end
+			or blocksSight(x, z, h, piece, scale) then return nil end
+		return h
+	end
+	local function bank(id: string, class: string, pick: string, x: number, z: number, scale: number, yaw: number)
+		step()
+		local h = bankGround(id, class, pick, x, z, scale)
+		if not h then return false end
+		local piece = P[pick]
+		local radius, trunk = piece.Radius * scale, piece.Trunk * scale
+		if crowded(x, z, class, radius, trunk, id:match("^Hero_") ~= nil) then return false end
 		accept(class, id, pick, x, z, h, scale, yaw / 360, radius, trunk, false)
 		placements[#placements].Tilt = if class == "Tree" and inStart(x, z) then 0 else nil
 		return true
@@ -2059,6 +2072,116 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 	bank("Bank_C18", "Fern", "Fern_Clump", -2709.037, -1656.729, 0.35, 154)
 	bank("Bank_C19", "Fern", "Fern_Clump", -2751.508, -1767.971, 0.35, 12)
 
+	-- The planting hash still contains retired scatter. Compare against the surviving
+	-- trees directly so the next candidate sees every move and scale change.
+	-- Keep the original lift order. A failed tree used to leave the spacing
+	-- search immediately, even for subsequent eyes.
+	local failedLift = {}
+	local function fits(tree: any, x: number, z: number, h: number, scale: number): boolean
+		local p = P[tree.Piece]
+		local flare = 2.85 * p.Trunk * scale
+		if scale > 3.5 or nearRoad(x, z) < 8 + flare then return false end
+		for _, e in SliceDressing.LookEyes do
+			if worldDist(x, z, e[1], e[2]) < 12 + flare then return false end
+		end
+		local strip = sunGaps[1]
+		local sx, sz = strip[3] - strip[1], strip[4] - strip[2]
+		local t = math.clamp(((x-strip[1])*sx + (z-strip[2])*sz) / (sx*sx + sz*sz), 0, 1)
+		local cx, cz = strip[1] + t*sx, strip[2] + t*sz
+		if worldDist(x, z, cx, cz) <= strip[5] + p.Crown * scale
+			and h + p.Occ[2][2] * scale < Overworld.heightAt(cx, cz) + 38 then return false end
+		for _, other in placements do
+			if other == tree or failedLift[other] then continue end
+			if other.Class == "Giant" and worldDist(x, z, other.X, other.Z) < 30 then return false end
+			if other.Class ~= "Tree" then continue end
+			local q = P[other.Piece]
+			local hero = other.Id:match("^Hero_") ~= nil or tree.Id:match("^Hero_") ~= nil
+			local need = treeSpacing(p.Radius * scale, p.Trunk * scale, q.Radius * other.Scale, q.Trunk * other.Scale, hero)
+			if worldDist(x, z, other.X, other.Z) < need then return false end
+		end
+		return true
+	end
+
+	local canopyLift = {}
+	local tanV = math.tan(math.rad(35))
+	local tanH = tanV * 1920 / 812
+	for i, gap in SliceDressing.SunGaps do
+		local e = SliceDressing.LookEyes[i]
+		local len = math.sqrt(gap.DX^2 + gap.DZ^2)
+		local dx, dz = gap.DX/len, gap.DZ/len
+		local eyeY = Overworld.heightAt(e[1], e[2]) + 5
+		local stats = { InView = 0, Scaled = 0, Moved = 0, Distance = 0, Dropped = 0, Kept = 0, DroppedTrees = {}, FailedHeroes = {} }
+		local candidates = {}
+		canopyLift[i] = stats
+		for j = #placements, 1, -1 do
+			local tree = placements[j]
+			if tree.Class ~= "Tree" or failedLift[tree] then continue end
+			local p = P[tree.Piece]
+			local function required(tx: number, tz: number, h: number): number?
+				local x, z = tx - e[1], tz - e[2]
+				local depth, side = x*dx + z*dz, math.abs(z*dx - x*dz)
+				local radius = p.Crown * tree.Scale
+				local far = math.min(90, depth + radius)
+				if far < 0 or depth - radius > 90 or side - radius > far * tanH then return nil end
+				local lift, rise = eyeY + 2 - h, p.Under * p.Size[2]
+				return math.max(tree.Scale, (lift + tanV*depth) / (rise + tanV*p.Crown), (lift + tanV*8) / rise)
+			end
+			local scale = required(tree.X, tree.Z, tree.Y)
+			if not scale then continue end
+			step()
+			stats.InView += 1
+			if scale <= tree.Scale then continue end
+			if fits(tree, tree.X, tree.Z, tree.Y, scale) then
+				tree.BeforeLift = tree.Scale
+				tree.Scale = scale
+				stats.Scaled += 1
+				continue
+			end
+			if tree.Id:match("^Hero_") then
+				table.insert(stats.FailedHeroes, tree.Id)
+				continue
+			end
+			local _, road = nearRoad(tree.X, tree.Z)
+			local nx, nz = road[2] - road[4], road[3] - road[1]
+			local norm = math.sqrt(nx*nx + nz*nz)
+			if (tree.X-road[1])*nx + (tree.Z-road[2])*nz < 0 then norm = -norm end
+			nx, nz = nx/norm, nz/norm
+			local moved = false
+			for distance = 2, 20, 2 do
+				step()
+				local tx, tz = tree.X + distance*nx, tree.Z + distance*nz
+				local h = Overworld.heightAt(tx, tz)
+				local size = required(tx, tz, h) or tree.Scale
+				if fits(tree, tx, tz, h, size) and bankGround(tree.Id, "Tree", tree.Piece, tx, tz, size) then
+					tree.BeforeLift, tree.FromX, tree.FromY, tree.FromZ = tree.Scale, tree.X, tree.Y, tree.Z
+					tree.X, tree.Z, tree.GX, tree.GZ, tree.Y = tx, tz, tx, tz, h
+					tree.Cell, tree.Scale = SliceDressing.cellOf(tx, tz), size
+					stats.Moved += 1
+					stats.Distance += distance
+					moved = true
+					break
+				end
+			end
+			if not moved then
+				local depth = (tree.X-e[1])*dx + (tree.Z-e[2])*dz
+				local top = eyeY + tanV * math.max(8, depth - p.Crown * tree.Scale)
+				local under = tree.Y + p.Under * p.Size[2] * tree.Scale
+				table.insert(candidates, { Tree = tree, Intrusion = top - under })
+				failedLift[tree] = true
+			end
+		end
+		table.sort(candidates, function(a, b)
+			if a.Intrusion == b.Intrusion then return a.Tree.Id < b.Tree.Id end
+			return a.Intrusion > b.Intrusion
+		end)
+		stats.Dropped = math.min(#candidates, math.floor(0.15 * stats.InView))
+		stats.Kept = #candidates - stats.Dropped
+		for rank = 1, stats.Dropped do
+			local tree = candidates[rank].Tree
+			table.insert(stats.DroppedTrees, tree)
+			table.remove(placements, table.find(placements, tree))
+		end
+	end
 	-- Totals and per-cell lists. A cell needs its own tile and every tile a hero footprint reaches (ground for the raycast).
 	local cells: { [string]: any } = {}
 	local meshParts, placeholderParts, tris, trisLod = 0, 0, 0, 0
@@ -2095,7 +2218,7 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 		end
 	end
 	local result = { GiantSkipped = skipped, Placements = placements, Counts = counts, ByClass = byClass, Cells = cells, MeshParts = meshParts, PlaceholderParts = placeholderParts, Tris = tris, TrisLod = trisLod,
-		Bounds = { X0 = x0, X1 = x1, Z0 = z0, Z1 = z1 }, SetStats = setStats, Lanes = lanes, RoadSegments = roadSegs, Sights = sights, Glades = glades }
+		Bounds = { X0 = x0, X1 = x1, Z0 = z0, Z1 = z1 }, SetStats = setStats, Lanes = lanes, RoadSegments = roadSegs, Sights = sights, Glades = glades, CanopyLift = canopyLift }
 	if not giantKit then built = result end
 	return result
 end

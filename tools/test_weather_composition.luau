@@ -1136,7 +1136,8 @@ do
 	place(c.X, bt + 6, c.Z)
 	weather:Sample()
 	local inside, insideBasin = weather:Profile(nil), weather.Basin
-	place(-3000, 140, -2000)
+	-- st9 (20 Dec): grey-cool lane mist. Compare with open forest at the Gateway, outside the DeepWood exposure lift.
+	place(-2200, 66, -1400)
 	weather:Sample()
 	local outside = weather:Profile(nil)
 	check("controller: basin centre composes a lifted profile, a forest point does not",
@@ -1259,15 +1260,17 @@ do
 	local wood = compose({ Canopy = 1 })
 	local wet = compose({ Canopy = 1, Mix = { Rain = 1 } })
 	check("zero canopy preserves the whole open profile", same(clear, open))
-	check("deep wood has grey mist and soft dim light", near(wood.CB_Atmosphere.Density, 0.42)
-		and near(wood.CB_Atmosphere.Haze, 1.6) and near(wood.CB_ColorCorrection.Saturation, -0.15)
+	-- st9 (20 Dec): grey-cool lane mist
+	check("deep wood has grey mist and soft dim light", near(wood.CB_Atmosphere.Density, 0.46)
+		and near(wood.CB_Atmosphere.Haze, 2.2) and near(wood.CB_ColorCorrection.Saturation, -0.22)
+		and near(wood.CB_Atmosphere.Offset, 0.05)
 		and near(wood.Lighting.ShadowSoftness, 0.8) and wood.Lighting.Brightness < open.Lighting.Brightness
 		and wood.Lighting.Ambient == open.Lighting.Ambient)
 	-- Floor on the shade (stills 12 Dec: whole trees crushed to black): fill, sky light, exposure and contrast stay near the open forest's.
 	local fill = wood.Lighting.OutdoorAmbient
 	check("deep wood shade stays lit grey-green, never crushed", 0.2126 * fill.R + 0.7152 * fill.G + 0.0722 * fill.B >= 0.5
 		and fill.G >= fill.R and fill.G >= fill.B and wood.Lighting.EnvironmentDiffuseScale >= 0.8
-		and wood.Lighting.ExposureCompensation >= -0.1 and wood.CB_ColorCorrection.Contrast <= 0.06
+		and near(wood.Lighting.ExposureCompensation, 0.35) and near(wood.CB_ColorCorrection.Contrast, 0.12)
 		and wood.CB_ColorCorrection.Brightness >= 0 and wood.Lighting.Brightness >= 0.75 * open.Lighting.Brightness)
 	check("rain thickens deep wood mist", wet.CB_Atmosphere.Density > wood.CB_Atmosphere.Density
 		and wet.CB_Atmosphere.Haze > wood.CB_Atmosphere.Haze)
@@ -1277,10 +1280,10 @@ do
 		and half.CB_ColorCorrection.Saturation > wood.CB_ColorCorrection.Saturation)
 	check("Forest combat ignores canopy", same(fight, compose({ Canopy = 1, Boss = { Phase = 1, Arena = "Forest" } })))
 	local lane = compose({ Canopy = 1, Lane = 1 })
-	check("a sunken lane thickens the deep-wood haze", near(lane.CB_Atmosphere.Density, 0.5) and near(lane.CB_Atmosphere.Haze, 2.2))
+	check("a sunken lane thickens the deep-wood haze", near(lane.CB_Atmosphere.Density, 0.54) and near(lane.CB_Atmosphere.Haze, 2.8))
 	local function lum(c) return c.R + c.G + c.B end
 	check("a sunken lane lifts the shade and pales its haze, still dim", lane.Lighting.ExposureCompensation > wood.Lighting.ExposureCompensation
-		and lane.Lighting.ExposureCompensation <= 0.3 and lum(lane.Lighting.OutdoorAmbient) > lum(wood.Lighting.OutdoorAmbient)
+		and near(lane.Lighting.ExposureCompensation, 0.55) and lum(lane.Lighting.OutdoorAmbient) > lum(wood.Lighting.OutdoorAmbient)
 		and lum(lane.CB_Atmosphere.Decay) > lum(wood.CB_Atmosphere.Decay) and lane.Lighting.Brightness == wood.Lighting.Brightness)
 	local woods = Weather.new(state)
 	local function softness(distance)
@@ -1301,7 +1304,9 @@ do
 			if previous then jump = math.max(jump, math.abs(density - previous)) end
 			previous = density
 		end
-		check(string.format("Bellwood to %s fog step %.5f", if snow then "Snowfields" else "GoldenRavine", jump), jump <= 0.04)
+		-- st9 (20 Dec): grey-cool lane mist. The ten steps to Golden Ravine span 0.46 to 0.05.
+		local limit = if snow then 0.04 else (0.46 - 0.05) / 10
+		check(string.format("Bellwood to %s fog step %.5f", if snow then "Snowfields" else "GoldenRavine", jump), jump <= limit + 1e-9)
 	end
 	woods:Destroy()
 end
