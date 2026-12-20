@@ -379,6 +379,34 @@ do -- a body with a turn limit is turned only by Face, and turns before it walks
 	e.Fighter.State = "Idle"; applyLocomotion(e)
 	check("turn limit: an attack ends the stand, so the next pivot is timed afresh", e.Humanoid.WalkSpeed == 0)
 end
+do -- MotionRamp, by behaviour (20 Dec review: StopMoving leaves WalkSpeed at full, so the ramp never restarted after a stand)
+	local function ramped(): any
+		local e = body(-7, "Enemy")
+		SetMotionLimits(-7, nil, nil, nil, nil, 0.3)
+		e.LastMoveTo = V3.new(0, 3, -60)
+		for _ = 1, 60 do env.simTime += env.TICK; applyLocomotion(e) end
+		return e
+	end
+	local e = ramped()
+	check("ramp: a second into a walk it is at full speed", near(e.Humanoid.WalkSpeed, 22.4, 1e-3))
+	e.LastMoveTo = e.Root.Position -- StopMoving: the goal on its feet, WalkSpeed left as it was
+	for _ = 1, 60 do env.simTime += env.TICK; applyLocomotion(e) end
+	e.LastMoveTo = V3.new(0, 3, -60); env.simTime += env.TICK; applyLocomotion(e)
+	check("ramp: walking off after a StopMoving stand starts slow, not at full", e.Humanoid.WalkSpeed < 22.4 * 0.2, e.Humanoid.WalkSpeed)
+	for _ = 1, 18 do env.simTime += env.TICK; applyLocomotion(e) end
+	check("ramp: and reaches full speed by the ramp's end (0.3 s)", near(e.Humanoid.WalkSpeed, 22.4, 1e-3), e.Humanoid.WalkSpeed)
+	e = ramped()
+	e.Fighter.State = "Startup"
+	for _ = 1, 60 do env.simTime += env.TICK; applyLocomotion(e) end
+	e.Fighter.State = "Idle"; env.simTime += env.TICK; applyLocomotion(e)
+	check("ramp: walking off after an attack starts slow", e.Humanoid.WalkSpeed < 22.4 * 0.2, e.Humanoid.WalkSpeed)
+	local t = body(-8, "Enemy")
+	SetMotionLimits(-8, nil, 100, nil, nil, 0.3)
+	t.TurnedAt = env.simTime -- what a windup turn leaves: stepTurn skips the ramp in a windup, so TurnedAt is set and TurnSince is not
+	Face(-8, V3.new(-50, 3, 0))
+	check("ramp: a neutral turn just after a windup turn does not fault on TurnSince",
+		pcall(function() env.simTime += env.TICK; applyLocomotion(t) end))
+end
 do -- walked without being faced (the walk home), it turns toward where it is going
 	local MoveTo = env.Service.MoveTo
 	local function walked(limit: number?, facedAgo: number): (number, number)
@@ -430,8 +458,7 @@ check("CharacterService: a MotionRamp eases walk speed and turn rate up from a s
 		and string.find(cs, "math.rad(limit) * TICK * ramp", 1, true) ~= nil
 		and string.find(cs, "if e.MotionRamp and Strike.turnStep(f.State, 0, 0, 1) == math.huge then", 1, true) ~= nil -- windups keep full tracking
 		and string.find(cs, "> e.MotionRamp then e.TurnSince = simTime end", 1, true) ~= nil -- small corrections do not restart it
-		and string.find(cs, "if e.MotionRamp and free and speed > 0 then", 1, true) ~= nil
-		and string.find(cs, "speed *= math.clamp((simTime - (e.MoveSince or -math.huge) + TICK) / e.MotionRamp, 0, 1)", 1, true) ~= nil)
+		and string.find(cs, "speed *= math.clamp((simTime - (e.MoveSince :: number) + TICK) / e.MotionRamp, 0, 1)", 1, true) ~= nil)
 check("BossRoster: Baize eases to full speed and turn rate over 0.3 s (MotionRamp)",
 	string.find(fs.readFile("src/shared/BossRoster.luau"), "world.Bosses.VenerableBaize.MotionRamp = 0.3", 1, true) ~= nil)
 local _, plantedGuards = string.gsub(ai, "if not planted and ", "")

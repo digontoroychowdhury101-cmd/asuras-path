@@ -434,7 +434,7 @@ local function stepTurn(e: Entity)
 	-- round. Windups keep their full tracking (tells stay as fair as before); only a turn after a full ramp's stillness restarts it.
 	local ramp = 1
 	if e.MotionRamp and Strike.turnStep(f.State, 0, 0, 1) == math.huge then
-		if simTime - (e.TurnedAt or -math.huge) > e.MotionRamp then e.TurnSince = simTime end
+		if not e.TurnSince or simTime - (e.TurnedAt or -math.huge) > e.MotionRamp then e.TurnSince = simTime end -- a windup turn sets TurnedAt only
 		ramp = math.clamp((simTime - (e.TurnSince :: number) + TICK) / e.MotionRamp, 0, 1)
 	end
 	local step = math.min(Strike.turnStep(f.State, simTime - f.StateStart, startup, TICK), math.rad(limit) * TICK * ramp)
@@ -1650,10 +1650,16 @@ local function applyLocomotion(e: Entity)
 	else
 		e.PivotSince = nil -- an attack, a stun or a rooted beat ends the stand; the next one is timed afresh
 	end
-	-- A body with a MotionRamp eases from a stand to its walk, so its gait clip's first steps carry it instead of a slide.
-	if e.MotionRamp and free and speed > 0 then
-		if e.WalkSpeed <= 0.01 then e.MoveSince = simTime end
-		speed *= math.clamp((simTime - (e.MoveSince or -math.huge) + TICK) / e.MotionRamp, 0, 1)
+	-- A body with a MotionRamp eases from a stand to its walk, so its gait clip's first steps carry it instead of a slide. A stand is
+	-- read from the goal, not WalkSpeed: StopMoving leaves the goal on its feet and WalkSpeed at full (Drust's standoff, 20 Dec review).
+	if e.MotionRamp then
+		local goal, at = e.LastMoveTo, e.Root.Position
+		local dx, dz = goal.X - at.X, goal.Z - at.Z
+		if not free or speed <= 0 or dx * dx + dz * dz <= 0.25 then e.MoveSince = simTime end -- standing, pivoting, attacking or stunned
+		if free and speed > 0 then
+			e.MoveSince = e.MoveSince or simTime
+			speed *= math.clamp((simTime - (e.MoveSince :: number) + TICK) / e.MotionRamp, 0, 1)
+		end
 	end
 	if math.abs(speed - e.WalkSpeed) > 0.01 then
 		e.WalkSpeed = speed
