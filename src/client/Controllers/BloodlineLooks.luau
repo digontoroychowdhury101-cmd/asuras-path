@@ -190,8 +190,11 @@ local function stormcrowned(character: Model): Handle
 		p.Name, p.Parent = name, head
 		return p
 	end
+	local rest: { Vector3 } = {}
+	local lag: { Vector3 } = {}
 	for i = 1, N do
 		base[i], tips[i] = point("CrownPoint"), point("CrownTip")
+		rest[i], lag[i] = Vector3.zero, Vector3.zero
 	end
 	for i = 1, N do
 		local a, b, tall = base[i], base[i % N + 1], i % 2 == 1
@@ -216,7 +219,8 @@ local function stormcrowned(character: Model): Handle
 			local t = (i - 1) * 2 * math.pi / N
 			local out = Vector3.new(math.cos(t) * R, y, math.sin(t) * R)
 			base[i].Position = out
-			tips[i].Position = out * Vector3.new(1.12, 1, 1.12) + Vector3.yAxis * (if i % 2 == 1 then 1.3 else 0.75) -- leaning out a touch
+			rest[i] = out * Vector3.new(1.12, 1, 1.12) + Vector3.yAxis * (if i % 2 == 1 then 1.3 else 0.75) -- leaning out a touch
+			tips[i].Position = rest[i] + lag[i]
 		end
 		lightAt.Position = Vector3.new(0, y + 0.5, 0)
 	end
@@ -225,13 +229,48 @@ local function stormcrowned(character: Model): Handle
 	local unworn = character.ChildRemoved:Connect(place)
 	-- rarest tier: present the whole time, clear at rest and full in combat, eased both ways, never a pop
 	local combat, level = false, 0
+	-- a live crown, not a fixed hat ornament (orchestrator, 20 Dec: swing 5/10): each tip trails its own motion, so the tines
+	-- lean back as the head turns and the body swings; the glow wavers slowly and unevenly; on each swing one arc jumps
+	-- to another tine and fades. Slow noise and one jump per 0.35 s keep it inside the photosensitivity rules.
+	local prev: { Vector3 } = {}
+	local jump: { number } = {}
+	for i = 1, N do jump[i] = 0 end
+	local lastTip: Vector3? = nil
+	local lastJump, hits = -1, 0
 	local live = RunService.RenderStepped:Connect(function(dt)
+		dt = math.max(dt, 1 / 240)
 		level = math.clamp(level + (if combat then dt else -dt) / 0.4, 0, 1)
 		local k = smooth(level)
-		for _, b in cores do opacity(b, Comfort.flash(0.85 + 0.15 * k)) end
-		for _, b in glows do opacity(b, Comfort.flash(0.25 + 0.2 * k)) end
+		local now = os.clock()
+		local cf = head.CFrame
+		for i = 1, N do
+			local at = cf * rest[i]
+			local want = if prev[i] then -(at - prev[i]) / dt * 0.03 else Vector3.zero
+			if want.Magnitude > 0.5 then want = want.Unit * 0.5 end
+			local scale = if i % 2 == 1 then 1 else 0.7
+			lag[i] = lag[i]:Lerp(cf:VectorToObjectSpace(want) * scale, math.min(1, dt * 9))
+			prev[i] = at
+			tips[i].Position = rest[i] + lag[i]
+		end
+		local weapon = character:FindFirstChild("AsuraWeapon")
+		if weapon and weapon:IsA("BasePart") then
+			local speed = if lastTip then (weapon.Position - lastTip).Magnitude / dt else 0
+			lastTip = weapon.Position
+			if combat and speed > 30 and now - lastJump > 0.35 then
+				lastJump = now
+				hits += 1 -- a fixed walk round the crown: nothing random re-strikes (test_bloodline_looks)
+				local i = (hits * 3) % N + 1
+				arcs[i].Attachment1 = tips[(i + 1 + hits % 3) % N + 1]
+				jump[i] = 1
+			end
+		end
+		for j, b in cores do opacity(b, Comfort.flash((0.85 + 0.15 * k) * (0.9 + 0.1 * math.noise(j * 1.7, now * 1.1)))) end
+		for j, b in glows do opacity(b, Comfort.flash((0.25 + 0.2 * k) * (0.8 + 0.3 * math.noise(j * 2.3, now * 0.9)))) end
 		for _, b in shades do opacity(b, 0.4 + 0.15 * k) end
-		for _, b in arcs do opacity(b, Comfort.flash(0.7 * k)) end
+		for i, b in arcs do
+			jump[i] = math.max(0, jump[i] - dt / 0.4)
+			opacity(b, Comfort.flash(math.max(0.35 * k, 0.95 * jump[i] * k)))
+		end
 		crownLight.Brightness = Comfort.flash(0.8 + 0.5 * k)
 	end)
 	-- a white-hot filament on a soft soot falloff so the sweep reads on a bright sky (round 3's iron band read as a flat card)
