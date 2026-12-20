@@ -7,7 +7,8 @@ Why: until 8 Dec 2026 his body only had BossBones' procedural stand-in, which re
 creator saw a statue carried across the field ("a hunk of mass that glides") and asked for real animation on every body
 part, as Shen has. This file is that set: Idle, WalkForward, RunForward, TurnLeft, TurnRight, WorldTremor, CryptHand,
 MagmaWake, PostureBreak (the stance-break kneel) and Death; and since 20 Dec his rock magic, SlabSweep, CairnMaul and
-HeaveStone, which carry the sfx session's KeyframeMarkers (RockGrow1-3, Impact, Crumble, Release).
+HeaveStone, which carry the sfx session's KeyframeMarkers (RockGrow1-3, Impact, Crumble, Release) and generic "Sfx" markers whose
+Value names the uploaded sound to play at the root.
 
 Rig: tools/animation/titan/data/rest.json (wu_rest.py on work/boss_import/titan/rig/SlumberingTitan_rig.blend). Blender
 axes: +X his left, -Y his front, +Z up, rig units (STUDS_PER_UNIT scale-1 studs each). A bone's own turn is applied
@@ -723,7 +724,7 @@ def slab_sweep_spec():
                  lerp_ease(t, 2.95, L, GROUND + 0.51, r[2]) + 0.04 * math.sin(math.pi * u) + lift)
     reach = (r[0] - 0.08, r[1] - 0.10, r[2] + 0.04)
     return {"length": L, "loop": False, "priority": "Action", "contacts": [2.3], "plant": planted_rest(),
-            "markers": ROCK_BEATS + [(2.3, "Impact", ""), (3.6, "Crumble", "")],
+            "markers": ROCK_BEATS + [(0.2, "Sfx", "Cairn_RockGrow"), (2.3, "Impact", ""), (3.6, "Crumble", "")],
             "root": root_track([(0, 0, 0, c), (0.9, -0.01, 0, c - 0.02), (1.8, -0.06, 0.02, c - 0.16), (1.95, -0.065, 0.02, c - 0.17, "o"),
                                 (2.3, 0, -0.02, c - 0.2, "i"), (2.55, 0.05, -0.02, c - 0.19, "o"), (2.8, 0.055, -0.01, c - 0.18),
                                 (3.6, 0.02, 0, c - 0.08), (L, 0, 0, c)], L),
@@ -811,7 +812,7 @@ def cairn_maul_spec():
                  (2.75, *(hit + o + np.array([0.0, 0.0, 0.015])), "o"), (3.0, *(hit + o + np.array([0.0, 0.02, 0.03]))),
                  (4.0, *(haul + o)), *path(4.0, L, home))
     return {"length": L, "loop": False, "priority": "Action", "contacts": [2.6], "plant": planted_rest(),
-            "markers": ROCK_BEATS + [(2.6, "Impact", ""), (4.0, "Crumble", "")],
+            "markers": ROCK_BEATS + [(0.2, "Sfx", "Cairn_RockGrow"), (2.6, "Impact", ""), (2.6, "Sfx", "Cairn_HammerBite"), (4.0, "Crumble", "")],
             "root": root_track([(0, 0, 0, c), (0.9, 0, -0.01, c - 0.03), (1.25, 0, -0.02, c - 0.11), (2.0, 0, 0.03, c + 0.02),
                                 (2.3, 0, 0.04, c + 0.03, "o"), (2.6, 0, -0.05, c - 0.22, "i"), (2.75, 0, -0.055, c - 0.235, "o"),
                                 (3.0, 0, -0.05, c - 0.22), (4.0, 0, -0.02, c - 0.10), (L, 0, 0, c)], L),
@@ -879,7 +880,7 @@ def heave_stone_spec():
                  (2.85, *(gather + g)), *path(2.85, 3.0, on(push)), (3.25, *through, "o"),
                  (L, *rest))
     return {"length": L, "loop": False, "priority": "Action", "contacts": [3.0], "plant": planted_rest(),
-            "markers": [(3.0, "Release", "")],
+            "markers": [(0.0, "Sfx", "Cairn_RipHeave"), (3.0, "Release", "")],
             "root": root_track([(0, 0, 0, c), (0.2, 0, 0.01, c + 0.005), (0.9, 0, -0.02, c - 0.27), (1.1, 0, -0.02, c - 0.28),
                                 (1.3, 0, -0.02, c - 0.30), (2.3, 0, 0.0, c - 0.03), (2.62, 0, 0.03, c - 0.14),
                                 (2.85, 0, 0.035, c - 0.15, "o"), (3.0, 0, -0.03, c + 0.01, "i"), (3.25, 0, -0.05, c - 0.02, "o"), (L, 0, 0, c)], L),

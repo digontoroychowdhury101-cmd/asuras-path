@@ -26,9 +26,19 @@
      ""
     ],
     [
+     0.2,
+     "Sfx",
+     "Cairn_RockGrow"
+    ],
+    [
      2.6,
      "Impact",
      ""
+    ],
+    [
+     2.6,
+     "Sfx",
+     "Cairn_HammerBite"
     ],
     [
      4.0,
@@ -113,6 +123,11 @@
    "length": 4.3,
    "loop": false,
    "markers": [
+    [
+     0.0,
+     "Sfx",
+     "Cairn_RipHeave"
+    ],
     [
      3.0,
      "Release",
@@ -258,6 +273,11 @@
      0.9,
      "RockGrow3",
      ""
+    ],
+    [
+     0.2,
+     "Sfx",
+     "Cairn_RockGrow"
     ],
     [
      2.3,

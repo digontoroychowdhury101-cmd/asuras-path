@@ -1,3 +1,4 @@
+20 Dec Titan: Cairn rock clips gain Sfx markers (RockGrow, HammerBite, RipHeave) for sfx's hook; poses unchanged. Next: upload ask with the creator's yes; Drust fur gate A sheet; Skarn neck DoubleSided frame cost in Film 6.
 20 Dec: Skarn arrival sounds +4 dB; clip Sfx marker hook for Cairn's rock sounds (Titan adds markers). Not yet heard in Play.
 20 Dec Titan: Cairn rock clips SlabSweep, CairnMaul, HeaveStone exported with sfx markers and pose-checked; not uploaded. Next: upload ask with the creator's yes, then Contacts wiring by Combat; Drust fur gate A sheet; Skarn neck DoubleSided frame cost.
 Skarn's arrival redo landed (Gate 0): one bolt, capped see-through dust and haze, the strike's sounds, dark scars. Next: Gate 1 storm eye (local kit images, sheet before any upload).
