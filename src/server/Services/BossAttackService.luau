@@ -263,7 +263,8 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	Characters.Cue("Telegraph", id, { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = release or impact,
 		radius = attack.Radius, ox = origin.X, oz = origin.Z, x = mark.X, y = rootY - 3, z = mark.Z, duration = attack.Duration, element = attack.Element,
 		motion = attack.Motion, pulse = 1, land = if release then impact else nil, run = if running then true else nil,
-		parts = if attack.Kind == "Pattern" then Hazards.partsCue(attack, origin, aim, release or impact) else nil }) -- every spot and lane, warned from the cast
+		parts = if attack.Kind == "Pattern" then Hazards.partsCue(attack, origin, aim, release or impact) else nil, -- every spot and lane, warned from the cast
+		finale = if (attack :: any).Finale then true else nil }) -- a phase's Once move (BossTactics): BossEffects flashes before contact
 end
 -- A body feint or a flourish of the glaive: the motion only, no warning, no impact. He stands for it and any hit interrupts it like a real move.
 function Service.feint(id: number, name: string, now: number)

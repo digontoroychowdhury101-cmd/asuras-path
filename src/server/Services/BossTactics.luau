@@ -168,7 +168,9 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 		schedule.Once = true
 		schedule.Next = now + (p.AttackInterval or 3)
 		schedule.LastMove = once.Move.Id
-		Attacks.start(id, table.clone(once.Move) :: any, targetId, allowed, now)
+		local finale = table.clone(once.Move) :: any
+		finale.Finale = true -- its warning ends in a white flash FINALE_FLASH before contact, the dodge-through (BossEffects)
+		Attacks.start(id, finale, targetId, allowed, now)
 		return true
 	end
 	local order: { Types.Attack } = {}

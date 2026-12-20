@@ -1,3 +1,4 @@
+20 Dec, Combat: a phase's Once move flashes its warning white 0.6 s before contact (Finale); no live boss sets Once. Next: Hester Starless Eclipse behind its clip.
 20 Dec, Combat: Pattern attacks now warn each spot and lane from the cast to its burst (client half); no live move uses Pattern yet. Next: Drust Rime Bloom and Hester Constellation behind their clips.
 20 Dec, Combat: phase gating pinned by test (it already existed via per-phase lists and unboundMoves) and an optional per-move Cooldown for Drust's Shard Volley; no boss changes. Next: Pattern client warnings, Finale flash, MotionRamp fix.
 - 2026-12-20 canon-world: flashback round 7: textured silver ghosts at 0.6, grey memory grade and vignette, the Abbot stands still; fate thread from the chest, smoothed over stairs. Next: one take and an agy read.

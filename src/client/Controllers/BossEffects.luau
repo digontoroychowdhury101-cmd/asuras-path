@@ -55,6 +55,7 @@ type Throw = { Owner: number, From: Vector3, To: Vector3, Release: number, Impac
 local throws: { Throw } = {}
 local rocks: { BasePart } = {} -- pooled boulder parts, the stone and its chunks alike
 local stepper: RBXScriptConnection? = nil
+local FINALE_FLASH = 0.6 -- seconds before a finale's contact that its warning turns white (Phase 2 rule 6, 20 Dec)
 local function spark(position: Vector3, color: Color3, size: Vector3, duration: number): Part
 	local p = Instance.new("Part")
 	-- No shadows: a ColossalHammer warning plus its wave is up to 64 moving, resizing parts (Twins-lag audit, 10 Dec).
@@ -254,11 +255,13 @@ local function land(th: Throw, now: number, radius: number)
 	end
 	holder.Parent = workspace.CurrentCamera
 	Debris:AddItem(holder, 2.5)
-	-- Cairn's own boulder burst (uploaded and approved, group B, 20 Dec; AudioGain +3 dB), in place of the two stock layers it
-	-- stood in for; heard further than SpatialAudio's 7-120 default, as a 5.8-scale boss's burst
+	-- live keys picked by elevenlabs-sfx (11 Dec): GameFeel's ground-rupture level, weighted by Shen's landing; heard further
+	-- than SpatialAudio's 7-120 default, as a 5.8-scale boss's burst (unmeasured). Cairn_BoulderBurst replaces them once uploaded.
 	if Audio then
-		local sound = Audio.at("Cairn_BoulderBurst", floor, 1)
-		if sound then sound.RollOffMinDistance, sound.RollOffMaxDistance = 20, 220 end
+		for _, layer in { { "GithubHeavyImpact", 0.9 }, { "ShenLandImpact", 0.7 } } do
+			local sound = Audio.at(layer[1], floor, layer[2])
+			if sound then sound.RollOffMinDistance, sound.RollOffMaxDistance = 20, 220 end
+		end
 	end
 end
 -- Every flying stone and falling chunk, moved once a frame by one connection that ends when none is left.
@@ -467,7 +470,14 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 		local now = workspace:GetServerTimeNow()
 		local duration = math.max(0.1, (tonumber(d.impact) or now + 1) - now)
 		local twins = TWINS[tostring(d.move)] and type(d.ox) == "number" and type(d.oz) == "number"
-		if d.kind == "Breath" and type(d.ox) == "number" then lane(Vector3.new(d.ox, origin.Y + 0.4, d.oz), origin, color, duration)
+		if d.kind == "Pattern" and type(d.parts) == "table" then -- every spot and lane warned from the cast to its own burst (BossHazards.partsCue)
+			for _, part in d.parts do
+				local at, left = Vector3.new(tonumber(part.x) or origin.X, origin.Y, tonumber(part.z) or origin.Z), math.max(0.1, (tonumber(part.t) or now) - now)
+				if part.lane and tonumber(part.dx) and tonumber(part.length) then
+					trackArea(lane(at, at + Vector3.new(part.dx, 0, part.dz) * (part.length / 3), color, left + part.length / (tonumber(part.speed) or 36)), cue.Source)
+				else boundary(at, tonumber(part.r) or 4, left, color) end
+			end
+		elseif d.kind == "Breath" and type(d.ox) == "number" then lane(Vector3.new(d.ox, origin.Y + 0.4, d.oz), origin, color, duration)
 		-- Lightning Spear strikes the same segment a charge does, so it draws the same lane (expansion R-01).
 		elseif twins and (d.kind == "ShieldCharge" or d.kind == "PerilousThrust") then
 			trackArea(chargeLane(Vector3.new(d.ox, origin.Y, d.oz), origin, color, duration), cue.Source)
@@ -479,7 +489,16 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 		-- The warning draws the true hit radius (orchestrator, 8 Dec): Blood Wave's 90 and World Tremor's 240 warn at full
 		-- size. Still 32 segments, each growing to a 32nd of the circumference, so a wide ring costs no more parts.
 		else boundary(origin, tonumber(d.radius) or 15, duration, color, nil, if d.kind == "Shockwave" then HEIGHTS[tostring(d.move)] or 6 else nil) end
-	elseif cue.Kind == "BossHazard" then
+		if d.finale then -- a phase's Once move: its warning turns white FINALE_FLASH before contact, the moment to dodge through
+			local center = if d.kind == "Shockwave" and type(d.ox) == "number" then Vector3.new(d.ox, origin.Y, d.oz) else origin
+			local pending: thread
+			pending = task.delay(math.max(0, duration - FINALE_FLASH), function()
+				pendingWaves[pending] = nil
+				boundary(center, tonumber(d.radius) or 15, math.min(FINALE_FLASH, duration), Color3.new(1, 1, 1))
+			end)
+			pendingWaves[pending] = cue.Source
+		end
+	elseif cue.Kind == "BossHazard" and d.kind ~= "Pattern" then -- a Pattern's parts were drawn from its Telegraph
 		local radius, speed = tonumber(d.radius) or 30, tonumber(d.speed) or 36
 		if d.kind == "Breath" then trackArea(lane(origin, Vector3.new(d.ax, origin.Y, d.az), color, tonumber(d.duration) or 3), cue.Source)
 		elseif d.kind == "Gravity" or d.kind == "Ritual" or (d.kind == "Leap" and d.element == "Frost") then

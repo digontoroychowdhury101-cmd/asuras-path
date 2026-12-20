@@ -327,6 +327,7 @@ do
 	local def = { Id = "SlumberingTitan", Archetype = "Colossus", Phases = { { Attacks = { probe }, AttackInterval = 3, Once = { AtHP = 0.2, Move = last } } } }
 	local fighter = entities[TITAN].Fighter
 	fighter.MaxHP, fighter.ActiveHP = 1000, 500
+	local lastFinale: boolean? = nil
 	local function opens(t: number): string?
 		Tactics.reset(TITAN)
 		local mark = #cues + 1
@@ -335,11 +336,20 @@ do
 		now = t + 2.1
 		Tactics.step(TITAN, def, 1, PLAYER, allowed, now)
 		local cue = find("Telegraph", mark)
+		lastFinale = cue and cue.Data.finale
 		return cue and cue.Data.move
 	end
 	check("above AtHP he keeps his rotation", opens(now + 30) == "Probe")
+	check("a rotation move carries no finale flash", lastFinale == nil)
 	fighter.ActiveHP = 150
 	check("at or below AtHP he opens with the Once move", opens(now + 30) == "LastStand")
+	check("the Once move's warning carries the finale flash (BossEffects turns it white 0.6 s before contact)", lastFinale == true)
+	check("the catalog move itself is not marked (the flag rides a copy)", last.Finale == nil)
+	local effects = fs.readFile("src/client/Controllers/BossEffects.luau")
+	check("BossEffects: the finale flash is 0.6 s, white, and retracts with the attack (pendingWaves)",
+		string.find(effects, "local FINALE_FLASH = 0.6", 1, true) ~= nil
+		and string.find(effects, "boundary(center, tonumber(d.radius) or 15, math.min(FINALE_FLASH, duration), Color3.new(1, 1, 1))", 1, true) ~= nil
+		and string.find(effects, "pending = task.delay(math.max(0, duration - FINALE_FLASH), function()", 1, true) ~= nil)
 	local mark = #cues + 1
 	for t = now + 4, now + 40, 0.25 do now = t; Attacks.step(TITAN, t); Tactics.step(TITAN, def, 1, PLAYER, allowed, t) end
 	local again = 0
