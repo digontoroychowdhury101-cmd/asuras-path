@@ -171,8 +171,14 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 		Attacks.start(id, table.clone(once.Move) :: any, targetId, allowed, now)
 		return true
 	end
-	local order: { Types.Attack } = table.clone(p.Attacks or {})
-	for _, move in schedule.Extra do table.insert(order, move) end
+	local order: { Types.Attack } = {}
+	schedule.Used = schedule.Used or {} -- move id -> when it last started, for a move's own Cooldown (Drust P2 Shard Volley, 20 Dec)
+	for _, list in { p.Attacks or {}, schedule.Extra } do
+		for _, move in list do
+			local wait = (move :: any).Cooldown
+			if not (wait and now - (schedule.Used[move.Id] or -math.huge) < wait) then table.insert(order, move) end
+		end
+	end
 	local mix = p.MixUp
 	local moves: { Types.Attack } = {} -- those he may use now, in his order
 	if cover then -- only what reaches the foe, with no feint; a thrown stone when he has one (BossAttackCatalog.TitanRock)
@@ -220,6 +226,7 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 	schedule.Cursor = cursor
 	schedule.Next = now + (if mix then Rules.mixInterval(p.AttackInterval or 3, mix.Jitter, math.random()) else p.AttackInterval or 3)
 	schedule.LastMove = order[cursor].Id
+	schedule.Used[order[cursor].Id] = now
 	local attack = table.clone(order[schedule.Cursor])
 	if e.Model:GetAttribute("AsuraBossEnraged") then
 		attack.Element, attack.Damage, attack.Posture = "Lightning+Iron", attack.Damage * 1.2, attack.Posture * 1.2

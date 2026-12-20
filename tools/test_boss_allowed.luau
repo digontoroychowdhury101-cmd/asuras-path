@@ -262,5 +262,40 @@ local ai = fs.readFile("src/server/Services/AIService.luau")
 check("AIService passes the boss's own participant table to BossTactics",
 	string.find(ai, "BossTactics.step(agent.Id, boss, agent.Phase, agent.Target, agent.Allowed, now)", 1, true) ~= nil)
 
+-- 8. Phase-gated moves (orchestrator, 20 Dec): BossTactics picks only from the current phase's list, so a P2-only move goes in
+-- BossRoster's unboundMoves (phase 2's list) and a move in both phases sits in both lists. No per-move Phase field is needed.
+local function picks(plan, phase: number): { [string]: number }
+	table.clear(entities); boss(TITAN, 0, 0); player(STAYS, 10, 0)
+	agents[TITAN] = { Id = TITAN, Target = STAYS }; Tactics.reset(TITAN)
+	local seen, from = {}, #cues + 1
+	now += 30
+	local start = now
+	for k = 0, 600 do now = start + k / 10; Tactics.step(TITAN, plan, phase, STAYS, { [STAYS] = true }, now) end
+	for i = from, #cues do
+		local c = cues[i]
+		if c.Kind == "Telegraph" and c.Data and c.Data.move then seen[c.Data.move] = (seen[c.Data.move] or 0) + 1 end
+	end
+	return seen
+end
+local shared, late = table.clone(Catalog.Baize[2]), table.clone(Catalog.Baize[2])
+shared.Id, late.Id = "SharedRake", "UnboundOnly"
+local twoPhase = { Archetype = "Probe", Phases = { { Attacks = { shared }, AttackInterval = 2 }, { Attacks = { shared, late }, AttackInterval = 2 } } }
+local p1, p2 = picks(twoPhase, 1), picks(twoPhase, 2)
+check("a phase 2-only move is never picked in phase 1", (p1.SharedRake or 0) > 0 and p1.UnboundOnly == nil)
+check("in phase 2 both the shared and the phase 2-only move are picked", (p2.SharedRake or 0) > 0 and (p2.UnboundOnly or 0) > 0)
+local single = picks({ Archetype = "Probe", Phases = { { Attacks = { shared }, AttackInterval = 2 } } }, 1)
+check("a single-phase boss picks its one list as before", (single.SharedRake or 0) > 0 and single.UnboundOnly == nil)
+-- A move's own Cooldown (Drust P2 Shard Volley: at most once per 12 s); moves without one are picked as before.
+local volley = table.clone(Catalog.Baize[2]); volley.Id, volley.Cooldown = "CooledVolley", 12
+local from = #cues + 1
+local cooled = picks({ Archetype = "Probe", Phases = { { Attacks = { shared, volley }, AttackInterval = 2 } } }, 1)
+local starts = {}
+for i = from, #cues do local c = cues[i]; if c.Kind == "Telegraph" and c.Data and c.Data.move == "CooledVolley" then table.insert(starts, c.Time) end end
+local spaced = #starts >= 2
+for i = 2, #starts do if starts[i] - starts[i - 1] < 12 - 1e-6 then spaced = false end end
+check("a move with Cooldown 12 starts at most once per 12 s, and still recurs", spaced and (cooled.SharedRake or 0) > #starts)
+check("BossRoster: phase 2 takes unboundMoves when given, else phase 1's list",
+	string.find(fs.readFile("src/shared/BossRoster.luau"), 'phase(2, "Vow Unmade", "Unbound", weapon, hp, unboundMoves or moves, motion)', 1, true) ~= nil)
+
 print(string.format("boss allowed: %d passed, %d failed", passed, failed))
 if failed > 0 then error("boss allowed regression failed") end

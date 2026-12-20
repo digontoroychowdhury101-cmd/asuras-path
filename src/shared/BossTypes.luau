@@ -8,6 +8,7 @@ export type Attack = {
 	Count: number?, Motion: Motion?, Element: string?, Unblockable: boolean?,
 	Depart: number?, -- BossAttackCatalog: seconds into the windup a Lunge's root leaves
 	Parts: { [number]: any }?, -- Pattern: its Spot and Lane parts (BossHazards)
+	Cooldown: number?, -- seconds after it starts before BossTactics may pick it again (nil: no limit)
 }
 export type GapCloser = { Range: number, Delay: number, Cooldown: number, Motion: Motion, Depart: number? }
 return table.freeze({})
