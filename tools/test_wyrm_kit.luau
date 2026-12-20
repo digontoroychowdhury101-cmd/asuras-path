@@ -276,7 +276,8 @@ local Wyrm = Scene.load("src/client/Controllers/WyrmEffects.luau", {
 	game = { GetService = function(_, name)
 		if name == "RunService" then return { RenderStepped = { Connect = function() return { Disconnect = function() end } end } } end
 		if name == "Debris" then return { AddItem = function() end } end
-		return { AsurasPath = { Shared = { EffectsPreference = { flash = function(v) return v end } } } }
+		return { AsurasPath = { Shared = { EffectsPreference = { flash = function(v) return v end },
+			Overworld = { Courts = { AzureWyrm = { Arena = { Center = V3.new(0, 0, 0) } } } } } } }
 	end },
 	workspace = { CurrentCamera = camera, GetServerTimeNow = function() return clock end },
 	Random = { new = function(seed)
@@ -308,15 +309,23 @@ check("marks, strikes, the breath sweep and the vanish all draw", stagesDrawn.ma
 -- Gate 1 round 3 (20 Dec): the arrival lands as one bolt and leaves a scar and ash, and a storm eye takes the sky behind
 -- him: layered lit cloud cards, lightning inside, its light on the floor, then release. r4: a bloom card in front, a light
 -- path from the eye to the player, and no drawn ring or crawling arcs (orchestrator: "lose the thin drawn ring entirely")
+-- r5: every eye card stands past the pillar ring (centres within 266 of the court centre, here the origin), never in front
 local arrival = camera:FindFirstChild("WyrmArrival", true)
 local arrivalCount = {}
 for _, s in (if arrival then arrival:GetDescendants() else {}) do arrivalCount[s.Name] = (arrivalCount[s.Name] or 0) + 1 end
+local nearestCard = math.huge
+for _, s in (if arrival then arrival:GetDescendants() else {}) do
+	if s:IsA("BasePart") and table.find({ "StormVeil", "StormCore", "StormMass", "StormBolts", "StormMassNear", "StormBloom" }, s.Name) then
+		nearestCard = math.min(nearestCard, math.sqrt(s.Position.X ^ 2 + s.Position.Z ^ 2))
+	end
+end
+check("the storm eye stands behind the pillar ring (nearest card " .. math.floor(nearestCard) .. " studs out, ring <= 273)", nearestCard >= 290 and nearestCard < math.huge)
 check("the arrival strikes and leaves a scar and ash", arrival ~= nil and (arrivalCount.BoltCore or 0) >= 3
 	and arrivalCount.ArrivalScar == 5 and arrivalCount.ArrivalAsh == 1 and arrivalCount.ArrivalWall == 1)
-check("the arrival takes the sky: six eye layers (veil, core, mass, bolts, near mass, bloom), no drawn ring or crawling arcs, 12 rim smokes, 7 floor lights (5 streaks, path, pool), 3 lamps, no column or ground ring",
+check("the arrival takes the sky: six eye layers (veil, core, mass, bolts, near mass, bloom), no drawn ring or crawling arcs, 12 rim smokes, one floor streak (r5: no pool, fan or lamps), no column or ground ring",
 	arrivalCount.StormVeil == 1 and arrivalCount.StormCore == 1 and arrivalCount.StormMass == 1 and arrivalCount.StormBolts == 1
 	and arrivalCount.StormMassNear == 1 and arrivalCount.StormBloom == 1 and arrivalCount.RingCore == nil and arrivalCount.RingGlow == nil
-	and arrivalCount.RingArc == nil and arrivalCount.RingSmoke == 12 and arrivalCount.StormFloor == 7 and arrivalCount.StormLamp == 3 and arrivalCount.RingShade == nil
+	and arrivalCount.RingArc == nil and arrivalCount.RingSmoke == 12 and arrivalCount.StormFloor == 1 and arrivalCount.StormLamp == nil and arrivalCount.RingShade == nil
 	and arrivalCount.ArrivalColumn == nil and arrivalCount.ArrivalWave == nil and arrivalCount.ArrivalHaze == nil)
 -- The thunder's layers (orchestrator, 11 Dec): dark body and sleeve, a white-hot core (no flat rays: they read as hard
 -- white wedges in Studio), the bolt's 16 legs, and the sky light the mark's lamp hands on to. Over the volley one storm eye

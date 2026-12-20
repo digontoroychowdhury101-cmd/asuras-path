@@ -8,6 +8,7 @@
 local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
 local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference)
+local Court = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Overworld).Courts.AzureWyrm.Arena -- the storm eye stands past its pillar ring
 -- The effects' own sounds (elevenlabs-sfx: Skarn_BoltStrike, Skarn_MarkCrackle, Skarn_BreathStream, Skarn_StormGather,
 -- Skarn_TailCrackle, Skarn_GroundImpact, Skarn_SweepGust); silent until uploaded. His body's sounds are WyrmSounds'.
 local function sibling(name: string): any
@@ -1230,7 +1231,13 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			end
 		end
 		local eyeSide = eyeBack:Cross(UP).Unit
-		local EYE_R, EYE_BACK = 250, 140 -- g3c: 190 covered 31% of the sky band from the fight camera; the bar is 40% of the frame
+		-- r5 (orchestrator: "the mass goes BEHIND the pillars and Skarn, never in front"): the nearest card (the bloom, 60 in
+		-- front of the mass) stands past the pillar ring, whose centres sit at most 266 from the court centre and are 14 across
+		-- (Overworld.crownDressing). The eye grows with its distance so it keeps r4's share of the sky (250 at 185 from the camera).
+		local PAST_RING = 300
+		local EYE_BACK = math.max(140, PAST_RING + 60 - eyeBack:Dot(focus - Court.Center))
+		local camAt = if camera then camera.CFrame.Position else focus - eyeBack * 45
+		local EYE_R = 250 * math.max(1, eyeBack:Dot(focus + eyeBack * EYE_BACK - camAt) / 185)
 		local WARM = HOT -- white-hot stays neutral: the kit never draws red (test_wyrm_kit), and the night grade is not blue
 		local base = focus + eyeBack * EYE_BACK
 		local function centreAt(age: number): Vector3
@@ -1255,11 +1262,11 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		sky("StormCore", "EyeCore", 10, EYE_R * 0.7, WARM, 0, 0.9, true, 0)
 		sky("StormMass", "EyeMass", 0, EYE_R, HOT, 3.5, 0.95, true, 0)
 		local bolts = #layers + 1
-		sky("StormBolts", "EyeBolts", -2, EYE_R * 0.92, WARM, 3.5, 0, true, 0)
+		sky("StormBolts", "EyeBolts", 2, EYE_R * 0.92, WARM, 3.5, 0, true, 0) -- r5: behind the mass, lighting it through its thin places
 		sky("StormMassNear", "EyeMassNear", -40, EYE_R * 1.12, IRON, -6, 0.4, false, 120) -- its own cloud, turning the other way: depth
-		-- r4 (orchestrator: "the core has no bloom"): the core's light again in front of the cloud, wide, so it spills over the
-		-- mass and into the air round it. The thin drawn ring and the crawling arcs are gone: the bolts light the cloud instead.
-		sky("StormBloom", "EyeCore", -60, EYE_R * 1.7, HOT, 0, 0.45, true, 0)
+		-- the core's light again in front of the cloud. r5: held to the core's own size (r4's 1.7 washed the storm grey); its
+		-- brightness past 1 makes the white-hot centre bloom instead
+		sky("StormBloom", "EyeCore", -60, EYE_R * 0.55, HOT, 0, 0.45, true, 0)
 		-- volume at the eye's edge: storm smoke on its rim, lit by it
 		local smoke: { ParticleEmitter } = {}
 		local smokeAt: { { H: Part, U: number, V: number } } = {}
@@ -1269,40 +1276,25 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			smokeAt[i] = { H = h, U = math.cos(a) * 0.85, V = math.sin(a) * 0.85 }
 			smoke[i] = emitter(h, {
 				Texture = TEX.Smoke, Color = ColorSequence.new(IRON, CLOUD), LightInfluence = SMOKE_LIT, LightEmission = 0.2,
-				Size = seq({ { 0, 30 }, { 1, 60 } }), Transparency = seq({ { 0, 1 }, { 0.3, 0.6 }, { 1, 1 } }),
+				Size = seq({ { 0, 30 * EYE_R / 250 }, { 1, 60 * EYE_R / 250 } }), Transparency = seq({ { 0, 1 }, { 0.3, 0.6 }, { 1, 1 } }),
 				Lifetime = NumberRange.new(2.0, 3.0), Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(180, 180),
 				Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-8, 8), Drag = 1,
 			})
 		end
-		-- the floor answers: streaks of the eye's light running from its foot toward the target, a pool under it, and warm
-		-- lamps behind him so he and the pillars stand dark against it
-		local floor: { { S: Strip, P0: Vector3, P1: Vector3, W: number } } = {}
-		for i = 1, 5 do
-			local fan = (i - 3) * 0.16
-			local dir = (-eyeBack * math.cos(fan) + eyeSide * math.sin(fan)).Unit
-			local p0 = focus + eyeBack * 70 + UP * 0.06
-			floor[i] = { S = strip(root, "StormFloor", TEX.FloorStreak, WARM, { FaceCamera = false, LightEmission = 0.7, LightInfluence = 0 }),
-				P0 = p0, P1 = p0 + dir * (150 + 25 * ((i * 37) % 3)), W = 44 + 10 * (i % 2) } -- wide and faint: light on stone, not rails (g3c read them as runway lines)
-		end
-		-- the moon's strongest trick (orchestrator, r4): one long soft path of the eye's light on the floor, from under the eye
-		-- to the player, narrow far away and wide at their feet
-		local path = strip(root, "StormFloor", TEX.FloorStreak, WARM, { FaceCamera = false, LightEmission = 0.8, LightInfluence = 0 })
+		-- r5 (orchestrator: "a streak reflection of the core down the middle, not a whole-floor wash"): one path of the core's
+		-- light from inside the pillar ring to the player, narrow far away and wide at their feet; no pool, fan or lamps
+		local path = strip(root, "StormFloor", TEX.FloorStreak, WARM, { FaceCamera = false, LightEmission = 1, LightInfluence = 0 })
 		local near = if camera then Vector3.new(camera.CFrame.Position.X, focus.Y, camera.CFrame.Position.Z) else focus - eyeBack * 40
-		flat(path, base + UP * 0.08, near + UP * 0.08, 30, 70)
-		local pool = strip(root, "StormFloor", TEX.Glow, WARM, { FaceCamera = false, LightEmission = 0.6, LightInfluence = 0 })
-		flat(pool, focus + eyeBack * 10 + UP * 0.05, focus + eyeBack * 150 + UP * 0.05, 140, 180)
-		local lamps = {}
-		for i = 1, 3 do
-			lamps[i] = light(holder(root, "StormLamp", focus + eyeBack * (15 + 30 * i) + UP * 22), 60)
-			lamps[i].Color = WARM
-		end
+		local far = near + eyeBack * math.max(60, eyeBack:Dot(Court.Center - near) + 240)
+		flat(path, far + UP * 0.08, near + UP * 0.08, 8, 34)
 		local trove, grade
 		if Screen and Kit then
 			-- the world falls under the ring (darkening is free under the flash rule) and comes back as it lets go
 			trove = Kit.trove()
 			grade = Screen.grade(trove)
 			-- g1r3b: -0.08 with +0.16 contrast took the floor from luma 19 to 5, so the ground hid instead of answering the eye
-			Screen.settle(trove, grade, { Brightness = -0.02, Contrast = 0.06, Saturation = -0.45 }, 0.6)
+			-- r5 values first: the floor's edges sink toward black while the streak and the core stay white-hot
+			Screen.settle(trove, grade, { Brightness = -0.04, Contrast = 0.10, Saturation = -0.45 }, 0.6)
 			root.Destroying:Connect(function() Kit.clean(trove) end)
 		end
 		local wallHolder = holder(root, "ArrivalWall", at + UP * 1, Vector3.new(6, 1, 6))
@@ -1361,14 +1353,10 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 				l.I.ImageTransparency = 1 - (if l.Flash then Comfort.flash(o) else o)
 			end
 			layers[3].G.Brightness = 1 + Comfort.flash(0.4 * beat) -- the cloud lit from within by each beat
+			layers[2].G.Brightness = 1 + Comfort.flash(1.0 * open * held) -- white-hot: past 1 the core clips white and blooms
+			layers[#layers].G.Brightness = 1 + Comfort.flash(1.0 * open * held)
 			for i, sa in smokeAt do sa.H.Position = centre + eyeBack * -5 + (eyeSide * sa.U + UP * sa.V) * EYE_R end
-			for _, f in floor do
-				flat(f.S, f.P0, f.P0:Lerp(f.P1, 0.3 + 0.7 * open), f.W, f.W * 0.6)
-				opacity(f.S, Comfort.flash(0.4 * open * held))
-			end
-			opacity(pool, Comfort.flash(0.5 * open * held))
-			opacity(path, Comfort.flash(0.6 * open * held))
-			for _, l in lamps do l.Brightness = Comfort.flash(2.6 * open * held) end
+			opacity(path, Comfort.flash(0.9 * open * held))
 			for _, e in smoke do e.Rate = if age < HOLD then count(2 * open) else 0 end
 			if trove and grade and not lifting and age >= HOLD then
 				lifting = true
