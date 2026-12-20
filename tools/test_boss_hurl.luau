@@ -191,5 +191,10 @@ do
 	for _, dust in named("HurlDust") do dust:Destroy() end
 end
 
+-- the boulder lands on Cairn's own uploaded burst, not the stock stand-ins (swarm 20 Dec)
+local effects = require("@lune/fs").readFile("src/client/Controllers/BossEffects.luau")
+check("the landing plays Cairn_BoulderBurst and no stock stand-in", effects:find('Audio.at("Cairn_BoulderBurst"', 1, true) ~= nil
+	and effects:find('"GithubHeavyImpact", 0.9', 1, true) == nil)
+
 print(string.format("boss hurl: %d passed, %d failed", passed, failed))
 if failed > 0 then error("boss hurl failed") end

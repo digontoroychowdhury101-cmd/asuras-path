@@ -377,7 +377,7 @@ do
 	check("the court gate is unseen but solid to bodies and queries", string.find(court, "wall.Transparency, wall.CastShadow = 1, false", 1, true) ~= nil
 		and string.find(court, "wall.CanCollide, wall.CanQuery = true, true", 1, true) ~= nil and string.find(court, "Metal", 1, true) == nil)
 	check("the veil is built only from uploaded kit assets", string.find(court, "assets.Textures.Smoke", 1, true) ~= nil
-		and string.find(court, "assets.Audio.Wind", 1, true) ~= nil and string.find(court, "rbxassetid", 1, true) == nil)
+		and string.find(court, "assets.Audio.CourtVeilHush", 1, true) ~= nil and string.find(court, "rbxassetid", 1, true) == nil)
 	local s0 = string.find(ws, "local function setGate", 1, true) or 1
 	local setter = string.sub(ws, s0, (string.find(ws, "\nend\n", s0, true) or s0))
 	check("sealed or open, a court gate's collision never changes (only its Sealed flag)", string.find(setter,

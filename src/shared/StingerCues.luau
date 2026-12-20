@@ -45,11 +45,14 @@ Cues.Preload = {
 } :: { [string]: { string } }
 Cues.Volume = 0.7 -- spec 6.1: stingers sit under the theme's level, AudioGain on top
 -- Every perilous warning in the player's own fight is heard (orchestrator, 20 Dec, after Shen take shen10d: RendingArc
--- was seen 0.9 s ahead but not heard under the score). One shared sting, the uploaded TelegraphDeflect, Lead seconds
+-- was seen 0.9 s ahead but not heard under the score). One shared sting, TelegraphPerilous, Lead seconds
 -- before the first pulse's impact, 2D off the Music bus; the score drops DuckDb at once, holds Hold and comes back over
 -- Release (about 0.6 s in all).
--- placeholder: TelegraphDeflect stands in (orchestrator ruling (a), 20 Dec) until TelegraphPerilous is generated and uploaded.
-Cues.Perilous = table.freeze({ Key = "TelegraphDeflect", Lead = 0.5, Volume = 1.2, DuckDb = 7, Hold = 0.3, Release = 0.3 })
+-- TelegraphPerilous (creator yes 20 Dec): a doubled dry clapper crack and a short dissonant bronze cluster, 0.2 s, replacing the
+-- TelegraphDeflect placeholder that read as a parry
+Cues.Perilous = table.freeze({ Key = "TelegraphPerilous", Lead = 0.5, Volume = 1.2, DuckDb = 7, Hold = 0.3, Release = 0.3 })
+-- each later cut of a multi-cut move (FlowingJian, WheelOfHeaven, RendingArc, LightningSpear): the same sting, lighter, no duck
+Cues.PerilousLater = table.freeze({ Key = "TelegraphPerilous", Lead = 0.5, Volume = 0.8 })
 Cues.Gap = 3 -- one play per event: a key heard again inside this many seconds (a repeat Telegraph pulse) is skipped
 
 -- The key and the shape's server time (nil: at once) for a boss cue in the player's own fight.

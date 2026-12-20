@@ -36,6 +36,7 @@ end
 -- through a crossfade's volume tweens and under a voice line's duck of the bus.
 local duckGroup: SoundGroup? = nil
 local duckToken = 0
+local duckFade: Tween? = nil
 local function bus(track: Sound)
 	Audio.group(track, "Music")
 	local parent = track.SoundGroup
@@ -57,10 +58,13 @@ function Music.duck(score: Score, decibels: number, seconds: number, release: nu
 	if not group or not score.Track then return end
 	duckToken += 1
 	local token = duckToken
+	-- a release still fading would keep writing Volume over this cut, so it stops first
+	if duckFade then duckFade:Cancel(); duckFade = nil end
 	group.Volume = Rules.duckVolume(1, decibels)
 	task.delay(seconds, function()
 		if duckToken ~= token then return end
-		TweenService:Create(group, TweenInfo.new(release or 0.03), { Volume = 1 }):Play()
+		duckFade = TweenService:Create(group, TweenInfo.new(release or 0.03), { Volume = 1 })
+		duckFade:Play()
 	end)
 end
 

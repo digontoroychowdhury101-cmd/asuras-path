@@ -70,9 +70,11 @@ local library, attributes = {}, {}
 local SoundService = {}
 function SoundService:FindFirstChild(name) return library[name] end
 function SoundService:SetAttribute(key, value) attributes[key] = value end
-local TweenService = {}
+local TweenService, lastTween = {}, nil
 function TweenService:Create(object, _info, goal)
 	local tween = { Completed = { Once = function() end } }
+	function tween:Cancel() self.Cancelled = true end
+	lastTween = tween
 	function tween:Play()
 		for key, value in goal do object[key] = value end -- lands at once: the stub has no frames
 		if object.OnChanged then object.OnChanged() end
@@ -179,6 +181,13 @@ advance(0.02)
 check("duck: a second duck restarts the hold", near(bus.Volume, 0.251189, 1e-5))
 advance(0.03)
 check("duck: and releases once, after the newest hold", bus.Volume == 1)
+-- a slow release still running when a new duck lands is cancelled, or it keeps writing and undoes the new cut (swarm 20 Dec)
+Music.duck(score, 7, 0.3, 0.3)
+advance(0.3)
+local fading = lastTween
+Music.duck(score, 12, 0.045)
+check("duck: a new duck cancels a release still fading", fading ~= nil and fading.Cancelled == true and near(bus.Volume, 0.251189, 1e-5))
+advance(0.05)
 Music.stop(score)
 
 -- 3. The AIService hook, cut from source ---------------------------------------------------------------------------------

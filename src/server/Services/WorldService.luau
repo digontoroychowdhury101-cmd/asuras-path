@@ -676,7 +676,7 @@ local function buildGate(gate: FogGate, parent: Folder)
 		veil.Parent = wall
 		local hush = Instance.new("Sound")
 		hush.Name = "CourtVeilWind"
-		hush.SoundId, hush.Volume, hush.Looped = assets.Audio.Wind, 0.18, true -- shortcut: the shared wind loop, until sfx gives the veil its own
+		hush.SoundId, hush.Volume, hush.Looped = assets.Audio.CourtVeilHush, 0.3, true -- its own hush, levelled to the -28 LUFS bed rule
 		hush.RollOffMode, hush.RollOffMinDistance, hush.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 6, 40
 		hush.Parent = wall
 		hush:Play()

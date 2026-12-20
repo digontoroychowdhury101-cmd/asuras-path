@@ -46,6 +46,8 @@ Assets.Audio = {
 	AmberfallRoar = "rbxassetid://112448285053190",
 	SaltreachSurf = "rbxassetid://101880220175941",
 	AshenStairWind = "rbxassetid://131006012808636",
+	TelegraphPerilous = "rbxassetid://70995263054593", -- the boss perilous warning sting, take g (creator yes 20 Dec; agy 5/5)
+	CourtVeilHush = "rbxassetid://96074540487321", -- the court gate veil's own hush (creator yes 20 Dec; SFX_AUDITIONS section 42)
 	-- win-87 beds and score (ElevenLabs, Approved 2026-11-24); ForestDay is the win-11 bed.
 	ForestDay = "rbxassetid://105210588065430",
 	ForestNight = "rbxassetid://121210729145538",
