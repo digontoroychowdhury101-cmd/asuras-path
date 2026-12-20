@@ -1,3 +1,4 @@
+21 Dec: everything stopped on the creator's word until the Wed 23 Dec reset. Master handoff CLAUDE_HANDOFF_2026-12-21.md with twelve chat notes lists unfinished tasks and resume steps. Next: resume in the listed lane order, Combat's landing first.
 20 Dec: Ringed Scale find now stands as its uploaded model (84221593438454, creator yes). Next: the slate's split loader after its still is checked.
 Perilous sting fixes landed (BossMusic duck cancel, Perilous cues, Cairn boulder burst, court veil hush); verify_all passed. Next: SkillAudio lead verify, batch 4 ranking, score.
 20 Dec perf-lag: snc2 void (harness: walk, preload, MP buffer; CPU 91-100%), fixes ready; rerun snc3 waits on the orchestrator.
