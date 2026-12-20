@@ -97,3 +97,22 @@ Valid: CPU 40% / 15% before the reads, free RAM 2.6-2.7 GB, Studio in front, wor
 - The snow refuge **fails the 60 fps floor**: 7 frames over 100 ms, and the worst is 550 ms. The bwb1 read there also had a 469 ms frame, so the stall is repeatable at this spot and not machine load.
 - Rendering is not the cause. Render CPU p95 is 8.3 ms and GPU p95 is 5.7 ms, while the frames stall for 100-550 ms. Those are hitches, not standing load. The suspects, unmeasured: the region still building pieces near the player (the BiomeDressing sweep), streaming, or terrain at the refuge. Finding it needs a MicroProfiler or script-profiler capture at this spot.
 - The snow pass cairn passes the floor and the 120 aim.
+
+## snc1: snow refuge stall capture (20 Dec 19:00-19:05, valid: CPU 35/41/19%, free RAM 2.5-2.8 GB, Studio in front)
+
+Method: terrain done + 60 s, start 300 studs east (-3154, -6461), Humanoid walk to (-3454, -6461), 30 s stand. Logged on server and client: every frame over 50 ms with the instances parented under BiomeDressing and workspace in that frame, plus per second the same counts, client receive kbps and Perf terrain/instance counters. Server ScriptProfiler at 1 kHz. Client MicroProfiler snapshot every 2 s.
+
+- The walk stuck after 46 s, 169 studs short. The stand was at about (-3285, -6461), not at the refuge itself.
+- Two stalls, the only frames over 50 ms in about 115 s. Each hit server and client in the same frame (Studio Play runs both in one process).
+  - S1: 478 ms, ending 807.73 s. It ended 70 ms before the harness's next step, as the MicroProfiler turn-on call returned. Probably the harness; not counted.
+  - S2: 661 ms (server 654), 816.73-817.39 s, 9 s into the walk.
+- S2 evidence:
+  - The stall frame itself parented 0 instances under BiomeDressing and 0 in workspace, on both sides.
+  - The 1.7 s before it brought 32 new biome pieces (22 in second 815, 10 in 816 before the stall). Client receive peaked at 486 kbps that second against a 290 baseline.
+  - No terrain counter change near it.
+  - Server Luau: nothing of stall size in the profile. BiomeDressingService is not in the top 20; the top is CharacterService step and AIService. Its build yields every 2.5 ms (pace).
+  - The 30 s stand afterwards had no frame over 50 ms.
+- Reading: the stall is the client's first handling of newly replicated dressing pieces (template MeshPart clones with SurfaceAppearance), on the engine side. It is not a server Luau build step and not terrain.
+  - Other bursts (26 pieces in 812, 85 in 806) did not stall, so it is not a per-piece parenting cost.
+  - Not proven: the MicroProfiler scan found no frame over 100 ms in its snapshots, and the client ScriptProfiler did not start ("Unable to cast value to Object"). Client Luau and the engine scope are unmeasured.
+- File: src/server/Services/BiomeDressingService.luau, owner landmark-biome. No fix made.

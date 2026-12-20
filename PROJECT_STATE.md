@@ -1,3 +1,4 @@
+20 Dec perf-lag: snc1 snow refuge capture, one 661 ms stall after biome pieces arrive; not server Luau or terrain; client side unproven. Next: orchestrator ruling.
 20 Dec 19:01 Wyrm: Skarn's court takes light B (exposure 0.45, mist and cloud at 70%); flying looks preload their gait (Skarn's first-run skate). Next: floor-tint take, three tints client-side.
 20 Dec: Baize MotionRamp (0.3 s walk/turn ease from a stand, neutral only) landed for Drust's paw slide; next: Titan films once to settle it.
 20 Dec perf: snow refuge biome spot fails the floor (42 fps, 550 ms hitches, render p95 8.3); cause unmeasured, needs a profiler capture. Other scenes pass. perf-lag parked (pacing).
