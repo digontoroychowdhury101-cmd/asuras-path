@@ -57,7 +57,7 @@ function Harness.new()
 			end,
 		},
 	})
-	local h = { Effects = Effects, Camera = camera, Tweens = tweens }
+	local h = { Effects = Effects, Camera = camera, Tweens = tweens, Delayed = delayed }
 	local state = { LocalId = 7 }
 	function state:Get() return nil end
 	-- Sends one cue as the client receives it (Kind, Source, Time, Data) and returns the tweens it started.

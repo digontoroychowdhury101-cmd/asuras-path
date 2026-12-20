@@ -520,7 +520,25 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 	elseif cue.Kind == "BossProjectile" then
 		local p = spark(origin, Color3.fromRGB(150, 110, 245), Vector3.new(0.6, 0.6, 4), 0.08)
 		p.Transparency = 0.05
-	elseif cue.Kind == "BossPhase" or cue.Kind == "BossEnrage" or cue.Kind == "BossTeleport" then
+	elseif cue.Kind == "BossPhase" then
+		-- At the reveal, not the start (orchestrator, 20 Dec): Hester's red ball grew from her root over the gather and cut
+		-- through her body. Now a shell that starts on the sphere round her bounds and grows away from her, eased in and out.
+		local model = entity and entity.Model
+		if not model then return end
+		local pending: thread
+		pending = task.delay(math.max(0, cue.Time + (tonumber(d.reveal) or 0) - workspace:GetServerTimeNow()), function()
+			pendingWaves[pending] = nil
+			if not model.Parent then return end
+			local box, size = model:GetBoundingBox() -- measured at the reveal, so it is the new form's bounds
+			local reach = size.Magnitude -- the box's circumscribed sphere: no point of the body lies outside it
+			local p = spark(box.Position, color, Vector3.one * reach, 1.2)
+			p.Shape, p.Transparency = Enum.PartType.Ball, 1
+			Tween:Create(p, TweenInfo.new(1.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.one * reach * 1.6 }):Play()
+			Tween:Create(p, TweenInfo.new(0.35, Enum.EasingStyle.Sine), { Transparency = 1 - Comfort.flash(0.4) }):Play()
+			Tween:Create(p, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 0, false, 0.35), { LocalTransparencyModifier = 1 }):Play()
+		end)
+		pendingWaves[pending] = cue.Source
+	elseif cue.Kind == "BossEnrage" or cue.Kind == "BossTeleport" then
 		-- One brief translucent bloom sized to the actor; the phase reads on the body (CostumeKit) and
 		-- the perilous ring and warning stay visible through it (it used to fill 35 studs for 1.4 s).
 		local span = if entity and entity.Model then math.clamp(entity.Model:GetExtentsSize().Y, 6, 24) else 8

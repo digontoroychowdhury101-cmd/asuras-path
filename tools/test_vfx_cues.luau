@@ -875,5 +875,29 @@ do
 	check("the client bootstrap starts ContactFx", fs.readFile("src/client/Bootstrap.client.luau"):find("ContactFx.start()", 1, true) ~= nil)
 end
 
+-- The BossPhase bloom (orchestrator, 20 Dec): it waits for the cue's reveal, starts on the sphere round the boss's bounds and
+-- grows away from her, and a reset before the reveal cancels it.
+do
+	local EffectsScene = require("./boss_effects_scene")
+	local roblox = require("@lune/roblox")
+	local h = EffectsScene.new()
+	local size = roblox.Vector3.new(4, 12, 3)
+	local model = { Parent = h.Camera, GetBoundingBox = function() return roblox.CFrame.new(0, 6, 0), size end }
+	local state = { LocalId = 7, Get = function() return { Model = model } end }
+	local phase = { Kind = "BossPhase", Source = -5, Time = 0, Data = { boss = "SovereignWu", reveal = 0.55 } }
+	h.Effects.cue(phase, state)
+	check("BossPhase bloom waits for the reveal", #h.Camera:GetChildren() == 0 and #h.Delayed == 1 and math.abs(h.Delayed[1].At - 0.55) < 1e-6)
+	h.cue("None", {})
+	local ball = h.Camera:GetChildren()[1]
+	check("BossPhase bloom starts on the sphere round the body's bounds", ball ~= nil and ball.Size.X >= size.Magnitude - 1e-6, ball and ball.Size.X)
+	local grows = false
+	for _, t in h.Tweens do if t.Part == ball and t.Goal.Size and t.Goal.Size.X > ball.Size.X then grows = true end end
+	check("BossPhase bloom grows away from the body", grows)
+	h.clearCamera()
+	h.Effects.cue(phase, state)
+	h.Effects.cue({ Kind = "BossReset", Source = -5, Time = 0, Data = {} }, state)
+	check("a reset before the reveal cancels the bloom", #h.Delayed == 0)
+end
+
 print(string.format("vfx cues: %d passed, %d failed (payload shapes; the ring rule on the offline BossEffects scene; no Studio)", passed, failed))
 if failed > 0 then error("vfx cue checks failed") end
