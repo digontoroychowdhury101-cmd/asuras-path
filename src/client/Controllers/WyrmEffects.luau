@@ -1304,7 +1304,8 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			-- the world falls under the ring (darkening is free under the flash rule) and comes back as it lets go
 			trove = Kit.trove()
 			grade = Screen.grade(trove)
-			Screen.settle(trove, grade, { Brightness = -0.08, Contrast = 0.16, Saturation = -0.45 }, 0.6)
+			-- g1r3b: -0.08 with +0.16 contrast took the floor from luma 19 to 5, so the ground hid instead of answering the eye
+			Screen.settle(trove, grade, { Brightness = -0.02, Contrast = 0.06, Saturation = -0.45 }, 0.6)
 			root.Destroying:Connect(function() Kit.clean(trove) end)
 		end
 		local wallHolder = holder(root, "ArrivalWall", at + UP * 1, Vector3.new(6, 1, 6))
@@ -1374,7 +1375,7 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 				discArc(glowArcs[i], centre - eyeBack * 4, eyeSide, UP, RING_R, start, sweep, 9 * w)
 				discArc(coreArcs[i], centre - eyeBack * 5, eyeSide, UP, RING_R, start, sweep, 1.8 * w * (0.6 + 0.4 * held))
 				opacity(glowArcs[i], Comfort.flash(0.5 * open * held))
-				opacity(coreArcs[i], Comfort.flash(0.85 * open * held))
+				opacity(coreArcs[i], Comfort.flash(0.3 * open * held)) -- line work last: the r3b ring read as a hard drawn circle
 			end
 			for _, c in crawl do
 				local a = -math.pi / 2 + c.A + c.Speed * age
@@ -1383,10 +1384,10 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			end
 			for _, f in floor do
 				flat(f.S, f.P0, f.P0:Lerp(f.P1, 0.3 + 0.7 * open), f.W, f.W * 0.6)
-				opacity(f.S, Comfort.flash(0.2 * open * held))
+				opacity(f.S, Comfort.flash(0.4 * open * held))
 			end
-			opacity(pool, Comfort.flash(0.3 * open * held))
-			for _, l in lamps do l.Brightness = Comfort.flash(1.4 * open * held) end
+			opacity(pool, Comfort.flash(0.5 * open * held))
+			for _, l in lamps do l.Brightness = Comfort.flash(2.6 * open * held) end
 			for _, e in smoke do e.Rate = if age < HOLD then count(2 * open) else 0 end
 			if trove and grade and not lifting and age >= HOLD then
 				lifting = true
