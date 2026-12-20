@@ -203,6 +203,9 @@ check("the Titan at roster scale plays its take as cut", v1 == titan.Volume and 
 check("a doubled Titan plays louder and lower", v2 > v1 and v2 <= 1.4 and p2 < p1)
 check("bosses never get an ActorPose plant, so a marker is their only step",
 	has("src/client/Controllers/FighterAnimations.luau", "entity.Boss or not entity.Snapshot"))
+check("Footsteps plays a clip's Sfx marker sound at a boss's range",
+	has("src/client/Controllers/Footsteps.luau", 'GetMarkerReachedSignal("Sfx")') and SfxCues.ClipSfx.RollOffMax >= 120)
+for _, key in { "Cairn_RockGrow", "Cairn_HammerBite", "Cairn_RipHeave" } do check(key .. " is uploaded for Cairn's Sfx markers", (Audio[key] or "") ~= "") end
 check("Footsteps plays the flask, the heal, and the robbers' Dig marker",
 	has("src/client/Controllers/Footsteps.luau", 'kind == "HealDrink" then SfxCues.Body.Drink else SfxCues.Body.Heal')
 		and has("src/client/Controllers/Footsteps.luau", 'GetMarkerReachedSignal("Dig")')

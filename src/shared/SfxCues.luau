@@ -50,6 +50,9 @@ end
 -- The grave robbers' digging: a clip's "Dig" marker (section 28).
 SfxCues.Dig = table.freeze({ Key = "GraveDig", Volume = 0.6, RollOffMax = 60 })
 
+-- A clip's "Sfx" marker plays the uploaded sound its Value names at the actor's root, heard out to a boss's range (Cairn's
+-- rock clips, 20 Dec: RockGrow, HammerBite, RipHeave on Titan's baked times).
+SfxCues.ClipSfx = table.freeze({ Volume = 0.8, RollOffMin = 20, RollOffMax = 220 })
 SfxCues.Step = table.freeze({
 	OwnVolume = 0.8, OtherVolume = 0.5, -- your own steps sit over other fighters'
 	RollOffMin = 4, RollOffMax = 45, -- and nobody's are played from further than RollOffMax

@@ -1,3 +1,4 @@
+20 Dec: Skarn arrival sounds +4 dB; clip Sfx marker hook for Cairn's rock sounds (Titan adds markers). Not yet heard in Play.
 20 Dec Titan: Cairn rock clips SlabSweep, CairnMaul, HeaveStone exported with sfx markers and pose-checked; not uploaded. Next: upload ask with the creator's yes, then Contacts wiring by Combat; Drust fur gate A sheet; Skarn neck DoubleSided frame cost.
 Skarn's arrival redo landed (Gate 0): one bolt, capped see-through dust and haze, the strike's sounds, dark scars. Next: Gate 1 storm eye (local kit images, sheet before any upload).
 Hester P1 upload-set tools landed (crown top aged black lacquer, seam-only hard edges, glb 19.12 MiB with 0.88 MiB headroom, set export + swap pre-script, broken idle and reveal shudder); set frozen on the held list awaiting the creator. Next: Hester stage 1 Play take.

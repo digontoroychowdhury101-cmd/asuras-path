@@ -238,6 +238,8 @@ Assets.AudioGain = {
 	Hit_Dao = 1.88, Hit_Jian = 1.95, Hit_Odachi = 1.24, Hit_PrayerOfTheDefiled = 2.40, Hit_TwinDaggers = 2.43,
 	Hit_TwinDaggers_Heavy = 1.64, Hit_Unarmed_Heavy = 1.84,
 	-- Group B (agy, 20 Dec): dB as gain. Cairn_BoulderBurst +3, stingers Intro_Wu +7, Intro_Wyrm -4.5, Sig_Shen +5.5, Sig_Bull +4.5, Ult_BlazingSun -2.
+	-- styl-vfx take g2d (20 Dec): Skarn's arrival landed only 3-6 dB over the boss score at 40 studs; +4 dB each.
+	Skarn_BoltStrike = 1.58, Skarn_GroundImpact = 1.58,
 	Cairn_BoulderBurst = 1.41, Stinger_Intro_Wu = 2.24, Stinger_Intro_Wyrm = 0.60, Stinger_Sig_Shen = 1.88, Stinger_Sig_Bull = 1.68,
 	Stinger_Ult_BlazingSun = 0.79,
 }

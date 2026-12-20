@@ -144,6 +144,15 @@ function Footsteps.dig(model: Model, value: any)
 	end
 end
 
+-- A clip's "Sfx" marker: the sound its Value names, at the root; an unknown key plays nothing (Audio.at returns nil).
+function Footsteps.clipSfx(model: Model, value: any)
+	local root = model.PrimaryPart
+	if type(value) ~= "string" or not root then return end
+	local cue = SfxCues.ClipSfx
+	local sound = Audio.at(value, root.Position, cue.Volume)
+	if sound then sound.RollOffMinDistance, sound.RollOffMaxDistance = cue.RollOffMin, cue.RollOffMax end
+end
+
 local function attach(entity: any)
 	local model = entity.Model
 	if not model or watched[model] then return end
@@ -155,7 +164,8 @@ local function attach(entity: any)
 			Footsteps.footfall(model, side)
 		end)
 		local dig = played:GetMarkerReachedSignal("Dig"):Connect(function(value) Footsteps.dig(model, value) end)
-		played.Stopped:Once(function() dig:Disconnect() end)
+		local sfx = played:GetMarkerReachedSignal("Sfx"):Connect(function(value) Footsteps.clipSfx(model, value) end)
+		played.Stopped:Once(function() dig:Disconnect(); sfx:Disconnect() end)
 	end
 	local function hook(item: Instance)
 		if watch.Animator or not item:IsA("Animator") then return end
