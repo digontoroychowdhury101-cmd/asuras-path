@@ -125,6 +125,7 @@ SfxCues.SwingLead = table.freeze({
 	Swing_SovereignWu_BloodflameRitual = 0.111, Swing_SovereignWu_SoulSpears = 0.310, Swing_SovereignWu_StarlessSingularity = 0.166,
 	Swing_TwinSentinels_LightningSpear = 0.003, Swing_TwinSentinels_ThunderQuickstep = 0.527,
 	Swing_TwinSentinels_ColossalHammer = 0.098, Swing_TwinSentinels_IronCharge = 0.179,
+	Swing_VenerableBaize_FeralClaws = 0.169, Swing_VenerableBaize_RidgeMaw = 0.147, -- his pounce opens with its thud: no lead
 } :: { [string]: number })
 
 -- The sound a boss's warning mark (AsuraTelegraph, "class|move|impact") calls for, and when to start it. Pure.

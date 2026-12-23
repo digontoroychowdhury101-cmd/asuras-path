@@ -37,4 +37,37 @@ with tempfile.TemporaryDirectory() as t:
     assert {k: v for k, v in after.items() if k != "GrandmasterShen_P1_Death"} == {k: v for k, v in before["opening_cast/shen"].items() if k != "GrandmasterShen_P1_Death"}
     old, new = (U.ROOT / U.TABLE).read_text(encoding="utf-8"), (root / U.TABLE).read_text(encoding="utf-8")
     assert old.split("\nAssets.Textures")[1] == new.split("\nAssets.Textures")[1] and new.count("Skarn_Roar =") == old.count("Skarn_Roar =")
+    U.register(rows[:1], done, root, "T", root)
+    assert len(json.loads((root / "assets/SFX_T_UPLOADED.json").read_text())["audio"]) == 2, "registering one part keeps the other"
+
+    # Roblox's answers, pretended: a lost answer stops the next run, a plain no may be tried again.
+    class Client:
+        answer = None
+
+        def call(self, tool, args):
+            if tool == "execute_luau":
+                return True, "7"
+            if self.answer:
+                return True, self.answer
+            raise SystemExit("no reply")
+
+        def close(self):
+            pass
+    sys.modules["studio_mcp"] = type(sys)("studio_mcp")
+    sys.modules["studio_mcp"].Client = Client
+    U.find = lambda files, r: root / r["file"]
+    U.MIME[".bin"] = "audio/ogg"
+    book = {}
+
+    def attempt():
+        try:
+            U.upload(rows[1:2], root, "s", "yes", book, lambda: None, 1)
+        except SystemExit as stop:
+            return str(stop)
+    entry = lambda: book[rows[1]["sha256"]]
+    Client.answer = "POST /assets -> 403 Forbidden\n\nno"
+    assert "403" in attempt() and "sent" not in entry()
+    Client.answer = None
+    assert attempt() == "no reply" and entry()["sent"]
+    assert "no answer came back" in attempt(), "a file with a lost answer is never sent twice"
 print("upload_approved: PASS")

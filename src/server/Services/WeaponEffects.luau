@@ -8,6 +8,7 @@ local Geometry=require(script.Parent.SpellGeometry)
 local Effects={}
 local seen: {[number]: number}={}
 local telegraphs: {[number]: number}={}
+local waiting: {[number]: string}={} -- an effect telegraphed and not yet released
 local disconnect: (() -> ())?=nil
 local removed: (() -> ())?=nil
 local function pull(e: any,point: Vector3)
@@ -24,17 +25,20 @@ local function pull(e: any,point: Vector3)
 end
 function Effects.Start()
  assert(not disconnect,"WeaponEffects already started")
- removed=Characters.OnEntityRemoved(function(id: number) seen[id]=nil;telegraphs[id]=nil end)
+ removed=Characters.OnEntityRemoved(function(id: number) seen[id]=nil;telegraphs[id]=nil;waiting[id]=nil end)
  disconnect=Characters.OnStep(function(now: number,_dt: number)
   for id,e in Characters.Entities() do
    local f=e.Fighter;local move=f.Move
+   if waiting[id] and (not move or f.MoveStart~=telegraphs[id] or (f.State~="Startup" and f.State~="Active")) then -- struck out of it
+    Characters.Cue("SpellInterrupted",id,{spell=waiting[id]});waiting[id]=nil
+   end
    if move and move.Effect and f.State=="Startup" and telegraphs[id]~=f.MoveStart then
-    telegraphs[id]=f.MoveStart
+    telegraphs[id]=f.MoveStart;waiting[id]=move.Effect
     Characters.Cue("SpellStartup",id,{spell=move.Effect,release=f.MoveStart+move.Timing.StartupSeconds,finish=f.MoveStart+move.Timing.TotalSeconds,position=e.Root.Position})
     if move.Effect=="FissureSlam" then e.Root.AssemblyLinearVelocity+=Vector3.new(0,24,0) end
    end
    if not move or f.State~="Active" or not move.Effect or seen[id]==f.MoveStart then continue end
-   seen[id]=f.MoveStart
+   seen[id]=f.MoveStart;waiting[id]=nil
    if move.Effect=="Pull" or move.Effect=="Launch" then
     for _,target in Geometry.targets(e,e.Root.Position,move.Reach+f.ReachBonus) do
      local delta=target.Root.Position-e.Root.Position
@@ -62,6 +66,6 @@ end
 function Effects.Destroy()
  if disconnect then disconnect();disconnect=nil end
  if removed then removed();removed=nil end
- table.clear(seen);table.clear(telegraphs)
+ table.clear(seen);table.clear(telegraphs);table.clear(waiting)
 end
 return Effects

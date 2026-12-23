@@ -219,9 +219,14 @@ local function watchBossSwings(self: GameFeel)
       local sound=Instance.new("Sound"); sound.SoundId=Audio.id(key)
       pcall(ContentProvider.PreloadAsync,ContentProvider,{sound}); sound:Destroy()
      end)
-     task.delay(math.max(0,wait),function()
+     -- A stopped move keeps its mark but loses AsuraBossAttack; the hit itself clears that too, so it is read just before.
+     task.delay(math.max(0,wait-0.1),function()
+      if model:GetAttribute("AsuraBossAttack")==nil then return end
+      task.wait(math.clamp(wait,0,0.1))
       local root=entity.Root
-      if root and model:GetAttribute("AsuraTelegraph")==mark then playSlice(self,key,0.6,root.Position) end
+      if not root or not model.Parent or model:GetAttribute("AsuraTelegraph")~=mark or (entity.Snapshot and entity.Snapshot.State=="KO") then return end
+      local sound=Audio.at(key,root.Position,0.6)
+      if sound then sound.RollOffMaxDistance=220 end -- his arena is wider than the usual 120
      end)
     end
    end

@@ -70,6 +70,9 @@ def walk(root, out):
 
 
 def main(dest, only=""):
+    only = only.replace("/", "\\")
+    if not any(name.startswith(only) for _, name in TREES):
+        raise SystemExit(f"nothing saved: no tree starts with {only!r}. Trees: " + ", ".join(name for _, name in TREES))
     os.makedirs(dest, exist_ok=True)
     git = lambda *a: subprocess.run(["git", "-C", REPO, *a], check=True, capture_output=True)
     tally = {}

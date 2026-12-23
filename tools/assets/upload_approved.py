@@ -89,6 +89,10 @@ def problems(rows, files, root=ROOT):
     return out
 
 
+class Refused(SystemExit):
+    """Roblox answered no."""
+
+
 def upload(rows, files, studio, yes, done, save, limit):
     sys.path.insert(0, str(ROOT / "tools"))
     from studio_mcp import Client
@@ -98,7 +102,8 @@ def upload(rows, files, studio, yes, done, save, limit):
         text = client.call("open_cloud_invoke", {"studio_id": studio, "method": method, "endpoint": endpoint,
                                                  "scopes": ["asset:read", "asset:write"], **more})[1]
         if not re.search(r" -> 2\d\d\b", text.split("\n", 1)[0]):
-            raise SystemExit("STOP: " + text[:500])
+            # only a plain 4xx says Roblox did not take it; a timeout or a server fault leaves that open
+            raise (Refused if re.search(r" -> 4(?!08)\d\d\b", text.split("\n", 1)[0]) else SystemExit)("STOP: " + text[:500])
         return json.loads(text.split("\n\n", 1)[1])
 
     try:
@@ -132,11 +137,21 @@ def upload(rows, files, studio, yes, done, save, limit):
             if hashlib.sha256(data).hexdigest() != r["sha256"]:  # again, right before it leaves the PC
                 raise SystemExit(f"STOP: {r['key']} changed on disk")
             if not e.get("operation"):
+                if e.get("sent"):
+                    raise SystemExit(f"STOP: {r['key']} was sent {e['sent']} and no answer came back. Look for 'AP {r['key']}' among the uploaded assets, "
+                                     "then write its operation or remove 'sent' in uploads.json")
                 kind = "Audio" if r["kind"] == "sound" else "Animation"
                 request = {"assetType": kind, "displayName": ("AP " + r["key"])[:50], "description": "Asura's Path " + r["key"],
                            "creationContext": {"creator": {"userId": user}, "expectedPrice": 0}}
-                e["operation"] = cloud("POST", "/assets/v1/assets", body=json.dumps({"request": request}), files=[
-                    {"name": "fileContent", "path": str(f), "contentType": MIME[f.suffix]}])["operationId"]
+                e["sent"] = time.strftime("%Y-%m-%d %H:%M")  # saved first: a lost answer must not send it twice
+                save()
+                try:
+                    e["operation"] = cloud("POST", "/assets/v1/assets", body=json.dumps({"request": request}), files=[
+                        {"name": "fileContent", "path": str(f), "contentType": MIME[f.suffix]}])["operationId"]
+                except Refused:
+                    del e["sent"]
+                    save()
+                    raise
                 e["uploaded"] = time.strftime("%Y-%m-%d %H:%M")
                 save()
             for _ in range(60):
@@ -192,7 +207,9 @@ def register(rows, done, files, name, root=ROOT):
     audio = {r["key"]: {"cueKey": r["key"], "assetId": "rbxassetid://" + done[r["sha256"]]["id"], "source": r["file"], "sha256": r["sha256"],
                         "uploaded": done[r["sha256"]]["uploaded"], "moderationState": done[r["sha256"]]["moderation"]} for r in rows if r["kind"] == "sound"}
     if audio:
-        (root / f"assets/SFX_{name}_UPLOADED.json").write_text(json.dumps({"note": "Uploaded by tools/assets/upload_approved.py", "audio": audio}, indent=1) + "\n", encoding="utf-8", newline="\n")
+        path = root / f"assets/SFX_{name}_UPLOADED.json"
+        audio = {**(json.loads(path.read_text(encoding="utf-8"))["audio"] if path.exists() else {}), **audio}  # --boss registers in parts
+        path.write_text(json.dumps({"note": "Uploaded by tools/assets/upload_approved.py", "audio": audio}, indent=1) + "\n", encoding="utf-8", newline="\n")
     wrong = [r["key"] for r in rows if live_id(r, root) != "rbxassetid://" + done[r["sha256"]]["id"]]
     if wrong:
         raise SystemExit("did not register: " + ", ".join(wrong))

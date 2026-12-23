@@ -173,6 +173,15 @@ do -- no connect, no cue
 	check("during startup only the telegraph goes out, no connect cue", #ofKind(wCues, "WeaponEffect") == 0 and #ofKind(wCues, "SpellStartup") == 1)
 	arena({ Id = "WindMove", Effect = "WindSlash", Reach = 10, Timing = { StartupSeconds = 0.3, TotalSeconds = 1 } }, { { 12, -5 } })
 	tick(460, 1 / 60)
+	arena({ Id = "WindMove", Effect = "WindSlash", Reach = 10, Timing = { StartupSeconds = 0.3, TotalSeconds = 1 } }, { { 13, -5 } }, "Startup")
+	tick(470, 1 / 60)
+	table.clear(wCues)
+	wEntities[1].Fighter.State = "Hitstun"
+	tick(470.1, 1 / 60); tick(470.2, 1 / 60)
+	local off = ofKind(wCues, "SpellInterrupted")
+	check("an art struck out of its startup is called off once", #off == 1 and off[1].Data.spell == "WindSlash" and #wArts == 0)
+	arena({ Id = "WindMove", Effect = "WindSlash", Reach = 10, Timing = { StartupSeconds = 0.3, TotalSeconds = 1 } }, { { 12, -5 } })
+	tick(480, 1 / 60)
 	check("any other effect still goes to the art release and sends no connect cue", #wArts == 1 and wArts[1][2] == "WindSlash" and #wCues == 0)
 end
 

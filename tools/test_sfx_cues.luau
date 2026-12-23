@@ -224,7 +224,7 @@ check("no mark, no sound", SfxCues.bossSwing("TwinSentinels", nil) == nil and Sf
 for key in SfxCues.SwingLead do check(key .. " is a sound the game holds", (Audio[key] or "") ~= "") end
 check("GameFeel plays boss specials from the mark and drops one called off",
 	has("src/client/Controllers/GameFeelController.luau", "\n watchBossSwings(self)")
-		and has("src/client/Controllers/GameFeelController.luau", 'if root and model:GetAttribute("AsuraTelegraph")==mark then'))
+		and has("src/client/Controllers/GameFeelController.luau", 'if model:GetAttribute("AsuraBossAttack")==nil then return end'))
 check("bosses never get an ActorPose plant, so a marker is their only step",
 	has("src/client/Controllers/FighterAnimations.luau", "entity.Boss or not entity.Snapshot"))
 check("Footsteps plays a clip's Sfx marker sound at a boss's range",

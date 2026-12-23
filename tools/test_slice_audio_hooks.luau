@@ -620,20 +620,35 @@ do
 	Audio.destroy()
 	ids.Swing_TwinSentinels_ThunderQuickstep = upload
 	enemy.Boss, enemy.Model.AsuraDefinition, enemy.Model.AsuraStrike = true, "TwinSentinels", nil
+	local home = enemy.Model.Parent
+	enemy.Model.Parent = workspace
 	local function mark(text: string?)
-		enemy.Model.AsuraTelegraph = text
+		enemy.Model.AsuraTelegraph, enemy.Model.AsuraBossAttack = text, "Tail"
 		cues:Update(0)
 	end
 	mark(string.format("Perilous|ThunderQuickstep|%.3f", elapsed + 0.527 + 0.2))
 	task.wait(0.1)
 	check(live("Swing_TwinSentinels_ThunderQuickstep") == nil, "a boss special is quiet while it winds up")
-	task.wait(0.15)
+	task.wait(0.2)
 	check(live("Swing_TwinSentinels_ThunderQuickstep") ~= nil, "a boss special's sound starts its lead before the impact")
 	Audio.destroy(); elapsed += 1
 	mark(string.format("Perilous|ThunderQuickstep|%.3f", elapsed + 0.527 + 0.2))
-	mark(nil)
+	enemy.Model.AsuraBossAttack = nil -- the server leaves the mark
 	task.wait(0.3)
 	check(live("Swing_TwinSentinels_ThunderQuickstep") == nil, "a boss special called off first makes no sound")
+	elapsed += 1
+	mark(string.format("Perilous|ThunderQuickstep|%.3f", elapsed + 0.527 + 0.2))
+	local held = enemy.Snapshot
+	enemy.Snapshot = { State = "KO" }
+	task.wait(0.3)
+	check(live("Swing_TwinSentinels_ThunderQuickstep") == nil, "a boss felled in his windup makes no sound")
+	elapsed += 1
+	enemy.Snapshot = held
+	mark(string.format("Perilous|ThunderQuickstep|%.3f", elapsed + 0.527 + 0.2))
+	enemy.Model.Parent = nil
+	task.wait(0.3)
+	check(live("Swing_TwinSentinels_ThunderQuickstep") == nil, "a boss gone from the world makes no sound")
+	enemy.Model.Parent, enemy.Model.AsuraBossAttack = home, nil
 	enemy.Boss, enemy.Model.AsuraTelegraph, ids.Swing_TwinSentinels_ThunderQuickstep = nil, nil, nil;
 	(state :: any).Entities = nil
 	for _, key in { "Hit_GraveRobber", "Hit_GraveRobber_Heavy", "Death_GraveRobber", "Hurt_GraveRobber", "Swing_GraveRobber_Heavy", "Swing_GraveRobber", "Swing_GraveRobber_MeteorPounce" } do ids[key] = nil end
