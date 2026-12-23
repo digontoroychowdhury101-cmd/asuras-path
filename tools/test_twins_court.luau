@@ -536,7 +536,7 @@ do
 	end
 	function G.put(id: number, p: any, dx: number?, dz: number?) actors[id].Root.Position = V3.new(p.X + (dx or 0), p.Y, p.Z + (dz or 0)) end
 	function G.at(id: number) return actors[id].Root.Position end
-	G.api, G.log, G.sessions, G.fights, G.sealed, G.open, G.actors = api, log, sessions, fights, sealed, openGate, actors
+	G.api, G.log, G.sessions, G.fights, G.sealed, G.open, G.actors, G.lake = api, log, sessions, fights, sealed, openGate, actors, env.lake
 end
 do
 	local api, log, S = G.api, G.log, G.sessions
@@ -829,6 +829,37 @@ do
 	check("R-04: both leave by the gate", near(G.at(1), gate.Outside) and near(G.at(2), gate.Outside))
 	ok, why = api.traverseGate(1, gate)
 	check("R-04: after the win the victor alone is kept out again", not ok and why == "BossFelled")
+end
+
+-- 7c. Anselm's lake keeps the same rule (24 Dec): his victor may fight beside a friend who has yet to fell him, never alone.
+do
+	local api, log, S = G.api, G.log, G.sessions
+	local lakeGate = World.FogGates.Gate_BellwoodLake
+	-- 9 took the relic and waits on the shore: with no summoner left the lake goes back to sleep (tickLake).
+	local function walkIn(ids: { number }, victor: { [number]: boolean }, state: string)
+		local all = table.clone(ids)
+		table.insert(all, 9)
+		G.setup(all, victor)
+		G.lake.State, G.lake.Summoners = state, { [9] = true }
+		for _, id in all do G.put(id, lakeGate.Outside) end
+		api.updateGates()
+		for i, id in ids do G.put(id, lakeGate.Trigger.Center, i * 4, 0) end
+		api.updateGates()
+	end
+	walkIn({ 1 }, { [1] = true }, "Stilled")
+	check("lake: a victor alone on the water starts nothing", log.Spawned == nil and S[1].Fight == nil and G.lake.State == "Stilled")
+	G.put(9, lakeGate.Trigger.Center, -4, 0)
+	api.updateGates()
+	check("lake: the friend steps on and both fight", log.Spawned and log.Spawned.Id == "GrandmasterShen" and #log.Spawned.List == 2
+		and S[1].Fight == lakeGate.Id and S[9].Fight == lakeGate.Id and G.lake.State == "Fight")
+	walkIn({ 1, 2 }, { [1] = true, [2] = true }, "Stilled")
+	check("lake: two victors start nothing", log.Spawned == nil and G.lake.State == "Stilled")
+	walkIn({ 1, 2 }, { [1] = true }, "Dormant")
+	check("lake: nothing starts on the sleeping lake", log.Spawned == nil)
+	walkIn({ 2 }, {}, "Stilled")
+	check("lake: a newcomer alone still fights", log.Spawned and #log.Spawned.List == 1 and S[2].Fight == lakeGate.Id)
+	G.setup({}, {})
+	G.lake.State, G.lake.Summoners = "Dormant", {}
 end
 
 -- 8. Both partners keep one roster: the real AIService.SetBossTargets on a two-member duo (bb4ac22: each Twin rescales

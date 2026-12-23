@@ -176,6 +176,7 @@ python3 tools/test_blender_job.py # the runner that takes a Blender job to this 
 
 echo "[13/14] Syntax-compiling every source script..."
 find src -name '*.luau' -print0 | xargs -0 "$LUAU_COMPILE" --null
+python3 tools/test_unknown_globals.py "$LUAU_COMPILE"
 
 echo "[14/14] Compiling Roblox Place to $BUILD_OUTPUT ..."
 python3 tools/build.py --output "$BUILD_OUTPUT"

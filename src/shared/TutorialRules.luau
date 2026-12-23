@@ -38,7 +38,7 @@ Rules.ClientSignals = table.freeze({ LockOn = true, Glide = true }) :: { [string
 Rules.GlideSeconds = 0.6 -- an Air Glide must be held this long to count
 Rules.Skipped, Rules.Complete = "Skipped", "Complete"
 Rules.Stakes = "Essence you carry is dropped where you fall. Return to your bloodstain to reclaim it; fall again first and it is lost."
-	.. " Spend Essence at an altar to keep it safe. The courtyard beyond is not training."
+	.. " Spend Essence at an altar to keep it safe. The road beyond is not training."
 
 -- One line, once a session, the moment a lesson matters to someone who has not done its training step.
 Rules.Hints = {

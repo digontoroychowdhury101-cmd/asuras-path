@@ -47,4 +47,30 @@ for _, e in Objectives.Encounters do
 	assert(e.Region == "Forest" and e.Position.X == r.X and e.Position.Y == r.Y and e.Position.Z == r.Z, "Shen's encounter is the Bellwood relic")
 end
 assert(Objectives.regionOf("Altar_BellTerrace") == "Forest")
+-- The opening road (24 Dec): each step's marker stands on the stretch from the glade to the Bell Terrace. It once sent a new
+-- player to a tablet 2,813 studs from the first monk, past the shrine where this road ends, with the words "on the landing".
+local gate, terrace = Overworld.Altars.Altar_MonasteryGate.Placement, Overworld.Altars.Altar_BellTerrace.Placement
+local function studs(a, b) return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2) end
+local stretch = studs(gate, terrace)
+local AT_GATE = { Altar_SanctuaryBonfire = true, Altar_MonasteryGate = true }
+local FORGE = { Tier = 0, Cost = 250, Material = "Spirit Iron Ore", Need = 1, Have = 0 }
+local seen = {}
+for _, case in {
+	{ Key = "Training", Training = true, Opening = {} },
+	{ Key = "FirstMonk", Opening = {} },
+	{ Key = "Altar_BellTerrace", Opening = { Fought = true } },
+	{ Key = "Altar_BellTerrace", Opening = { Fought = true, Read = true } },
+	{ Key = "ForgeShort", Opening = { Fought = true }, Altars = { Altar_SanctuaryBonfire = true, Altar_MonasteryGate = true, Altar_BellTerrace = true } },
+} do
+	local r = Objectives.resolve(facts({ Region = "Forest", Altars = case.Altars or AT_GATE, Opening = case.Opening, Training = case.Training, Essence = 0, Forge = FORGE }))
+	assert(r and r.Key == case.Key, "opening road: expected " .. case.Key .. ", got " .. tostring(r and r.Key))
+	local at = if r.Target.Kind == "Altar" then Overworld.Altars[r.Target.Id].Placement else r.Target.Position
+	assert(studs(at, gate) <= stretch and studs(at, terrace) <= stretch + 60, "opening road: the marker leaves the road at " .. r.Key)
+	for _, old in { "landing", "courtyard", "ravine" } do
+		assert(not string.find(string.lower(r.Title .. " " .. r.Detail), old, 1, true), r.Key .. " still names the old map's " .. old)
+	end
+	seen[r.Key] = at
+end
+local monk = Overworld.Encounters.Groups[1].Spawns[1]
+assert(monk.Id == "Fo01_A" and seen.FirstMonk.X == monk.X and seen.FirstMonk.Z == monk.Z, "the monk step marks the monk himself")
 print("Objectives overworld route: all checks passed")

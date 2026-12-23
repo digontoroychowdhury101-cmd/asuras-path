@@ -55,6 +55,16 @@ function Controller.DestroySound(self: any, s: Sound?)
 	s:Destroy()
 end
 
+-- The stilled lake is pressed flat (ShenLakeRules): no waves while it holds the fighters, so it reads as a surface to stand on
+-- (12 Dec take: the 0.06 chop and glare read as wading), and turns to dark glass that mirrors them. Water looks are one setting for
+-- the whole map, so a player away from the lake keeps the map's own; Surface looks again every second as he comes and goes.
+local STILL: { [string]: any } = { WaterWaveSize = 0, WaterWaveSpeed = 0, WaterReflectance = 1, WaterTransparency = 0.12, WaterColor = rgb(9, 17, 19) }
+local MAP: { [string]: any } = {} -- the map's own water, read once before the lake first touches it
+local function same(a: any, b: any): boolean -- the engine keeps single precision, so compare loosely
+	if type(b) == "number" then return math.abs(a - b) < 1e-3 end
+	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.01
+end
+
 function Controller.new(camera: CameraController.CameraController): any
 	local self = setmetatable({ Camera = camera, State = "Dormant", Since = 0, Storm = nil :: Model?,
 		Gust = nil :: Sound?, Howl = nil :: Sound?, SoundFades = {} :: { [Sound]: Tween },
@@ -103,15 +113,6 @@ function Controller.Cancel(self: any)
 	table.clear(self.Pending)
 end
 
--- The stilled lake is pressed flat (ShenLakeRules): no waves while it holds the fighters, so it reads as a surface to stand on
--- (12 Dec take: the 0.06 chop and glare read as wading), and turns to dark glass that mirrors them. Water looks are one setting for
--- the whole map, so a player away from the lake keeps the map's own; Surface looks again every second as he comes and goes.
-local STILL: { [string]: any } = { WaterWaveSize = 0, WaterWaveSpeed = 0, WaterReflectance = 1, WaterTransparency = 0.12, WaterColor = rgb(9, 17, 19) }
-local MAP: { [string]: any } = {} -- the map's own water, read once before the lake first touches it
-local function same(a: any, b: any): boolean -- the engine keeps single precision, so compare loosely
-	if type(b) == "number" then return math.abs(a - b) < 1e-3 end
-	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.01
-end
 function Controller.Surface(self: any)
 	local terrain: any = Workspace.Terrain
 	local still = self.Still and self:Near()

@@ -4,13 +4,17 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
+import warnings
+from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import blender_job as bj  # noqa: E402
+from job_queue import Lock  # noqa: E402
 
 LINE = "[{0}] gpu-{0} | Hardware: T4 | Shape: STANDARD | Variant: GPU"
 
@@ -27,6 +31,49 @@ class Clock:
 
     def sleep(self, seconds):
         self.skipped += seconds
+
+
+def line(name):
+    """"?x" is a machine at gpu-x whose name colab forgot; a bare "?" is at gpu-lost."""
+    return LINE.format(name) if name[0] != "?" else LINE.format("?").replace("gpu-?", "gpu-" + (name[1:] or "lost"))
+
+
+def work(home, n=1, ticket="7", **more):
+    """One helper process's whole life, as run number n; its machine is called name(n)."""
+    d, run = home / f"job{n}", home / "runs" / f"1223-000000-{n}-t"
+    run.mkdir(parents=True), d.mkdir()
+    (d / "job.py").write_text("pass")
+    (d / "job.json").write_text(json.dumps({"what": "t", "script": "job.py", "expect": ["out/a.png"], "minutes": 1, **more}))
+    touch(home, n)
+    bj.write_json(run / "request.json", {"dir": str(d), "job": bj.load_job(d), "ticket": ticket})
+    bj.cloud_worker(run)
+    return {**json.loads((run / "result.json").read_text()), "log": (run / "log.txt").read_text(encoding="utf-8") if (run / "log.txt").exists() else ""}
+
+
+def name(n):
+    return f"{bj.PREFIX}1223-000000-{n}"
+
+
+def touch(home, n):
+    beat, now = home / "runs" / f"1223-000000-{n}-t" / "beat", bj.time.time()
+    beat.touch()
+    os.utime(beat, (now, now))
+
+
+@contextmanager
+def other(home, n=9, slot="", notes=""):
+    """Another worker that is alive. notes: the address it wrote down; None makes it an older copy of the runner."""
+    run = home / "runs" / f"1223-000000-{n}-t"
+    locks = [Lock(run / "worker.lock")] + ([Lock(home / slot)] if slot else [])
+    if notes is not None:
+        (run / "machine.txt").write_text(notes)
+    for x in locks:
+        assert x.take()
+    try:
+        yield locks[-1]
+    finally:
+        for x in locks:
+            x.free()
 
 
 class FakeColab:
@@ -47,35 +94,27 @@ class FakeColab:
         if what == "usage":
             return 0, f"Current balance: {self.units:.2f} compute units"
         if what == "sessions":
-            return 0, "\n".join(LINE.format(n) if n != "?" else LINE.format("?").replace("gpu-?", "gpu-lost") for n in self.on) or "[colab] No active sessions found on server."
+            return 0, "\n".join(map(line, self.on)) or "[colab] No active sessions found on server."
         if what == "new":
             self.on.append(args[2])
             return 0, "[colab] Session READY."
         if what == "status":
             return 0, LINE.format(args[2])
         if what == "stop":
-            self.on = [n for n in self.on if n != args[2] and not (n == "?" and args[2] == "gpu-lost")]
+            self.on = [n for n in self.on if n != args[2] and not (n[0] == "?" and args[2] == "gpu-" + (n[1:] or "lost"))]
         return 0, ""
 
 
 @unittest.skipUnless(os.name == "nt", "the runner's PC side is Windows only")
 class Worker(unittest.TestCase):
-    def go(self, fake, GONE=90):
-        with tempfile.TemporaryDirectory() as tmp:
-            d, run = Path(tmp) / "job", Path(tmp) / "home" / "runs" / "1223-000000-1-t"
-            d.mkdir(), run.mkdir(parents=True)
-            (d / "job.py").write_text("pass")
-            (d / "job.json").write_text(json.dumps({"what": "t", "script": "job.py", "expect": ["out/a.png"], "minutes": 1}))
-            (run / "beat").touch()
-            bj.write_json(run / "request.json", {"dir": str(d), "job": bj.load_job(d), "ticket": "7"})
-            with mock.patch.object(bj.Colab, "__call__", lambda s, *a, **k: fake(s, *a, **k)), \
-                    mock.patch.object(bj, "time", Clock()), mock.patch.object(bj, "GONE", GONE):
-                bj.cloud_worker(run)
-            return json.loads((run / "result.json").read_text())
+    def go(self, fake, GONE=90, job=lambda home: work(home)):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(bj.Colab, "__call__", lambda s, *a, **k: fake(s, *a, **k)), \
+                mock.patch.object(bj, "time", Clock()), mock.patch.object(bj, "GONE", GONE):
+            return job(Path(tmp) / "home")
 
     def test_the_helper_speaks_before_it_waits_its_turn(self):
         said = []
-        with mock.patch.object(bj.Colab, "say", lambda s, t: said.append(t)), mock.patch("job_queue.Lock.take", lambda s, wait=0: wait != 240):
+        with mock.patch.object(bj.Colab, "say", lambda s, t: said.append(t)), mock.patch("job_queue.Lock.take", lambda s, wait=0: "cloud" not in s.path.name):
             r = self.go(FakeColab())
         self.assertIn("waiting", said[0])
         self.assertEqual((r["code"], r["note"]), (75, "another job is using the Colab machine"))
@@ -104,6 +143,30 @@ class Worker(unittest.TestCase):
         r = self.go(fake)
         self.assertEqual((r["code"], r["off"]), (75, True))
         self.assertEqual([c[4] for c in fake.calls if c[0] == "new"], ["T4", "L4"])
+
+    def test_a_refused_l4_puts_the_t4_first_for_an_hour(self):
+        def job(home):
+            mark, runs = home / "l4_refused", iter(range(1, 99))
+
+            def order(**more):
+                fake.calls.clear()
+                work(home, next(runs), **more)
+                return " ".join(c[4] for c in fake.calls if c[0] == "new")
+            fake.fail = {"new": (1, "[colab] Allocation refused (precondition failed).")}
+            self.assertEqual((order(minutes=30), mark.exists()), ("L4 T4", False))      # perhaps only one machine too many
+            fake.fail = {"new": lambda f, a: (1, "HTTP 503") if a[4] == "G4" else None, "status": (0, "Hardware: L4 |"), "exec": (1, "x")}
+            self.assertEqual((order(minutes=30, gpu="G4"), mark.exists()), ("G4 L4", False))
+            fake.fail = {"new": (1, "HTTP 503")}
+            self.assertEqual((order(minutes=30), mark.exists()), ("L4 T4", True))
+            self.assertEqual(order(minutes=30), "T4 L4")
+            with other(home, 100, slot="cloud.lock"), mock.patch.object(bj, "SLOTS", 2):       # the second slot knows it too
+                self.assertEqual(order(minutes=30), "T4 L4")
+            self.assertEqual([order(minutes=30, gpu=g) for g in ("L4", "T4", "G4")], ["L4 T4", "T4 L4", "G4 T4 L4"])
+            os.utime(mark, (time.time() - 3601,) * 2)
+            self.assertEqual(order(minutes=30), "L4 T4")
+            self.assertEqual(order(minutes=5), "T4 L4")
+        fake = FakeColab()
+        self.go(fake, job=job)
 
     def test_start_that_timed_out_but_came_on_is_stopped(self):
         def new(f, args):
@@ -177,6 +240,72 @@ class Worker(unittest.TestCase):
         self.go(fake)
         self.assertEqual(fake.on, ["creator"])
 
+    def test_a_notebook_the_creator_opens_between_two_requests_is_left_alone(self):
+        def new(f, args):
+            if args[4] == "L4":
+                f.on.append("?creator")         # a T4, opened by hand while our L4 is being refused
+                return 1, "[colab] Allocation refused (precondition failed)."
+            return 1, "Allocation request timed out."
+        fake = FakeColab(new=new)
+        r = self.go(fake, job=lambda home: work(home, minutes=30))
+        self.assertEqual((r["code"], fake.on), (75, ["?creator"]))
+        self.assertFalse([c for c in fake.calls if c[0] == "stop"])
+
+    def test_one_request_claims_one_machine(self):
+        for both in ([name(1), "?creator"], ["?creator", name(1)]):         # ours came on by name, the creator's shows up beside it
+            def new(f, args):
+                f.on += both
+                return 1, "Allocation request timed out."
+            fake = FakeColab(new=new)
+            r = self.go(fake)
+            self.assertEqual((r["code"], fake.on), (75, ["?creator"]))
+
+    def test_a_dead_runs_request_is_settled_by_its_named_machine(self):
+        for on in ([name(7), "?creator"], ["?creator", name(7)]):
+            r, fake = self.swept(on)
+            self.assertEqual((r["ok"], fake.on), (True, ["?creator"]))
+
+    def swept(self, on, **fail):
+        """Sweep after worker 7 was killed while it was asking for a T4."""
+        def job(home):
+            with other(home, 7):
+                (home / "runs" / "1223-000000-7-t" / "asked.txt").write_text("T4")
+            run = home / "runs" / "1223-000001-5-sweep"
+            run.mkdir()
+            bj.sweep_worker(run)
+            return json.loads((run / "result.json").read_text())
+        fake = FakeColab(on=on, **fail)
+        return self.go(fake, job=job), fake
+
+    def test_a_sweep_waits_for_a_machine_that_is_still_coming(self):
+        def sessions(f, args):
+            if bj.time.skipped > 60 and not f.came:
+                f.came = True
+                f.on.append("?")
+        with mock.patch.object(FakeColab, "came", False, create=True):
+            r, fake = self.swept([], sessions=sessions)
+            self.assertEqual((r["ok"], fake.came, fake.on), (True, True, []))
+        r, fake = self.swept([])            # it never comes: the sweep ends all the same
+        self.assertTrue(r["ok"])
+        self.assertLess(len(fake.calls), 40)
+
+    def test_a_cut_off_helper_reports_what_the_sweep_found(self):
+        for code, words in ((0, "no machine of it on"), (1, "may still be on")):
+            with tempfile.TemporaryDirectory() as tmp, mock.patch.object(bj, "time", Clock()), mock.patch.object(bj, "sweep", lambda: code), \
+                    mock.patch.object(bj, "from_explorer", lambda run, *a: (run / "log.txt").write_text("x")):
+                with self.assertRaisesRegex(bj.Unavailable, words):
+                    bj.on_cloud(Path(tmp), {"addons": False}, Path(tmp))
+
+    def test_a_killed_tickets_worker_keeps_the_next_one_waiting(self):
+        fake = FakeColab(on=[name(9)])          # its ticket is gone, but worker 9 lives on for a while
+
+        def job(home):
+            with other(home, slot="cloud.lock"):
+                return work(home)
+        r = self.go(fake, job=job)
+        self.assertEqual((r["code"], r["note"], fake.on), (75, "another job is using the Colab machine", [name(9)]))
+        self.assertFalse([c for c in fake.calls if c[0] == "new"])
+
     def test_sign_in_lost_mid_job_still_ends_with_an_answer(self):
         def usage(f, args):
             return (0, "Enter the authorization code:") if f.on or f.late else None
@@ -202,6 +331,245 @@ class Worker(unittest.TestCase):
         self.go(fake)
         self.assertNotIn("pay", [c[0] for c in fake.calls])
         self.assertNotRegex(Path(bj.__file__).read_text(encoding="utf-8"), r"""["']pay["']""")
+
+
+@unittest.skipUnless(os.name == "nt", "the runner's PC side is Windows only")
+class TwoWorkers(unittest.TestCase):
+    go = Worker.go
+
+    def setUp(self):        # the shipped setting is 1, see Worker.test_a_killed_tickets_worker_keeps_the_next_one_waiting
+        two = mock.patch.object(bj, "SLOTS", 2)
+        two.start()
+        self.addCleanup(two.stop)
+
+    def test_two_at_once_and_the_second_to_end_keeps_its_machine(self):
+        for how in ("well", "error", "asker gone"):
+            seen, second = [], []
+
+            def job(home):
+                top = home / "machine"
+                (top / "job" / "out").mkdir(parents=True)
+                (top / "job" / "out" / "run.json").write_text('{"files": {}}')
+                bj.hand_over({"stage": "done", "done": True, "ok": True}, top)
+
+                def download(f, args):
+                    if args[2] == name(1) and not second:
+                        second.append(None)         # the whole life of the second worker, while the first one's job runs
+                        second[0] = work(home, 2)
+                        seen.append(list(f.on))
+                        touch(home, 1)
+                    if args[2] == name(2) and how == "asker gone":
+                        return Path(args[4]).write_text(json.dumps({"state": {"stage": "blender"}, "lots": [], "complete": False, "tick": 1})) and None
+                    Path(args[4]).write_bytes((top / Path(args[3]).name).read_bytes())
+                fake.fail = {"download": download, "exec": lambda f, a: (1, "x") if a[2] == name(2) and how == "error" else (0, "@@STARTED"),
+                             "upload": lambda f, a: seen.append(list(f.on)) if a[2] == name(2) else None}
+                return work(home)
+            fake = FakeColab()
+            r = self.go(fake, job=job)
+            self.assertEqual((r["ok"], r["off"], fake.on), (True, True, []), (how, r))
+            self.assertEqual((second[0]["ok"], second[0]["off"]), (how == "well", True), second)
+            self.assertEqual(seen[-1], [name(1)], how)
+            self.assertIn(f"left on: {name(1)} gpu-{name(1)} (another live job's)", second[0]["log"])
+            if how != "error":
+                self.assertEqual(seen[0], [name(1), name(2)])
+
+    def beside(self, fake, slot="cloud.lock", notes="", **k):
+        """Run one worker while another one is alive."""
+        def job(home):
+            with other(home, slot=slot, notes=notes) as fake.lock:
+                return work(home, **k)
+        return self.go(fake, job=job)
+
+    def test_a_live_workers_machine_is_never_stopped(self):
+        for slot in ("cloud.lock", "cloud2.lock"):
+            for on, notes in ((name(9), ""), ("?x", "gpu-x")):      # by name, and by its address once colab forgot the name
+                fake = FakeColab(on=[on], exec=(1, "x"))
+                r = self.beside(fake, slot, notes)
+                self.assertEqual((r["code"], r["off"], r["gpu"], fake.on), (75, True, "T4", [on]))
+
+    def test_a_dead_workers_machine_is_stopped_by_the_next(self):
+        def job(home):
+            for n, notes in ((7, ""), (8, "gpu-x")):
+                with other(home, n, notes=notes):
+                    pass
+            with other(home, slot="cloud.lock"):
+                return work(home)
+        fake = FakeColab(on=[name(7), "?x", name(9)], exec=(1, "x"))
+        self.assertEqual(self.go(fake, job=job)["off"], True)
+        self.assertEqual(fake.on, [name(9)])
+
+    def killed(self, at, **fail):
+        """A restart kills worker 1 at its first colab call named at; nothing it planned to do at the end happens. Then worker 2 comes."""
+        class Killed(BaseException):
+            pass
+        later = []
+
+        def dies(f, args):
+            if f.dead or args[0] == at and not later:
+                f.dead = True
+                if at == args[0] == "new":
+                    f.on.append("?")        # colab had the machine, but nobody was left to write down its name
+                raise Killed
+
+        def job(home):
+            with other(home, slot="cloud.lock"), warnings.catch_warnings(action="ignore"):      # its locks are let go unclosed, as by the system
+                try:
+                    work(home)
+                except Killed:
+                    pass
+                self.assertEqual(len(fake.on), 2)
+                fake.dead = False
+                later.append(1)
+                fake.fail = {"exec": (1, "x")}
+                return self.after(home, fake)
+        fake = FakeColab(on=[name(9)])
+        fake.dead, fake.fail = False, {what: dies for what in ("usage", "sessions", "new", "status", "stop", "exec", "upload")}
+        r = self.go(fake, job=job)
+        return r, fake.on
+
+    def test_a_worker_killed_right_after_its_machine_came_on(self):
+        def sweep(home, fake):
+            run = home / "runs" / "1223-000001-5-sweep"
+            run.mkdir()
+            bj.sweep_worker(run)
+            return {"off": json.loads((run / "result.json").read_text())["ok"]}
+        for self.after in (lambda home, fake: work(home, 2), sweep):
+            for at in ("status", "exec", "new"):        # on but not written down, on and written down, on without a name
+                r, on = self.killed(at)
+                self.assertEqual((r["off"], on), (True, [name(9)]), (at, r))
+
+    def test_a_nameless_machine_long_after_a_killed_worker_is_the_creators(self):
+        def late(home, fake):
+            bj.time.sleep(bj.ORPHAN)
+            return work(home, 2)
+        self.after = late
+        r, on = self.killed("new")
+        self.assertEqual((r["code"], on), (75, [name(9), "?"]))
+        self.assertIn("left alone", r["note"])
+
+    def test_a_refused_second_machine_leaves_the_first_alone(self):
+        no = (1, "[colab] Allocation refused (precondition failed).")
+        fake = FakeColab(on=[name(9)], new=no)
+        r = self.beside(fake)
+        self.assertEqual((r["code"], fake.on), (75, [name(9)]))
+        self.assertEqual(len([c for c in fake.calls if c[0] == "new"]), 2)
+
+        def new(f, args):           # the first job ends while the second one waits: now its turn comes
+            if args[4] == "L4":
+                f.on.remove(name(9))
+                f.lock.free()
+            return no if len([c for c in f.calls if c[0] == "new"]) < 3 else None
+        fake = FakeColab(on=[name(9)], new=new, exec=(1, "x"))
+        r = self.beside(fake)
+        self.assertEqual((r["gpu"], r["off"], fake.on), ("T4", True, []))
+
+    def test_an_older_copys_job_is_left_alone(self):
+        old = "asura-1223-000000-9-t"[:21]
+        fake = FakeColab(on=[old])
+        with mock.patch.object(Clock, "sleep", lambda s, seconds: setattr(s, "skipped", s.skipped + 60)):
+            r = self.beside(fake, notes=None)
+        self.assertEqual((r["code"], fake.on), (75, [old]))
+        self.assertFalse([c for c in fake.calls if c[0] in ("new", "stop")])
+
+    def test_an_older_copy_neither_knows_nor_stops_our_machine(self):
+        self.assertFalse(name(1).startswith("asura-"))
+        books = []
+        self.go(FakeColab(exec=(1, "x")), job=lambda home: books.append((work(home), (home / "machines.txt").exists())))
+        self.assertFalse(books[0][1])
+
+    def test_one_machine_is_asked_for_at_a_time(self):
+        asking, most, stops = [], [], []
+
+        def new(f, args):           # both requests time out and both machines come on without a name
+            asking.append(1)
+            end = time.time() + (0.1 if most else 2)        # the first one gives the other every chance to barge in
+            while len(asking) < 2 and time.time() < end:
+                time.sleep(0.01)
+            most.append(len(asking))
+            f.on.append("?" + threading.current_thread().name)
+            asking.pop()
+            return 1, "Allocation request timed out."
+
+        def job(home):
+            both = [threading.Thread(target=work, args=(home, n), name=f"w{n}") for n in (1, 2)]
+            for t in both:
+                t.start()
+            for t in both:
+                t.join()
+        fake = FakeColab(new=new, stop=lambda f, a: stops.append((threading.current_thread().name, a[2])))
+        self.go(fake, GONE=9999, job=job)
+        self.assertEqual((max(most), fake.on), (1, []))
+        self.assertEqual({w for w, _ in stops}, {"w1", "w2"})
+        self.assertTrue(all(there == "gpu-" + w for w, there in stops), stops)
+
+    def test_a_name_forgotten_at_once_is_still_ours(self):
+        fake = FakeColab(new=lambda f, a: f.on.append("?") or (0, "READY"))
+        r = self.go(fake)
+        self.assertEqual((r["code"], r["off"], fake.on), (75, True, []))
+
+    def test_a_nameless_machine_that_may_be_an_older_copys_is_not_called_off(self):
+        def job(home):
+            with other(home, slot="cloud.lock"):
+                def new(f, args):
+                    f.old = other(home, 8, notes=None)      # an older copy starts up meanwhile
+                    f.old.__enter__()
+                    f.on.append("?")
+                    return 1, "Allocation request timed out."
+                fake.fail["new"] = new
+                r = work(home)
+                fake.old.__exit__(None, None, None)
+                return r
+        fake = FakeColab()
+        r = self.go(fake, job=job)
+        self.assertEqual((r["off"], fake.on), (False, ["?"]))
+        self.assertIn("may still be on", r["note"])
+        self.assertIn("gpu-lost (maybe ours", r["log"])
+
+    def test_off_speaks_of_this_runs_machine_only(self):
+        fake = FakeColab(exec=lambda f, a: f.on.append(name(7)) or (1, "x") if name(7) not in f.on else (1, "x"),
+                         stop=lambda f, a: (1, "busy") if a[2] == name(7) else None)
+        r = self.go(fake)           # another worker died meanwhile, and its machine will not stop
+        self.assertEqual((r["off"], fake.on), (True, [name(7)]))
+        self.assertIn(f"{name(7)} gpu-{name(7)} (left by a dead job)", r["log"])
+
+    def test_sweep_takes_only_what_the_dead_left(self):
+        old = "asura-1223-000000-6-t"[:21]
+        mine = [name(9), "?x", old, "?old", "creator", "?"]
+
+        def job(home):
+            with other(home, 7), other(home, 8, notes="gpu-dead"):
+                pass
+            (home / "machines.txt").write_text("gpu-old\n")
+            run = home / "runs" / "1223-000001-5-sweep"
+            run.mkdir()
+            with other(home, 9, notes="gpu-x"), other(home, 6, notes=None):
+                bj.sweep_worker(run)
+            return json.loads((run / "result.json").read_text())
+        fake = FakeColab(on=[*mine, name(7), "?dead", "asura-1222-000000-3"])
+        self.assertTrue(self.go(fake, job=job)["ok"])
+        self.assertEqual(fake.on, mine)
+
+    def test_two_that_end_together_tell_the_orchestrator_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home, both = Path(tmp) / "work" / "cloud-gpu", []
+            lock = Lock(home / "runs.lock")
+            self.assertTrue(lock.take())
+            with mock.patch.object(bj, "main_checkout", lambda: Path(tmp)), \
+                    mock.patch.object(bj, "on_cloud", lambda *a: {"ok": False, "code": 1, "note": "", "units_before": 150, "units_after": 149}):
+                for n in "ab":
+                    d = Path(tmp) / n
+                    d.mkdir()
+                    (d / "job.py").write_text("")
+                    (d / "job.json").write_text(json.dumps({"what": "t", "script": "job.py", "expect": ["out/a"], "minutes": 1}))
+                    both.append(threading.Thread(target=bj.run_job, args=(d, "cloud")))
+                    both[-1].start()
+                time.sleep(0.4)
+                early = (home / "UNITS_ALERT.txt").exists() or (home / "runs.csv").exists()
+                lock.free()
+                for t in both:
+                    t.join()
+            self.assertFalse(early)
+            self.assertEqual([len((home / f).read_text().splitlines()) for f in ("UNITS_ALERT.txt", "runs.csv")], [1, 3])
 
 
 class Folder(unittest.TestCase):

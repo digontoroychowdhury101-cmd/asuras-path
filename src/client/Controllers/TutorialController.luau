@@ -58,7 +58,7 @@ function Controller.new(state: any, camera: any, movement: any, input: any, ui: 
 		if cue.Kind == "TutorialStep" then
 			UiKit.play("Confirm")
 			ui:ShowToast("✓ " .. (self:StepTitle(tostring(cue.Data.step)) or "Step") .. " learned")
-			if cue.Data.complete then ui:ShowBanner("TRAINING COMPLETE", "The courtyard beyond is lethal", 3); self:Stakes() end
+			if cue.Data.complete then ui:ShowBanner("TRAINING COMPLETE", "The road beyond is lethal", 3); self:Stakes() end
 		end
 	end))
 	return self

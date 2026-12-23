@@ -114,15 +114,21 @@ if Overworld.Active then -- the inactive sovereigns are never named as a next ob
 end
 Objectives.Encounters = ENCOUNTERS
 
--- The opening road, once the Monastery Gate is kindled: training, the courtyard's lone monk, the
--- inscription on the landing, the Cloister, then home to Gao. Each step falls away on durable progress, so a
+-- The opening road, once the Monastery Gate is kindled: training, the lone monk, the inscription
+-- (old map only), the Cloister, then home to Gao. Each step falls away on durable progress, so a
 -- rejoin, a death or an out-of-order discovery resumes at the right place. Never a wall: any step can be
 -- walked past, and the road ends for good at the Bamboo Shrine or the first sovereign.
 local FIRST_MONK = Vector3.new(0, 3, -786) -- World spawn DM_Monk_Courtyard_A
 local TRAINING = Vector3.new(15, 3, -705) -- World spawn DM_Sparring_Phantom
-local INSCRIPTION = Vector3.new(13, 3, -740) -- NarrativeCatalog.Lore.Pillars: on the landing, out of every patrol's sight
-if Overworld.Active then -- the glade teaches first: training at the gate, the first foe at the Bell Terrace, the Pillars tablet
-	FIRST_MONK, TRAINING, INSCRIPTION = vec(Overworld.Altars.Altar_BellTerrace.Placement), vec(Overworld.Altars.Altar_MonasteryGate.Placement), vec(Overworld.Lore.Pillars.Position)
+local INSCRIPTION: Vector3? = Vector3.new(13, 3, -740) -- NarrativeCatalog.Lore.Pillars: on the landing, out of every patrol's sight
+local MONK_TITLE, MONK_LEG = "Fell the monk in the courtyard", "fell the monk in the courtyard"
+local TRAINING_LEG, CLOISTER_ROAD, CLOISTER_LEG = "train at the landing", "Cross the ravine bridge", "cross the bridge to the "
+if Overworld.Active then -- the glade teaches first, then the lone monk (Fo01) on the road to the Bell Terrace
+	FIRST_MONK, TRAINING = vec(Overworld.Encounters.Groups[1].Spawns[1]), vec(Overworld.Training.Placement)
+	-- No tablet stands on this road: the nearest is about 1,700 studs past the Bamboo Shrine, where the road ends. So no reading step.
+	INSCRIPTION = nil
+	MONK_TITLE, MONK_LEG = "Fell the monk on the road", "fell the monk on the Bell Terrace road"
+	TRAINING_LEG, CLOISTER_ROAD, CLOISTER_LEG = "train in the glade", "Follow the road on from the glade", "follow the road to the "
 end
 local SMITH = Vector3.new(-86, 603, 899) -- NarrativeCatalog.NPCs.Gao
 Objectives.Opening = table.freeze({ FirstMonk = FIRST_MONK, Training = TRAINING, Inscription = INSCRIPTION, Smith = SMITH })
@@ -224,11 +230,11 @@ local function opening(facts: Facts): Objective?
 	if not kindled and not done.Forged then
 		if facts.Training and not done.Fought then -- never sent back to train once past it: TutorialRules.hint covers the rest
 			return inMonastery(facts, "Training", "Train with the Sparring Phantom", "It cannot kill you · skip from its card if you already know the way",
-				"train at the landing", { Kind = "Point", Position = TRAINING })
+				TRAINING_LEG, { Kind = "Point", Position = TRAINING })
 		elseif not done.Fought then
-			return inMonastery(facts, "FirstMonk", "Fell the monk in the courtyard", "Felled foes leave Essence and Spirit Iron Ore · Essence you carry falls where you die",
-				"fell the monk in the courtyard", { Kind = "Point", Position = FIRST_MONK })
-		elseif not done.Read then
+			return inMonastery(facts, "FirstMonk", MONK_TITLE, "Felled foes leave Essence and Spirit Iron Ore · Essence you carry falls where you die",
+				MONK_LEG, { Kind = "Point", Position = FIRST_MONK })
+		elseif INSCRIPTION and not done.Read then
 			return inMonastery(facts, "FirstInscription", "Read the glowing inscription", "It stands on the landing · inscriptions pay Essence once and the Codex keeps them",
 				"read the inscription on the landing", { Kind = "Point", Position = INSCRIPTION })
 		end
@@ -237,8 +243,8 @@ local function opening(facts: Facts): Objective?
 		local forge = facts.Forge
 		local ready = not done.Forged and forge ~= nil and (facts.Essence or 0) >= forge.Cost and forge.Have >= forge.Need
 		return inMonastery(facts, CLOISTER.Id, "Kindle the " .. CLOISTER.Name,
-			"Cross the ravine bridge · resting there moves your return point" .. (if ready then " · Gao can already reinforce your blade" else ""),
-			"cross the bridge to the " .. CLOISTER.Name, { Kind = "Altar", Id = CLOISTER.Id })
+			CLOISTER_ROAD .. " · resting there moves your return point" .. (if ready then " · Gao can already reinforce your blade" else ""),
+			CLOISTER_LEG .. CLOISTER.Name, { Kind = "Altar", Id = CLOISTER.Id })
 	end
 	return smithStep(facts)
 end

@@ -1064,8 +1064,9 @@ end
 -- Expansion R-04 (O-D11): a court's victor (the court boss's flag already set) may re-enter only while helping a friend's
 -- fight. "Helping" is the fight's own roster: a victor goes in only beside at least one player who has not yet felled
 -- the boss, may enter the court and is ready to fight. The Twins stay down for a victor alone (D11).
+-- Anselm's lake (Summons) keeps the same rule: the friend takes the relic, and the victor may stand in the fight beside them.
 local function victorOf(s: Session, gate: FogGate): boolean
-	return gate.Court == true and s.Bosses[gate.Boss] == true
+	return (gate.Court == true or gate.Summons == true) and s.Bosses[gate.Boss] == true
 end
 
 local function readyToFight(userId: number, s: Session, gate: FogGate): boolean
@@ -1278,7 +1279,7 @@ local function startFight(gate: FogGate, entrants: { number })
 			table.insert(list, userId)
 		end
 	end
-	if gate.Court then
+	if gate.Court or gate.Summons then
 		-- R-04: a victor fights only beside a friend; with no one who has yet to fell the boss, the victors stay out.
 		local helped = false
 		for _, userId in list do
@@ -1405,7 +1406,7 @@ local function updateGates()
 				end
 			end
 			if #entrants > 0 and courtReady(gate) then
-				startFight(gate, entrants) -- a court's startFight turns away a party of victors alone (R-04)
+				startFight(gate, entrants) -- startFight turns away a party of victors alone (R-04)
 			end
 			if gate.Court and fights[gateId] == nil then
 				-- The court's door and walls are the server's: whoever stands inside with no fight (a client that dropped the

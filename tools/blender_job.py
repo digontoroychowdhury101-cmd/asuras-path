@@ -13,7 +13,8 @@ JOBDIR/job.json:
   {"what": "Wu strike stills", "blend": "scene.blend", "script": "job.py", "files": ["Strike.json"],
    "expect": ["out/f_0001.png"], "minutes": 5, "where": "either"}
 Optional: "args" [..] (after -- for the script), "blender" "5.3.0", "memory_gb" 3 (free memory the PC must have),
-"gpu" "L4" or "T4" (T4 is asked for first when minutes is 5 or less; the other one is the fallback),
+"gpu" "L4", "T4" or "G4" is asked for first. Without it: L4, or T4 when minutes is 5 or less or an L4 was refused in the last hour.
+L4 and T4 are the fallback for each other and for G4,
 "addons" true (use this PC's own Blender settings; never for the cloud).
 Only the files named there are used, on both machines. The script runs with the job folder as its working folder and writes to
 out/. Cycles is already set to the machine's own graphics card. Results land in JOBDIR/out, with run.json saying where they were made.
@@ -41,8 +42,12 @@ UNAVAILABLE = 75
 CHUNK = 32 * 2**20          # colab sends a file as one block of text, so nothing larger than this goes in one piece
 BATCH = 128 * 2**20         # finished results are fetched in lots of about this size
 LOT_EVERY = 45               # seconds between two lots while the job runs: each costs the PC about 5 s to fetch, however small
+SLOTS = 1                   # Colab machines on at once. Colab refused the second one on 24 Dec; the code and its tests are ready for 2
+PREFIX = "asura2-"          # must not begin with "asura-": older copies of this file stop every machine called that, whoever uses it
+MINE, LIVE, DEAD, UNSURE, OTHER = "this run's", "another live job's", "left by a dead job", "maybe ours, left alone", "not ours"   # whose a machine is
 RESERVE = 20.0              # units never touched: a tenth of the 200
 GONE = 90                   # seconds without a sign of life from the asking process before the machine is stopped
+LATE = 240                  # seconds a machine may still take to show up after whoever asked for it was killed
 ORPHAN = 600                # seconds without a question from the PC before the machine gives itself up
 NOWINDOW = 0x08000000
 SECRET = re.compile(r"(^|/)\.(env|git|ssh|aws|config)|id_rsa|\.(pem|key|pfx|env)$|(credential|token|secret|password)[^/.]*(\.(json|txt|ya?ml|ini|cfg|toml|csv))?$", re.I)
@@ -97,7 +102,6 @@ def load_job(d: Path) -> dict:
         job[k] = job[k] and str(job[k]).replace("\\", "/")
     for k in ("files", "expect"):
         job[k] = [str(n).replace("\\", "/") for n in job[k]]
-    job["gpu"] = job["gpu"] or ("T4" if job["minutes"] <= 5 else "L4")   # the creator's default is the L4; a short job is over before one is refused (3 minutes on 23 Dec)
     if job["where"] not in ("pc", "cloud", "either"):
         wrong.append('"where" is pc, cloud or either')
     if job["addons"] and job["where"] != "pc":
@@ -475,7 +479,10 @@ class Colab:
     Claude app starts, and colab rightly refuses that. No certificate or Norton setting is changed here."""
 
     def __init__(self, run: Path):
-        self.run, self.told, self.book = run, 0.0, run.parent.parent / "machines.txt"   # every machine this tool ever started
+        self.run, self.told, self.name = run, 0.0, PREFIX + "-".join(run.name.split("-")[:3])
+        self.kinds = {}         # what stop() saw on last: {endpoint: whose}
+        self.first = False      # holding cloud.lock: no older copy of this file can have a machine on
+        self.old_book = run.parent.parent / "machines.txt"      # the addresses older copies noted. Never write there: they stop whatever it lists
 
     def say(self, text: str) -> None:
         with open(self.run / "log.txt", "a", encoding="utf-8") as f:
@@ -546,52 +553,130 @@ class Colab:
         rc, text = self("sessions")
         rows = list(re.finditer(r"^\[([^\]]+)\] (\S+) \| Hardware: (\S+)", text, re.M))
         found, self.cards = {m[2]: m[1] for m in rows}, {m[2]: m[3] for m in rows}
-        new = [e for e, n in found.items() if n.startswith("asura-") and not self.ours(e, "")]
-        if new:
-            with open(self.book, "a", encoding="utf-8") as f:
-                f.write("".join(e + "\n" for e in new))
+        for e, n in found.items():
+            if n == self.name:
+                self.note(e)
         return found if rc == 0 and (found or "No active sessions" in text) else None
 
-    def ours(self, endpoint: str, name: str) -> bool:
-        """By name, or by the address noted when it started: colab forgets the name after some errors."""
-        return name.startswith("asura-") or self.book.exists() and endpoint in self.book.read_text(encoding="utf-8").split()
+    def note(self, endpoint: str) -> None:
+        """Written down because colab forgets the name after some errors. It settles the request: one request is one machine."""
+        if endpoint not in (noted(self.run) or []):
+            with open(self.run / "machine.txt", "a", encoding="utf-8") as f:
+                f.write(endpoint + "\n")
+            self.wants("")
 
-    def stop(self, lost_card: str = "") -> bool:
-        """Stop every machine of ours and prove it. lost_card: our own request for that card just ended without a clear answer, when no
-        machine was on before, so a nameless machine with that card is the one we asked for."""
-        def mine(e: str, n: str) -> bool:
-            return self.ours(e, n) or bool(lost_card) and n == "?" and self.cards[e] == lost_card
+    def wants(self, card: str) -> None:
+        """The card asked for, as long as no address is known for it: a new nameless machine with that card is ours. "" when that is settled.
+        On disk, since a restart can kill this process between the request and the answer.
+        shortcut: a machine the creator opens with that card during an unclear request looks the same; colab gives nothing to tell them apart."""
+        (self.run / "asked.txt").write_text(card)
+
+    def live(self) -> dict[str, list[str] | None]:
+        """{run: the addresses it noted} of every other worker alive; None for one started by an older copy of this file."""
+        from job_queue import Lock
+        found = {}
+        for p in self.run.parent.glob("*/worker.lock"):
+            lock = Lock(p)
+            if p.parent.name != self.run.name and not lock.take(0.2):     # not 0: somebody else may be looking at this very moment
+                found[p.parent.name] = noted(p.parent)
+            lock.free()
+        return found
+
+    def whose(self, on: dict[str, str]) -> dict[str, str]:
+        """{endpoint: MINE, LIVE, DEAD, UNSURE or OTHER}"""
+        live = self.live()
+        names = {x for r in live for x in (Colab(self.run.parent / r).name, "asura-" + r[:15])}
+        old = None in live.values() and not self.first
+
+        def one(e: str, n: str) -> str:
+            if n == self.name or e in (noted(self.run) or []):
+                return MINE
+            if n in names or any(e in (seen or []) for seen in live.values()):
+                return LIVE
+            if n.startswith((PREFIX, "asura-")):
+                for r in self.run.parent.iterdir():
+                    if noted(r) is not None and Colab(r).name == n:
+                        Colab(r).note(e)
+                return DEAD
+            if self.old_book.exists() and e in self.old_book.read_text(encoding="utf-8").split():
+                return LIVE if old else DEAD
+            if any(e in (noted(r) or []) for r in self.run.parent.iterdir()):
+                return DEAD
+            if n != "?":
+                return OTHER
+            asked = {r.name: r for r in self.run.parent.iterdir() if asks(r) == self.cards[e]}
+            mine = self.run.name in asked
+            if not asked:
+                return OTHER
+            if not mine and set(asked) & set(live):
+                return LIVE
+            if old:
+                return UNSURE
+            Colab(self.run if mine else next(iter(asked.values()))).note(e)
+            return MINE if mine else DEAD
+        # the named ones first: they settle requests, and then a nameless one is nobody's
+        return {e: one(e, n) for e, n in sorted(on.items(), key=lambda x: x[1] == "?")}
+
+    def stop(self, proof: tuple = (MINE, DEAD)) -> bool:
+        """Stop this run's machine and what dead runs left on, never a live job's. True when no machine of a kind in proof is on."""
+        off, left = False, "no clear answer"
         for i in range(8):
             try:
                 on = self.sessions()
-            except Unavailable as e:
+                kinds = self.whose(on or {})
+            except (Unavailable, OSError) as e:     # OSError: a file somebody else has open for an instant
                 self.say(str(e))
-                on = None
-            left = None if on is None else [(e, n) for e, n in on.items() if mine(e, n)]
-            if left == []:
-                self.say("colab sessions: " + ("none" if not on else f"none of ours ({len(on)} other)"))
-                return True
-            for e, n in left or []:
-                self.say(f"stopping {n}")
+                on, kinds = None, {}
+            self.kinds = kinds
+            off = on is not None and not set(proof) & set(kinds.values())
+            if on is not None:
+                left = "; ".join(f"{on[e]} {e} ({k})" for e, k in kinds.items()) or "none"
+            todo = [e for e, k in kinds.items() if k in (MINE, DEAD)]
+            if on is not None and not todo:
+                self.say("colab sessions, left on: " + left)
+                return off
+            for e in todo:
+                self.say(f"stopping {on[e]} ({kinds[e]})")
                 try:
-                    self("stop", "-s", n if n != "?" else e)
+                    self("stop", "-s", on[e] if on[e] != "?" else e)
                 except Unavailable as x:
                     self.say(str(x))
             time.sleep(min(3 * i, 15))
-        return False
+        self.say("WARNING: gave up stopping; colab sessions, last seen on: " + left)
+        return off
+
+
+def noted(run: Path) -> list[str] | None:
+    """The addresses of the machines a run started; None for a run of an older copy of this file."""
+    f = run / "machine.txt"
+    return f.read_text(encoding="utf-8").split() if f.exists() else None
+
+
+def asks(run: Path) -> str:
+    """The card a run asked for without learning which machine it got. Only for ORPHAN seconds: later it could be one the creator opened."""
+    try:
+        f = run / "asked.txt"
+        return f.read_text() if time.time() - f.stat().st_mtime < ORPHAN else ""
+    except OSError:         # never asked, or that run is ending and has just thrown it away
+        return ""
 
 
 def cloud_worker(run: Path) -> None:
     """Owns the machine from start to stop, whatever happens to the chat or queue job that asked for it."""
     sys.path.insert(0, str(HERE.parent))
     from job_queue import Lock  # the queue's own file lock: the system frees it if this process dies
+    (run / "machine.txt").touch()       # before the lock: a live worker without it counts as an older copy's
     alive = Lock(run / "worker.lock")
     alive.take(1)
     ask = json.loads((run / "request.json").read_text(encoding="utf-8"))
     d, job, colab = Path(ask["dir"]), ask["job"], Colab(run)
-    log, name = colab.say, "asura-" + run.name[:15]
+    log, name = colab.say, colab.name
     result, t0 = {"ok": False, "code": UNAVAILABLE, "note": ""}, time.time()
-    lock = Lock(run.parent.parent / "cloud.lock")
+    home, slot = run.parent.parent, None
+    slots = [Lock(home / f"cloud{n if n > 1 else ''}.lock") for n in range(1, SLOTS + 1)]
+    starting = Lock(home / "starting.lock")     # one asks colab for a machine at a time, so a nameless new one has one possible owner
+    # a ticket can go to the PC instead; 240 s is enough for a dead run's machine to be stopped
+    end = t0 + (240 if ask["ticket"] else 3600)
     beat, limit = run / "beat", max(job["minutes"] * 3, job["minutes"] + 15) * 60
     changed = [beat.stat().st_mtime, time.time()]
 
@@ -605,11 +690,34 @@ def cloud_worker(run: Path) -> None:
             raise RuntimeError(f"stopped: over {limit / 60:.0f} minutes, booked for {job['minutes']:g}")
     before = after = on_since = None
     tried = False
-    try:
-        log("waiting for the turn on Colab")      # a first line at once: the asking side gives up on a silent helper after a minute
-        # a ticket can go to the PC instead; 240 s is enough for a dead run's machine to be stopped
-        if not lock.take(240 if ask["ticket"] else 3600):
-            raise Unavailable("another job is using the Colab machine")
+    no_l4 = home / "l4_refused"         # touched at each refusal, read by both slots
+
+    def cards() -> dict:
+        # the creator's default is the L4; a short job is over before one is refused (3 minutes on 23 Dec)
+        t4_first = job["minutes"] <= 5 or no_l4.exists() and time.time() - no_l4.stat().st_mtime < 3600
+        usual = ["T4", "L4"] if t4_first else ["L4", "T4"]
+        return dict.fromkeys([job["gpu"] or usual[0], *usual])
+
+    def turn(any_of: list) -> Lock:
+        while True:
+            for s in any_of:
+                if s.take():
+                    if s is slots[0] or None not in colab.live().values():      # older copies cannot share: while one is alive there is one turn, as before
+                        return s
+                    s.free()
+            if time.time() >= end:
+                raise Unavailable("another job is using the Colab machine")
+            time.sleep(1)
+
+    def ready() -> None:
+        """Holds the starting lock from here on, and has made sure that a machine may be asked for."""
+        nonlocal slot, t0, before
+        if not starting.take(max(0, end - time.time())):
+            raise Unavailable("another job is still starting its Colab machine")
+        if slot is not slots[0] and slots[0].take():        # free by now: an older copy must not start beside us
+            slot.free()
+            slot = slots[0]
+        colab.first = slot is slots[0]
         t0 = time.time()
         if time.time() - beat.stat().st_mtime > GONE:
             raise RuntimeError("whoever asked for this job is gone")
@@ -617,15 +725,35 @@ def cloud_worker(run: Path) -> None:
         before = colab.units()
         if before <= RESERVE:
             raise Unavailable(f"only {before:g} units left; the last {RESERVE:g} are kept")
+
+    def clear() -> None:
+        """Right before every request: whatever is on by now is a live job's, so a nameless newcomer is the one asked for."""
         if not colab.stop():
             raise Unavailable("colab does not say which machines are on")
-        already = colab.sessions()
-        if already is None or already:
+        if set(colab.kinds.values()) - {LIVE}:
             raise Unavailable("a Colab machine that is not ours is on; it was left alone")
-        for gpu in dict.fromkeys([job["gpu"], "T4", "L4"]):
+    try:
+        log("waiting for the turn on Colab")      # a first line at once: the asking side gives up on a silent helper after a minute
+        slot = turn(slots)
+        ready()
+        for gpu in (card for _ in range(2) for card in [*cards(), ""]):
+            if not gpu:
+                if slot is slots[0]:
+                    raise Unavailable("no L4 or T4 is free")
+                log("no second machine to be had; waiting for the first one to end")
+                tried = False           # nothing of ours is on, that was just proved
+                colab.wants("")
+                starting.free()
+                first = turn(slots[:1])
+                slot.free()
+                slot = first
+                ready()
+                continue
             still_wanted()
+            clear()
             tried = True
             on_since = time.time()
+            colab.wants(gpu)
             rc, text = colab("new", "-s", name, "--gpu", gpu, timeout=240)
             if rc == 0:
                 rc, text = colab("status", "-s", name)
@@ -637,12 +765,18 @@ def cloud_worker(run: Path) -> None:
             unclear = rc and not re.search(r"HTTP (?!50[234])\d+|rejected|refused", text)
             if unclear:
                 time.sleep(20)
-            if not colab.stop(gpu if unclear else ""):
+            else:
+                colab.wants("")
+            if gpu == "L4" and "precondition" not in text:      # that one takes seconds and may only mean too many machines
+                no_l4.touch()
+            if not colab.stop((MINE, UNSURE)):
                 raise RuntimeError("could not prove the machine is off")
-        else:
-            raise Unavailable("no L4 or T4 is free")
         log(f"{result['gpu']} is on")
-        colab.sessions()            # notes the machine's address, so it can be stopped even if colab forgets its name
+        # this notes the machine's address, so it can be stopped even if colab forgets its name
+        if not any(name in (colab.sessions() or {}).values() for _ in range(3)):
+            raise Unavailable("colab does not list the machine it just started")
+        colab.wants("")
+        starting.free()
         colab.python(name, fill(WATCH, ORPHAN=ORPHAN))
         t = time.time()
         pack(d, job, run / "in.tar")
@@ -701,8 +835,8 @@ def cloud_worker(run: Path) -> None:
     except BaseException as e:  # noqa: BLE001  the machine must be stopped whatever went wrong
         result.update(code=1, note=f"{type(e).__name__}: {e}")
     finally:
-        if tried:
-            result["off"] = colab.stop()
+        if tried:               # still under the starting lock if the start went wrong
+            result["off"] = colab.stop((MINE, UNSURE))
             result["on_seconds"] = round(time.time() - on_since, 1)
             try:
                 after = colab.units()
@@ -711,10 +845,12 @@ def cloud_worker(run: Path) -> None:
             if not result["off"]:
                 result["note"] += "  WARNING: a Colab machine may still be on. Run: python tools/blender_job.py sweep"
         result.update(units_before=before, units_after=after, seconds=round(time.time() - t0, 1))
-        lock.free()
+        starting.free()
+        if slot:
+            slot.free()
         write_json(run / "result.json", result)
         log(json.dumps(result))
-        for p in [*run.glob("in.tar*"), run / "lot.tar", run / "piece", run / "send.py"]:
+        for p in [*run.glob("in.tar*"), run / "lot.tar", run / "piece", run / "send.py", *([run / "asked.txt"] if result.get("off") else [])]:
             try:
                 p.unlink(missing_ok=True)
             except OSError:
@@ -749,8 +885,8 @@ def on_cloud(d: Path, job: dict, run: Path) -> dict:
             if not held(run / "worker.lock") and not (run / "result.json").exists():
                 time.sleep(2)
                 if not (run / "result.json").exists():
-                    sweep()
-                    raise Unavailable("the Colab helper was cut off; its machine was swept up")
+                    raise Unavailable("the Colab helper was cut off; " + ("a sweep found no machine of it on any more" if sweep() == 0 else
+                                      "WARNING: its machine may still be on. Run: python tools/blender_job.py sweep"))
         elif time.time() - asked > 60:
             raise Unavailable("the Colab helper did not start (is anybody signed in to Windows?)")
         time.sleep(1)
@@ -803,6 +939,10 @@ def run_job(d: Path, place: str) -> int:
             shutil.move(str(out), str(d / f"out_before_{time.strftime('%m%d-%H%M%S')}"))
         shutil.copytree(got, out, dirs_exist_ok=True)
         shutil.rmtree(run / "got")
+    sys.path.insert(0, str(HERE.parent))
+    from job_queue import Lock
+    writing = Lock(home / "runs.lock")      # two jobs may end together, and each alert is told once
+    writing.take(30)
     book, new = home / "runs.csv", not (home / "runs.csv").exists()
     spent = round(r["units_before"] - r["units_after"], 2) if r.get("units_before") and r.get("units_after") is not None else ""
     try:
@@ -822,6 +962,7 @@ def run_job(d: Path, place: str) -> int:
             print(alert)
             with open(told, "a", encoding="utf-8") as f:
                 f.write(f"{time.strftime('%Y-%m-%d %H:%M')} {alert}\n")
+    writing.free()
     if r["ok"]:
         print(f"DONE on {place} in {r['seconds']:.0f} s ({made.get('device', '?')}), units spent {spent or 0}: {out}")
     else:
@@ -835,7 +976,7 @@ def sweep() -> int:
     run = main_checkout() / "work" / "cloud-gpu" / "runs" / f"{time.strftime('%m%d-%H%M%S')}-{os.getpid()}-sweep"
     run.mkdir(parents=True)
     from_explorer(run, "_sweep", str(run))
-    for _ in range(180):
+    for _ in range(LATE + 300):
         if (run / "result.json").exists():
             r = json.loads((run / "result.json").read_text(encoding="utf-8"))
             print(r["note"], r["sessions"])
@@ -847,14 +988,15 @@ def sweep() -> int:
 
 def sweep_worker(run: Path) -> None:
     sys.path.insert(0, str(HERE.parent))
-    from job_queue import Lock
-    colab, lock = Colab(run), Lock(run.parent.parent / "cloud.lock")
-    if lock.take(1):
-        off = colab.stop()
-        note = "no machine of ours is on" if off else "colab gave no clear answer; look at https://colab.research.google.com > Manage sessions"
-        lock.free()
-    else:
-        off, note = True, "a job is running and stops its own machine"
+    colab, end = Colab(run), time.time() + LATE
+    while True:
+        off = colab.stop()          # needs no turn: it leaves the machines of live jobs alone
+        late = [r for r in run.parent.iterdir() if asks(r) and r.name not in colab.live()]
+        if not late or time.time() > end:
+            break
+        colab.say("a dead job had asked for a machine that is not here yet; looking again")
+        time.sleep(15)
+    note = "no machine of a dead job is on" if off else "colab gave no clear answer; look at https://colab.research.google.com > Manage sessions"
     write_json(run / "result.json", {"ok": off, "note": note, "sessions": colab.sessions()})
 
 

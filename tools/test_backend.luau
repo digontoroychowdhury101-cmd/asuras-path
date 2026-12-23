@@ -76,6 +76,9 @@ assert(not Protocol.QueueEnabled("Bad",true,true,true))
 assert(Protocol.Matchmaking({action="Enqueue",mode="Ranked1v1"}))
 for _,packet in {{action="Enqueue",mode="Bad"},{action="Dequeue",userId=2},{action="Enqueue",mode="Ranked1v1",elo=9999}} do assert(not Protocol.Matchmaking(packet)) end
 assert(Protocol.Shop({action="SaveSettings",settings={fov=80,sensitivity=1,leftHanded=true}}))
+-- The old random rolls are closed (24 Dec): no screen offered them, and the server no longer takes the request.
+for _,packet in {{action="RollStyle",useToken=false},{action="RollStyle",useToken=true},{action="RollCrate",crateId="Basic"}} do assert(not Protocol.Shop(packet),packet.action) end
+assert(Protocol.Shop({action="BuyCosmetic",itemId="Trunks_1"}) and Protocol.Shop({action="EquipStyle",styleName="Basic"}))
 assert(not Protocol.Shop({action="SaveSettings",settings={fov=math.huge,sensitivity=1,leftHanded=true}}))
 -- Individually valid ledgers can exceed a record's byte limit when combined.
 local large=Schema.Default(20)

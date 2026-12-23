@@ -56,8 +56,8 @@ function Protocol.Action(packet: any,session: string,lastSequence: number,c: any
 		and type(packet.body)=="boolean" and type(packet.grapple)=="boolean" and type(packet.pressed)=="boolean"
 end
 local SHOP_FIELDS: {[string]: {[string]: boolean}}={
- SaveSettings={action=true,settings=true},GetProfile={action=true},RollStyle={action=true,useToken=true},
- RollCrate={action=true,crateId=true},BuyCosmetic={action=true,itemId=true},EquipCosmetic={action=true,itemId=true},
+ SaveSettings={action=true,settings=true},GetProfile={action=true},
+ BuyCosmetic={action=true,itemId=true},EquipCosmetic={action=true,itemId=true},
  EquipStyle={action=true,styleName=true},BuyBundle={action=true,bundleId=true},
 }
 function Protocol.Shop(packet: any): boolean
@@ -86,8 +86,7 @@ function Protocol.Shop(packet: any): boolean
   return finite(s.fov,70,90)
    and finite(s.sensitivity,0.5,2) and type(s.leftHanded)=="boolean"
  end
- if packet.action=="RollStyle" then return type(packet.useToken)=="boolean" end
- local id=packet.itemId or packet.styleName or packet.bundleId or packet.crateId
+ local id=packet.itemId or packet.styleName or packet.bundleId
  return type(id)=="string" and #id>0 and #id<=64 and string.match(id,"^[%w_]+$")~=nil
 end
 function Protocol.QueueEnabled(mode: string,feature: boolean,rankedPassed: boolean,studioQA: boolean): boolean

@@ -297,27 +297,6 @@ local function onShop(player: Player, payload: any)
 		elseif action == "SaveSettings" then
 			local saved, err = Shop.SaveSettings(userId, payload.settings)
 			shopRemote:FireClient(player, { action = "SettingsResult", ok = saved, err = err, profile = Persistence.PublicProfile(userId) })
-		elseif action == "RollStyle" then
-			local ok, err, drop, duplicate = Shop.RollStyle(userId, payload.useToken == true)
-			shopRemote:FireClient(player, {
-				action = "RollResult",
-				ok = ok,
-				err = err,
-				drop = drop,
-				isDuplicate = duplicate,
-				profile = Persistence.PublicProfile(userId),
-			})
-		elseif action == "RollCrate" then
-			local ok, err, itemId, duplicate = Shop.RollCrate(userId, payload.crateId)
-			shopRemote:FireClient(player, {
-				action = "CrateResult",
-				ok = ok,
-				err = err,
-				itemId = itemId,
-				isDuplicate = duplicate,
-				crateId = payload.crateId,
-				profile = Persistence.PublicProfile(userId),
-			})
 		elseif action == "BuyCosmetic" then
 			local ok, err = Shop.BuyCosmetic(userId, payload.itemId)
 			shopRemote:FireClient(player, { action = "BuyResult", ok = ok, err = err, profile = Persistence.PublicProfile(userId) })
