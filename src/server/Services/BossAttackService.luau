@@ -21,7 +21,8 @@ type WyrmAttack = {
 }
 type Active = { Attack: Types.Attack, Impact: number, Origin: Vector3, Aim: Vector3, Target: number,
 	Allowed: { [number]: boolean }?, Hazard: Hazards.Hazard?, Pulse: number, LastWave: number?, Wyrm: WyrmAttack?, Started: number?,
-	Release: number?, Pillar: boolean? } -- a Hurl: when he lets go (nil once he has), and whether a pillar took the stone
+	Release: number?, Pillar: boolean?, -- a Hurl: when he lets go (nil once he has), and whether a pillar took the stone
+	BrakeUntil: number? } -- a moving StopRamp body's lead-in brake: StopMoving waits until then
 local active: { [number]: Active } = {}
 -- A move with Hold lets go of its boss that many seconds after it started, while its hazard runs on: the Titan's rings travel for
 -- nine seconds and his clip lasts under four. Only a move that sets Hold changes. A released hazard is not ended by the next attack
@@ -219,7 +220,12 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	end
 	local gate = if boss then World.FogGates[boss.FogGate] else nil
 	local rootY = fightFloor(id, e, boss, gate) + 3
-	local origin = Vector3.new(e.Root.Position.X, rootY, e.Root.Position.Z)
+	-- A moving StopRamp body brakes through the windup's first StopRamp seconds (his stop step); everything is cast from where the
+	-- brake ends, fixed now, so the warning stands where he will from the first frame. Standing, or no StopRamp: from his feet.
+	local brake = if (e :: any).StopRamp then Motion.brakeEnd(id, victim.Root.Position) else nil
+	local brakeUntil = if brake then now + (e :: any).StopRamp else nil
+	local stand = brake or e.Root.Position
+	local origin = Vector3.new(stand.X, rootY, stand.Z)
 	local aim = Motion.clamp(id, Vector3.new(victim.Root.Position.X, e.Root.Position.Y, victim.Root.Position.Z))
 	-- A charge reaches its listed distance and no farther (expansion R-01): the marked lane, the strike and the body all stop there.
 	-- A bound with Travel (the Twins' Pursuit leap) lands short of a far target and walks the rest; its hit centres on the
@@ -241,9 +247,9 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	-- A pillar pounce to a far landing dives for longer (BossMotion's plunge limit), so it lands later and is warned for that time.
 	if attack.Motion == "Pillar" then impact = Motion.plungeImpact(id, aim, now, impact) end
 	active[id] = { Attack = attack, Impact = impact, Origin = origin, Aim = aim, Target = target, Allowed = allowed, Hazard = nil, Pulse = 0, Started = now,
-		Release = release }
+		Release = release, BrakeUntil = brakeUntil }
 	local counter = (attack :: any).Counter or select(2, Rules.classify(attack.Kind))
-	Characters.StopMoving(id)
+	if brake then Characters.BrakeTo(id, brake) else Characters.StopMoving(id) end
 	Characters.SetGuard(id, false)
 	if attack.Kind ~= "Tail" then Characters.Face(id, aim) end
 	e.Model:SetAttribute("AsuraBossAttack", attack.Kind)
@@ -258,6 +264,7 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 		local depart = if attack.Depart then now + attack.Depart * (impact - now) / math.max(attack.Windup, 0.01) else nil
 		running = Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim, limit), now, impact, (attack :: any).AerialHeight, nil, depart,
 			if run then { Bound = attack.Radius, Speed = (attack :: any).RunSpeed or 16 } else nil) == true
+		if brake then Motion.brakeFirst(id, brake, brakeUntil :: number) end -- the leap leaves from the brake's end
 	end
 	-- run: the charge runs before its bound (BossMotion.begin), so the client plays the running clip (IronChargeRun) over the planted one.
 	Characters.Cue("Telegraph", id, { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = release or impact,
@@ -526,7 +533,7 @@ function Service.step(id: number, now: number): boolean
 	if not current then return false end
 	if not e or e.Fighter.State == "KO" or e.Fighter.State == "StanceBroken" or e.Fighter.State == "DeathblowVictim"
 		or e.Fighter.State == "Hitstun" or e.Fighter.State == "GuardBroken" then finish(id); return false end
-	Characters.StopMoving(id)
+	if not (current.BrakeUntil and now < current.BrakeUntil) then Characters.StopMoving(id) end -- the lead-in brake runs its course
 	Motion.step(id, now)
 	if current.Wyrm then
 		stepWyrm(id, e, current, current.Wyrm, now)

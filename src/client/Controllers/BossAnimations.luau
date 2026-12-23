@@ -200,7 +200,8 @@ local function syncGait(model: Model, state: string?)
 	-- landing; one inside an attack is the attack's own (each aerial clip launches and lands itself).
 	local airborne = false
 	if flying then
-		airborne = root.Anchored or math.abs(gait.Vy or 0) > flying.AirVy
+		-- a corpse is anchored on the floor (CharacterService.settleCorpse): anchored counts as aloft only until KO (an authored Death keeps Health at 0.01)
+		airborne = (root.Anchored and state ~= "KO") or math.abs(gait.Vy or 0) > flying.AirVy
 		if gait.Air ~= airborne then
 			gait.EdgeAt = if gait.Air ~= nil and not busy then clock else nil
 			gait.Air = airborne
@@ -241,7 +242,9 @@ local function syncGait(model: Model, state: string?)
 	if id ~= gait.Id then
 		-- a change between beating clips keeps the stroke where it is (BossFlight.Beating)
 		local carry = if flying and gait.Track and gait.Action and Flight.Beating[gait.Action] and Flight.Beating[action :: string]
-			then gait.Track.TimePosition % flying.Beat else nil
+			then gait.Track.TimePosition % flying.Beat
+			elseif flying and gait.Action == "Takeoff" and Flight.Beating[action :: string] then flying.TakeoffBeat -- Takeoff ends mid-stroke there
+			else nil
 		local fromStand = gait.Track == nil
 		stopGait(gait)
 		local animator = humanoid:FindFirstChildOfClass("Animator")

@@ -111,9 +111,12 @@ def register():
     if missing:
         raise SystemExit("not published: " + ", ".join(missing))
     data = json.loads(FOLDER.read_text())
-    data["children"] = [c for c in data["children"] if not c["name"].startswith("AzureWyrm_")]
-    for name in sorted(manifest):
-        data["children"].append({"name": name, "className": "Animation", "properties": {"AnimationId": published[name]["id"]}})
+    have = {c["name"]: c for c in data["children"]}
+    for name in sorted(manifest):  # update in place so other bosses' entries keep their order (a rewrite reshuffled them)
+        if name in have:
+            have[name]["properties"]["AnimationId"] = published[name]["id"]
+        else:
+            data["children"].append({"name": name, "className": "Animation", "properties": {"AnimationId": published[name]["id"]}})
     FOLDER.write_text(json.dumps(data, indent=2) + "\n")
     print(len(data["children"]), "animations,", len(manifest), "AzureWyrm")
 

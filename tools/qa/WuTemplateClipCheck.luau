@@ -2,8 +2,9 @@
 -- Studio QA, Edit mode, read-only (queue item 24b). Run it with execute_luau in the Edit DataModel; it ends by returning one
 -- report string of flat key=value lines (the console garbles nested JSON, so there is none). It changes and saves nothing.
 -- Observes:
---   1. ServerStorage.AsuraAssets.AsuraBoss_SovereignWu_P1 and _P2: MeshPart count (expected P1 16, P2 15), Bone count (expected
---      P1 44, P2 47), the MeshPart named `model` holding Motor6D `modelMotor6D` (Part0 model, Part1 RootPart), the bone chain
+--   1. ServerStorage.AsuraAssets.AsuraBoss_SovereignWu_P1 and _P2: MeshPart count (expected P1 22, P2 15), Bone count (expected
+--      P1 43, P2 47), the MeshPart named `model` holding Motor6D `modelMotor6D` (Part0 model, Part1 RootPart; on P1's 20 Dec rig
+--      BuildBossTemplate renames Config.Main model.016 to model), the bone chain
 --      under RootPart (Root > Hips > Spine1), and every MeshPart's MeshId. A MeshPart loaded from a Model asset carries its own
 --      mesh ids, never the Model's id (P1 138195499610329, P2 80222861200875; old 100782015096643, 71798617834221), so the
 --      rebuild is judged against BEFORE: run once before the rebuild, paste each template's mesh lines into BEFORE, and run
@@ -33,7 +34,8 @@ local CLIPS = {
 	{ "SovereignWu_P2_StarlessSingularity", 51, 3.0 }, { "SovereignWu_P2_Strike", 33, 1.2 }, { "SovereignWu_P2_Transform", 21, 1.26 },
 }
 local TEMPLATES = {
-	{ name = "AsuraBoss_SovereignWu_P1", tag = "P1", meshParts = 16, bones = 44, changed = 9, newRig = "138195499610329", oldRig = "100782015096643" },
+	-- 20 Dec three-atlas rig: 16 re-cut body chunks + Regalia_1..3, Mask_1..2, Beads; the importer's neutral bone is gone. Every mesh is new.
+	{ name = "AsuraBoss_SovereignWu_P1", tag = "P1", meshParts = 22, bones = 43, changed = 22, newRig = "106423548954238", oldRig = "138195499610329" },
 	{ name = "AsuraBoss_SovereignWu_P2", tag = "P2", meshParts = 15, bones = 47, changed = 9, newRig = "80222861200875", oldRig = "71798617834221" },
 }
 local LENGTH_TOLERANCE = 0.02

@@ -44,7 +44,13 @@ Kit.Models = {
 	ScrapedStarChart = "rbxassetid://102321468238536",
 	CompactBuyersTag = "rbxassetid://116740602039159",
 	RingedScale = "rbxassetid://84221593438454",
-} :: { [string]: string }
+	-- over the 20 MB upload limit, so split verbatim (tools/assets/glb_split.py; work/finds_up4/slate_split_proof.md):
+	-- Center is each part's bounding-box centre in the site frame, from the split's foot-space centres.
+	OssuaryLookout = {
+		{ Id = "rbxassetid://103083661127888", Center = { 0.0, 1.2222, 0.0 } }, -- rock and its rime, atlas maps
+		{ Id = "rbxassetid://129429097363954", Center = { 0.2533, 1.1805, 1.2558 } }, -- the slate
+	},
+} :: { [string]: string | { { Id: string, Center: { number } } } }
 
 Kit.Tag = "AsuraFindSite" -- CollectionService tag on each built site model
 Kit.SiteAttribute = "AsuraFindId"

@@ -253,6 +253,11 @@ def plant(P, w=1.0, paws=PAWS, about=None):
         P.feet[p] = (target, w)
 
 
+def settle(u, amp=5.0, period=0.45, decay=0.18):
+    """A tail's rebound after it lands, u seconds after this bone touches: up first, damped to nothing in about 0.4 s."""
+    return amp * math.sin(TAU * u / period) * math.exp(-u / decay) if u > 0 else 0.0
+
+
 def tail(P, x=0.0, z=0.0, wave=None):
     for k in range(1, 10):
         P.add("Tail%d" % k, (x if k == 1 else 0.0, 0, z if k == 1 else 0.0))
@@ -464,39 +469,53 @@ def c_lope(t):
     return P
 
 
+TAKEOFF_BEAT = 1.0  # seconds into the hover's beat where Takeoff hands over (just past the top, the second downstroke under way): BossFlight TakeoffBeat
+
+
 def c_takeoff(t):
     """Row 14: he gathers and drives before he lifts. The gait starts this as the server anchors him for an aerial move, and
-    Skarn's ground-to-air moves hold him on the ground 0.35 s first (BossAttackCatalog Crouch, 11 Dec 2026). Over 0.26 s he
-    sinks about 2 studs, hips lower than the chest, head and neck coiled down, while the wings wind up over the back to 82 deg;
-    then they drive down to -40 by 0.66 s at a steady 12 deg a frame, passing level at 0.50 s as the paws leave, fore first.
-    The first blind read (12 Dec) found the earlier 0.7-stud crouch with no wind-up did not read. The upstroke runs into the
-    hover (ends on the hover's first frame: level and rising)."""
+    Skarn's ground-to-air moves hold him on the ground 0.35 s first (BossAttackCatalog Crouch, 11 Dec 2026). Over 0.28 s he
+    sinks about 3 studs and holds the load to 0.34 s (the left thigh is at its 75 deg limit there), the haunches loaded under a nose-up body, head and neck coiled down, while the wings wind up over the
+    back to 82 deg; then they drive down to -55 by 0.70 s, passing level near 0.50 s as the paws leave, fore first, and the
+    body keeps rising out of the drive to 0.74 s. The wings never hold (ruling of 11 Dec: they beat whenever he is midair):
+    folded, they rise to the top by 1.06 s and start the second downstroke, and over the last 0.28 s the whole pose runs into
+    the hover's beat, ending on the hover at TAKEOFF_BEAT, where the flight clip starts (BossAnimations carry, 20 Dec)."""
     P = Pose()
-    # wind-up over the back, then the drive: ease in, a steady 360 deg/s (12 a frame) through level at 0.50 s, ease out
-    e = kv(t, [(0, 64), (0.22, 82, "io"), (0.32, 64, "i"), (0.56, -22, "l"), (0.66, -40, "o"), (1.30, 0, "io")])
-    spread = kv(t, [(0, -40), (0.12, -55), (0.62, -58), (1.30, -50 + 14)])
-    elbow = kv(t, [(0, -18), (0.12, -25), (0.62, -25), (0.98, 4), (1.30, -25 + 36)])
-    tip = kv(t, [(0, 6), (0.22, 14, "io"), (0.64, -30, "io"), (1.30, beat_tip(0.0))])
+    # wind-up over the back, the drive down, then the folded upstroke to the top
+    e = kv(t, [(0, 64), (0.22, 82, "io"), (0.32, 64, "i"), (0.58, -30, "l"), (0.70, -55, "o"), (1.06, 50, "io"), (1.30, 50)])
+    spread = kv(t, [(0, -40), (0.12, -55), (0.62, -58), (0.88, -38), (1.06, -50), (1.30, -50)])
+    elbow = kv(t, [(0, -18), (0.12, -25), (0.62, -25), (0.88, 11), (1.06, -25), (1.30, -25)])
+    tip = kv(t, [(0, 6), (0.22, 14, "io"), (0.68, -40, "io"), (0.92, -20), (1.12, 18), (1.30, 18)])  # trails the humerus
     wings(P, e, spread=spread, elbow=elbow, tip=tip, droop=kv(t, [(0, 8), (0.12, 0), (0.40, -6), (0.65, 0)]),
-          tipz=kv(t, [(0, -6), (0.12, -10), (0.62, -10), (0.98, 12), (1.30, -10 + 28)]))
-    # the crouch loads under the first half of the downstroke; the chest rises out of it as the paws leave
-    P.root += (0, 0, kv(t, [(0, 0), (0.26, -0.07, "io"), (0.40, -0.05), (0.65, 0.08, "o"), (1.30, 0.10 * (1 + math.sin(-3.0)))]))
-    P.add("Root", (kv(t, [(0, 3), (0.26, -3, "io"), (0.40, -5), (0.65, -12), (1.30, -8)]), 0, 0))  # nose up in the sink: the haunches load, the forearms keep their room
-    P.add("Neck1", (kv(t, [(0, 4), (0.26, 14, "io"), (0.60, -16), (1.30, -10 + 3 * math.sin(-2.7))]), 0, 0))
+          tipz=kv(t, [(0, -6), (0.12, -10), (0.62, -10), (0.88, 18), (1.06, -10), (1.30, -10)]))
+    # the crouch loads under the wind-up; the chest drives up and out of it through the downstroke without a stall
+    P.root += (0, 0, kv(t, [(0, 0), (0.28, -0.085, "io"), (0.34, -0.083, "l"), (0.42, -0.06), (0.58, 0.05), (0.74, 0.13, "o"), (1.30, 0.10)]))
+    P.add("Root", (kv(t, [(0, 3), (0.28, -3, "io"), (0.34, -3.5, "l"), (0.42, -8), (0.58, -14), (0.72, -18), (1.30, -10)]), 0, 0))  # nose up: the haunches load, the forearms keep their room
+    P.add("Neck1", (kv(t, [(0, 4), (0.26, 14, "io"), (0.60, -16), (1.30, -10)]), 0, 0))
     P.add("Neck2", (kv(t, [(0, 0), (1.3, 4)]), 0, 0))
     P.add("Neck3", (kv(t, [(0, 0), (1.3, 6)]), 0, 0))
     P.add("Head", (kv(t, [(0, -3), (0.26, -9, "io"), (0.62, 6), (1.3, 4)]), 0, 0))
     P.add("Jaw", (kv(t, [(0, 1.5), (0.50, 8), (1.3, 2)]), 0, 0))
-    P.add("Spine1", (kv(t, [(0, 0), (0.26, -4, "io"), (0.62, 3), (1.3, -5 * math.sin(-2.7))]), 0, 0))
-    P.add("Spine2", (kv(t, [(0, 0), (1.3, -2 * math.sin(-3.0))]), 0, 0))
+    # the haunches take the crouch, then the spine extends hips to chest on the push (brief 19 Dec: peaks 7/9/11; minus lifts the chest)
+    P.add("Spine1", (kv(t, [(0, 0), (0.28, -4, "io"), (0.54, -7, "io"), (0.85, -3), (1.3, -3)]), 0, 0))
+    P.add("Spine2", (kv(t, [(0, 0), (0.28, -1, "io"), (0.58, -9, "io"), (0.90, -3), (1.3, -2)]), 0, 0))
+    P.add("Spine3", (kv(t, [(0, 0), (0.28, 0, "io"), (0.62, -11, "io"), (0.95, -3), (1.3, 0)]), 0, 0))
     phi = beat_phase(0.0, 2.4)
-    tail(P, x=kv(t, [(0, -4), (0.25, -2), (0.55, -12), (1.3, -6)]),
-         wave=lambda k: (0.35 * (3 + 2 * k) * math.sin(phi - 3.0 - 0.6 * k) * seg(t, 0.65, 1.3)
-                         + kv(t, [(0, 0), (0.45 + 0.04 * k, -3), (1.3, 0)]), 0, 0))
+    tail(P, x=kv(t, [(0, -4), (0.2, 6), (0.4, 12), (0.6, 12), (1.0, 4), (1.3, -6)]),  # lifted as a counterweight: the clip starts on the ground, so it must not drag (20 Dec)
+         wave=lambda k: (0.35 * (3 + 2 * k) * math.sin(phi - 3.0 - 0.6 * k) * seg(t, 0.65, 1.3), 0, 0))
     legs = seg(t, 0.45, 0.85)
     tuck(P, k=legs, dangle=3 * math.sin(phi - 3.6) * legs)
     plant(P, w=1 - seg(t, 0.38, 0.48), paws=FORE)  # the forepaws leave first, once the wings have passed level
     plant(P, w=1 - seg(t, 0.42, 0.55), paws=HIND)
+    # the last 0.28 s runs into the hover's own beat, so the flight clip takes over mid-stroke from a moving pose
+    s = seg(t, 1.02, 1.30)
+    if s > 0:
+        H = Pose()
+        hover_pose(H, t - 1.30 + TAKEOFF_BEAT)
+        for b in set(H.turn) | set(P.turn):
+            h, l = H.turn.get(b, [0.0, 0.0, 0.0]), P.turn.get(b, [0.0, 0.0, 0.0])
+            P.turn[b] = [l[i] + s * (h[i] - l[i]) for i in range(3)]
+        P.root = P.root + s * (H.root - P.root)
     return P
 
 
@@ -663,7 +682,9 @@ def c_orbit(t):
     P.add("Neck3", (kv(t, [(0, -2), (0.6, -6), (1.05, -16), (1.8, -16), (2.05, -4), (2.3, 4), (3.2, 0)]), 0, 0))
     P.add("Head", (kv(t, [(0, -6), (0.6, -4), (1.05, 13), (1.66, 14), (1.9, -10, "io"), (2.05, -8), (2.3, 8), (3.0, 0)]), 0, kv(t, [(0, 0), (3.2, 0), (3.6, 6), (4.0, -6), (4.4, 0)])))
     P.add("Jaw", (kv(t, [(0, 1), (2.0, 8), (2.3, 26, "i"), (2.6, 6), (3.2, 10), (4.8, 1.5)]), 0, 0))
-    tail(P, wave=lambda k: (kv(t, [(0, -0.4), (1.0 + 0.04 * k, 1.5), (2.05, 1.0), (2.3 + 0.03 * k, -3.5), (3.0, 0.5), (4.8, 0)]), 0,
+    # W43 (20 Dec): the strike's tail slam went 6.9 studs through the floor (3.4 in Play); it now lands on it and lies there
+    # (the bake's floor solve rebounds it as each bone lands)
+    tail(P, wave=lambda k: (kv(t, [(0, -0.4), (1.0 + 0.04 * k, 1.5), (2.05, 1.5), (2.3 + 0.03 * k, 1.3), (3.0, 1.1), (4.8, 0.4)]), 0,
                             1.5 * math.sin(TAU * t / 2.8 - 0.5 * k) * (1 - seg(t, 1.6, 2.2))
                             + 2.0 * math.sin(TAU * (t - 2.3) / 2.5 - 0.5 * k) * seg(t, 2.6, 3.2) * (1 - seg(t, 4.3, 4.8))))
     legs = seg(t, 1.95, 2.25)
@@ -879,15 +900,15 @@ def c_death(t):
 BANK = 35.0  # the glide banks' roll, degrees: at 20 his wings read edge-on side-on across the lap (agy w29r, 11 Dec)
 
 
-def spec(fn, length, loop, priority, contacts=(), on_ground=False, hidden=(), overlay=False):
+def spec(fn, length, loop, priority, contacts=(), on_ground=False, hidden=(), overlay=False, held=False):
     """on_ground: the whole clip is on the floor (Death's legs fold unplanted); otherwise a frame is on the ground when two
-    or more paws are planted."""
-    return {"fn": fn, "length": length, "loop": loop, "priority": priority, "contacts": list(contacts), "on_ground": on_ground, "hidden": list(hidden), "overlay": overlay}
+    or more paws are planted. held: a pose the player stares at, where the chin's skin may not sink (CHIN_SLACK)."""
+    return {"fn": fn, "length": length, "loop": loop, "priority": priority, "contacts": list(contacts), "on_ground": on_ground, "hidden": list(hidden), "overlay": overlay, "held": held}
 
 
 def clip_specs():
     return {
-        "Idle": spec(c_idle, 5.2, True, "Idle"),
+        "Idle": spec(c_idle, 5.2, True, "Idle", held=True),
         "Hover": spec(c_hover, 4.8, True, "Movement"),
         "FlyForward": spec(c_fly, 2.4, True, "Movement"),
         "FlyBankLeft": spec(lambda t: c_fly(t, 20.0), 2.4, True, "Movement"),
@@ -898,7 +919,7 @@ def clip_specs():
         "WalkForward": spec(c_walk, WALK[0], True, "Movement"),
         "RunForward": spec(c_lope, LOPE[0], True, "Movement"),
         "Takeoff": spec(c_takeoff, 1.3, False, "Movement"),
-        "Land": spec(c_land, 1.6, False, "Movement"),
+        "Land": spec(c_land, 1.6, False, "Movement", held=True),
         "Strike": spec(c_strike, 1.4, False, "Action", [0.5]),
         "WingSweep": spec(c_wingsweep, 2.6, False, "Action", [1.15]),
         "AzureTail": spec(c_azuretail, 2.4, False, "Action", [1.15]),
@@ -906,13 +927,13 @@ def clip_specs():
         "Orbit": spec(c_orbit, 4.8, False, "Action", [1.0, 2.3]),
         "StormVanish": spec(c_vanish, 4.3, False, "Action", [2.7], hidden=[(1.7, 2.7)]),  # gone as lightning (WyrmEffects VANISH_OUT + 0.4)
         "HeavenlyBreathRun": spec(c_breath, 6.85, False, "Action", [2.0]),
-        "PostureBreak": spec(c_posture, 2.5, False, "Action", on_ground=True),
+        "PostureBreak": spec(c_posture, 2.5, False, "Action", on_ground=True, held=True),
         "HitLightFront": spec(lambda t: c_hit(t, "Front"), 0.7, False, "Action", overlay=True),
         "HitLightBack": spec(lambda t: c_hit(t, "Back"), 0.7, False, "Action", overlay=True),
         "HitLightLeft": spec(lambda t: c_hit(t, "Left"), 0.7, False, "Action", overlay=True),
         "HitLightRight": spec(lambda t: c_hit(t, "Right"), 0.7, False, "Action", overlay=True),
-        "DeathblowVictim": spec(c_deathblow, 1.6, False, "Action", on_ground=True),
-        "Death": spec(c_death, 2.6, False, "Action", on_ground=True),
+        "DeathblowVictim": spec(c_deathblow, 1.6, False, "Action", on_ground=True, held=True),
+        "Death": spec(c_death, 2.6, False, "Action", on_ground=True, held=True),
     }
 
 
@@ -983,6 +1004,11 @@ def clearance(frame):
     return min(float(frame["pos"][b][2] - GROUND) for b in SKULL)
 
 
+def head_clear(spec_, frame):
+    """The skull's bones HEAD_CLEAR over the floor and, in a held pose, the chin's skin within CHIN_SLACK of it."""
+    return clearance(frame) >= HEAD_CLEAR and (not spec_["held"] or over_floor(frame, "Jaw") >= -CHIN_SLACK)
+
+
 def lifted(P, a):
     """The neck carries the head clear of the floor: nose up through Neck1 and Neck2 (negative X lifts), the head levelled."""
     P.add("Neck1", (-0.55 * a, 0, 0))
@@ -1033,10 +1059,110 @@ def posed(spec_, t, cache):
     return P
 
 
+def over_floor(frame, b):
+    """How far bone b's skin underside is over the floor (rig units): its skin points (rest offsets from the head) turned with
+    the bone; the bone's head itself where there are none."""
+    if b in TAIL[2:]:  # the tail lies on one depth: per-bone skin is too uneven (fins, rump) to lay a smooth line on
+        return float(frame["pos"][b][2] - GROUND) + SOLE - TAIL_DEPTH
+    pts = UNDERSIDE.get(b)
+    low = float(np.min((frame["A"][b] @ pts.T)[2])) if pts is not None else 0.0
+    return float(frame["pos"][b][2] - GROUND) + SOLE + low
+
+
+def tail_clear(frame):
+    return min(over_floor(frame, b) for b in TAIL)
+
+
+def tail_up(P, lifts):
+    """Turns each tail joint up by its lift (+X lifts)."""
+    for b, a in zip(TAIL, lifts):
+        P.add(b, (a, 0, 0))
+    return P
+
+
+def tail_solve(spec_, t, cache):
+    """Base to tip, the lift at each tail joint that sets the next bone's skin on the floor: the tail bends where it meets the
+    floor and lies along it. A bone under the floor in the clip's pose is laid on it (raised, or lowered back after a lift
+    above it); a bone over it is left alone."""
+    lifts = [0.0] * len(TAIL)
+    height = lambda k: over_floor(fk(tail_up(posed(spec_, t, cache), lifts), t), TAIL[k])
+    clear = lambda k: height(k) >= 0.0
+    touching = [height(k) < 0.0 for k in range(len(TAIL))]
+    for k in range(1, len(TAIL)):
+        if touching[k] and height(k) > 0.0:  # floated up by a lift above it: lower it back onto the floor
+            j, base, lo, hi = k - 1, lifts[k - 1], -TAIL_CAP, 0.0
+            for _ in range(14):
+                mid = 0.5 * (lo + hi)
+                lifts[j] = base + mid
+                lo, hi = (lo, mid) if clear(k) else (mid, hi)
+            lifts[j] = base + hi
+            continue
+        for j in (k - 1, k - 2, k - 3):  # the joint above the bone first; what it cannot give, the joints above it
+            if j < 0 or clear(k):
+                break
+            base, lo, hi = lifts[j], 0.0, TAIL_CAP - lifts[j]
+            lifts[j] = base + hi
+            if not clear(k):
+                continue
+            for _ in range(14):
+                mid = 0.5 * (lo + hi)
+                lifts[j] = base + mid
+                lo, hi = (lo, mid) if clear(k) else (mid, hi)
+            lifts[j] = base + hi
+    return lifts
+
+
+def turned(P, turns):
+    for b, v in turns.items():
+        P.add(b, tuple(v))
+    return P
+
+
+def wing_solve(spec_, t, cache):
+    """Per side, Wing2's and Wing3's skin on or over the floor: each folds first at its own joint, then at the joints above
+    it, each turned along the direction that raises it fastest (found by trial), as far as the floor needs and the joint's
+    LIMIT allows. Returns {joint: turn in degrees}."""
+    turns = {}
+    frame = lambda: fk(turned(posed(spec_, t, cache), turns), t)
+    for side in "LR":
+        chain = [side + "_Wing1", side + "_Wing2", side + "_Wing3"]
+        for k in (1, 2):
+            for joint in chain[k::-1]:
+                f = frame()
+                if over_floor(f, chain[k]) >= 0.0:
+                    break
+                base, g = np.array(turns.get(joint, (0.0, 0.0, 0.0))), np.zeros(3)
+                for ax in range(3):
+                    for sg in (1.0, -1.0):
+                        turns[joint] = base + sg * 2.0 * np.eye(3)[ax]
+                        g[ax] += sg * over_floor(frame(), chain[k])
+                d = unit(g)
+                cap = max(0.0, min(WING_CAP, LIMIT[joint] - 2.0 - angle_of(f["basis"][joint])))
+                turns[joint] = base + cap * d
+                if over_floor(frame(), chain[k]) < 0.0:
+                    continue
+                lo, hi = 0.0, cap
+                for _ in range(14):
+                    mid = 0.5 * (lo + hi)
+                    turns[joint] = base + mid * d
+                    lo, hi = (lo, mid) if over_floor(frame(), chain[k]) >= 0.0 else (mid, hi)
+                turns[joint] = base + hi * d
+    return turns
+
+
+def eased(raw, span):
+    """A per-frame need widened and smoothed over span frames a side, never below the need itself."""
+    if not any(raw):
+        return list(raw)
+    wide = [max(raw[max(0, i - span):i + span + 1]) for i in range(len(raw))]
+    out = [sum(wide[max(0, i - span):i + span + 1]) / len(wide[max(0, i - span):i + span + 1]) for i in range(len(wide))]
+    return [max(a, b) for a, b in zip(out, raw)]
+
+
 def bake(spec_):
     """Pass 1 finds, per frame on the ground, the neck lift that keeps the skull HEAD_CLEAR over the floor (the ground is a
-    contact, like a planted paw); the lift is then widened and smoothed so the neck eases up before the dip and down after.
-    Pass 2 bakes with that lift."""
+    contact, like a planted paw), widened and smoothed so it eases in before the dip and out after; and the tail lifts
+    (tail_solve) that lay the tail along the floor, with a rebound as each bone lands. Pass 2 bakes with both."""
     length = spec_["length"]
     n = int(round(length * FPS)) + 1
     times = [min(i / FPS, length) for i in range(n)]
@@ -1044,31 +1170,44 @@ def bake(spec_):
         if all(abs(c - t) > 1e-6 for t in times):
             times.append(c)
     times.sort()
-    raw, cache = [], {}
+    raw, raw_tail, raw_wing, cache, landed, aloft = [], [], [], {}, {}, set()
     for t in times:
         f = fk(posed(spec_, t, cache), t)
+        raw_tail.append(tail_solve(spec_, t, cache) if on_ground(spec_, f) and tail_clear(f) < 0.0 else [0.0] * len(TAIL))
+        raw_wing.append(wing_solve(spec_, t, cache) if on_ground(spec_, f) and min(over_floor(f, b) for b in WINGS) < 0.0 else {})
+        for k in list(range(1, len(TAIL))) + list(WINGS):  # when each tail and wing bone first comes down onto the floor
+            if over_floor(f, TAIL[k] if isinstance(k, int) else k) >= 0.0:
+                aloft.add(k)
+            elif k in aloft and k not in landed and on_ground(spec_, f) and not spec_["loop"]:
+                landed[k] = t
         need = 0.0
-        if on_ground(spec_, f) and clearance(f) < HEAD_CLEAR:
+        if on_ground(spec_, f) and not head_clear(spec_, f):
             lo, hi = 0.0, 80.0
             for _ in range(24):
                 mid = 0.5 * (lo + hi)
-                if clearance(fk(lifted(posed(spec_, t, cache), mid), t)) < HEAD_CLEAR:
+                if not head_clear(spec_, fk(lifted(posed(spec_, t, cache), mid), t)):
                     lo = mid
                 else:
                     hi = mid
             need = hi
         raw.append(need)
-    lift = list(raw)
-    if any(raw):
-        span = int(round(LIFT_EASE * FPS))
-        wide = [max(raw[max(0, i - span):i + span + 1]) for i in range(len(raw))]
-        lift = [sum(wide[max(0, i - span):i + span + 1]) / len(wide[max(0, i - span):i + span + 1]) for i in range(len(wide))]
-        lift = [max(a, b) for a, b in zip(lift, raw)]
+    lift = eased(raw, int(round(LIFT_EASE * FPS)))
+    # the floor solve is smooth in time as it stands (no per-joint easing: mixing raised and lowered joints across frames
+    # arches the tail); each bone rebounds off the floor once as it lands and settles in about 0.4 s
+    lagged = [[r[k] + (max(0.0, settle(t - landed[k + 1])) if k + 1 in landed else 0.0) for k in range(len(TAIL))]
+              for r, t in zip(raw_tail, times)]
+    for turns, t in zip(raw_wing, times):  # a wing that lands rebounds once along its own fold
+        for b in WINGS:
+            if b in landed and b in turns and np.any(turns[b]):
+                turns[b] = np.array(turns[b]) + max(0.0, settle(t - landed[b])) * unit(np.array(turns[b]))
     frames = []
-    for t, a in zip(times, lift):
-        P = posed(spec_, t, cache)
+    for i, (t, a) in enumerate(zip(times, lift)):
+        P = turned(posed(spec_, t, cache), raw_wing[i])
         if a > 0:
             lifted(P, a)
+        lag = lagged[i]
+        if any(lag):
+            tail_up(P, lag)
         frames.append(fk(P, t))
     return frames
 
@@ -1078,6 +1217,16 @@ BODY_UP = {b: m.T @ np.array([0.0, 0.0, 1.0]) for b, m in fk(Pose(), 0.0)["A"].i
 LIFT_EASE = 0.15  # seconds the neck's ground-clearing lift leads and trails the dip
 HEAD_CLEAR = 0.04  # rig units (0.2 studs at scale 1): a working allowance for the skull's underside below the jaw bone, to
 # confirm on the review renders (no mesh in this numpy bake)
+TAIL = ["Tail%d" % k for k in range(1, 10)]
+TAIL_CAP = 30.0  # degrees of lift one tail joint may take
+WING_CAP = 60.0  # degrees one wing joint may fold toward the floor's surface
+WINGS = ("L_Wing2", "L_Wing3", "R_Wing2", "R_Wing3")  # s a bone out from the base: a tail let up from the floor settles tip last (0.36 s behind at Tail9)
+GAME_SCALE = 5.8  # BossRoster: Skarn's scale in game
+UNDERSIDE = {b: np.array(v) for b, v in json.loads((HERE / "data" / "underside.json").read_text()).items()} if (HERE / "data" / "underside.json").exists() else {}  # wyrm_underside.py
+TAIL_DEPTH = float(np.median([-v[:, 2].min() for b, v in UNDERSIDE.items() if b in TAIL])) if UNDERSIDE else 0.0
+CHIN_SLACK = 1.0 / (STUDS * GAME_SCALE)  # whiskers may brush 1 stud into the floor (orchestrator, 20 Dec)
+SOLE = 0.035  # the soles sit this far under the paw bones: the floor the skin rests on (wyrm_review draws its plane here too)
+FLOOR_SINK = 0.1 / (STUDS * GAME_SCALE)  # rig units: no tail bone more than 0.1 studs under the floor in game (orchestrator, 20 Dec)
 LIMIT = {"Root": 400, "L_Wing1": 105, "R_Wing1": 105, "L_Wing2": 70, "R_Wing2": 70, "L_Wing3": 60, "R_Wing3": 60,
          "L_UpperArm": 75, "R_UpperArm": 75, "L_Forearm": 100, "R_Forearm": 100, "L_Thigh": 75, "R_Thigh": 75,
          "L_Shin": 90, "R_Shin": 90, "L_ForePaw": 75, "R_ForePaw": 75, "L_HindPaw": 75, "R_HindPaw": 75}
@@ -1206,6 +1355,13 @@ def check(name, spec_, frames):
     stats["head_clear_studs"] = [round(low[0] * STUDS, 3), low[2], low[1] and round(low[1], 3)]
     if low[0] < HEAD_CLEAR:
         problems.append("%s sinks to %.3f studs over the ground at %.2f (needs %.2f)" % (low[2], low[0] * STUDS, low[1], HEAD_CLEAR * STUDS))
+    # the tail's skin lies on the floor, never through it (20 Dec: 15 clips put Tail9 up to 9 studs under); wings and jaw reported
+    for key, bones in (("tail", TAIL), ("wing", ("L_Wing2", "L_Wing3", "R_Wing2", "R_Wing3")), ("jaw", ("Jaw",))):
+        low = min(((over_floor(f, b), f["t"], b) for f in grounded for b in bones), default=(1.0, None, None))
+        under = sum(1 for f in grounded if min(over_floor(f, b) for b in bones) < -FLOOR_SINK)
+        stats[key + "_floor_studs"] = [round(low[0] * STUDS * GAME_SCALE, 2), low[2], low[1] and round(low[1], 3), under]
+        if key == "tail" and under:
+            problems.append("%s %.2f studs under the floor at %.2f (%d frames past 0.1)" % (low[2], -low[0] * STUDS * GAME_SCALE, low[1], under))
     if spec_["loop"]:
         seam = max(angle_of(frames[0]["basis"][b].T @ frames[-1]["basis"][b]) for b in RIG["order"])
         seam_root = float(np.linalg.norm(frames[0]["root"] - frames[-1]["root"])) * STUDS

@@ -93,6 +93,7 @@ local ok, err = xpcall(function()
 	local Attacks = require(S:FindFirstChild("BossAttackService", true))
 	local World = require(RS.AsurasPath.Shared.WorldDefinitions)
 	local AnimRules = require(RS.AsurasPath.Shared.BossAnimationRules)
+	local Tactics = require(S:FindFirstChild("BossTactics", true))
 	local A = Players:GetPlayers()[1]
 	assert(untilTrue(function() return ready and C.GetEntity(A.UserId) end, 300), "client bootstrap")
 	check(true, "1 real client booted", { A = A.UserId })
@@ -199,7 +200,9 @@ local ok, err = xpcall(function()
 	local start = standAt(P0)
 	C.Teleport(id, CFrame.lookAt(start, start + Vector3.xAxis))
 	C.SetPace(id, 1)
-	C.SetMotionLimits(id, walkSpeed, turnRate)
+	-- SetMotionLimits replaces every limit at once and nil means none: pass his NeutralTurnRate, MotionRamp and StopRamp as AIService
+	-- does (films 7-14 left them out, so they ran with no walk ease and no neutral turn cap).
+	C.SetMotionLimits(id, walkSpeed, turnRate, (boss :: any).Colossal == true, (boss :: any).NeutralTurnRate, (boss :: any).MotionRamp, (boss :: any).StopRamp)
 	C.StopMoving(id)
 	task.wait(2)
 	info("Baize staged", { at = vec(e.Root.Position), state = e.Fighter.State, mode = AI.GetMode(id), skin = e.Model:GetAttribute("AsuraSkinStatus"),
@@ -256,14 +259,14 @@ local ok, err = xpcall(function()
 	end
 	-- Walks him to `goal` at `speed`, renewing the order as the AI would; returns seconds taken and whether he arrived.
 	local function travel(goal, speed, budget)
-		C.SetMotionLimits(id, speed, turnRate)
+		C.SetMotionLimits(id, speed, turnRate, (boss :: any).Colossal == true, (boss :: any).NeutralTurnRate, (boss :: any).MotionRamp, (boss :: any).StopRamp)
 		local t0 = os.clock()
 		while os.clock() - t0 < budget do
 			C.MoveTo(id, goal)
 			task.wait(0.1)
 			if flat(goal - e.Root.Position).Magnitude < 0.75 then break end
 		end
-		C.StopMoving(id)
+		C.StopMoving(id, true) -- eased neutral stop over StopRamp, as the AI's in-reach halt (a plain call stops him dead)
 		return os.clock() - t0, flat(goal - e.Root.Position).Magnitude < 1.5
 	end
 
@@ -324,7 +327,9 @@ local ok, err = xpcall(function()
 	-- fight opens with the first listed move, MeteorPounce, rather than the Pursuit leap).
 	local front = e.Root.Position + lookEnd * POUNCE_RANGE
 	holdPlayer(front, e.Root.Position)
-	C.SetMotionLimits(id, (boss :: any).MoveSpeedCap, (boss :: any).TurnRate) -- the pounce as the game runs it
+	-- the pounce, and the phase-2 turns after it, as the game runs them: AIService's exact call, NeutralTurnRate included (without
+	-- it turn3/turn4 ran uncapped at the skin's 220 deg/s, 180 in 0.77 s, and the paws slid 4.2/7.5; take 9, 19 Dec)
+	C.SetMotionLimits(id, (boss :: any).MoveSpeedCap, (boss :: any).TurnRate, (boss :: any).Colossal == true, (boss :: any).NeutralTurnRate, (boss :: any).MotionRamp, (boss :: any).StopRamp)
 	task.wait(1.5)
 	local pounceMove = nil
 	for _, a in boss.Phases[1].Attacks or {} do if a.Id == "MeteorPounce" then pounceMove = a end end
@@ -400,6 +405,32 @@ local ok, err = xpcall(function()
 		from = vec(launchFrom), landed = vec(landing), target = vec(front), landedToTarget = r2(flat(front - landing).Magnitude),
 		modesAfter = modes })
 
+	-- 20 Dec (film 6): one forced move from a settle, filmed as its own stage; the AI's own Pursuit arguments (BossTactics.step)
+	local function forceMove(label, move, standAt)
+		if not move then info(label, { skipped = "no such move" }); return end
+		holdPlayer(standAt, e.Root.Position)
+		stage("settle")
+		task.wait(SETTLE_SECONDS)
+		stage(label)
+		local okS = pcall(Attacks.start, id, table.clone(move), A.UserId, { [A.UserId] = true }, C.Now())
+		local t0, saw = os.clock(), false
+		while os.clock() - t0 < (move.Windup or 1) + (move.Duration or 0) + 6 do
+			task.wait(0.05)
+			if e.Model:GetAttribute("AsuraBossAttack") then saw = true elseif saw and Attacks.lastImpact(id) == nil then break end
+		end
+		task.wait(2)
+		info(label, { move = move.Id, started = okS, ran = saw, windup = move.Windup, phase = e.Model:GetAttribute("AsuraBossPhase"), at = vec(e.Root.Position) })
+	end
+	local function pursuitMove(ph)
+		local closer = boss.Phases[ph] and boss.Phases[ph].GapCloser
+		if not closer then return nil end
+		local W = Tactics.PursuitWindup
+		return { Id = "Pursuit", Kind = "Leap", Motion = closer.Motion, Windup = W, Radius = 18, Damage = 22, Posture = 30,
+			Depart = if closer.Depart then closer.Depart * W else nil, Travel = if closer.Depart then 50 * (1 - closer.Depart) else nil }
+	end
+	local function ahead(d) return e.Root.Position + flat(e.Root.CFrame.LookVector).Unit * d end
+	forceMove("pursuit1", pursuitMove(1), ahead(36))
+
 	-- (f) phase 2 MeteorPounce (16 Dec: the new P2 clip): his phase-2 skin and clips through the game's own phase calls,
 	-- the same forced move, filmed as "pounce2" after a settle
 	local okP2, p2Err = pcall(function()
@@ -447,6 +478,24 @@ local ok, err = xpcall(function()
 	end
 	stage(nil)
 	info("attack2", { move = attack2 and attack2.Id, started = okA2, ran = sawA2 })
+	-- 20 Dec (film 6): RidgeMaw and Pursuit in phase 2, then three light hits on him for the phase-2 hit hiss (BossVoiceCues Hit:2)
+	local ridge = nil
+	for _, a in (boss.Phases[2] and boss.Phases[2].Attacks) or {} do if a.Id == "RidgeMaw" then ridge = a end end
+	forceMove("ridgemaw2", ridge, ahead(14))
+	forceMove("pursuit2", pursuitMove(2), ahead(36))
+	holdPlayer(ahead(10), e.Root.Position)
+	stage("settle")
+	task.wait(SETTLE_SECONDS)
+	stage("hit2")
+	local hits = {}
+	for _ = 1, 3 do
+		local okH, rH = pcall(C.ApplyArea, A.UserId, id, 1, 0, true)
+		table.insert(hits, tostring(okH) .. ":" .. tostring(rH))
+		task.wait(1.5)
+	end
+	task.wait(1.5)
+	stage(nil)
+	info("hit2", { hits = hits, phase = e.Model:GetAttribute("AsuraBossPhase") })
 
 	event:FireClient(A, "Finish")
 	assert(untilTrue(function() return report ~= nil end, 30), "client report")
@@ -545,7 +594,7 @@ local ok, err = xpcall(function()
 	info("pivot: paw centroid in the root frame, idle (client)", r.pivot)
 	info("idle footing: each toe and the Root bone in the root frame (client; fits studs per rig unit and the turn pivot)", { paws = r.idlePaws, rootBone = r.rootBone })
 
-	C.SetMotionLimits(id, (boss :: any).MoveSpeedCap, (boss :: any).TurnRate)
+	C.SetMotionLimits(id, (boss :: any).MoveSpeedCap, (boss :: any).TurnRate, (boss :: any).Colossal == true, (boss :: any).NeutralTurnRate, (boss :: any).MotionRamp, (boss :: any).StopRamp)
 	AI.DespawnBoss(boss.Id)
 	if A.Parent then event:FireClient(A, "Release") end
 end, debug.traceback)

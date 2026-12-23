@@ -12,7 +12,14 @@ local Config = {
 		Normal = "rbxassetid://0",
 		Roughness = "rbxassetid://0",
 		Metalness = "rbxassetid://0",
-	} :: { [string]: string },
+	} :: { [string]: string }, -- the body's set
+	-- Per-mesh atlases: the first entry whose Match is in a MeshPart's name gives its maps, else Maps.
+	-- Hester P1: { Match = "Regalia_", Maps = {...} }, { Match = "Mask_", Maps = {...} }, { Match = "Beads", Maps = <mask set> }.
+	MapSets = {} :: { { Match: string, Maps: { [string]: string } } },
+	-- The MeshPart that keeps the import's RootPart joint. Nil: the one named model, else the primary or sole linked mesh.
+	-- Hester P1 (rig 106423548954238) has no model and links all 22 meshes alike, so it names one: "model.016". The named mesh
+	-- is renamed model (joint modelMotor6D), because every clip keys its top pose Keyframe > model > RootPart > Root.
+	Main = nil :: string?,
 }
 
 local ServerStorage = game:GetService("ServerStorage")
@@ -34,14 +41,15 @@ local function findRootMotor(rig: Model, root: BasePart): (Motor6D, MeshPart)
 		local part = if item.Part1 == root then item.Part0 elseif item.Part0 == root then item.Part1 else nil
 		if not part or not part:IsA("MeshPart") or not part:IsDescendantOf(rig) then continue end
 		-- Baize names the main mesh model. Otherwise use the primary mesh or the sole linked mesh.
-		local rank = if part.Name == "model" then 3 elseif part == rig.PrimaryPart then 2 else 1
+		local rank = if part.Name == Config.Main then 4 elseif part.Name == "model" then 3 elseif part == rig.PrimaryPart then 2 else 1
 		if rank > priority then
 			motor, main, priority, tied = item, part, rank, false
 		elseif rank == priority then
 			tied = true
 		end
 	end
-	assert(motor and main and not tied, "Expected one identifiable Motor6D linking the main MeshPart and RootPart")
+	assert(motor and main and not tied, "Expected one identifiable Motor6D linking the main MeshPart and RootPart (set Config.Main)")
+	assert(Config.Main == nil or main.Name == Config.Main, "Config.Main " .. tostring(Config.Main) .. " has no Motor6D to RootPart")
 	return motor, main
 end
 
@@ -97,6 +105,10 @@ local function build(clone: Model, template: Model): string
 	local root = clone:FindFirstChild("RootPart", true)
 	assert(root and root:IsA("BasePart") and not root:IsA("MeshPart"), "Expected a separate, non-mesh RootPart")
 	local motor, main = findRootMotor(clone, root)
+	if Config.Main then
+		for _, item in clone:GetDescendants() do assert(item.Name ~= "model" or not item:IsA("MeshPart"), "Config.Main set but the rig already has a model") end
+		main.Name, motor.Name = "model", "modelMotor6D"
+	end
 	local meshes: { MeshPart } = {}
 	local bones: { [string]: Bone } = {}
 	local boneCount = 0
@@ -138,12 +150,22 @@ local function build(clone: Model, template: Model): string
 	template.WorldPivot = importFrame
 	local size, lowestY = fitTemplate(template, meshes, bones)
 
-	local finish = Instance.new("SurfaceAppearance")
-	finish.Parent = main
-	finish.ColorMapContent = Content.fromUri(Config.Maps.Color)
-	finish.NormalMapContent = Content.fromUri(Config.Maps.Normal)
-	finish.RoughnessMapContent = Content.fromUri(Config.Maps.Roughness)
-	finish.MetalnessMapContent = Content.fromUri(Config.Maps.Metalness)
+	local function finishFor(mesh: MeshPart): SurfaceAppearance
+		local maps = Config.Maps
+		for _, set in Config.MapSets do
+			if string.find(mesh.Name, set.Match, 1, true) then
+				maps = set.Maps
+				break
+			end
+		end
+		local finish = Instance.new("SurfaceAppearance")
+		finish.ColorMapContent = Content.fromUri(maps.Color)
+		finish.NormalMapContent = Content.fromUri(maps.Normal)
+		finish.RoughnessMapContent = Content.fromUri(maps.Roughness)
+		finish.MetalnessMapContent = Content.fromUri(maps.Metalness)
+		finish.Parent = mesh
+		return finish
+	end
 	-- Keep the template at -3. The inverse bind lowers the worn skin by SoleDrop along the actor's Y.
 	local bindTarget = CFrame.new(0, Config.SoleDrop, 0)
 	for _, mesh in meshes do
@@ -153,8 +175,8 @@ local function build(clone: Model, template: Model): string
 		bind.Name = "AsuraBind"
 		bind.CFrame = mesh.CFrame:ToObjectSpace(bindTarget)
 		bind.Parent = mesh
+		finishFor(mesh)
 		if mesh ~= main then
-			finish:Clone().Parent = mesh
 			-- Roblox skins a MeshPart only through a joint to the bones' part: without it the piece renders frozen in bind pose
 			local joint = Instance.new("Motor6D")
 			joint.Name, joint.Part0, joint.Part1, joint.C0 = mesh.Name .. "Motor6D", root, mesh, root.CFrame:ToObjectSpace(mesh.CFrame)
@@ -174,6 +196,18 @@ assert(math.abs(Config.SoleDrop) < math.huge, "Config.SoleDrop must be finite")
 for map, uri in Config.Maps do
 	assert(isAssetId(uri), "Set Config.Maps." .. map .. " to an uploaded rbxassetid:// URI")
 end
+for i, set in Config.MapSets do
+	assert(type(set.Match) == "string" and set.Match ~= "", "Config.MapSets[" .. i .. "].Match must be nonempty")
+	for map, uri in set.Maps do
+		assert(isAssetId(uri), "Set Config.MapSets[" .. i .. "].Maps." .. map .. " to an uploaded rbxassetid:// URI")
+	end
+end
+-- BossTemplateCheck fails a mesh missing any of the four maps.
+local function allFour(maps: { [string]: string }, where: string)
+	for _, map in { "Color", "Normal", "Roughness", "Metalness" } do assert(maps[map], where .. " needs a " .. map .. " map") end
+end
+allFour(Config.Maps, "Config.Maps")
+for i, set in Config.MapSets do allFour(set.Maps, "Config.MapSets[" .. i .. "]") end
 
 local configuredSource = Config.Source
 local source = if type(configuredSource) == "string" then workspace:FindFirstChild(configuredSource) else configuredSource

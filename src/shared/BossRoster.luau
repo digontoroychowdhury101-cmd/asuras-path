@@ -110,6 +110,8 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	-- Film 7 (Titan, 20 Dec): with the client fades at 0.05/0.1 his paws still slid 1.1-2.0 studs in the first 0.25-0.4 s of every
 	-- turn and walk start, so the server eases him to full speed and turn rate over 0.3 s (CharacterService MotionRamp).
 	world.Bosses.VenerableBaize.MotionRamp = 0.3
+	-- and brakes to a stand over 0.35 s, the length of his authored stop step (orchestrator 20 Dec, Titan's walk table option c).
+	world.Bosses.VenerableBaize.StopRamp = 0.35
 	-- The Bull fights with his own boss-only maul and tower shield (post-F26 step 6, D1).
 	-- Shown as the Horned Bulwark. The id, weapon id and "Bull" clip prefix still refer to the Bull.
 	duo.Partner = { Name = "The Horned Bulwark", Weapon = "IronBullMaul", Stats = { MaxHP = 1600, MaxStamina = 320, PostureCapacity = 460, PoiseArmor = 0.9 },

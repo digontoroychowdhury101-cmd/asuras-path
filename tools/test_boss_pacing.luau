@@ -268,7 +268,7 @@ local env = {
 local applyLocomotion = luau.load(section("local FACE_KEEP", "-- The attacker's frame for the current swing")
 	.. section("local function applyLocomotion(e: Entity)", "local function replicate(")
 	.. section("function Service.MoveTo", "-- A boss body's own limits")
-	.. section("function Service.SetMotionLimits", "function Service.SetPace")
+	.. section("function Service.SetMotionLimits", "function Service.Face") -- SetPace and StopMoving with it
 	.. section("function Service.Face", "function Service.Teleport")
 	.. "\nreturn applyLocomotion", { debugName = "CharacterService locomotion and facing", environment = env })()
 local function body(id: number, kind: string)
@@ -407,6 +407,134 @@ do -- MotionRamp, by behaviour (20 Dec review: StopMoving leaves WalkSpeed at fu
 	check("ramp: a neutral turn just after a windup turn does not fault on TurnSince",
 		pcall(function() env.simTime += env.TICK; applyLocomotion(t) end))
 end
+do -- StopRamp (orchestrator 20 Dec, Drust's stop step): a neutral stop brakes to zero over StopRamp instead of halting dead
+	local StopMoving = env.Service.StopMoving
+	local FULL, T = 22.4, 0.35
+	local function braker(id: number, stopRamp: number?): any
+		local e = body(id, "Enemy")
+		SetMotionLimits(id, nil, nil, nil, nil, nil, stopRamp)
+		e.Root.AssemblyLinearVelocity = V3.zero
+		return e
+	end
+	local function speedAt(e, distance: number, state: string?): number
+		e.Fighter.State = state or "Idle"
+		e.LastMoveTo = e.Root.Position + V3.new(distance, 0, 0)
+		env.simTime += env.TICK; applyLocomotion(e)
+		e.Fighter.State = "Idle"
+		return e.Humanoid.WalkSpeed
+	end
+	local e = braker(-20, T)
+	check("brake: far from its goal it walks at full speed", near(speedAt(e, 60), FULL, 1e-3))
+	check("brake: inside its braking distance its speed is what stops it at the goal over StopRamp",
+		near(speedAt(e, 0.4), math.sqrt(2 * 0.4 * FULL / T), 1e-2), e.Humanoid.WalkSpeed)
+	check("brake: a windup's own walk is never braked (attack timing and reach unchanged)", near(speedAt(e, 0.4, "Startup"), FULL, 1e-3))
+	check("brake: no StopRamp, no change: it walks at full speed onto its goal", near(speedAt(braker(-21, nil), 0.4), FULL, 1e-3))
+	-- A walked stop, integrated tick by tick: from full speed he comes to rest on the goal in about StopRamp, never past it.
+	local function walkedStop(e): (number, number)
+		local goal = e.Root.Position + V3.new(FULL * T / 2, 0, 0)
+		e.LastMoveTo, e.WalkSpeed, e.Humanoid.WalkSpeed = goal, FULL, FULL
+		local t, overshoot = 0, 0
+		while t < 2 do
+			env.simTime += env.TICK; t += env.TICK
+			applyLocomotion(e)
+			local left = goal.X - e.Root.Position.X
+			local step = math.min(e.Humanoid.WalkSpeed * env.TICK, math.max(left, 0))
+			e.Root.Position += V3.new(step, 0, 0)
+			overshoot = math.max(overshoot, e.Root.Position.X - goal.X)
+			if goal.X - e.Root.Position.X < 0.05 then break end
+		end
+		return t, overshoot
+	end
+	local took, over = walkedStop(braker(-22, T))
+	check("brake: from full speed he stops on the goal in about StopRamp (0.35 s)", took > T - 0.1 and took < T + 0.15, took)
+	check("brake: and never walks past it", over <= 1e-6, over)
+	-- StopMoving(id, true): the AI's neutral halt places the goal at his braking distance along his travel.
+	local m = braker(-23, T)
+	speedAt(m, 60) -- one walking tick: StopMoving brakes from the speed it walks at
+	m.Root.AssemblyLinearVelocity = V3.new(FULL, 0, 0)
+	StopMoving(-23, true)
+	check("eased StopMoving: the goal goes FULL * StopRamp / 2 ahead along his travel", near(m.LastMoveTo.X - m.Root.Position.X, FULL * T / 2, 1e-3)
+		and near(m.LastMoveTo.Z, m.Root.Position.Z, 1e-6), m.LastMoveTo.X - m.Root.Position.X)
+	StopMoving(-23)
+	check("a plain StopMoving mid-brake (an attack's start) stops him at once: goal on his feet, speed 0",
+		m.LastMoveTo == m.Root.Position and speedAt(m, 0) == 0)
+	local d = braker(-24, nil)
+	speedAt(d, 60)
+	d.Root.AssemblyLinearVelocity = V3.new(FULL, 0, 0)
+	StopMoving(-24, true)
+	check("eased StopMoving on a body without StopRamp is today's dead stop", d.LastMoveTo == d.Root.Position)
+end
+do -- AsuraGaitIntent: the speed the server is taking a ramped body to (0 standing), so its client starts the right gait from a stand
+	local function intentBody(id: number, ramp: number?): (any, () -> number)
+		local e = body(id, "Enemy")
+		SetMotionLimits(id, nil, nil, nil, nil, ramp)
+		local writes, set = 0, e.Model.SetAttribute
+		function e.Model:SetAttribute(key, value) if key == "AsuraGaitIntent" then writes += 1 end; set(self, key, value) end
+		return e, function() return writes end
+	end
+	local e, writes = intentBody(-25, 0.3)
+	e.LastMoveTo = e.Root.Position
+	for _ = 1, 10 do env.simTime += env.TICK; applyLocomotion(e) end
+	check("intent: standing, it reads 0", e.Model:GetAttribute("AsuraGaitIntent") == 0, e.Model:GetAttribute("AsuraGaitIntent"))
+	e.LastMoveTo = e.Root.Position + V3.new(0, 0, -60)
+	env.simTime += env.TICK; applyLocomotion(e)
+	check("intent: on its first ramped tick it already names full speed, not the ramp's", near(e.Model:GetAttribute("AsuraGaitIntent") or 0, 22.4, 0.05)
+		and e.Humanoid.WalkSpeed < 22.4 * 0.2, e.Model:GetAttribute("AsuraGaitIntent"))
+	for _ = 1, 30 do env.simTime += env.TICK; applyLocomotion(e) end
+	e.LastMoveTo = e.Root.Position
+	for _ = 1, 10 do env.simTime += env.TICK; applyLocomotion(e) end
+	check("intent: written only when the intent changes (stand, walk, stand: 3 writes over 51 ticks)", writes() == 3, writes())
+	local n, nwrites = intentBody(-26, nil)
+	n.LastMoveTo = n.Root.Position + V3.new(0, 0, -60)
+	for _ = 1, 20 do env.simTime += env.TICK; applyLocomotion(n) end
+	check("intent: a body with no MotionRamp never gets it", nwrites() == 0 and n.Model:GetAttribute("AsuraGaitIntent") == nil)
+	-- AsuraGaitDir, beside it: his facing is -Z (CF.new looks down -Z); a goal to his right, then behind, then standing
+	local g = intentBody(-29, 0.3)
+	local function dirTo(offset)
+		g.LastMoveTo = g.Root.Position
+		env.simTime += env.TICK; applyLocomotion(g)
+		g.LastMoveTo = g.Root.Position + offset
+		env.simTime += env.TICK; applyLocomotion(g)
+		return g.Model:GetAttribute("AsuraGaitDir")
+	end
+	local ahead, right, back = dirTo(V3.new(0, 0, -40)), dirTo(V3.new(40, 0, 0)), dirTo(V3.new(0, 0, 40))
+	check("gait dir: ahead reads forward (0, 0, 1)", ahead and ahead.X == 0 and ahead.Z == 1, ahead)
+	check("gait dir: to his right reads (1, 0, 0)", right and right.X == 1 and right.Z == 0, right)
+	check("gait dir: behind reads (0, 0, -1)", back and back.X == 0 and back.Z == -1, back)
+	g.LastMoveTo = g.Root.Position
+	env.simTime += env.TICK; applyLocomotion(g)
+	local still = g.Model:GetAttribute("AsuraGaitDir")
+	check("gait dir: standing reads zero", still and still.X == 0 and still.Z == 0, still)
+	check("gait dir: a body with no MotionRamp never gets it", n.Model:GetAttribute("AsuraGaitDir") == nil)
+end
+do -- BrakeTo (orchestrator 20 Dec, lead-in brake): a move's windup brakes him on to the cast's end point for StopRamp, then stops
+	local FULL, T = 22.4, 0.35
+	local e = body(-27, "Enemy")
+	SetMotionLimits(-27, nil, nil, nil, nil, nil, T)
+	e.LastMoveTo = e.Root.Position + V3.new(60, 0, 0)
+	env.simTime += env.TICK; applyLocomotion(e) -- walking at full speed when the move is cast
+	local goal = e.Root.Position + V3.new(FULL * T / 2, 0, 0)
+	env.Service.BrakeTo(-27, goal)
+	e.Fighter.State = "Startup"
+	env.simTime += env.TICK; applyLocomotion(e)
+	check("windup brake: in the windup he still brakes, from the speed he had at the cast", near(e.Humanoid.WalkSpeed, FULL, 1e-3), e.Humanoid.WalkSpeed)
+	e.Root.Position = goal - V3.new(0.4, 0, 0)
+	env.simTime += env.TICK; applyLocomotion(e)
+	check("windup brake: an even brake onto the end point", near(e.Humanoid.WalkSpeed, math.sqrt(2 * 0.4 * FULL / T), 1e-2), e.Humanoid.WalkSpeed)
+	env.simTime += T
+	applyLocomotion(e)
+	check("windup brake: it ends after StopRamp", e.BrakeUntil == nil)
+	e.Fighter.State = "Idle"
+	env.Service.BrakeTo(-27, goal)
+	env.Service.StopMoving(-27)
+	check("windup brake: a plain StopMoving ends it at once", e.BrakeUntil == nil and e.LastMoveTo == e.Root.Position)
+	local n = body(-28, "Enemy")
+	SetMotionLimits(-28, nil, nil, nil, nil, nil, nil)
+	local before = n.LastMoveTo
+	env.Service.BrakeTo(-28, V3.new(9, 3, 9))
+	check("windup brake: a body without a StopRamp ignores BrakeTo", n.BrakeUntil == nil and n.LastMoveTo == before)
+	check("BrakeEnd: no StopRamp, no end", env.Service.BrakeEnd(-28) == nil)
+end
 do -- walked without being faced (the walk home), it turns toward where it is going
 	local MoveTo = env.Service.MoveTo
 	local function walked(limit: number?, facedAgo: number): (number, number)
@@ -451,7 +579,8 @@ end
 local ai = fs.readFile("src/server/Services/AIService.luau")
 check("AIService sets the limits from the boss definition at spawn",
 	string.find(ai, "local moveCap, turnRate, neutralTurn = (boss :: any).MoveSpeedCap, (boss :: any).TurnRate, (boss :: any).NeutralTurnRate", 1, true) ~= nil
-		and string.find(ai, "Characters.SetMotionLimits(id, moveCap, turnRate, (boss :: any).Colossal == true, neutralTurn, (boss :: any).MotionRamp)", 1, true) ~= nil)
+		and string.find(ai, "Characters.SetMotionLimits(id, moveCap, turnRate, (boss :: any).Colossal == true, neutralTurn, (boss :: any).MotionRamp, (boss :: any).StopRamp)", 1, true) ~= nil
+		and string.find(ai, "Characters.StopMoving(agent.Id, true) -- in reach, in neutral", 1, true) ~= nil)
 local cs = fs.readFile("src/server/CharacterService.luau")
 check("CharacterService: a MotionRamp eases walk speed and turn rate up from a stand (text)",
 	string.find(cs, "e.MotionRamp = if type(ramp) == \"number\" and ramp > 0 then ramp else nil", 1, true) ~= nil

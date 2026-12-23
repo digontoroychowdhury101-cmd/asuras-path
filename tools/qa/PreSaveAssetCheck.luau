@@ -32,11 +32,17 @@ local ROJO_ASSETS = {
 	"AsuraRomanRail", "AsuraFoundationRuin", "AsuraBrassLantern", "AsuraTempleRuin", "AsuraRuinArch", "FusedTreeStatue",
 }
 -- Studio-only skinned boss templates (BossSkin looks up AsuraBoss_<look>_P<phase>): saved only in the place.
-local TEMPLATES: { { Name: string, Meshes: number, Bones: number, OwnsWeapon: boolean } } = {
-	{ Name = "AsuraBoss_VenerableBaize_P1", Meshes = 17, Bones = 37, OwnsWeapon = false }, -- rig 112369283687288
-	{ Name = "AsuraBoss_VenerableBaize_P2", Meshes = 15, Bones = 37, OwnsWeapon = false }, -- rig 114892056678829
+-- Atlases (optional): the first entry whose Match is in a MeshPart's name names the ColorMap it must carry ("" = the rest).
+type Atlas = { Match: string, Color: string }
+local WU_REGALIA, WU_MASK, WU_BODY = "rbxassetid://81002412285897", "rbxassetid://116933954946741", "rbxassetid://77885880044617"
+local TEMPLATES: { { Name: string, Meshes: number, Bones: number, OwnsWeapon: boolean, Atlases: { Atlas }? } } = {
+	{ Name = "AsuraBoss_VenerableBaize_P1", Meshes = 17, Bones = 37, OwnsWeapon = false }, -- rig 115609060198245 (rebuilt, 20 Dec; was 112369283687288)
+	{ Name = "AsuraBoss_VenerableBaize_P2", Meshes = 15, Bones = 37, OwnsWeapon = false }, -- rig 70927256464225 (rebuilt, 20 Dec; was 114892056678829)
 	{ Name = "AsuraBoss_SlumberingTitan_P1", Meshes = 16, Bones = 28, OwnsWeapon = true }, -- rig 101807583124820
-	{ Name = "AsuraBoss_SovereignWu_P1", Meshes = 16, Bones = 44, OwnsWeapon = true }, -- rig 100782015096643 (the staff is part of the body); the re-cut rig 138195499610329 (8 Dec) replaces it when 24b rebuilds the template
+	-- rig 106423548954238 (20 Dec): body chunks _00.._15 on the live body atlas, Regalia_1..3 and Mask_1..2 + Beads on their own atlases
+	{ Name = "AsuraBoss_SovereignWu_P1", Meshes = 22, Bones = 43, OwnsWeapon = true, Atlases = {
+		{ Match = "Regalia_", Color = WU_REGALIA }, { Match = "Mask_", Color = WU_MASK }, { Match = "Beads", Color = WU_MASK }, { Match = "", Color = WU_BODY },
+	} },
 	{ Name = "AsuraBoss_SovereignWu_P2", Meshes = 15, Bones = 47, OwnsWeapon = true }, -- rig 71798617834221; the re-cut rig 80222861200875 (8 Dec) replaces it when 24b rebuilds the template
 	{ Name = "AsuraBoss_AzureWyrm_P1", Meshes = 16, Bones = 46, OwnsWeapon = false }, -- rig 105400497517891
 }
@@ -96,14 +102,24 @@ if library then
 			missing(path, string.format("has %d MeshParts and %d bones, expected %d and %d", meshes, bones, spec.Meshes, spec.Bones))
 			continue
 		end
-		local bad = 0
+		local bad, wrongAtlas = 0, 0
 		for _, part in template:GetDescendants() do
 			if not part:IsA("MeshPart") then continue end
 			local finish = part:FindFirstChildOfClass("SurfaceAppearance")
 			local mapped = finish ~= nil and finish.ColorMapContent.Uri ~= nil and finish.NormalMapContent.Uri ~= nil
-			if not part:FindFirstChild("AsuraBind") or part:GetAttribute("AsuraSkinned") ~= "true" or not mapped then bad += 1 end
+			if not part:FindFirstChild("AsuraBind") or part:GetAttribute("AsuraSkinned") ~= "true" or not mapped then
+				bad += 1
+				continue
+			end
+			for _, atlas in spec.Atlases or {} do
+				if string.find(part.Name, atlas.Match, 1, true) then
+					if (finish :: SurfaceAppearance).ColorMapContent.Uri ~= atlas.Color then wrongAtlas += 1 end
+					break
+				end
+			end
 		end
 		if bad > 0 then missing(path, bad .. " MeshParts lack AsuraBind, AsuraSkinned or SurfaceAppearance maps")
+		elseif wrongAtlas > 0 then missing(path, wrongAtlas .. " MeshParts carry another atlas's ColorMap")
 		elseif template:GetAttribute("AsuraOwnsWeapon") ~= spec.OwnsWeapon then missing(path, "AsuraOwnsWeapon should be " .. tostring(spec.OwnsWeapon))
 		else pass() end
 	end

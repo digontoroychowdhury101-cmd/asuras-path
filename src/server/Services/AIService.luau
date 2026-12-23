@@ -766,7 +766,7 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 		moveTo(agent, strafePoint(agent, self, target, reach * 0.8, now))
 		return
 	end
-	Characters.StopMoving(agent.Id)
+	Characters.StopMoving(agent.Id, true) -- in reach, in neutral: a StopRamp body brakes to its stand
 	if agent.Rng:NextNumber() > profile.Aggression then
 		return
 	end
@@ -1732,7 +1732,7 @@ local function spawnBoss(bossId: string, awaitingEntry: boolean): number?
 	-- A boss whose clips plant its feet names its own top speed and turn rate (BossRoster); most name neither.
 	local moveCap, turnRate, neutralTurn = (boss :: any).MoveSpeedCap, (boss :: any).TurnRate, (boss :: any).NeutralTurnRate
 	if moveCap or turnRate or neutralTurn or (boss :: any).Colossal then
-		Characters.SetMotionLimits(id, moveCap, turnRate, (boss :: any).Colossal == true, neutralTurn, (boss :: any).MotionRamp)
+		Characters.SetMotionLimits(id, moveCap, turnRate, (boss :: any).Colossal == true, neutralTurn, (boss :: any).MotionRamp, (boss :: any).StopRamp)
 	end
 	bossLedgers[bossId] = agent.Ledger
 	agent.AwaitingEntry = awaitingEntry

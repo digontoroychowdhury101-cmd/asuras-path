@@ -8,6 +8,12 @@ set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$DIR"
+# Every tools/test_*.luau must run: --all takes the ones whose text has "@lune/", and this file names the rest
+# (20 Dec 2026: four suites had neither, so no verify ever ran them).
+for t in tools/test_*.luau; do
+    grep -q "@lune/" "$t" && continue
+    grep -q "$(basename "$t" .luau)" "${BASH_SOURCE[0]}" || { echo "verify_all: $t has no @lune/ import and is not named in verify_all.sh, so nothing runs it"; exit 1; }
+done
 
 # One run at a time across sessions: runs share generated files under work/ and tools/, and a second run's cleanup
 # unlinks or locks files the first still reads (FileNotFoundError, WinError 32). mkdir is atomic. A lock older than
@@ -93,6 +99,7 @@ python3 tools/test_gait_start.py # Baize: a gait clip starts from a stand where 
 python3 tools/test_wu_clip_motion.py # Hester: no clip may hold her hips or free arm frozen (census, 11 Dec)
 python3 tools/test_export_upload_guard.py # boss export: faceless leftovers stripped, an unweighted face vertex refused (11 Dec)
 python3 tools/test_wyrm_export_guard.py # Skarn: wyrm_export refuses bakes older than wyrm_clips.py (20 Dec)
+python3 tools/test_wyrm_floor.py # Skarn: no grounded tail through the floor, every clip baked (20 Dec)
 python3 tools/test_grave_robber_dig.py # M1-03: the diggers' dig clip loops, bites once on its Dig marker, moves joints only
 "$LUAU" tools/test_boss_mixup.luau
 python3 tools/test_cloth_sim.py
@@ -129,6 +136,10 @@ python3 tools/test_overworld_handoff.py
 "$LUAU" tools/test_bell_pull.luau # the player's rope pull (STYL trial) lands before each bell strikes
 python3 tools/lune_compat.py --all # includes test_vesperhold_massing / _loader / _atmosphere, test_slice_dressing, test_weather_composition
 python3 tools/lune_compat.py tools/test_landmark_layout.luau # no @lune/ import, so --all skips it
+python3 tools/lune_compat.py tools/test_boss_windup_brake.luau # Drust's lead-in brake; no @lune/ import, so --all skips it
+python3 tools/lune_compat.py tools/test_route_cues.luau # no @lune/ import, so --all skips it
+python3 tools/lune_compat.py tools/test_route_face.luau # no @lune/ import, so --all skips it
+python3 tools/lune_compat.py tools/test_wu_court.luau # no @lune/ import, so --all skips it
 python3 tools/lune_compat.py tools/test_boss_hurl.luau # Cairn's thrown stone lands at the cue; no @lune/ import either
 python3 tools/lune_compat.py tools/test_bellwood_fit.luau # colossal temple world fit, same reason
 python3 tools/lune_compat.py tools/test_short_way_back.luau # expansion M1-08: altar within 40 s of each new arena; no @lune/ import

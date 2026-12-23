@@ -47,6 +47,35 @@ function Sfx.play(cast: any, cue: string, volume: number?)
 	if s then Kit.add(cast.Trove, s) end
 end
 
+-- Spells with no show of their own get one Cast at startup and one Impact at release (gap batch 2, 20 Dec).
+local OWN = table.freeze({ ThunderclapPalm = true, HeavenlyLightningSpear = true, DragonsMaw = true, EmberCataclysm = true,
+	BlackflameSurge = true, GraveTendrils = true, JadeAegis = true, GaleStep = true, AbbotDirge = true, FissureSlam = true,
+	Thunderfall = true, WindSlash = true })
+
+-- Seconds from an Impact's start to its loudest moment, where that is late: the Impact fires this much before release so
+-- the peak lands on the hit (orchestrator 20 Dec). A spell with no lead fires its Impact at release.
+local LEAD = table.freeze({ DragonsMaw = 0.26 })
+local led = setmetatable({}, { __mode = "k" }) -- parent -> spell whose Impact already fired early
+
+local function play(key: string, parent: Instance): Sound?
+	if Audio.id(key) == "" then return nil end -- silent until its batch is uploaded; no pitched stand-in
+	return Audio.play(key, parent, 1, false, 1, "ClipLength")
+end
+
+function Sfx.spell(spell: string, phase: string, parent: Instance, releaseIn: number?): Sound?
+	if not OWN[spell] then return nil end
+	if phase ~= "Startup" then
+		if led[parent] == spell then led[parent] = nil; return nil end -- fired early by its lead
+		return play(spell .. "Impact", parent)
+	end
+	local lead = LEAD[spell]
+	if lead and releaseIn then
+		led[parent] = spell
+		task.delay(math.max(0, releaseIn - lead), play, spell .. "Impact", parent)
+	end
+	return play(spell .. "Cast", parent)
+end
+
 function Sfx.score(cast: any, spell: string, phase: string)
 	for _, beat in SCORES[spell][phase] do
 		local at = beat[2]

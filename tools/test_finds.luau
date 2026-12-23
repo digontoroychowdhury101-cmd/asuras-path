@@ -131,6 +131,7 @@ end
 local service = fs.readFile("src/server/Services/FindService.luau")
 check("a find model stands in for the parts, which stay as the prompt anchor", string.find(service, "local id = Kit.Models[site.Id]", 1, true) ~= nil
 	and string.find(service, "part.Transparency = 1", 1, true) ~= nil and string.find(service, "(shell :: Model):PivotTo(frame)", 1, true) ~= nil)
+check("a split find places each part's bounding-box centre at its Center in the site frame", string.find(service, "frame * CFrame.new(c[1], c[2], c[3])", 1, true) ~= nil)
 
 print(string.format("finds: %d passed, %d failed", passed, failed))
 if failed > 0 then

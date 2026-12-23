@@ -157,11 +157,12 @@ Rules.TurnRate = 220
 Rules.TurnRates = table.freeze({ SlumberingTitan = 45, VenerableBaize = 50 } :: { [string]: number })
 -- Where a gait clip starts from a stand: the keyframe whose planted paws sit closest to the Idle clip's stance, from the
 -- clip's own keys (tools/animation/baize/gait_start.py; tools/test_gait_start.py holds this table to it). Unlisted: 0.
--- Turns start at 0: started matched, take 7 (16 Dec) slid more (worst paw 1.64/1.58 against 0.93-1.22).
+-- Turns start at 0: started matched, take 7 (16 Dec) slid more (worst paw 1.64/1.58 against 0.93-1.22). Walks start at the key
+-- whose simulated start slides least (gait_sim.py; walk 0.600 dragged a landing hind paw 1.8 studs in film 14, 20 Dec).
 Rules.GaitStart = table.freeze({
-	VenerableBaize_P1_WalkForward = 0.600,
-	VenerableBaize_P1_RunForward = 0.433,
-	VenerableBaize_P2_WalkForward = 0.867,
+	VenerableBaize_P1_WalkForward = 0.200,
+	VenerableBaize_P1_RunForward = 0.400,
+	VenerableBaize_P2_WalkForward = 1.200,
 	VenerableBaize_P2_RunForward = 0.433,
 } :: { [string]: number })
 Rules.Turns = table.freeze({ GrandmasterShen = true, SlumberingTitan = true, GeneralZhao = true, IronBull = true, VenerableBaize = true, SovereignWu = true } :: { [string]: boolean })

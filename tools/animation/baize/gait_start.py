@@ -5,7 +5,10 @@ planted paw 1.3-1.6 studs while the clip faded in from frame 0).
 Reads the clip's own keys: each Pose CFrame in the .rbxmx is the bone's turn in its posed rest frame (titan_clips.write:
 basis = r0^T own r0), so world = world[parent] @ rel @ basis, and the paw positions follow from the rest rig. Positions are
 taken relative to the Root bone, so the root's offset cancels. Planted: a toe within BAND rig units of its lowest point in
-the clip. Prints the BossAnimationRules.GaitStart lines; tools/test_gait_start.py holds the table to it.
+the clip. Walks take the key whose simulated start slides least instead (gait_sim.py: a paw that lands just after the start is
+dragged by the fade, which no single key shows; 20 Dec 2026). Runs keep this score: the ramp starts him as a walk, so a run
+starts from a stand only when the server names the gait. Prints the BossAnimationRules.GaitStart lines; tools/test_gait_start.py
+holds the table to it.
 
 Run: python tools/animation/baize/gait_start.py
 """
@@ -19,7 +22,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CLIPS = ROOT / "assets" / "animations" / "venerable_baize"
 TOES = ("L_ForeToes", "R_ForeToes", "L_HindToes", "R_HindToes")
-BAND = 0.01  # rig units (0.055 studs): a toe this close to its lowest point is planted
+BAND = 0.027  # rig units (0.22 studs at scale 1.5, BaizeGait's film band): a toe this close to its lowest point is planted
+# (0.01 called the right hind at walk 0.600 lifted, 0.018 up, and missed the paw the start dragged 1.07 studs)
 GAITS = ("WalkForward", "RunForward")  # turns start at 0 (take 7, 16 Dec: matched turn starts slid more)
 
 
@@ -82,15 +86,18 @@ def scores(phase, clip):
 
 
 def table():
-    """{clip key: (start time, its score)} for every Baize gait clip present."""
+    """{clip key: (start time, its score)} for every Baize gait clip present: walks by simulated slide (studs), runs by score."""
+    import gait_sim
     out = {}
     for phase in (1, 2):
         for clip in GAITS:
             if (CLIPS / ("VenerableBaize_P%d_%s.rbxmx" % (phase, clip))).exists():
-                out["VenerableBaize_P%d_%s" % (phase, clip)] = min(scores(phase, clip), key=lambda s: s[1])
+                best = gait_sim.best_start(phase) if clip == "WalkForward" else min(scores(phase, clip), key=lambda s: s[1])
+                out["VenerableBaize_P%d_%s" % (phase, clip)] = best
     return out
 
 
 if __name__ == "__main__":
     for key, (t, d) in table().items():
-        print("\t%s = %.3f, -- planted paws %.3f rig units from the idle stance" % (key, t, d))
+        how = "simulated start slide %.3f studs" if "Walk" in key else "planted paws %.3f rig units from the idle stance"
+        print("\t%s = %.3f, -- %s" % (key, t, how % d))

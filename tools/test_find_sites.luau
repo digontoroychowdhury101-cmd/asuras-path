@@ -74,9 +74,20 @@ local modelsOk = type(Kit.Models) == "table"
 for id, asset in Kit.Models do
 	local known = false
 	for _, site in Kit.Sites do if site.Id == id then known = true end end
-	if not known or type(asset) ~= "string" or not string.match(asset, "^rbxassetid://%d+$") then modelsOk = false end
+	local function idOk(v) return type(v) == "string" and string.match(v, "^rbxassetid://%d+$") ~= nil end
+	local shapeOk = idOk(asset)
+	if type(asset) == "table" then -- a GLB split for the 20 MB upload limit: one {Id, Center} per part (Center = the part's bounding-box centre in the site frame)
+		shapeOk = #asset >= 2
+		for _, entry in asset do
+			local c = type(entry) == "table" and entry.Center
+			if not (type(entry) == "table" and idOk(entry.Id) and type(c) == "table" and #c == 3) then shapeOk = false; continue end
+			for _, v in c do if type(v) ~= "number" or math.abs(v) > 5 then shapeOk = false end end
+		end
+	end
+	if not known or not shapeOk then modelsOk = false end
 end
-check("find model ids name real sites as rbxassetid://<n>", modelsOk)
+check("find model ids name real sites as rbxassetid://<n>, or a split list of {Id, Center}", modelsOk)
+check("the slate stands as its two split parts (rock, slate)", type(Kit.Models.OssuaryLookout) == "table" and #(Kit.Models.OssuaryLookout :: any) == 2)
 
 print(string.format("find sites: %d passed, %d failed", passed, failed))
 if failed > 0 then

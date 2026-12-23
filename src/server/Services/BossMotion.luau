@@ -8,7 +8,7 @@ local Weapons = require(game:GetService("ReplicatedStorage").AsurasPath.Simulati
 local Motion = {}
 type Orbit = { Center: Vector3, Radius: number, Angle: number, Radians: number, Launch: number, Hold: number, Face: Vector3 }
 type Flight = { From: Vector3, To: Vector3, Start: number, Impact: number, Height: number, Kind: string,
-	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Orbit: Orbit?, Depart: number?,
+	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Orbit: Orbit?, Depart: number?, BrakeFrom: Vector3?, BrakeStart: number?,
 	RunTo: Vector3?, RunStart: number?, -- a running charge's take-off point, and when the run to it starts
 	Fall: number?, -- a pillar pounce: when it leaves the column's top
 	Carry: Vector3? } -- Motion.carry: the velocity it starts with times its flight time, eased to rest at the landing
@@ -301,8 +301,35 @@ function Motion.step(id: number, now: number)
 		local yaw = from + ((to - from + math.pi) % (2 * math.pi) - math.pi) * s * s * (3 - 2 * s)
 		look = Vector3.new(math.sin(yaw), 0, math.cos(yaw))
 	end
+	if flight.BrakeFrom and now < flight.Start then -- the lead-in brake (Motion.brakeFirst): an even stop onto the leap's start
+		local u = math.clamp((now - (flight.BrakeStart :: number)) / math.max(flight.Start - (flight.BrakeStart :: number), 0.01), 0, 1)
+		point = flight.BrakeFrom:Lerp(flight.From, u * (2 - u))
+	end
 	e.Model:PivotTo(if look.Magnitude > 0.1 then CFrame.lookAt(point, point + Vector3.new(look.X, 0, look.Z)) else CFrame.new(point))
 	if t >= 1 then Motion.cancel(id) end
+end
+-- Where a moving boss's lead-in brake ends (CharacterService.BrakeEnd), held off his target by his body's stop and inside his
+-- arena (Motion.clamp). A clamp only shortens the brake; nil when he has no StopRamp or stands.
+function Motion.brakeEnd(id: number, target: Vector3): Vector3?
+	local e, raw = Characters.GetEntity(id), Characters.BrakeEnd(id)
+	if not e or not raw then return nil end
+	local root = e.Root.Position
+	local travel = Vector3.new(raw.X - root.X, 0, raw.Z - root.Z)
+	if travel.Magnitude < 1e-3 then return nil end
+	local dir = travel.Unit
+	local along = (target.X - root.X) * dir.X + (target.Z - root.Z) * dir.Z
+	local d = travel.Magnitude
+	if along > 0 then d = math.min(d, math.max(0, along - bodyStop(e))) end -- never onto or past him
+	return Motion.clamp(id, root + dir * d)
+end
+-- A flight begun this tick leaves from the brake's end once the brake is done: the root brakes evenly from where he stands
+-- to `to` until `until`, then the move flies as begun, from `to`. Its impact is unchanged.
+function Motion.brakeFirst(id: number, to: Vector3, untilTime: number)
+	local flight = flights[id]
+	if not flight then return end
+	flight.BrakeFrom, flight.BrakeStart = flight.From, flight.Start
+	flight.From, flight.Start = Vector3.new(to.X, flight.From.Y, to.Z), math.min(untilTime, flight.Impact - 0.01)
+	if flight.Depart and flight.Depart < flight.Start then flight.Depart = flight.Start end
 end
 -- A felled body keeps the anchor settleCorpse gave it (F12: a Wyrm killed in flight was set on the
 -- floor, then this restored its pre-flight unanchored root and it fell through the arena).

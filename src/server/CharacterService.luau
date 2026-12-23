@@ -89,6 +89,10 @@ export type Entity = {
 	NeutralTurnLimit: number?, -- the same, outside its attacks only: they keep the shared windup turn (SetMotionLimits)
 	MotionRamp: number?, -- seconds a boss body takes to reach its full walk speed and turn rate from a stand (SetMotionLimits)
 	MoveSince: number?, -- when it last started walking from a stand, and when its turn last began and last stepped (MotionRamp)
+	StopRamp: number?, -- seconds a boss body takes to brake from its full walk speed to a stand at its goal (SetMotionLimits)
+	FullSpeed: number?, -- its walk speed this tick before the ramp and the brake (StopMoving's eased stop reads it)
+	GaitIntent: number?, -- the speed it is being taken to, 0 standing (AsuraGaitIntent, ramped bodies only)
+	BrakeUntil: number?, BrakeFull: number?, -- a boss move's windup brake (BrakeTo): until when, and from what full speed
 	TurnSince: number?,
 	TurnedAt: number?,
 	StrikeLow: boolean?, -- a colossus's blows sweep at a standing player's height, not at his own root (SetMotionLimits)
@@ -1652,13 +1656,37 @@ local function applyLocomotion(e: Entity)
 	end
 	-- A body with a MotionRamp eases from a stand to its walk, so its gait clip's first steps carry it instead of a slide. A stand is
 	-- read from the goal, not WalkSpeed: StopMoving leaves the goal on its feet and WalkSpeed at full (Drust's standoff, 20 Dec review).
-	if e.MotionRamp then
+	local full = speed
+	e.FullSpeed = full
+	if e.MotionRamp or e.StopRamp then
 		local goal, at = e.LastMoveTo, e.Root.Position
 		local dx, dz = goal.X - at.X, goal.Z - at.Z
-		if not free or speed <= 0 or dx * dx + dz * dz <= 0.25 then e.MoveSince = simTime end -- standing, pivoting, attacking or stunned
-		if free and speed > 0 then
-			e.MoveSince = e.MoveSince or simTime
-			speed *= math.clamp((simTime - (e.MoveSince :: number) + TICK) / e.MotionRamp, 0, 1)
+		local far = dx * dx + dz * dz
+		if e.MotionRamp then
+			if not free or speed <= 0 or far <= 0.25 then e.MoveSince = simTime end -- standing, pivoting, attacking or stunned
+			if free and speed > 0 then
+				e.MoveSince = e.MoveSince or simTime
+				speed *= math.clamp((simTime - (e.MoveSince :: number) + TICK) / e.MotionRamp, 0, 1)
+			end
+			-- the speed the server is taking him to, so his client starts the gait it ends in (a run's own step, not a walk's)
+			local intent = if free and full > 0 and far > 0.25 then math.round(full * 10) / 10 else 0
+			if intent ~= e.GaitIntent then
+				e.GaitIntent = intent
+				e.Model:SetAttribute("AsuraGaitIntent", intent)
+				-- and which way, in his own frame (x right, z forward, unit; zero standing), so a strafe or back-step starts as one
+				local look, r = e.Root.CFrame.LookVector, math.sqrt(far)
+				local x, z = if intent > 0 then (dz * look.X - dx * look.Z) / r else 0, if intent > 0 then (dx * look.X + dz * look.Z) / r else 0
+				e.Model:SetAttribute("AsuraGaitDir", Vector3.new(math.round(x * 10) / 10, 0, math.round(z * 10) / 10))
+			end
+		end
+		-- A StopRamp brakes a neutral walk to a stand on its goal at an even rate (full speed over StopRamp seconds), so his stop step
+		-- carries him instead of a dead stop dragging planted paws. Windups and swings are not braked (free is false), except
+		-- a boss move's own lead-in brake (BrakeTo), which runs at the speed he had at the cast.
+		local braking = e.BrakeUntil ~= nil and simTime < e.BrakeUntil
+		if e.BrakeUntil and not braking then e.BrakeUntil = nil end
+		local from = if braking then e.BrakeFull or 0 else full
+		if e.StopRamp and (free or braking) and from > 0 and far < (from * e.StopRamp) ^ 2 then
+			speed = math.min(if braking then from else speed, math.sqrt(2 * math.sqrt(far) * from / e.StopRamp))
 		end
 	end
 	if math.abs(speed - e.WalkSpeed) > 0.01 then
@@ -2056,7 +2084,8 @@ end
 -- reach, timing and damage do not change. Set once at spawn (AIService, from the boss definition's MoveSpeedCap and TurnRate).
 -- `neutralTurnRate` caps the turn outside its attacks only (NeutralTurnRate): its windups keep the turn they have.
 -- `ramp` (MotionRamp, seconds) eases walk speed and turn rate up from a stand; nil starts at full rate.
-function Service.SetMotionLimits(id: number, moveCap: number?, turnRate: number?, strikeLow: boolean?, neutralTurnRate: number?, ramp: number?)
+-- `stopRamp` (StopRamp, seconds) brakes a neutral walk to a stand on its goal; nil stops dead, as before.
+function Service.SetMotionLimits(id: number, moveCap: number?, turnRate: number?, strikeLow: boolean?, neutralTurnRate: number?, ramp: number?, stopRamp: number?)
 	local e = entities[id]
 	if e and e.Kind == "Enemy" then
 		e.StrikeLow = if strikeLow == true then true else nil
@@ -2064,6 +2093,7 @@ function Service.SetMotionLimits(id: number, moveCap: number?, turnRate: number?
 		e.TurnLimit = if type(turnRate) == "number" and turnRate > 0 then turnRate else nil
 		e.NeutralTurnLimit = if type(neutralTurnRate) == "number" and neutralTurnRate > 0 then neutralTurnRate else nil
 		e.MotionRamp = if type(ramp) == "number" and ramp > 0 then ramp else nil
+		e.StopRamp = if type(stopRamp) == "number" and stopRamp > 0 then stopRamp else nil
 	end
 end
 
@@ -2074,11 +2104,36 @@ function Service.SetPace(id: number, pace: number)
 	end
 end
 
-function Service.StopMoving(id: number)
+-- eased: a neutral halt. A body with a StopRamp brakes to a stand where its braking takes it, along its travel; any other
+-- stops where it stands. An attack's start stops it plainly, so a windup cuts a brake short at once and drops what speed is left.
+-- Where an even brake from his speed now ends (StopRamp), along his travel; nil when he has no StopRamp or stands.
+local function brakeEnd(e: Entity): Vector3?
+	local full = e.FullSpeed or 0
+	if not e.StopRamp or full <= 0 then return nil end
+	local v = e.Root.AssemblyLinearVelocity
+	local flatV = Vector3.new(v.X, 0, v.Z)
+	if flatV.Magnitude <= 0.1 then return nil end
+	return e.Root.Position + flatV.Unit * (math.min(flatV.Magnitude, full) ^ 2 * e.StopRamp / (2 * full))
+end
+function Service.BrakeEnd(id: number): Vector3?
+	local e = entities[id]
+	return if e and alive(e) and e.Kind == "Enemy" then brakeEnd(e) else nil
+end
+-- A boss move's lead-in (BossAttackService): he brakes to `point` over StopRamp, through the windup's first StopRamp seconds.
+function Service.BrakeTo(id: number, point: Vector3)
+	local e = entities[id]
+	if e and alive(e) and e.Kind == "Enemy" and e.StopRamp then
+		e.LastMoveTo, e.BrakeUntil, e.BrakeFull = point, simTime + e.StopRamp, e.FullSpeed
+		e.Humanoid:MoveTo(point)
+	end
+end
+
+function Service.StopMoving(id: number, eased: boolean?)
 	local e = entities[id]
 	if e and alive(e) and e.Kind == "Enemy" then
-		e.LastMoveTo = e.Root.Position
-		e.Humanoid:MoveTo(e.Root.Position)
+		local at = (eased and brakeEnd(e)) or e.Root.Position
+		e.LastMoveTo, e.BrakeUntil = at, nil
+		e.Humanoid:MoveTo(at)
 	end
 end
 

@@ -200,13 +200,39 @@ local function build(map: Instance, site: Kit.Site)
 		end)
 	end
 	local id = Kit.Models[site.Id]
-	local asset = id and loadModel(id)
+	local split = if type(id) == "table" then id else nil
+	local asset = if type(id) == "string" then loadModel(id) else nil
 	local root = asset and asset:GetChildren()[1]
-	if root and (root:IsA("Model") or root:IsA("BasePart")) then
-		local shell = root:Clone()
+	local function shellOf(r: Instance): PVInstance
+		local shell = r:Clone() :: PVInstance
 		for _, d in shell:GetDescendants() do
 			if d:IsA("BasePart") then d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery = true, false, false, false end
 		end
+		if shell:IsA("BasePart") then shell.Anchored, shell.CanCollide, shell.CanTouch, shell.CanQuery = true, false, false, false end
+		return shell
+	end
+	if split then -- a GLB split for the upload limit: every part or none, each bounding-box centre on its Center
+		local shells: { PVInstance } = {}
+		for _, entry in split do
+			local a = loadModel(entry.Id)
+			local r = a and a:GetChildren()[1]
+			if not (r and (r:IsA("Model") or r:IsA("BasePart"))) then
+				for _, s in shells do s:Destroy() end
+				shells = {}
+				break
+			end
+			local shell = shellOf(r :: Instance)
+			local box = if shell:IsA("BasePart") then shell.Position else (shell :: Model):GetBoundingBox().Position
+			local c = entry.Center
+			shell:PivotTo(frame * CFrame.new(c[1], c[2], c[3]) * CFrame.new(-box) * shell:GetPivot())
+			table.insert(shells, shell)
+		end
+		if #shells > 0 then
+			for _, part in m:GetChildren() do if part:IsA("BasePart") then part.Transparency = 1 end end
+			for _, s in shells do s.Parent = m end
+		end
+	elseif root and (root:IsA("Model") or root:IsA("BasePart")) then
+		local shell = shellOf(root)
 		if shell:IsA("BasePart") then
 			shell.Anchored, shell.CanCollide, shell.CanTouch, shell.CanQuery = true, false, false, false
 			shell.CFrame = frame * CFrame.new(0, shell.Size.Y / 2, 0)

@@ -25,6 +25,7 @@ export type Look = {
 	Beat: number, -- seconds a wing-beat takes in the beating clips (Hover, FlyForward, FlyBank*, Glide*), to carry its phase over
 	BankAt: number, BankHold: number, -- degrees/s of yaw aloft that starts and keeps a bank (+ to his left)
 	Takeoff: number, Land: number, -- seconds the edge clips own the gait after leaving or touching the ground
+	TakeoffBeat: number, -- seconds into the beat where Takeoff ends: a beating clip after it starts there, mid-stroke
 	AirVy: number, -- studs/s of climb or fall that counts as airborne when the root is not anchored (BossBones' rule)
 	MaxSpeed: number, -- a faster jump between frames is a teleport, not travel
 	DeferHold: number, -- a first-frame hold longer than this starts the attack late instead
@@ -37,7 +38,7 @@ Flight.Looks = table.freeze({
 			HeavenlyBreathRun = { 2.0 }, DescendingThunder = { 1.2, 1.44, 1.68, 1.92, 2.16, 2.4, 2.64 },
 		}),
 		Ground = table.freeze({ WalkForward = 0.974, RunForward = 2.551 }),
-		GlideAt = 16, GlideStand = 10, GlideFast = 45, GlideFastHold = 36, DiveVy = 8, FlapFor = 4.8, GlideFor = 2.4, Beat = 2.4, BankAt = 12, BankHold = 7, Takeoff = 1.3, Land = 1.6, AirVy = 12, MaxSpeed = 160, DeferHold = 1.0,
+		GlideAt = 16, GlideStand = 10, GlideFast = 45, GlideFastHold = 36, DiveVy = 8, FlapFor = 4.8, GlideFor = 2.4, Beat = 2.4, BankAt = 12, BankHold = 7, Takeoff = 1.3, TakeoffBeat = 1.0, Land = 1.6, AirVy = 12, MaxSpeed = 160, DeferHold = 1.0,
 	} :: Look),
 } :: { [string]: Look })
 

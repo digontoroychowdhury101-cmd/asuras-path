@@ -19,6 +19,8 @@ from pathlib import Path
 
 import numpy as np
 
+from wyrm_clips import TAKEOFF_BEAT  # where Takeoff hands over to the beat (BossFlight TakeoffBeat)
+
 ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
 BAKE = ROOT / "work" / "wyrm_anim" / "bake"
@@ -166,6 +168,9 @@ def contract_drift(clips):
         have = clips.get("%s_P%d_%s" % (LOOK, PHASE, action), {}).get("length")
         if have is None or abs(have - want) > 1e-6:
             problems.append("%s gait window %s, clip %s" % (action, want, have))
+    beat = float(re.search(r"TakeoffBeat = ([\d.]+)", text).group(1))
+    if abs(beat - TAKEOFF_BEAT) > 1e-6:
+        problems.append("TakeoffBeat %s, wyrm_clips.TAKEOFF_BEAT %s" % (beat, TAKEOFF_BEAT))
     return problems
 
 

@@ -95,6 +95,9 @@ end)())
 -- 6. BossAnimations wires it
 local client = fs.readFile("src/client/Controllers/BossAnimations.luau")
 check("the gait layer asks BossFlight for a flying look", string.find(client, "Flight.gait(look, airborne", 1, true) ~= nil)
+check("a beating clip after the take-off starts where the take-off's stroke ends", string.find(client, 'gait.Action == "Takeoff" and Flight.Beating[action :: string] then flying.TakeoffBeat', 1, true) ~= nil
+	and W.TakeoffBeat > 0 and W.TakeoffBeat < W.Beat)
+check("a dead wyrm anchored on the floor is not aloft (no hover over his corpse)", string.find(client, '(root.Anchored and state ~= "KO")', 1, true) ~= nil and string.find(client, "Anchored and humanoid.Health", 1, true) == nil)
 check("a flight clip loops unless it is an edge", string.find(client, 'action ~= "Takeoff" and action ~= "Land"', 1, true) ~= nil)
 check("a flight gait never borrows a Strike", string.find(client, "local function flightClip", 1, true) ~= nil)
 check("the gait layer passes his climb rate and travel time", string.find(client, "gait.EdgeAt then clock - gait.EdgeAt else nil, gait.Vy,", 1, true) ~= nil
