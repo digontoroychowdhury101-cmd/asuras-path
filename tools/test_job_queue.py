@@ -158,6 +158,35 @@ try:
     check("a long either job runs on the PC", q("wait", str(a))[0] == 0 and ticket(a)["lane"] == "pc")
     a = add("exit 75", "render", "15", "--where", "either")
     check("a long job the PC cannot do fails instead of waiting for ever", q("wait", str(a), "--minutes", "1")[0] == 1)
+    # the cloud lane runs one job at a time, two once ASURA_CLOUD_JOBS says so; each of a pair ends only if the other is there too
+    pair = [f"echo {me} >> {w}/{{0}}; for i in $(seq 40); do grep -q {other} {w}/{{0}} && exit 0; sleep 0.2; done; exit 1" for me, other in (("x", "y"), ("y", "x"))]
+    one = [add(p.format("one"), "render", "5", "--where", "cloud") for p in pair]
+    check("one cloud job at a time by default", q("wait", str(one[0]))[0] == 1)
+    q("wait", str(one[1]))
+    (D / "q" / "STOP").write_text("")
+    until(lambda: "runner cloud stopped" in (D / "q" / "logs" / "runner.log").read_text())
+    time.sleep(1)
+    (D / "q" / "STOP").unlink()
+    ENV["ASURA_CLOUD_JOBS"] = "2"
+    two = [add(p.format("two"), "render", "5", "--where", "cloud") for p in pair]
+    third = add(f"cp {w}/two {w}/third", "render", "5", "--where", "cloud")
+    check("two at once when switched on", [q("wait", str(n))[0] for n in two] == [0, 0])
+    check("and a third waits for a place", q("wait", str(third))[0] == 0 and ticket(third)["started_s"] >= min(ticket(n)["started_s"] for n in two) + 0.5
+          and any(ticket(n)["ended"] <= ticket(third)["started"] for n in two))
+
+    # film hours: films wait for the FILM_BLOCK file; while it is there nothing else starts, in either lane
+    marker = D / "q" / "FILM_BLOCK"
+    film = add("true", "film")
+    busy = add(f"[ -e {w}/quiet ] || {{ echo 'PREFLIGHT FAILED: the PC is busy: 99% CPU over a minute'; exit 1; }}", "film")
+    check("without the marker a film waits and other jobs run", q("wait", str(add("true")))[0] == 0 and ticket(film)["state"] == "ready")
+    marker.write_text("")
+    rest = [add("true"), add("true", "render", "5", "--where", "cloud")]
+    log = D / "q" / "logs" / f"{busy:04d}.log"
+    again = until(lambda: log.exists() and log.read_text().count("PREFLIGHT") >= 3)
+    check("a film refused by a busy PC goes back in line", again and ticket(film)["state"] == "done" and ticket(busy)["state"] in ("ready", "running"))
+    check("in film hours nothing else starts", [ticket(n)["state"] for n in rest] == ["ready", "ready"] and marker.exists())
+    (D / "quiet").write_text("")
+    check("film hours end after the last film, then the rest runs", [q("wait", str(n))[0] for n in [busy, *rest]] == [0, 0, 0] and not marker.exists())
 finally:
     (D / "q" / "STOP").write_text("")
 print(f"job queue: {checks[0]} passed, {checks[1]} failed  ({D})")

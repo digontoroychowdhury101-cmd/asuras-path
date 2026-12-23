@@ -12,6 +12,9 @@ The runner only starts jobs. Each job has its own keeper process (_exec) that ho
 killing the runner stops nothing, and killing the keeper kills its whole job and puts the ticket back once.
 Every command starts the runner when none is alive. A job that exits 75 says "this place is unavailable": an `either` ticket
 moves to the other lane. Job environment: ASURA_LANE (pc or cloud), ASURA_TICKET.
+Film hours: while a file named FILM_BLOCK is in the queue folder only films start, on a PC the chats keep quiet; without it films
+wait and everything else runs. It goes away by itself after the last film. A film the PC was too busy for goes back in line.
+A --hold ticket runs at any time.
 """
 from __future__ import annotations
 
@@ -20,6 +23,7 @@ import ctypes
 import json
 import msvcrt
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -33,6 +37,8 @@ MAIN = Path(subprocess.run(["git", "-C", str(HERE.parent), "rev-parse", "--path-
 Q = Path(os.environ.get("ASURA_QUEUE") or MAIN / "work" / "orch_v" / "queue")
 LOCKROOT = Path(os.environ.get("ASURA_LOCKROOT") or MAIN / "work")
 T, LOGS = Q / "tickets", Q / "logs"
+BLOCK = Q / "FILM_BLOCK"
+BUSY = re.compile(rb"PREFLIGHT FAILED: (the PC is busy|only [\d.]+ GB of memory free)")  # what qa/film_preflight.py prints
 # The old marker folders are still taken while a PC job runs, so the old lane scripts and "is heavy.lock free" stay true.
 HEAVY = [LOCKROOT / "vesperhold-claude" / "heavy.lock"]
 STUDIO = [LOCKROOT / "studio.lock", LOCKROOT / "vesperhold-claude" / "studio.lock"]
@@ -41,6 +47,8 @@ DEFAULT = {"verify": "landing", "film": "film", "render": "render"}
 OVER = ("done", "failed", "cancelled")
 UNAVAILABLE = 75
 CLOUD_MINUTES = 15  # shortcut: Colab gets shorter jobs only, raise it once a run past 22 minutes has come back whole
+# shortcut: 2 needs the two-machine runner (2679bdc4) and its proof on two real machines; set it here then
+CLOUD_JOBS = int(os.environ.get("ASURA_CLOUD_JOBS") or 1)
 TICK = float(os.environ.get("ASURA_QUEUE_TICK") or 3)
 STARTUP = 20 * TICK  # seconds a job's keeper may take to appear before it counts as dead
 NOWINDOW, DETACHED, BREAKAWAY = 0x08000000, 0x00000008 | 0x00000200, 0x01000000
@@ -152,9 +160,9 @@ def fits(t: dict, lane: str) -> bool:
 
 
 def next_ticket(all_: list[dict], lane: str) -> dict | None:
-    state = {t["n"]: t["state"] for t in all_}
+    state, films = {t["n"]: t["state"] for t in all_}, BLOCK.exists()
     ready = [t for t in all_ if t["state"] == "ready" and t["where"] in (lane, "either") and fits(t, lane)
-             and state.get(t["after"], "done") in OVER]
+             and (t["hold"] or (t["kind"] == "film") == films) and state.get(t["after"], "done") in OVER]
     return min(ready, key=rank, default=None)
 
 
@@ -226,6 +234,7 @@ def execute(n: int, lane: str) -> None:
         return
     limit = max(t["minutes"] * 3, t["minutes"] + 15) * 60
     with open(LOGS / f"{n:04d}.log", "ab") as log:
+        began = log.tell()
         log.write(f"--- ticket {n} on {lane}, try {t['tries']}, {stamp()}: {t['command']}\n".encode())
         log.flush()
         env = {**os.environ, "ASURA_LANE": lane, "ASURA_TICKET": str(n), "PYTHONUTF8": "1"}
@@ -247,6 +256,8 @@ def execute(n: int, lane: str) -> None:
     other = "cloud" if lane == "pc" else "pc"
     if code == UNAVAILABLE and t["where"] == "either" and not t.get("moved") and fits(t, other):
         update(n, ("running",), state="ready", where=other, moved=True, note=f"{lane} was unavailable, moved to {other}")
+    elif code and t["kind"] == "film" and BUSY.search((LOGS / f"{n:04d}.log").read_bytes()[began:]):
+        update(n, ("running",), state="ready", tries=t["tries"] - 1, note=f"the PC was too busy at {stamp()[11:16]}, back in line")
     else:
         update(n, ("running", state), state=state, exit=code, note=note, ended=stamp())
     clear_folders(t)
@@ -291,24 +302,27 @@ def ensure(lane: str) -> None:
 
 def step(lane: str, blocked: str | None) -> str | None:
     """One look at the tickets: put dead jobs back, start the next one. Returns what it is waiting on, if anything."""
-    busy = False
+    busy = 0
     for t in tickets():
         if t["state"] != "running" or t.get("lane") != lane:
             continue
         if held(T / f"{t['n']:04d}.lock") or time.time() - t["started_s"] < STARTUP and not t.get("seen"):
-            busy = True
+            busy += 1
             if not t.get("seen") and held(T / f"{t['n']:04d}.lock"):
                 update(t["n"], ("running",), seen=True)
         elif t["hold"] or t["tries"] >= 2:
             update(t["n"], ("running",), state="failed", note="its process died" + ("" if t["hold"] else " twice"), ended=stamp())
         elif update(t["n"], ("running",), state="ready", note="its process died, put back in line"):
             print(f"{stamp()} ticket {t['n']} died, back in line", flush=True)
-    if busy:
+    if busy >= (CLOUD_JOBS if lane == "cloud" else 1):
         return None
     if lane == "pc":
         clear_folders()
     pick = next_ticket(tickets(), lane)
     if not pick:
+        if lane == "pc" and BLOCK.exists():  # nothing is running and no film can start
+            BLOCK.unlink(missing_ok=True)
+            print(f"{stamp()} film hours are over", flush=True)
         return None
     blocker = take_folders(pick, lane)
     if blocker:
@@ -332,11 +346,22 @@ def nightly() -> None:
                          stderr=out, env={**os.environ, "PYTHONUTF8": "1"}, creationflags=NOWINDOW)
 
 
+def sweep() -> None:
+    """Stop any Colab machine a dead job left on; the machines of live jobs are left alone."""
+    if "ASURA_QUEUE" in os.environ:  # a test queue never touches the real machines
+        return
+    with open(LOGS / "runner.log", "ab") as out:
+        subprocess.Popen([sys.executable, str(HERE.parent / "blender_job.py"), "sweep"], cwd=str(MAIN), stdin=subprocess.DEVNULL,
+                         stdout=out, stderr=out, creationflags=NOWINDOW)
+
+
 def run(lane: str) -> None:
     lock = Lock(Q / f"runner-{lane}.lock")
     if not lock.take(1):
         return
     print(f"{stamp()} runner {lane} up, pid {os.getpid()}", flush=True)
+    if lane == "cloud":
+        sweep()
     blocked = None
     while not (Q / "STOP").exists():
         (Q / f"runner-{lane}.beat").write_text(f"{os.getpid()} {stamp()}\n")

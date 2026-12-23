@@ -1,3 +1,4 @@
+Job queue: film hours. Films wait for work/orch_v/queue/FILM_BLOCK, and nothing else starts while it exists; a film refused by a busy PC goes back in line. Next: Bosses' repairs after test run 97, then Studio sync and one save.
 The new Oath-Bound Monk's seven rulings are in, still switched off (CombatSettings.FoeTactics). Next: hear the 155 in a Play, film old beside new Monk, then Bosses' repairs with Cairn's second slam.
 The Colab runner's two faults are closed and its lane takes jobs under 15 minutes; a film waits up to five minutes for a busy PC. Next: sync, one save, then hear the 155 in a Play.
 Moves that are called off fall silent (boss specials, felled bosses, weapon arts struck out of windup); Drust's claws and bite peak on the hit; upload and backup tools refuse unsafe repeats. Next: sync, one save, then hear the 155 in a Play.
