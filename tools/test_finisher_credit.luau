@@ -143,8 +143,9 @@ do -- wiring: who counts as ordinary
 		string.find(cs, "Combat.executeDeathblow(f, victim.Fighter, now, frameEvents, victim.Ordinary == true)", 1, true) ~= nil)
 	check("SpawnEnemy marks Ordinary only when its spec asks", string.find(cs, "e.Ordinary = spec.Ordinary == true", 1, true) ~= nil)
 	local _, marks = string.gsub(ai, "Ordinary = ", "")
-	check("only SpawnMob asks, for a mob with no one-time Reward (bosses and the Twins' partner never do)",
-		marks == 1 and string.find(ai, "Ordinary = (mob :: any).Reward == nil", 1, true) ~= nil, marks)
+	local _, unrewarded = string.gsub(ai, "Ordinary = %(mob :: any%)%.Reward == nil", "")
+	check("only SpawnMob and the Studio trial ask, each for a mob with no one-time Reward (bosses and the Twins' partner never do)",
+		marks == 2 and unrewarded == 2, marks)
 	local World = require("../src/shared/WorldDefinitions")
 	local excluded = {}
 	for id, mob in World.Mobs do if (mob :: any).Reward ~= nil then table.insert(excluded, id) end end

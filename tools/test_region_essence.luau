@@ -98,7 +98,7 @@ do
 		AIService = api, World = World, Progression = Rules, agents = agents, spawnAgents = {},
 		Overworld = Overworld, Random = roblox.Random, Vector3 = Vector3,
 		DamageShare = require("../src/shared/DamageShare"), GuardRoster = require("../src/shared/GuardRoster"),
-		awaitGround = function() return true end, staysDown = noop, armKnots = noop,
+		awaitGround = function() return true end, staysDown = noop, armKnots = noop, mindFor = noop,
 		toCFrame = function(p) return CFrame.new(p.X, p.Y, p.Z) end,
 		task = { defer = function(fn) fn() end },
 		Characters = {

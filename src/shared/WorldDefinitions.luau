@@ -90,6 +90,7 @@ export type MobDef = {
 	Weapon: WeaponType,
 	Stats: Stats,
 	AI: AIProfile,
+	Tactics: any?, -- FoeTactics.Spec: how it fights when CombatSettings.FoeTactics is on; nil or off, AIService's own dice
 	Essence: number,
 	BodyColor: { number },
 	-- Optional foes (the Monastery's Hollow-Bell Warden): a telegraphed signature shockwave thrown
@@ -422,6 +423,40 @@ World.Mobs = {
 			ArtChance = 0.05,
 			StrafeChance = 0.3,
 		}),
+		Tactics = {
+			Hover = 9,
+			Rest = { 1.0, 2.0 },
+			Notice = 0.28,
+			GiveUp = 1.6,
+			Poise = 0.5,
+			Steps = {
+				Bead = { Action = "Light", Lead = 0.35, From = 5 },
+				ShortHand = { Action = "Heavy", Move = "Unarmed_RaisedElbow", From = 5.6, Hold = 0.25 },
+				QuickHand = { Action = "Heavy", Move = "Unarmed_RaisedElbow", From = 5.6 },
+				LongHand = { Action = "Heavy", Move = "Unarmed_HangingPalm", From = 5.6 },
+				Sunder = { Action = "WeaponArt", Lead = 0.6, From = 6 },
+				Knee = { Action = "Running", Lead = 0.45, From = 10 },
+			},
+			Phrases = {
+				{ Id = "Beads", Steps = { "Bead", "Bead" }, Weight = 3, Lean = { Heavy = 1.5, Dodge = 1 } },
+				{ Id = "ShortHand", Steps = { "ShortHand" }, Weight = 3, Lean = { Light = 1.5 } },
+				{ Id = "LongHand", Steps = { "LongHand" }, Weight = 2, Lean = { Light = 1, Deflect = 0.5 } },
+				{ Id = "BeadsLongHand", Steps = { "Bead", "LongHand" }, Weight = 1, Lean = { Deflect = 1.5 } },
+				{ Id = "Sunder", Steps = { "Sunder" }, Weight = 0.5, Lean = { Guard = 1 } },
+				{ Id = "Knee", Steps = { "Knee" }, Weight = 0.5, Lean = { Away = 5 } },
+				{ Id = "Answer", Steps = { "QuickHand" }, Weight = 0 }, -- only ever played after a turned blow
+			},
+			Answer = "Answer",
+			Chase = "Knee",
+			Cover = "LongHand",
+			Hand = { Chance = 0.3, LeanLight = 0.08, Hold = { 0.6, 1.1 }, OpenAfter = 0.45, After = 2, Tell = 0.3, Steady = 80 },
+			Open = { Dodged = 0.9, Broken = 0.5, Baited = 0.7 },
+			WindUp = {
+				New = { Hold = 1, Reach = 0, Slip = 0 },
+				Wise = { Hold = 0.25, Reach = 0.55, Slip = 0.2 },
+				Fooled = { Hold = 0.4, Reach = 0.2, Slip = 0.4 },
+			},
+		},
 		Essence = 45,
 		BodyColor = { 112, 84, 60 },
 	},

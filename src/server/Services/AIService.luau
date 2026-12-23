@@ -34,6 +34,7 @@ local AnimationRules = require(Shared.Shared.BossAnimationRules)
 local Zones = require(Shared.Shared.MonasteryZones)
 local Campaign = require(Shared.Shared.CampaignZones)
 local Spacing = require(Shared.Shared.MobSpacing)
+local Tactics = require(Shared.Shared.FoeTactics)
 local GuardRoster = require(Shared.Shared.GuardRoster)
 local ThreatCode = require(Shared.Shared.ThreatCode)
 
@@ -47,7 +48,7 @@ export type Mode = "Idle" | "Patrol" | "Alert" | "Engage" | "Combat" | "StanceBr
 export type TelegraphClass = "Light" | "Heavy" | "Perilous"
 export type AgentInfo = { Kind: "Mob" | "Boss", Definition: string, SpawnId: string?, Region: string, Essence: number, Ledger: DamageShare.Ledger }
 
-type PendingAttack = { Action: "Light" | "Heavy" | "WeaponArt", At: number, Answer: ThreatCode.Answer? }
+type PendingAttack = { Action: "Light" | "Heavy" | "WeaponArt", At: number, Answer: ThreatCode.Answer?, Run: boolean? } -- Run: a running attack (FoeTactics)
 -- Origin/StandY: a thrown wave's landing point and the thrower's standing height (nil: the source's own root).
 -- DirX/DirZ: horizontal aim direction for a linear thrust corridor (wave.HalfWidth).
 type PendingShockwave = { At: number, Wave: Shockwave, Cancelable: boolean, Origin: Vector3?, StandY: number?, Target: number?, DirX: number?, DirZ: number?,
@@ -107,6 +108,7 @@ type Agent = {
 	Pillars: { Bodies.Pillar }?, -- arena columns a long body steers around
 	Clearance: number,
 	Zone: Zones.Zone?, -- Monastery spawns fight only inside their zone (batch 15, #27)
+	Mind: Tactics.Mind?, -- a mob that fights by its Tactics list; nil: the dice below (react, decide)
 	Knots: GuardRoster.Knots?, -- guards only (a Mobs row with Knots): the server-owned knot count
 }
 
@@ -788,6 +790,166 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 end
 
 -------------------------------------------------------------------------------------------------
+-- Foes that fight by a Tactics list (FoeTactics decides, this moves the body)
+-------------------------------------------------------------------------------------------------
+
+local function stepMove(f: Combat.Fighter, step: Tactics.Step, now: number): Combat.MoveData
+	local weapon = Weapons.get(f.Weapon)
+	return if step.Move then weapon.Moves[step.Move] elseif step.Action == "Running" then weapon.RunningAttack
+		else Combat.selectMove(f, step.Action :: any, now)
+end
+
+-- Made once for each foe; every call reads the bodies as they are then.
+local function tacticsAct(agent: Agent): Tactics.Act
+	local function bodies(): (Entity?, Entity?)
+		return Characters.GetEntity(agent.Id), if agent.Target ~= 0 then Characters.GetEntity(agent.Target) else nil
+	end
+	return {
+		Attack = function(step, ready, hold)
+			local self = bodies()
+			if not self then return end
+			local f, now = self.Fighter, Characters.Now()
+			local move = stepMove(f, step, now)
+			if step.Move then f.HeavyMove = step.Move end
+			local attackAt, _, impactAt = Telegraph.plan(move, now, PLAYER_REACTION, ready + hold, nil, step.Lead)
+			publishTelegraph(agent, move, Telegraph.classify(move), impactAt)
+			turns[agent.Target] = { Holder = agent.Id, Since = now, Until = now + Spacing.TurnGap }
+			local run = step.Action == "Running"
+			if run then Characters.SetSprint(agent.Id, true) end
+			agent.Pending = { Action = if run then "Light" else step.Action :: any, At = attackAt, Answer = meleeAnswer(move, agent.Definition), Run = run }
+		end,
+		CanPay = function(step)
+			local self = bodies()
+			return self ~= nil and self.Fighter.Qi >= stepMove(self.Fighter, step, Characters.Now()).QiCost
+		end,
+		Cancel = function()
+			if agent.Pending == nil then return end
+			agent.Pending = nil
+			Characters.SetSprint(agent.Id, false)
+			local self = bodies()
+			if self then self.Model:SetAttribute("AsuraTelegraph", nil) end
+		end,
+		Guard = function(up) Characters.SetGuard(agent.Id, up) end,
+		Hand = function(open)
+			local self = bodies()
+			if self then self.Fighter.Turning = open end
+		end,
+		Stance = function(name)
+			local self = bodies()
+			if self and self.Model:GetAttribute("AsuraFoeStance") ~= name then
+				self.Model:SetAttribute("AsuraFoeStance", name)
+			end
+		end,
+		SlipBack = function()
+			local self, target = bodies()
+			local back = if self and target then flatUnit(self.Root.Position - target.Root.Position) else Vector3.zero
+			Characters.PushIntent(agent.Id, "Dash", nil, back.X, back.Z)
+		end,
+		Approach = function()
+			local self, target = bodies()
+			if self and target then closeIn(agent, self, target, reachOf(agent, self.Fighter)) end
+		end,
+		Hover = function(distance)
+			local self, target = bodies()
+			if not self or not target then return end
+			-- Its place is on the player's front arc, a little to one side; two foes take opposite sides.
+			local look = flatUnit(target.Root.CFrame.LookVector)
+			local side = Vector3.new(-look.Z, 0, look.X) * (if agent.Id % 2 == 0 then 0.45 else -0.45)
+			local from = flatUnit(flatUnit(self.Root.Position - target.Root.Position) + flatUnit(look + side) * 0.6)
+			moveTo(agent, target.Root.Position + (if from.Magnitude > 0 then from else look) * distance)
+		end,
+		Hold = function() Characters.StopMoving(agent.Id) end,
+	}
+end
+
+-- `fired`: its warned blow was handed over this very tick and has not begun yet, so it still counts as pending.
+local function tacticsView(agent: Agent, self: Entity, target: Entity, now: number, dt: number, fired: boolean): Tactics.View
+	local offset = flat(self.Root.Position - target.Root.Position)
+	local toward = flatUnit(offset)
+	local turn = turns[target.Id]
+	local free = turn == nil or Spacing.mayOpen(turn.Holder, agent.Id, turn.Since, turn.Until, now)
+	local cover = false
+	if turn and turn.Holder ~= agent.Id then
+		-- The partner is being punished: the other may step in, with the slow palm only.
+		local holder = Characters.GetEntity(turn.Holder)
+		local state = if holder then holder.Fighter.State else "Idle"
+		cover = holder ~= nil and (state == "Hitstun" or state == "StanceBroken" or Combat.recoiling(holder.Fighter, now))
+	end
+	return {
+		Now = now, Dt = dt, Self = self.Fighter, Foe = target.Fighter, Gap = offset.Magnitude, Reach = reachOf(agent, self.Fighter),
+		Away = -flat(target.Root.AssemblyLinearVelocity):Dot(toward),
+		InView = flatUnit(target.Root.CFrame.LookVector):Dot(toward) >= 0.3,
+		Turn = if cover then "Cover" elseif free then "Open" else "Wait",
+		Pending = agent.Pending ~= nil or fired,
+	}
+end
+
+local function tacticsTick(agent: Agent, mind: Tactics.Mind, self: Entity, target: Entity, now: number, fired: boolean)
+	local turn = turns[target.Id]
+	if turn and turn.Holder == agent.Id and (agent.Pending ~= nil or fired or self.Fighter.State ~= "Idle") and self.Fighter.State ~= "Blocking" then
+		turn.Until = now + Spacing.TurnGap
+	end
+	Tactics.tick(mind, tacticsView(agent, self, target, now, Tempo.TickSeconds, fired))
+end
+
+local function tacticsThink(agent: Agent, mind: Tactics.Mind, self: Entity, target: Entity, now: number, fired: boolean)
+	local phantomUntil, phantom = target.Model:GetAttribute("PhantomUntil"), target.Model:GetAttribute("PhantomPosition")
+	if type(phantomUntil) == "number" and now < phantomUntil and typeof(phantom) == "Vector3" then -- a decoy fools it, as in decide
+		Characters.Face(agent.Id, phantom)
+		moveTo(agent, phantom)
+		return
+	end
+	Characters.Face(agent.Id, leadPoint(target))
+	if target.Fighter.State == "StanceBroken" and flat(target.Root.Position - self.Root.Position).Magnitude <= Settings.Deathblow.Range then
+		-- Only the one whose turn it is takes the finish. Two asking at once left the second swinging an unwarned heavy.
+		local turn = turns[target.Id]
+		local mine = turn == nil or turn.Holder == agent.Id or now >= turn.Until
+		-- Only when the finish itself will start: a Heavy with no victim in front would be a swing nobody was warned of.
+		if mine and Characters.DeathblowTarget(agent.Id) == target then
+			turns[target.Id] = { Holder = agent.Id, Since = now, Until = now + Spacing.TurnGap }
+			Characters.PushIntent(agent.Id, "Heavy")
+		end
+		return
+	end
+	Tactics.think(mind, tacticsView(agent, self, target, now, 0, fired))
+end
+
+-- Both sides of a blow: what this foe's own strike met, and what struck it.
+local function tacticsEvent(event: Combat.Event)
+	for _, id in { event.Source, event.Target } do
+		local agent = agents[id]
+		local mind = if agent then agent.Mind else nil
+		local self = if mind then Characters.GetEntity(id) else nil
+		local other = if self then Characters.GetEntity(if id == event.Source then event.Target else event.Source) else nil
+		if agent and mind and self and other and other.Id ~= id then
+			-- A deflect or a dodge names the defender as its Source; every other blow names the striker.
+			local defended = event.Kind == "DeflectSpark" or event.Kind == "Evade"
+			local dealt = (id == event.Source) ~= defended
+			local move = if dealt then self.Fighter.Move else other.Fighter.Move
+			local now = Characters.Now()
+			Tactics.event(mind, self.Fighter, event.Kind, if dealt then "Dealt" else "Took", if move then move.Kind else nil, now)
+			if event.Kind == "DeflectSpark" and not dealt and other.Id ~= agent.Target then -- the answer is for the one who struck
+				mind.Phrase, mind.Hurry = nil, false
+			end
+		end
+	end
+end
+
+-- The switch (CombatSettings.FoeTactics.Enabled) is read once, as the foe rises. `forced` is the Studio trial's own choice.
+local function mindFor(agent: Agent, forced: boolean?): Tactics.Mind?
+	local mob = World.Mobs[agent.Definition]
+	local on = if forced ~= nil then forced else Settings.FoeTactics.Enabled
+	local e = Characters.GetEntity(agent.Id)
+	if not on or not mob or not mob.Tactics or not e then return nil end
+	return Tactics.new(mob.Tactics, tacticsAct(agent), e.Fighter.PoiseArmor, function() return agent.Rng:NextNumber() end, Characters.Now())
+end
+
+-- No one to fight: guard, hand and phrase go.
+local function calm(agent: Agent, f: Combat.Fighter, now: number)
+	if agent.Mind then Tactics.stop(agent.Mind, f, now) end
+end
+
+-------------------------------------------------------------------------------------------------
 -- Boss multi-phase manager
 -------------------------------------------------------------------------------------------------
 
@@ -1321,6 +1483,7 @@ local function update(agent: Agent, now: number)
 		if agent.Mode ~= "StanceBroken" then
 			agent.Pending = nil
 			agent.DeflectAt = math.huge
+			calm(agent, f, now)
 			setMode(agent, "StanceBroken", now)
 		end
 		return
@@ -1329,20 +1492,29 @@ local function update(agent: Agent, now: number)
 	end
 
 	local pending = agent.Pending
-	if pending and now >= pending.At then
+	local fired = pending ~= nil and now >= pending.At
+	if pending and fired then
 		agent.Pending = nil
-		Characters.PushIntent(agent.Id, pending.Action)
-		agent.SubmittedThreat = pending.Answer
+		-- Too winded to run: the warned knee is dropped, never swapped for a jab nobody was shown.
+		if not pending.Run or Characters.SetSprint(agent.Id, true) then
+			Characters.PushIntent(agent.Id, pending.Action)
+			agent.SubmittedThreat = pending.Answer
+		end
 	end
 
 	local target = if agent.Target ~= 0 then Characters.GetEntity(agent.Target) else nil
 	if target and not isTargetable(agent, target) then
 		target = nil
 		agent.Target = 0
+		calm(agent, f, now) -- a blow warned to one player is never thrown at the next
 	end
 	if target and (agent.Mode == "Combat" or agent.Mode == "Engage") then
 		scoreAnnounce(agent, target)
-		react(agent, self, target, now)
+		if agent.Mind == nil then
+			react(agent, self, target, now)
+		elseif agent.Mode == "Combat" then -- it runs a player down with its guard lowered
+			tacticsTick(agent, agent.Mind, self, target, now, fired)
+		end
 	end
 
 	if now < agent.NextThink then
@@ -1368,6 +1540,7 @@ local function update(agent: Agent, now: number)
 	end
 
 	if agent.Mode == "Return" then
+		calm(agent, f, now)
 		moveTo(agent, agent.Home.Position)
 		if homeDistance <= 4 then
 			Characters.RestoreFighter(agent.Id)
@@ -1451,6 +1624,7 @@ local function update(agent: Agent, now: number)
 		agent.Target = if seen then seen.Id else 0
 	end
 	if not target then
+		calm(agent, f, now)
 		if now - agent.LastSeen > profile.SearchTime then
 			Characters.SetSprint(agent.Id, false)
 			setMode(agent, "Return", now)
@@ -1467,7 +1641,7 @@ local function update(agent: Agent, now: number)
 		Characters.Face(agent.Id, target.Root.Position)
 		closeIn(agent, self, target, reach)
 		Characters.SetSprint(agent.Id, distance > reach * 3 and f.Stamina > profile.RetreatStamina * 2)
-		if distance <= reach * 1.1 then
+		if distance <= (if agent.Mind then agent.Mind.Spec.Hover + 1 else reach * 1.1) then
 			Characters.SetSprint(agent.Id, false)
 			setMode(agent, "Combat", now)
 		end
@@ -1475,11 +1649,12 @@ local function update(agent: Agent, now: number)
 	end
 
 	if agent.Mode == "Combat" then
-		if distance > reach * 1.8 then
+		if distance > (if agent.Mind then agent.Mind.Spec.Hover * 1.7 else reach * 1.8) then
+			if agent.Mind then Tactics.pursue(agent.Mind, f, now) end
 			setMode(agent, "Engage", now)
 			return
 		end
-		decide(agent, self, target, now)
+		if agent.Mind then tacticsThink(agent, agent.Mind, self, target, now, fired) else decide(agent, self, target, now) end
 	end
 end
 
@@ -1530,8 +1705,10 @@ local function newAgent(entityId: number, kind: "Mob" | "Boss", definition: stri
 		Pillars = nil,
 		Clearance = 0,
 		Zone = nil,
+		Mind = nil,
 		Knots = nil,
 	}
+	if kind == "Mob" then agent.Mind = mindFor(agent) end
 	agents[entityId] = agent
 	return agent
 end
@@ -1644,6 +1821,18 @@ function AIService.SpawnMob(spawnId: string): number?
 	return id
 end
 
+-- Studio only (FoeTrial): one foe at `home`, by its old dice or its Tactics list whatever the switch says. It pays nothing.
+function AIService.SpawnTrial(mobId: string, home: CFrame, new: boolean, name: string): number?
+	local mob = World.Mobs[mobId]
+	if not game:GetService("RunService"):IsStudio() or not mob then return nil end
+	local id = Characters.SpawnEnemy({ Name = name, Weapon = mob.Weapon, CFrame = home, Stats = mob.Stats, Definition = mob.Id, BodyColor = mob.BodyColor,
+		Ordinary = (mob :: any).Reward == nil })
+	if not id then return nil end
+	local agent = newAgent(id, "Mob", mob.Id, mob.AI, "", 0, home, {})
+	agent.Mind = mindFor(agent, new)
+	return id
+end
+
 function AIService.ResetMob(spawnId: string): boolean
 	local id = spawnAgents[spawnId]
 	local agent = if id then agents[id] else nil
@@ -1657,6 +1846,7 @@ function AIService.ResetMob(spawnId: string): boolean
 		return true
 	end
 	Characters.SetGuard(id, false)
+	calm(agent, (Characters.GetEntity(id) :: Entity).Fighter, Characters.Now())
 	Characters.Teleport(id, agent.Home)
 	Characters.RestoreFighter(id)
 	armKnots(agent)
@@ -2122,7 +2312,7 @@ function AIService.Start()
 				syncThreat(agent, self, now)
 				local target = if self and agent.Target ~= 0 then Characters.GetEntity(agent.Target) else nil
 				local distance = if self and target then flat(target.Root.Position - self.Root.Position).Magnitude else math.huge
-				Characters.SetPace(agent.Id, Spacing.pace(agent.Mode, distance, if self then reachOf(agent, self.Fighter) else 1))
+				Characters.SetPace(agent.Id, if agent.Mind and agent.Mind.Rush then (if agent.Pending and agent.Pending.Run then 1 else 0.85) else Spacing.pace(agent.Mode, distance, if self then reachOf(agent, self.Fighter) else 1))
 			end
 			if agent.Boss then
 				-- the server owns every boss root (BossMotion.holdOwner counts any catch in AsuraOwnerReasserts)
@@ -2135,6 +2325,7 @@ function AIService.Start()
 			settleStaysDown()
 		end
 	end))
+	table.insert(disconnectors, Characters.Subscribe(tacticsEvent))
 	table.insert(disconnectors, Characters.Subscribe(onEvent))
 	table.insert(disconnectors, Characters.OnEntityRemoved(onRemoved))
 	table.insert(disconnectors, Characters.OnEntityAdded(onAdded))

@@ -194,6 +194,9 @@ export type Fighter = {
 	DexterityScale: number,
 	PoiseArmor: number,
 	ReachBonus: number,
+	-- An open hand behind a raised guard (FoeTactics): it turns lights aside like a timed deflect, and heavies too with TurnHeavy.
+	Turning: boolean,
+	TurnHeavy: boolean,
 	-- ActiveHP floors at 1 (multi-phase bosses); cleared for the final phase.
 	KOProtected: boolean,
 	InvulnerableUntil: number,
@@ -439,6 +442,8 @@ function Rules.new(id: number, weapon: WeaponType?, now: number): Fighter
 		DexterityScale = 1,
 		PoiseArmor = 0,
 		ReachBonus = 0,
+		Turning = false,
+		TurnHeavy = false,
 		KOProtected = false,
 		InvulnerableUntil = -NEVER,
 		PendingHeal = 0,
@@ -483,6 +488,7 @@ function Rules.restore(f: Fighter, now: number, full: boolean?)
 	f.DeflectChain = 0
 	f.RecoilUntil = -NEVER
 	f.EvadedBy = 0
+	f.Turning, f.TurnHeavy = false, false
 	f.PendingKO = false
 	f.DeathblowPartner = 0
 	f.GuardHeld = false
@@ -1255,6 +1261,21 @@ function Rules.cinematic(f: Fighter, now: number, duration: number)
 	f.InvulnerableUntil = now + duration
 end
 
+-- Leaves a fighter unable to guard, deflect or act for `seconds` (FoeTactics: a dodged blow, a broken or baited hand). It uses
+-- the recoil a deflect gives, so every reader of that (counter-attacks, the OPEN mark) already knows it. False while the
+-- fighter is out of its own hands anyway (a broken stance, a finish, KO).
+function Rules.openFor(f: Fighter, now: number, seconds: number): boolean
+	if Schema.isLocked(f.State) or f.State == "StanceBroken" or f.State == "GuardBroken" or f.State == "StaminaBroken" or f.State == "KO" then
+		return false
+	end
+	clearMove(f)
+	f.GuardHeld = false
+	f.Sprinting = false
+	enter(f, "Blockstun", now, seconds)
+	f.RecoilFrom, f.RecoilUntil = now, f.StateEnd
+	return true
+end
+
 -- Swaps weapon outside the Equip eligibility rules (phase transitions, scripted loadouts).
 function Rules.forceWeapon(f: Fighter, weapon: WeaponType)
 	assert(Weapons.Weapons[weapon] ~= nil, "Unknown weapon")
@@ -1529,7 +1550,9 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 	local defenderWeapon = Weapons.Weapons[snap.DefenderWeapon]
 
 	-- 2. Perfect deflect: negate damage, heavy posture onto the attacker, spark.
-	if hit.Facing and move.Deflectable and (if move.Unblockable then Rules.isPerilousDeflectTimed(defender, at) else Rules.isDeflectTimed(defender, at)) then
+	local turned = defender.Turning and not move.Unblockable and (move.Kind == "Light" or move.Kind == "RunningAttack" or defender.TurnHeavy)
+		and (defenderState == "Blocking" or (defenderState == "Blockstun" and not Rules.recoiling(defender, at)))
+	if hit.Facing and move.Deflectable and (turned or if move.Unblockable then Rules.isPerilousDeflectTimed(defender, at) else Rules.isDeflectTimed(defender, at)) then
 		local outcome = Weapons.deflectOutcome(move, attackerWeapon, defenderWeapon)
 		local bonus = Weapons.postureDamage(move,attackerWeapon)*(defenderWeapon.PostureReflect or 0)
 		local reflected = math.max(outcome.AttackerPosture-bonus, Settings.Posture.DeflectMinimumReflect)+bonus

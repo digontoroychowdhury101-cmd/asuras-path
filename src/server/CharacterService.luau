@@ -2037,6 +2037,12 @@ end
 -- Control surface for AI and world services
 -------------------------------------------------------------------------------------------------
 
+-- The stance-broken fighter this one's Heavy would finish right now, if any.
+function Service.DeathblowTarget(id: number): Entity?
+	local e = entities[id]
+	return if e then findDeathblowTarget(e, simTime) else nil
+end
+
 function Service.PushIntent(id: number, action: InputBuffer.BufferedAction, variant: string?, dirX: number?, dirZ: number?): boolean
 	local e = entities[id]
 	if not e or not alive(e) then

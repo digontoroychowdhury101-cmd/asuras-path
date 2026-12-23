@@ -28,6 +28,7 @@ local Style = require(script.Parent.CombatHudStyle)
 local BossHud = require(script.Parent.BossHud)
 local BossMusic = require(script.Parent.BossMusic)
 local BossEffects = require(script.Parent.BossEffects)
+local BossImpacts = require(script.Parent.BossImpacts)
 local ShenPresentation = require(script.Parent.ShenPresentation)
 require(script.Parent.BossCloth).start() -- skinned bosses: follows their tag for the life of the client
 local BossAnimations = require(script.Parent.BossAnimations)
@@ -1300,7 +1301,7 @@ function Controller.OnCue(self: Interface, cue: Cue)
 	end
 	local sourceEntity = self.State:Get(cue.Source)
 	if isBossCue or (sourceEntity and sourceEntity.Model:GetAttribute("AsuraEncounter") == self.BossId and self.BossId ~= nil) then
-		if not ShenPresentation.cue(cue, sourceEntity) then BossEffects.cue(cue, self.State) end -- his authored effect replaces the generic one for that cue
+		if not ShenPresentation.cue(cue, sourceEntity) then BossEffects.cue(cue, self.State); BossImpacts.cue(cue, self.State) end -- his authored effect replaces the generic one for that cue
 		-- Skarn's StormVanish deals no damage, so it sends no Telegraph: its depart cue starts his authored clip (w29q, 11 Dec
 		-- 2026: the rise ran on the gait's Hover and the arrival on Land, and DescendingThunder's tail held the take-off edge).
 		-- His Orbit's lap sends no Telegraph either: its start cue defers the clip onto the lap's end, so the dive Telegraph that

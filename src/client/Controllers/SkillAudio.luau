@@ -17,6 +17,21 @@ local CUES: { [string]: { any } } = {
 	SunThorn = { "Clash", 0.7, 0.8 }, SunCharge = { "Glide", 0.7, 0.9 }, SunBlast = { "ParryBass", 0.5, 1.3 },
 	SunEyes = { "Slide", 1.4, 0.8 }, SunGauntlet = { "Wind", 1.8, 0.8 }, SunPulse = { "Blunt", 0.8, 0.9 },
 	MendClick = { "ShenBeadClick", 1.25, 0.6 }, MendHum = { "ShenBowedMetal", 0.55, 0.5 },
+	PalmSnap = { "ShenAirTear", 1.7, 0.4 }, PalmClap = { "Skarn_BoltStrike", 1.45, 0.9 },
+	MawIntake = { "ShenBreathIntake", 1.15, 0.5 }, MawBreath = { "Skarn_BreathRoar", 1.5, 0.6 },
+	EmberGather = { "SunCharge", 1.3, 0.5 }, EmberRumble = { "Skarn_Rumble", 1.5, 0.5 }, EmberErupt = { "Cairn_BoulderBurst", 0.9, 1 },
+	SurgeGather = { "ShenLowSweep", 0.8, 0.5 }, SurgeWave = { "SunBlast", 0.8, 0.8 },
+	GraveStir = { "GraveDig", 0.8, 0.5 }, GraveTear = { "Cairn_RipHeave", 0.85, 0.9 },
+	FissureLift = { "ShenTensionRise", 0.9, 0.5 }, FissureSplit = { "Skarn_GroundImpact", 0.9, 1 },
+	DirgeHush = { "VesperChoir", 0.7, 0.35 }, DirgeToll = { "VesperBellGreat", 0.8, 0.8 },
+	GaleDraw = { "ShenClothRustle", 1.3, 0.4 }, GaleRush = { "WuVanish", 1.25, 0.7 },
+	CutDraw = { "ShenSteelAir", 1.3, 0.4 }, CutFly = { "Swing_WarFan", 0.9, 0.8 }, CutBite = { "Hit_WarFan", 1.1, 0.6 },
+	AegisCall = { "ShenJadeChime", 0.7, 0.4 }, AegisBloom = { "BasinChimes", 0.9, 0.5 }, AegisBreak = { "GuardBreakShatter", 1.3, 0.8 },
+	-- A thinking foe shows its next intent (cue FoeStance, FoeTactics); one key per foe, so a foe without its own stays quiet.
+	Listen_CorruptWanderingMonk = { "ShenClothRustle", 0.8, 0.5 }, Reach_CorruptWanderingMonk = { "Swing_Unarmed", 0.7, 0.7 },
+	Open_CorruptWanderingMonk = { "ShenScrape", 1.2, 0.7 },
+	ClawTear = { "Hit_WarFan", 0.62, 0.9 }, MawSnap = { "Cairn_HammerBite", 1.35, 0.9 },
+	PounceLand = { "Skarn_GroundImpact", 0.72, 1 },
 	MendBloom = { "ShenJadeChime", 0.9, 0.9 }, MendPulse = { "ShenJadeChime", 1.25, 0.55 },
 }
 
@@ -37,14 +52,28 @@ local SCORES: { [string]: { [string]: { { any } } } } = {
 	},
 }
 
+-- The everyday spells' own masters (the gap2 batch) are named by spell; each takes over from its stand-in once uploaded.
+local OWNED: { [string]: string } = { PalmSnap = "ThunderclapPalmCast", PalmClap = "ThunderclapPalmImpact", MawIntake = "DragonsMawCast", MawBreath = "DragonsMawImpact",
+	EmberGather = "EmberCataclysmCast", EmberErupt = "EmberCataclysmImpact", SurgeGather = "BlackflameSurgeCast", SurgeWave = "BlackflameSurgeImpact",
+	GraveStir = "GraveTendrilsCast", GraveTear = "GraveTendrilsImpact", FissureLift = "FissureSlamCast", FissureSplit = "FissureSlamImpact",
+	DirgeHush = "AbbotDirgeCast", DirgeToll = "AbbotDirgeImpact", GaleDraw = "GaleStepCast", GaleRush = "GaleStepImpact",
+	CutDraw = "WindSlashCast", CutFly = "WindSlashImpact", AegisCall = "JadeAegisCast", AegisBloom = "JadeAegisImpact" }
+local function master(cue: string): string? -- this cue's own uploaded sound, if it has one yet
+	local slot = OWNED[cue] or cue
+	return if Audio.id(slot) ~= "" then slot else nil
+end
+
 function Sfx.play(cast: any, cue: string, volume: number?)
 	local spec = CUES[cue]
 	if not spec then return end
-	local owned = Audio.id(cue) ~= ""
+	local owned = master(cue)
 	local root = cast.Entity.Root
 	local parent: Instance = if cast.Own or not (root and root.Parent) then SoundService else root
-	local s = Audio.play(if owned then cue else spec[1], parent, spec[3] * (volume or 1), false, if owned then 1 else spec[2])
-	if s then Kit.add(cast.Trove, s) end
+	local s = Audio.play(owned or spec[1], parent, spec[3] * (volume or 1), false, if owned then 1 else spec[2])
+	if s then
+		if owned == "DragonsMawImpact" then s.TimePosition = 0.26 end -- its peak comes this late (LEAD below); the breath starts on it
+		Kit.add(cast.Trove, s)
+	end
 end
 
 -- Spells with no show of their own get one Cast at startup and one Impact at release (gap batch 2, 20 Dec).
@@ -76,12 +105,32 @@ function Sfx.spell(spell: string, phase: string, parent: Instance, releaseIn: nu
 	return play(spell .. "Cast", parent)
 end
 
+local STANCES: { [string]: string } = { Listening = "Listen", Reach = "Reach", Open = "Open" }
+function Sfx.stance(entity: any, stance: any)
+	local prefix = STANCES[tostring(stance)]
+	if prefix and entity.Root then
+		Sfx.play({ Entity = entity, Own = false, Trove = Kit.trove() }, prefix .. "_" .. tostring(entity.Model:GetAttribute("AsuraDefinition")))
+	end
+end
+
 function Sfx.score(cast: any, spell: string, phase: string)
 	for _, beat in SCORES[spell][phase] do
 		local at = beat[2]
 		if phase == "Startup" then at = if at < 0 then cast.Windup + at else cast.Windup * at end
 		if at >= 0 then Kit.after(cast.Trove, at, function() Sfx.play(cast, beat[1]) end) end
 	end
+end
+
+-- Fetches the everyday spells' sounds, so a quick spell's first cast is not silent (a cold clip loads 0.8 s late).
+local EVERYDAY = { "Palm", "Maw", "Ember", "Surge", "Grave", "Fissure", "Dirge", "Gale", "Cut", "Aegis" }
+function Sfx.preload()
+	local keys = {}
+	for cue, spec in CUES do
+		for _, name in EVERYDAY do
+			if cue:sub(1, #name) == name then table.insert(keys, master(cue) or spec[1]) end
+		end
+	end
+	Audio.preload(keys)
 end
 
 return table.freeze(Sfx)

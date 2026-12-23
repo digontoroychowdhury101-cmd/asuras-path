@@ -50,7 +50,8 @@ local path = "src/client/Controllers/EnemyBars.luau"
 local Bars = luau.load(fs.readFile(path), { debugName = path, environment = env })() :: any
 
 local own = { Root = { Position = Vector3.new(0, 0, 0) } }
-local foeModel = { Name = "GuardModel" }
+local stance = nil
+local foeModel = { Name = "GuardModel", GetAttribute = function(_, name) return if name == "AsuraFoeStance" then stance else nil end }
 local foe = { Id = 2, Model = foeModel, Root = { Position = Vector3.new(10, 0, 0) },
 	Snapshot = { ActiveHP = 50, MaxHP = 100, Posture = 100, PostureCapacity = 100, State = "StanceBroken" } }
 local state = {
@@ -109,6 +110,17 @@ check(view.Plates[foe].OpenMark.Visible == true, "the OPEN mark holds steady whi
 foe.Snapshot.Open = nil
 Bars.step(view, 1 / 12, nil, nil)
 check(view.Plates[foe].OpenMark.Visible == false, "the OPEN mark clears with the flag (and stays off before the field exists)")
+-- HAND OPEN: a foe that will turn light attacks aside says so; OPEN wins over it.
+stance = "Listening"
+Bars.step(view, 1 / 12, nil, nil)
+check(view.Plates[foe].OpenMark.Visible == true and view.Plates[foe].OpenMark.Text == "HAND OPEN", "a listening hand shows on the plate")
+foe.Snapshot.Open = true
+Bars.step(view, 1 / 12, nil, nil)
+check(view.Plates[foe].OpenMark.Text == "OPEN", "an opening is never hidden by the hand")
+foe.Snapshot.Open = nil
+stance = nil
+Bars.step(view, 1 / 12, nil, nil)
+check(view.Plates[foe].OpenMark.Visible == false, "and it clears")
 local callouts = fs.readFile("src/client/Controllers/CombatCallouts.luau")
 check(string.find(callouts, "snapshot.Open ~= true", 1, true) ~= nil, "an open fighter's Blockstun never reads as guarding")
 

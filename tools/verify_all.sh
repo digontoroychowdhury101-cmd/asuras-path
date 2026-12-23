@@ -170,6 +170,7 @@ python3 tools/test_ancient_giant_spec.py
 python3 tools/test_bellwood_tree_delta.py
 python3 tools/test_registry_readback.py
 python3 tools/test_ship_check.py
+python3 tools/test_upload_approved.py
 
 echo "[13/14] Syntax-compiling every source script..."
 find src -name '*.luau' -print0 | xargs -0 "$LUAU_COMPILE" --null

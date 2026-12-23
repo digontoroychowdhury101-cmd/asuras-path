@@ -1,0 +1,90 @@
+--!nonstrict
+-- The everyday spells' casts live side by side, the old/new switch works, and a boss blow is drawn once from its contact cue.
+-- The real SkillShowcase, SkillKit and BossImpacts on stub drawing. Nothing is seen here; tools/qa/vfx_preview draws.
+local fs = require("@lune/fs")
+local Scene = require("./rig_scene")
+local passed, failed = 0, 0
+local function check(name: string, ok: any) if ok then passed += 1 else failed += 1; print("FAIL " .. name) end end
+
+local attributes, jobs = { AsuraNewSpellLooks = true }, {}
+local task = { delay = function(t, f) local j = { At = t, Run = f }; table.insert(jobs, j); return j end, cancel = function() end, wait = coroutine.yield,
+	spawn = function(f) local c = coroutine.create(f); assert(coroutine.resume(c)); return c end }
+local workspace = { GetAttribute = function(_, k) return attributes[k] end }
+local shared = { AsurasPath = { Shared = { PresentationAssets = {} } } }
+local game = { GetService = function(_, n) return if n == "ReplicatedStorage" then shared else {} end }
+local base = { game = game, workspace = workspace, task = task }
+local function load(path, parent)
+	local env = table.clone(base); env.script = { Parent = parent }
+	return Scene.load("src/client/Controllers/" .. path .. ".luau", env)
+end
+local Kit = table.clone(load("SkillKit", {}))
+Kit.folder = function() return {} end
+
+local ended = {}
+local function look(id)
+	return { startup = function(cast) Kit.add(cast.Trove, function() ended[id] = (ended[id] or 0) + 1 end) end,
+		release = function(cast) cast.Bag.Released = true end, pulse = function(cast) cast.Bag.Pulsed = true end }
+end
+local cinema = { new = function() return {} end, release = function() end, destroy = function() end }
+local heard, asked = {}, 0
+local silent = { preload = function() end, stance = function(foe, stance) table.insert(heard, foe.Id .. stance) end }
+local Showcase = load("SkillShowcase", { SkillKit = Kit, SkillCinema = cinema, SupernovaShow = look("Nova"), BlazingSunShow = look("Sun"), SutraShow = look("Sutra"),
+	SpellShows = { Looks = { ThunderclapPalm = look("Palm"), EmberCataclysm = look("Ember") }, clear = function() end, wards = function() asked += 1 end }, SpellFx = silent, SkillAudio = silent })
+local V3 = Scene.V3
+local me = { Id = 1, Model = {}, Root = { Position = V3.new(0, 0, 0), CFrame = Scene.CF.new(0, 0, 0) } }
+local state = { Entities = { me }, Get = function(_, id) return if id == 1 then me else nil end, Own = function() return me end, OnCue = function() return function() end end }
+local show = Showcase.new(state, nil)
+local function cue(kind, spell) return Showcase.cue(show, { Kind = kind, Source = 1, Time = 0, Data = { spell = spell, position = V3.new(0, 0, 0), release = 0.4 } }) end
+
+check("a ward already standing is looked for", asked == 1)
+check("a new look takes its cue", cue("SpellStartup", "EmberCataclysm"))
+cue("SpellRelease", "EmberCataclysm")
+cue("SpellStartup", "ThunderclapPalm")
+check("a palm leaves Ember's coming pillars alone", ended.Ember == nil and show.Everyday["1/EmberCataclysm"] ~= nil)
+cue("SpellPulse", "EmberCataclysm")
+check("a late pillar reaches its own cast", show.Everyday["1/EmberCataclysm"].Bag.Pulsed and not show.Everyday["1/ThunderclapPalm"].Bag.Pulsed)
+cue("SpellInterrupted", "ThunderclapPalm")
+check("an interrupt ends that spell only", ended.Palm == 1 and ended.Ember == nil)
+cue("SpellStartup", "ThunderclapPalm"); cue("SpellStartup", "EmberCataclysm")
+check("a cast that never released ends when another begins", ended.Palm == 2)
+check("the same spell again replaces itself", ended.Ember == 1)
+Showcase.cue(show, { Kind = "FoeStance", Source = 1, Time = 0, Data = { stance = "Listening" } })
+Showcase.cue(show, { Kind = "FoeStance", Source = 99, Time = 0, Data = { stance = "Reach" } })
+check("a foe's stance is heard from the foe, and a gone foe is quiet", #heard == 1 and heard[1] == "1Listening")
+Showcase.destroy(show)
+check("nothing outlives the showcase", next(show.Everyday) == nil and ended.Ember == 2)
+attributes.AsuraNewSpellLooks = nil
+check("with no switch set every spell stays with SpellVfx", not cue("SpellStartup", "EmberCataclysm"))
+check("the switch leaves the signature spells", Showcase.handles("CelestialSupernova"))
+attributes.AsuraNewSpellLooks = true
+
+-- Boss blows: which cues draw. SpellFx answers any call; the first thing every blow asks for is the floor.
+local drawn = 0
+local anything
+anything = setmetatable({}, { __index = function() return anything end, __call = function() return anything end,
+	__mul = function() return anything end, __add = function() return anything end })
+local fx = setmetatable({ floor = function() drawn += 1; error("drawn", 0) end }, { __index = function() return anything end })
+base.NumberRange, base.Color3, base.Vector3, base.Enum = { new = function() return 0 end }, Scene.V3 and require("@lune/roblox").Color3, V3, require("@lune/roblox").Enum
+local Impacts = load("BossImpacts", { SkillKit = Kit, SpellFx = fx, SkillAudio = silent, SpellShows = { Parts = {} } })
+local function blow(kind, move)
+	drawn = 0
+	local ok, err = pcall(Impacts.cue, { Kind = kind, Source = 1, Time = 0, Data = { move = move, x = 0, y = 0, z = 4, ox = 0, oz = 20, radius = 30 } }, state)
+	if not ok and err ~= "drawn" then print("  blow: " .. tostring(err)) end
+	return drawn
+end
+for _, move in { "LightningSpear", "ThunderQuickstep", "IronCharge", "FeralClaws", "RidgeMaw" } do
+	check(move .. " draws on contact, not on its warning", blow("BossStrike", move) == 1 and blow("Telegraph", move) == 0)
+end
+check("MeteorPounce draws on landing", blow("BossHazard", "MeteorPounce") == 1)
+check("the hammer waits for the creator", blow("BossHazard", "ColossalHammer") == 0)
+attributes.AsuraHammerImpact = true
+check("the hammer draws once switched on", blow("BossHazard", "ColossalHammer") == 1)
+attributes.AsuraNewSpellLooks = nil
+check("with no switch set no blow draws", blow("BossStrike", "IronCharge") == 0)
+
+local project = fs.readFile("default.project.json")
+for _, name in { "SpellFx", "SpellShows", "BossImpacts" } do
+	check(name .. " is mapped into the place", string.find(project, "src/client/Controllers/" .. name .. ".luau", 1, true))
+end
+print(string.format("spell looks: %d passed, %d failed", passed, failed))
+if failed > 0 then error("spell looks regression failed") end

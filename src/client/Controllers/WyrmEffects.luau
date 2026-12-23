@@ -38,6 +38,16 @@ local TEX = {
 	Smoke = "rbxasset://textures/particles/smoke_main.dds",
 	Ring = "rbxasset://textures/particles/explosion01_shockwave_main.dds",
 }
+-- Fetched ahead: a strip whose picture has not arrived draws as a flat square. In Skarn's film (23 Dec) the first dive's burn
+-- and scar were bare squares for 0.65 s; the second dive, with the pictures loaded, was clean from its first frame.
+if task then -- absent in the offline suites
+	task.spawn(function()
+		local list: { any } = {}
+		for _, id in TEX :: any do if type(id) == "table" then for _, one in id do table.insert(list, one) end else table.insert(list, id) end end
+		pcall(function() game:GetService("ContentProvider"):PreloadAsync(list) end)
+	end)
+end
+
 local FLOOR_LIFT = Vector3.new(0, 1.18, 0)
 local UP = Vector3.yAxis
 local REACH = 760

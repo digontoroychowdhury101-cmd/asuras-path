@@ -197,6 +197,9 @@
           "MobSpacing": {
             "$path": "src/shared/MobSpacing.luau"
           },
+          "FoeTactics": {
+            "$path": "src/shared/FoeTactics.luau"
+          },
           "GuardRoster": {
             "$path": "src/shared/GuardRoster.luau"
           },
@@ -914,6 +917,9 @@
           "LiftService": {
             "$path": "src/server/Services/LiftService.luau"
           },
+          "FoeTrial": {
+            "$path": "src/server/Services/FoeTrial.luau"
+          },
           "BellService": {
             "$path": "src/server/Services/BellService.luau"
           },
@@ -1621,6 +1627,15 @@
             },
             "SutraShow": {
               "$path": "src/client/Controllers/SutraShow.luau"
+            },
+            "SpellFx": {
+              "$path": "src/client/Controllers/SpellFx.luau"
+            },
+            "SpellShows": {
+              "$path": "src/client/Controllers/SpellShows.luau"
+            },
+            "BossImpacts": {
+              "$path": "src/client/Controllers/BossImpacts.luau"
             },
             "SkillShowcase": {
               "$path": "src/client/Controllers/SkillShowcase.luau"

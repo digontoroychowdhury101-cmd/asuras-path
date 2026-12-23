@@ -1,6 +1,6 @@
 --!strict
 -- Routes server spell cues to the showcase sorcery timelines. The server owns cooldowns, Qi, timing
--- and every hit; this module only renders. One live cast per source; an interrupt, KO or a newer
+-- and every hit; this module only renders. One live cinematic cast per source; an interrupt, KO or a newer
 -- cast tears the old one down through its trove. Returns true when it handled the cue so the
 -- generic SpellVfx ring/seal does not stack on top.
 local Kit = require(script.Parent.SkillKit)
@@ -8,16 +8,26 @@ local Cinema = require(script.Parent.SkillCinema)
 local Supernova = require(script.Parent.SupernovaShow)
 local BlazingSun = require(script.Parent.BlazingSunShow)
 local Sutra = require(script.Parent.SutraShow)
+local SpellShows = require(script.Parent.SpellShows)
+local Fx = require(script.Parent.SpellFx)
+local Sfx = require(script.Parent.SkillAudio)
 local Showcase = {}
 
 export type Cast = { Trove: Kit.Trove, Entity: any, Own: boolean, Cinema: Cinema.Director, Windup: number, Pulses: number, Bag: { [string]: any } }
-export type Showcase = { State: any, Cinema: Cinema.Director, Casts: { [number]: Cast }, Disconnect: (() -> ())? }
+export type Showcase = { State: any, Cinema: Cinema.Director, Casts: { [number]: Cast }, Everyday: { [string]: Cast }, Disconnect: (() -> ())?, Watch: thread? }
 
 local SHOWS: { [string]: any } = { CelestialSupernova = Supernova, BlazingSunAwakening = BlazingSun, SutraOfMending = Sutra }
 local RANGE = 220 -- the pillar reads from far away; past this nothing is built
 
+-- The everyday spells' looks, only while Workspace.AsuraNewSpellLooks is true; otherwise SpellVfx keeps them.
+local function fresh(): boolean return workspace:GetAttribute("AsuraNewSpellLooks") == true end
+local function find(id: any): any
+	if type(id) ~= "string" then return nil end
+	return SHOWS[id] or (if fresh() then SpellShows.Looks[id] else nil)
+end
+
 function Showcase.handles(id: any): boolean
-	return type(id) == "string" and SHOWS[id] ~= nil
+	return find(id) ~= nil
 end
 
 local function stop(self: Showcase, source: number)
@@ -28,76 +38,123 @@ local function stop(self: Showcase, source: number)
 	Kit.clean(cast.Trove)
 end
 
+-- The everyday spells overlap (a palm while pillars are still to come), so each caster holds one cast of each spell.
+local function key(source: number, spell: string): string return source .. "/" .. spell end
+local function stopEveryday(self: Showcase, source: number, spell: string?, held: boolean?)
+	for name, cast in table.clone(self.Everyday) do
+		if cast.Entity.Id ~= source or (spell and name ~= key(source, spell)) or (held and cast.Bag.Released) then continue end
+		self.Everyday[name] = nil
+		Kit.clean(cast.Trove)
+	end
+end
+
 function Showcase.new(state: any, camera: any): Showcase
-	local self: Showcase = { State = state, Cinema = Cinema.new(camera), Casts = {}, Disconnect = nil }
+	local self: Showcase = { State = state, Cinema = Cinema.new(camera), Casts = {}, Everyday = {}, Disconnect = nil, Watch = nil }
+	-- twice a second: a ward raised out of sight is drawn, and the first look at the switch fetches the pictures and sounds
+	local loaded = false
+	self.Watch = task.spawn(function()
+		while true do
+			if fresh() then
+				if not loaded then loaded = true; Fx.preload(); Sfx.preload() end
+				if state then SpellShows.wards(state, state:Own(), RANGE) end
+			end
+			task.wait(0.5)
+		end
+	end)
 	if state and state.OnEntityRemoved then
 		self.Disconnect = state:OnEntityRemoved(function(entity: any)
-			if entity then stop(self, entity.Id) end
+			if entity then stop(self, entity.Id); stopEveryday(self, entity.Id) end
 		end)
 	end
 	return self
 end
 
-local function begin(self: Showcase, source: number, entity: any, windup: number): Cast
-	stop(self, source)
+local function begin(self: Showcase, source: number, entity: any, windup: number, spell: string): Cast
+	local everyday = SHOWS[spell] == nil
+	if everyday then
+		stopEveryday(self, source, spell)
+		stopEveryday(self, source, nil, true) -- a cast that never released is over once another begins
+	else
+		stop(self, source)
+	end
 	local own = self.State:Own()
 	local cast: Cast = { Trove = Kit.trove(), Entity = entity, Own = own ~= nil and own.Id == entity.Id, Cinema = self.Cinema,
 		Windup = math.clamp(windup, 0.3, 8), Pulses = 0, Bag = {} }
-	self.Casts[source] = cast
+	local held: { [any]: Cast } = if everyday then self.Everyday :: any else self.Casts :: any
+	local slot: any = if everyday then key(source, spell) else source
+	held[slot] = cast
 	-- Forget the cast once its own trove is cleaned (end of timeline), unless a newer one replaced it.
-	Kit.add(cast.Trove, function() if self.Casts[source] == cast then self.Casts[source] = nil end end)
+	Kit.add(cast.Trove, function() if held[slot] == cast then held[slot] = nil end end)
 	if entity.Humanoid then
-		Kit.add(cast.Trove, entity.Humanoid.Died:Connect(function() stop(self, source) end))
+		Kit.add(cast.Trove, entity.Humanoid.Died:Connect(function() Kit.clean(cast.Trove) end))
 	end
 	return cast
+end
+
+local function current(self: Showcase, source: number, spell: string): Cast?
+	return if SHOWS[spell] then self.Casts[source] else self.Everyday[key(source, spell)]
+end
+
+local function finish(self: Showcase, source: number, spell: string)
+	if SHOWS[spell] then stop(self, source) else stopEveryday(self, source, spell) end
 end
 
 function Showcase.cue(self: Showcase, cue: any): boolean
 	local d = cue.Data
 	if type(d) ~= "table" then return false end
+	if cue.Kind == "FoeStance" then
+		local foe = self.State:Get(cue.Source)
+		if foe and foe.Model then Sfx.stance(foe, d.stance) end
+		return true
+	end
 	if cue.Kind == "SpellInterrupted" then
 		if not Showcase.handles(d.spell) then return false end
-		stop(self, cue.Source)
+		finish(self, cue.Source, d.spell)
 		return true
 	end
 	if not Showcase.handles(d.spell) then return false end
-	local show = SHOWS[d.spell]
+	local show = find(d.spell)
 	local entity = self.State:Get(cue.Source)
 	local own = self.State:Own()
 	local point = if typeof(d.position) == "Vector3" then d.position else nil
 	local outOfRange = own ~= nil and own.Root ~= nil and point ~= nil and (own.Root.Position - point).Magnitude > RANGE
 	if not entity or not entity.Model or not point or outOfRange then
 		if cue.Kind == "SpellRelease" then
-			stop(self, cue.Source)
+			finish(self, cue.Source, d.spell)
 		end
 		return true
 	end
 	if cue.Kind == "SpellStartup" then
 		local windup = (tonumber(d.release) or cue.Time + 1) - cue.Time
-		show.startup(begin(self, cue.Source, entity, windup))
+		show.startup(begin(self, cue.Source, entity, windup, d.spell))
 	elseif cue.Kind == "SpellRelease" then
-		local cast = self.Casts[cue.Source] or begin(self, cue.Source, entity, 0.3)
+		local cast = current(self, cue.Source, d.spell) or begin(self, cue.Source, entity, 0.3, d.spell)
 		local ground = if typeof(d.destination) == "Vector3" and d.spell == "CelestialSupernova" then d.destination else point
-		show.release(cast, ground)
+		show.release(cast, ground, d)
 	elseif cue.Kind == "SpellPulse" then
-		local cast = self.Casts[cue.Source]
+		local cast = current(self, cue.Source, d.spell)
 		if cast then
 			cast.Pulses += 1
 			if show.pulse then show.pulse(cast, point, d, self.State) end
 			if show.whiteout and cast.Pulses >= (show.FinalPulse or 2) then show.whiteout(cast) end
 		end
 	elseif cue.Kind == "SpellHit" then
-		return false -- the shared hit ring still marks who was struck
+		local cast = current(self, cue.Source, d.spell)
+		if not (show.hit and cast) then return false end -- the shared hit ring still marks who was struck
+		show.hit(cast, point, d, self.State)
 	end
 	return true
 end
 
 function Showcase.destroy(self: Showcase)
+	if self.Watch then task.cancel(self.Watch); self.Watch = nil end
 	if self.Disconnect then
 		self.Disconnect()
 		self.Disconnect = nil
 	end
 	for source in self.Casts do stop(self, source) end
+	for _, cast in table.clone(self.Everyday) do Kit.clean(cast.Trove) end
+	SpellShows.clear()
 	Cinema.destroy(self.Cinema)
 end
 

@@ -1,0 +1,313 @@
+--!nonstrict
+-- Test helper (not a test): an offline fight between scripted players and ordinary foes.
+-- The foes run AIService's own source (react, decide, queueAttack and the per-tick update, cut out by its section marks)
+-- over the real CombatRules, StrikeGeometry and MobSpacing. Bodies are flat discs moved at the game's own speeds.
+-- What it does not model: animation, network delay, terrain, the exact blade sweep (a contact is distance and angle).
+-- A result here ranks tactics against each other. It is not evidence of how a fight feels.
+local luau = require("@lune/luau")
+local fs = require("@lune/fs")
+local roblox = require("@lune/roblox")
+local Vector3 = roblox.Vector3
+local Combat = require("../src/simulation/CombatRules")
+local Weapons = require("../src/simulation/WeaponSchema")
+local Schema = require("../src/simulation/MoveSchema")
+local Tempo = require("../src/simulation/Tempo")
+local Strike = require("../src/simulation/StrikeGeometry")
+local Buffer = require("../src/simulation/InputBuffer")
+local Settings = require("../src/shared/CombatSettings")
+local Spacing = require("../src/shared/MobSpacing")
+local Bodies = require("../src/shared/BossBodies")
+local World = require("../src/shared/WorldDefinitions")
+local ThreatCode = require("../src/shared/ThreatCode")
+local GuardRoster = require("../src/shared/GuardRoster")
+local hasTactics, Tactics = fs.isFile("src/shared/FoeTactics.luau"), nil
+if hasTactics then Tactics = require("../src/shared/FoeTactics") end
+
+local TICK = Tempo.TickSeconds
+local BODY = 1.2 -- MobSpacing.ContactRadius
+local Sim = { Combat = Combat, Weapons = Weapons, Settings = Settings, World = World, Tactics = Tactics, TICK = TICK }
+
+local function between(text, from, to)
+	local a = assert(string.find(text, from, 1, true), "AIService mark missing: " .. from)
+	local b = assert(string.find(text, to, a, true), "AIService mark missing: " .. to)
+	return string.sub(text, a, b - 1)
+end
+
+-- `source` is AIService's text. Returns its own functions bound to this fight's Characters.
+local function brain(source, env)
+	local helpers = between(source, "local Telegraph = {}", "AIService.Telegraph = table.freeze(Telegraph)")
+	local think = between(source, "local function flat(v: Vector3)", "-- Boss multi-phase manager")
+	local loop = between(source, "local function update(agent: Agent, now: number)", "local function newAgent(")
+	local chunk = helpers .. "\n" .. think .. [[
+
+local function updatePartyScale() end
+local function updateBoss() return false end
+local function updateSignature() return false end
+local function perceive(agent) return Characters.GetEntity(1), nil end
+]] .. loop .. "\nreturn { update = update, mindFor = mindFor, tacticsEvent = tacticsEvent }"
+	for name, value in string.gmatch(source, "\nlocal ([A-Z_]+) = ([%d%.]+)") do env[name] = tonumber(value) end
+	return luau.load(chunk, { debugName = "AIService", environment = env })()
+end
+
+local function rng(seed)
+	local r = Random and Random.new(seed)
+	if r then return r end
+	local state = seed % 2147483647
+	if state <= 0 then state += 2147483646 end
+	local self = {}
+	function self:NextNumber(a, b)
+		state = state * 48271 % 2147483647
+		local u = state / 2147483647
+		return if a then a + (b - a) * u else u
+	end
+	function self:NextInteger(a, b) return math.min(b, a + math.floor(self:NextNumber() * (b - a + 1))) end
+	return self
+end
+Sim.rng = rng
+function Sim.gauss(r, mean, sd)
+	return mean + sd * math.sqrt(-2 * math.log(math.max(r:NextNumber(), 1e-9))) * math.cos(2 * math.pi * r:NextNumber())
+end
+
+local ROOT = {}
+ROOT.__index = function(root, key)
+	if key == "CFrame" then
+		local x, z = Strike.look(root.Yaw)
+		return { LookVector = Vector3.new(x, 0, z), Position = root.Position }
+	end
+	return nil
+end
+
+local function body(id, weapon, x, z, stats, definition)
+	local f = Combat.new(id, weapon, 0)
+	if stats then Combat.applyStats(f, stats, true) end
+	local attributes = { AsuraDefinition = definition }
+	local e = {
+		Id = id, Kind = if id > 0 then "Player" else "Enemy", Fighter = f, Ordinary = id < 0, Pace = 1, Goal = nil, LastFace = 0, YawFor = -1, Yaw = 0, Aim = 0,
+		Root = setmetatable({ Position = Vector3.new(x, 3, z), Yaw = 0, AssemblyLinearVelocity = Vector3.zero, Size = Vector3.new(2, 2, 1) }, ROOT),
+		Humanoid = { HipHeight = 2 },
+		Model = { Parent = true, Attributes = attributes,
+			GetAttribute = function(_, k) return attributes[k] end,
+			SetAttribute = function(_, k, v) attributes[k] = v end,
+			GetScale = function() return 1 end },
+	}
+	e.Buffer = Buffer.new(nil :: any, nil :: any)
+	return e
+end
+
+-- opts: { Source, Mob, Count, Seed, Seconds, Policy(fight, player, now), Setup(fight)? }. Returns the fight's record.
+function Sim.fight(opts)
+	local now = 100
+	local entities, agents, order, events = {}, {}, {}, {}
+	local record = { Took = 0, Dealt = 0, Swings = 0, Moves = {}, Outcomes = {}, FoeOutcomes = {}, Openings = 0, Unwarned = 0, Rear = 0, Time = 0, Won = false, Warnings = {}, Strikes = {}, Log = {} }
+	local fight = { Sim = Sim, Entities = entities, Agents = agents, Record = record, Rng = rng(opts.Seed * 7919 + 17), Now = now }
+	local Characters = {}
+	fight.Characters = Characters
+	function Characters.Now() return now end
+	function Characters.GetEntity(id) return entities[id] end
+	function Characters.Entities() return entities end
+	function Characters.PushIntent(id, action, variant, dx, dz) return Buffer.push(entities[id].Buffer, action, now, variant, dx, dz) end
+	function Characters.SetGuard(id, held)
+		if not held then Buffer.discard(entities[id].Buffer, "Block") end
+		return (Combat.setGuard(entities[id].Fighter, held, now))
+	end
+	function Characters.SetSprint(id, on) return Combat.setSprint(entities[id].Fighter, on, now) end
+	function Characters.MoveTo(id, point) entities[id].Goal = point end
+	function Characters.StopMoving(id) entities[id].Goal = nil end
+	function Characters.SetPace(id, pace) entities[id].Pace = math.clamp(pace, 0, 1) end
+	function Characters.Cue(kind, id, data) if opts.Trace then table.insert(record.Log, { now - 100, "Cue", kind, id, data }) end end
+	function Characters.CueTo() end
+	function Characters.RestoreFighter() end
+	function Characters.DeathblowTarget(id)
+		local e = entities[id]
+		for _, other in entities do
+			if Characters.IsHostile(id, other.Id) then
+				local to = other.Root.Position - e.Root.Position
+				local lx, lz = Strike.look(e.Root.Yaw)
+				if Combat.canDeathblow(e.Fighter, other.Fighter, to.Magnitude, (to.X * lx + to.Z * lz) / math.max(to.Magnitude, 1e-6), now) then return other end
+			end
+		end
+		return nil
+	end
+	function Characters.IsHostile(a, b) return (a > 0) ~= (b > 0) end
+	function Characters.Face(id, point)
+		local e = entities[id]
+		local f = e.Fighter
+		if f.State == "Dashing" or f.State == "Active" or Schema.isStunned(f.State) or Schema.isLocked(f.State) then return end
+		local dt = math.clamp(now - e.LastFace, TICK, 0.25)
+		e.LastFace = now
+		local wanted = Strike.yaw(point.X - e.Root.Position.X, point.Z - e.Root.Position.Z)
+		if wanted then
+			e.Root.Yaw = Strike.turn(e.Root.Yaw, wanted, Strike.turnStep(f.State, now - f.StateStart, if f.Move then f.Move.Timing.StartupSeconds else 0, dt))
+		end
+	end
+
+	local turns = {}
+	local env = { Characters = Characters, Settings = Settings, World = World, Weapons = Weapons, Tempo = Tempo, Schema = Schema, Combat = Combat, Spacing = Spacing,
+		Bodies = Bodies, ThreatCode = ThreatCode, GuardRoster = GuardRoster, Tactics = Tactics, Vector3 = Vector3, agents = agents, turns = turns, AIService = {},
+		BossRules = { scoreAnnounce = function() return false end }, AnimationRules = { LightLead = {}, MeleeLead = {}, Melee = {} }, Zones = {}, Telemetry = nil,
+	}
+	local mind = brain(opts.Source, env)
+
+	local player = body(1, opts.Weapon or "Jian", 0, 0, opts.PlayerStats)
+	entities[1] = player
+	local mob = World.Mobs[opts.Mob or "CorruptWanderingMonk"]
+	for n = 1, opts.Count or 1 do
+		local id = -1000 - n
+		local e = body(id, mob.Weapon, (n - 1) * 5 - (if (opts.Count or 1) > 1 then 2.5 else 0), -(opts.Apart or 14), mob.Stats, mob.Id)
+		entities[id] = e
+		local profile = table.clone(mob.AI)
+		profile.LeashRange = math.huge -- the field has no edge
+		agents[id] = { Id = id, Kind = "Mob", Definition = mob.Id, Profile = profile, Rng = rng(opts.Seed * 104729 + n * 31), Mode = "Engage", ModeSince = now, Target = 1,
+			Home = { Position = e.Root.Position }, Patrol = {}, LastSeen = now, Suspicion = 1, NextThink = now, PlannedFor = -math.huge, DeflectAt = math.huge,
+			GuardUntil = -math.huge, RecomposeUntil = -math.huge, StrafeSign = 1, StrafeUntil = -math.huge, NextSpecial = math.huge, HoldUntil = -math.huge }
+		agents[id].Mind = mind.mindFor(agents[id], opts.New == true)
+	end
+	for _, e in entities do table.insert(order, e) end
+	table.sort(order, function(a, b) return a.Id > b.Id end)
+	if opts.Setup then opts.Setup(fight) end
+
+	local warned = {} -- foe id -> when its current warning was first shown
+	local function push(e) -- one action start per tick, as CharacterService.drainBuffer
+		local action, press, _, dx, dz = Buffer.pop(e.Buffer, now, e.Eligible)
+		if not action then return end
+		local f = e.Fighter
+		local victim = nil
+		if action == "Heavy" then
+			victim = Characters.DeathblowTarget(e.Id)
+		end
+		if victim then
+			Combat.executeDeathblow(f, victim.Fighter, now, events, victim.Ordinary)
+		elseif action == "Light" or action == "Heavy" or action == "WeaponArt" then
+			local kind = if action == "Light" and f.Sprinting and f.State == "Idle" then "RunningAttack" else action
+			local previous = f.State
+			if Combat.tryAttack(f, kind, now) then
+				e.Aim = if e.Id > 0 and previous ~= "Blocking" then Strike.yaw(dx or 0, dz or 0) or e.Root.Yaw else e.Root.Yaw
+				if e.Id < 0 then
+					record.Moves[f.Move.Id] = (record.Moves[f.Move.Id] or 0) + 1
+					record.Swings += 1
+					local tell = warned[e.Id]
+					e.WarnedAt = if tell and tell.Move == f.Move.Id then tell.At else nil
+					e.WarnedFront = e.WarnedAt ~= nil and tell.Front
+				end
+			end
+		elseif action == "Dash" or action == "Roll" then
+			Combat.tryDash(f, action, now, dx or 0, dz or 0, events, press)
+		elseif action == "Deflect" then
+			Combat.tryDeflect(f, now, press)
+		end
+	end
+	for _, e in entities do
+		e.Eligible = function(action)
+			local f = e.Fighter
+			if action == "Block" then return true end
+			if action == "Deflect" and Combat.defenceLocked(f, now) then return false end
+			local kind = if action == "Light" and f.Sprinting and f.State == "Idle" then "RunningAttack" else action
+			return (Schema.canAct(f.State, kind, f.Stamina, f.Posture, Combat.context(f, now)))
+		end
+	end
+
+	local limit = now + (opts.Seconds or 90)
+	while now < limit do
+		now += TICK
+		fight.Now = now
+		table.clear(events)
+		for _, agent in agents do
+			mind.update(agent, now)
+			Characters.SetPace(agent.Id, if agent.Mind and agent.Mind.Rush then (if agent.Pending and agent.Pending.Run then 1 else 0.85) else Spacing.pace(agent.Mode, (player.Root.Position - entities[agent.Id].Root.Position).Magnitude, 4))
+			local tell = entities[agent.Id].Model.Attributes.AsuraTelegraph
+			if tell and tell ~= (warned[agent.Id] and warned[agent.Id].Raw) then
+				local class, move, impact = string.match(tell, "^(%a+)|([^|]*)|([%d%.]+)$")
+				local to = entities[agent.Id].Root.Position - player.Root.Position
+				local lx, lz = Strike.look(player.Root.Yaw)
+				warned[agent.Id] = { Raw = tell, At = now, Class = class, Move = move, Impact = tonumber(impact), Front = to.X * lx + to.Z * lz >= 0.2 * to.Magnitude }
+				table.insert(record.Warnings, warned[agent.Id])
+			end
+		end
+		fight.Warned = warned
+		opts.Policy(fight, player, now)
+		for _, e in order do
+			local f = e.Fighter
+			if not (f.State == "Active" and now >= f.StateEnd) then
+				Combat.step(f, now, TICK, events)
+				if f.GuardHeld and (f.State == "Idle" or f.State == "Hitstun") then Combat.setGuard(f, true, now) end
+				push(e)
+			end
+		end
+		local contacts = {}
+		for _, e in order do
+			local f = e.Fighter
+			local move = f.Move
+			if f.State == "Active" and move then
+				if e.YawFor ~= f.MoveStart then
+					if e.Id < 0 then table.insert(record.Strikes, { e.Id, now, move.Id }) end
+					e.YawFor, e.Yaw = f.MoveStart, Strike.commit(e.Aim, e.Root.Yaw, move.Timing.StartupSeconds)
+				end
+				for _, other in order do
+					if Characters.IsHostile(e.Id, other.Id) and not f.HitRegistry[other.Id] and other.Fighter.State ~= "KO" then
+						local to = other.Root.Position - e.Root.Position
+						local bearing = Strike.yaw(to.X, to.Z)
+						local reach = move.Reach + f.ReachBonus + move.Lunge * 0.35 + BODY
+						local slack = math.atan(BODY / math.max(to.Magnitude, 0.5)) + (if move.Arc > Strike.SlashArc then math.rad(move.Arc) * 0.5 else 0)
+						if to.Magnitude <= reach and (not bearing or math.abs(Strike.delta(e.Yaw, bearing)) <= slack) then
+							table.insert(contacts, { e, other, move, bearing or 0 })
+						end
+					end
+				end
+			end
+		end
+		for _, c in contacts do
+			local attacker, defender, move, bearing = c[1], c[2], c[3], c[4]
+			local facing = math.cos(Strike.delta(defender.Root.Yaw, bearing + math.pi)) >= 0.15
+			local before = defender.Fighter.ActiveHP
+			local outcome = Combat.resolveHit(attacker.Fighter, defender.Fighter, now, { Facing = facing, Region = "Torso" }, events)
+			local list = if attacker.Id > 0 then record.Outcomes else record.FoeOutcomes
+			list[outcome] = (list[outcome] or 0) + 1
+			if opts.Trace then table.insert(record.Log, { now - 100, attacker.Id, move.Id, outcome, before - defender.Fighter.ActiveHP, defender.Fighter.Posture }) end
+			if attacker.Id < 0 then
+				if not attacker.WarnedAt then
+					record.Unwarned += 1
+					if opts.Trace then table.insert(record.Log, { now - 100, "UNWARNED", attacker.Id, move.Id }) end
+				end
+				if not facing and outcome ~= "Whiff" and not attacker.WarnedFront then record.Rear += 1 end -- behind now, and behind when it was announced
+			end
+		end
+		for _, event in events do
+			mind.tacticsEvent(event)
+			if opts.OnEvent then opts.OnEvent(fight, event) end
+			if opts.Trace and event.Kind ~= "Whiff" then table.insert(record.Log, { now - 100, "Event", event.Kind, event.Source, event.Target, event.Value }) end
+		end
+		for _, e in order do
+			local f = e.Fighter
+			if f.State == "Active" and now >= f.StateEnd then Combat.step(f, now, TICK, events) end
+			local from, velocity = e.Root.Position, Vector3.zero
+			if f.State == "Dashing" then
+				velocity = Vector3.new(f.DashDirX, 0, f.DashDirZ) * (f.DashDistance / f.DashDuration)
+			elseif e.Goal and f.State ~= "KO" then
+				local to = Vector3.new(e.Goal.X - from.X, 0, e.Goal.Z - from.Z)
+				local speed = Settings.Movement.WalkSpeed * Combat.speedMultiplier(f) * e.Pace
+				if to.Magnitude > 0.05 then velocity = to.Unit * math.min(speed, to.Magnitude / TICK) end
+			end
+			local at = from + velocity * TICK
+			for _, other in order do -- two bodies never overlap
+				if other ~= e and other.Fighter.State ~= "KO" then
+					local gap = Vector3.new(at.X - other.Root.Position.X, 0, at.Z - other.Root.Position.Z)
+					if gap.Magnitude < 2 and f.State ~= "Dashing" then at = other.Root.Position + (if gap.Magnitude > 1e-3 then gap.Unit else Vector3.xAxis) * 2 end
+				end
+			end
+			e.Root.Position, e.Root.AssemblyLinearVelocity = at, velocity
+		end
+		local standing = 0
+		for id, e in entities do if id < 0 and e.Fighter.State ~= "KO" then standing += 1 end end
+		if player.Fighter.State == "KO" or standing == 0 then
+			record.Won = standing == 0 and player.Fighter.State ~= "KO"
+			break
+		end
+	end
+	record.Time = now - 100
+	record.Health = player.Fighter.ActiveHP
+	record.FoeHealth = 0
+	for id, e in entities do if id < 0 then record.FoeHealth += e.Fighter.ActiveHP end end
+	return record
+end
+
+return Sim

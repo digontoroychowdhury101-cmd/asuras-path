@@ -25,7 +25,7 @@ local CLASS_TEXT: { [string]: string } = { Light = "SLASH", Heavy = "HEAVY", Per
 export type Plate = {
 	Gui: BillboardGui, Name: TextLabel, Fill: Frame, Trail: Frame, Posture: Frame, Track: Frame, PostureTrack: Frame, Warn: Frame, Ring: Frame, RingStroke: UIStroke,
 	Cue: TextLabel, Icon: CanvasGroup?, IconKind: string, Trailing: number, Raw: string, Class: string, Start: number, Impact: number, Counter: string?,
-	Adornee: BasePart?, Mode: string, Lift: number, Knots: KnotPips.Row, OpenMark: TextLabel, OpenShown: boolean,
+	Adornee: BasePart?, Mode: string, Lift: number, Knots: KnotPips.Row, OpenMark: TextLabel, MarkShown: string,
 	FillRatio: number, TrailRatio: number, PostureRatio: number, PostureColor: Color3, NameColor: Color3,
 	DeferredTelegraphTime: number?, WarningShown: boolean, RingScale: number, RingColor: Color3, RingThickness: number, CueText: string, CueColor: Color3,
 }
@@ -72,7 +72,7 @@ function Plate.build(gui: ScreenGui, entity: any, range: number): Plate
 	-- "OPEN" beside the posture bar while the foe can neither guard nor deflect: the recoil after a
 	-- deflected blow or a dodged swing's recovery, the window for a free counter. Steady, never flashing.
 	local openMark = HudKit.label(billboard, "OPEN", 10, Enum.Font.GothamBold, C.Ivory, {
-		Name = "Open", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.5, WIDTH * 0.375 + 4, 0, 67), Size = UDim2.fromOffset(30, 12),
+		Name = "Open", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.5, WIDTH * 0.375 + 4, 0, 67), Size = UDim2.fromOffset(70, 12),
 		TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.2, Visible = false,
 	})
 	-- A guard's knots sit under the posture bar, where the eye already is when the stance breaks.
@@ -80,7 +80,7 @@ function Plate.build(gui: ScreenGui, entity: any, range: number): Plate
 	return {
 		Gui = billboard, Name = name, Fill = fill, Trail = trail, Posture = posture, Track = track, PostureTrack = postureTrack, Warn = warn, Ring = ring, RingStroke = ringStroke,
 		Cue = cue, Icon = nil, IconKind = "", Trailing = 1, Raw = "", Class = "", Start = 0, Impact = 0, Counter = nil,
-		Adornee = entity.Root, Mode = "Hidden", Lift = 0, Knots = knots, OpenMark = openMark, OpenShown = false,
+		Adornee = entity.Root, Mode = "Hidden", Lift = 0, Knots = knots, OpenMark = openMark, MarkShown = "",
 		FillRatio = 1, TrailRatio = 1, PostureRatio = 0, PostureColor = C.Gold, NameColor = C.Ivory,
 		DeferredTelegraphTime = nil, WarningShown = false, RingScale = 1, RingColor = C.Ivory, RingThickness = 2, CueText = "", CueColor = C.Ivory,
 	}
@@ -153,6 +153,8 @@ function Plate.telegraph(plate: Plate, model: Model, now: number)
 		if class and tonumber(impact) then
 			plate.Class, plate.Start, plate.Impact, plate.Counter = class, now, tonumber(impact) :: number, nil
 		end
+	elseif raw == nil and plate.Raw ~= "" then -- the attack was called off: its countdown goes too
+		plate.Raw, plate.Impact = "", 0
 	end
 	if plate.DeferredTelegraphTime == nil then drawTelegraph(plate, now) end
 end

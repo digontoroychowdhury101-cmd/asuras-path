@@ -384,6 +384,16 @@ local UNARMED: WeaponSpec = {
 			StaminaCost = 8.0, QiCost = 0, Reach = 4.2, Arc = 30, Lunge = 3.0,
 			DamageType = "Blunt", Trauma = trauma(0.10, 0.06, 0, 0), Animation = "Unarmed.HangingPalm",
 		},
+		-- The elbow at a speed a player can read (FoeTactics, the monk's short hand): contact at 0.55 s, over at 1.2 s. Damage, reach
+		-- and arc are the elbow's, and so is its clip: contact falls at the same fraction of the move (0.46).
+		{
+			Id = "Unarmed_RaisedElbow", Name = "Raised Elbow", Kind = "Heavy", ComboIndex = 0,
+			Startup = 46, Active = 4, Recovery = 50, ComboWindow = 0, CancelFrom = 14,
+			BaseDamage = 14, PostureDamage = 26, Bleed = 0, DeflectVulnerability = 0.85,
+			Deflectable = true, Unblockable = false, HyperArmor = false,
+			StaminaCost = 8.0, QiCost = 0, Reach = 4.2, Arc = 30, Lunge = 3.0,
+			DamageType = "Blunt", Trauma = trauma(0.10, 0.06, 0, 0), Animation = "Unarmed.RaisedElbow",
+		},
 	},
 }
 

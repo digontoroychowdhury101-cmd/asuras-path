@@ -182,6 +182,10 @@ local Settings = {
 		PostureMultiplier = 1.25,
 	},
 
+	-- THE SWITCH for foes that fight by a Tactics list (WorldDefinitions Tactics, FoeTactics). Off: every foe fights exactly as
+	-- before. It goes on only after the creator has fought old and new back to back. Read as each foe rises.
+	FoeTactics = { Enabled = false },
+
 	Feint = {
 		-- Seconds after Startup begins during which a Heavy or Weapon Art may be feinted.
 		Window = 0.15,
