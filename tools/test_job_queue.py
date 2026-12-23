@@ -174,19 +174,22 @@ try:
     check("and a third waits for a place", q("wait", str(third))[0] == 0 and ticket(third)["started_s"] >= min(ticket(n)["started_s"] for n in two) + 0.5
           and any(ticket(n)["ended"] <= ticket(third)["started"] for n in two))
 
-    # film hours: films wait for the FILM_BLOCK file; while it is there nothing else starts, in either lane
+    # film hours: films wait for the FILM_BLOCK file; while it is there nothing else starts on the PC
     marker = D / "q" / "FILM_BLOCK"
     film = add("true", "film")
     busy = add(f"[ -e {w}/quiet ] || {{ echo 'PREFLIGHT FAILED: the PC is busy: 99% CPU over a minute'; exit 1; }}", "film")
     check("without the marker a film waits and other jobs run", q("wait", str(add("true")))[0] == 0 and ticket(film)["state"] == "ready")
     marker.write_text("")
-    rest = [add("true"), add("true", "render", "5", "--where", "cloud")]
+    rest = add("true")
+    cloud = [add("true", "render", "5", "--where", where) for where in ("either", "cloud")]
     log = D / "q" / "logs" / f"{busy:04d}.log"
     again = until(lambda: log.exists() and log.read_text().count("PREFLIGHT") >= 3)
     check("a film refused by a busy PC goes back in line", again and ticket(film)["state"] == "done" and ticket(busy)["state"] in ("ready", "running"))
-    check("in film hours nothing else starts", [ticket(n)["state"] for n in rest] == ["ready", "ready"] and marker.exists())
+    check("in film hours nothing else starts on the PC", ticket(rest)["state"] == "ready" and marker.exists())
+    check("in film hours the cloud lane goes on, and an either job goes there",
+          until(lambda: all(ticket(n)["state"] == "done" for n in cloud)) and [ticket(n)["lane"] for n in cloud] == ["cloud"] * 2 and marker.exists())
     (D / "quiet").write_text("")
-    check("film hours end after the last film, then the rest runs", [q("wait", str(n))[0] for n in [busy, *rest]] == [0, 0, 0] and not marker.exists())
+    check("film hours end after the last film, then the rest runs", [q("wait", str(n))[0] for n in (busy, rest)] == [0, 0] and not marker.exists())
 finally:
     (D / "q" / "STOP").write_text("")
 print(f"job queue: {checks[0]} passed, {checks[1]} failed  ({D})")

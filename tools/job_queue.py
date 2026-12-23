@@ -12,8 +12,9 @@ The runner only starts jobs. Each job has its own keeper process (_exec) that ho
 killing the runner stops nothing, and killing the keeper kills its whole job and puts the ticket back once.
 Every command starts the runner when none is alive. A job that exits 75 says "this place is unavailable": an `either` ticket
 moves to the other lane. Job environment: ASURA_LANE (pc or cloud), ASURA_TICKET.
-Film hours: while a file named FILM_BLOCK is in the queue folder only films start, on a PC the chats keep quiet; without it films
-wait and everything else runs. It goes away by itself after the last film. A film the PC was too busy for goes back in line.
+Film hours: while a file named FILM_BLOCK is in the queue folder only films start on the PC, which the chats keep quiet; without it
+films wait and everything else runs. The cloud lane goes on, so an `either` ticket then runs there. The file goes away by itself
+after the last film. A film the PC was too busy for goes back in line.
 A --hold ticket runs at any time.
 """
 from __future__ import annotations
@@ -160,7 +161,7 @@ def fits(t: dict, lane: str) -> bool:
 
 
 def next_ticket(all_: list[dict], lane: str) -> dict | None:
-    state, films = {t["n"]: t["state"] for t in all_}, BLOCK.exists()
+    state, films = {t["n"]: t["state"] for t in all_}, lane == "pc" and BLOCK.exists()
     ready = [t for t in all_ if t["state"] == "ready" and t["where"] in (lane, "either") and fits(t, lane)
              and (t["hold"] or (t["kind"] == "film") == films) and state.get(t["after"], "done") in OVER]
     return min(ready, key=rank, default=None)
