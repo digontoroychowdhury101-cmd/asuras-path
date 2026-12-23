@@ -100,6 +100,8 @@ local Settings = {
 		DeflectSpamDecay = 0.45,
 		DeflectReflectScale = 0.6,
 		DeflectMinimumReflect = 8,
+		-- What a heavy thrown into a reaching hand (FoeTactics) costs its thrower at least: near half a new player's posture.
+		TurnedHeavyReflect = 45,
 		DeflectChainFloor = 0.030,
 		-- Rapid presses past this chain open no deflect window at all: the press only guards. Tapping Guard is
 		-- then never better than holding it. A pause longer than DeflectSpamLockout, or a success, clears the chain.

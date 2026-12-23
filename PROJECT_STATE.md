@@ -1,3 +1,4 @@
+The new Oath-Bound Monk's seven rulings are in, still switched off (CombatSettings.FoeTactics). Next: hear the 155 in a Play, film old beside new Monk, then Bosses' repairs with Cairn's second slam.
 The Colab runner's two faults are closed and its lane takes jobs under 15 minutes; a film waits up to five minutes for a busy PC. Next: sync, one save, then hear the 155 in a Play.
 Moves that are called off fall silent (boss specials, felled bosses, weapon arts struck out of windup); Drust's claws and bite peak on the hit; upload and backup tools refuse unsafe repeats. Next: sync, one save, then hear the 155 in a Play.
 155 approved moves and sounds registered; boss specials, ordinary spells and three bosses' steps now have callers. Limb test in every full run. Next: fixes from review (called-off moves), sync, one save, then hear them in a Play.

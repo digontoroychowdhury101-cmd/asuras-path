@@ -153,7 +153,7 @@ function Sim.fight(opts)
 	local mob = World.Mobs[opts.Mob or "CorruptWanderingMonk"]
 	for n = 1, opts.Count or 1 do
 		local id = -1000 - n
-		local e = body(id, mob.Weapon, (n - 1) * 5 - (if (opts.Count or 1) > 1 then 2.5 else 0), -(opts.Apart or 14), mob.Stats, mob.Id)
+		local e = body(id, mob.Weapon, (n - 1) * 5 - (if (opts.Count or 1) > 1 then 2.5 else 0), -(opts.Apart or 25), mob.Stats, mob.Id)
 		entities[id] = e
 		local profile = table.clone(mob.AI)
 		profile.LeashRange = math.huge -- the field has no edge
@@ -164,6 +164,7 @@ function Sim.fight(opts)
 	end
 	for _, e in entities do table.insert(order, e) end
 	table.sort(order, function(a, b) return a.Id > b.Id end)
+	fight.Body, fight.TacticsEvent = body, mind.tacticsEvent
 	if opts.Setup then opts.Setup(fight) end
 
 	local warned = {} -- foe id -> when its current warning was first shown
@@ -185,8 +186,11 @@ function Sim.fight(opts)
 				if e.Id < 0 then
 					record.Moves[f.Move.Id] = (record.Moves[f.Move.Id] or 0) + 1
 					record.Swings += 1
+					-- One warning covers one swing: this move, landing when the marker said.
 					local tell = warned[e.Id]
-					e.WarnedAt = if tell and tell.Move == f.Move.Id then tell.At else nil
+					local told = tell and not tell.Used and tell.Move == f.Move.Id and math.abs(now + f.Move.Timing.StartupSeconds - tell.Impact) < 0.05
+					e.WarnedAt = if told then tell.At else nil
+					if told then tell.Used = true end
 					e.WarnedFront = e.WarnedAt ~= nil and tell.Front
 				end
 			end
@@ -215,6 +219,7 @@ function Sim.fight(opts)
 			mind.update(agent, now)
 			Characters.SetPace(agent.Id, if agent.Mind and agent.Mind.Rush then (if agent.Pending and agent.Pending.Run then 1 else 0.85) else Spacing.pace(agent.Mode, (player.Root.Position - entities[agent.Id].Root.Position).Magnitude, 4))
 			local tell = entities[agent.Id].Model.Attributes.AsuraTelegraph
+			if not tell then warned[agent.Id] = nil end -- withdrawn
 			if tell and tell ~= (warned[agent.Id] and warned[agent.Id].Raw) then
 				local class, move, impact = string.match(tell, "^(%a+)|([^|]*)|([%d%.]+)$")
 				local to = entities[agent.Id].Root.Position - player.Root.Position
@@ -259,6 +264,7 @@ function Sim.fight(opts)
 			local attacker, defender, move, bearing = c[1], c[2], c[3], c[4]
 			local facing = math.cos(Strike.delta(defender.Root.Yaw, bearing + math.pi)) >= 0.15
 			local before = defender.Fighter.ActiveHP
+			if opts.OnContact then opts.OnContact(fight, attacker, defender, move) end
 			local outcome = Combat.resolveHit(attacker.Fighter, defender.Fighter, now, { Facing = facing, Region = "Torso" }, events)
 			local list = if attacker.Id > 0 then record.Outcomes else record.FoeOutcomes
 			list[outcome] = (list[outcome] or 0) + 1

@@ -194,9 +194,9 @@ export type Fighter = {
 	DexterityScale: number,
 	PoiseArmor: number,
 	ReachBonus: number,
-	-- An open hand behind a raised guard (FoeTactics): it turns lights aside like a timed deflect, and heavies too with TurnHeavy.
-	Turning: boolean,
-	TurnHeavy: boolean,
+	-- A hand shown behind a raised guard (FoeTactics): it turns that weight of blow aside like a timed deflect. Reaching for a
+	-- heavy, it leaves the body bare to a light.
+	Turning: ("Light" | "Heavy")?,
 	-- ActiveHP floors at 1 (multi-phase bosses); cleared for the final phase.
 	KOProtected: boolean,
 	InvulnerableUntil: number,
@@ -442,8 +442,6 @@ function Rules.new(id: number, weapon: WeaponType?, now: number): Fighter
 		DexterityScale = 1,
 		PoiseArmor = 0,
 		ReachBonus = 0,
-		Turning = false,
-		TurnHeavy = false,
 		KOProtected = false,
 		InvulnerableUntil = -NEVER,
 		PendingHeal = 0,
@@ -488,7 +486,7 @@ function Rules.restore(f: Fighter, now: number, full: boolean?)
 	f.DeflectChain = 0
 	f.RecoilUntil = -NEVER
 	f.EvadedBy = 0
-	f.Turning, f.TurnHeavy = false, false
+	f.Turning = nil
 	f.PendingKO = false
 	f.DeathblowPartner = 0
 	f.GuardHeld = false
@@ -1550,12 +1548,14 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 	local defenderWeapon = Weapons.Weapons[snap.DefenderWeapon]
 
 	-- 2. Perfect deflect: negate damage, heavy posture onto the attacker, spark.
-	local turned = defender.Turning and not move.Unblockable and (move.Kind == "Light" or move.Kind == "RunningAttack" or defender.TurnHeavy)
+	local weight = if move.Kind == "Light" or move.Kind == "RunningAttack" then "Light" else "Heavy"
+	local turned = defender.Turning == weight and not move.Unblockable
 		and (defenderState == "Blocking" or (defenderState == "Blockstun" and not Rules.recoiling(defender, at)))
 	if hit.Facing and move.Deflectable and (turned or if move.Unblockable then Rules.isPerilousDeflectTimed(defender, at) else Rules.isDeflectTimed(defender, at)) then
 		local outcome = Weapons.deflectOutcome(move, attackerWeapon, defenderWeapon)
 		local bonus = Weapons.postureDamage(move,attackerWeapon)*(defenderWeapon.PostureReflect or 0)
 		local reflected = math.max(outcome.AttackerPosture-bonus, Settings.Posture.DeflectMinimumReflect)+bonus
+		if turned and weight == "Heavy" then reflected = math.max(reflected, Settings.Posture.TurnedHeavyReflect) end
 		Rules.addPosture(defender, outcome.DefenderPosture, now, events, attacker.Id, true)
 		deflectQi(defender)
 		defender.DeflectChain = 0
@@ -1581,7 +1581,8 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 	-- Guard (held block, blockstun, or a mistimed deflect), as of the contact instant.
 	-- A deflect's recoil is Blockstun that does not guard: the deflector's counter lands clean.
 	local recoiling = defenderState == "Blockstun" and Rules.recoiling(defender, at)
-	local guarding = hit.Facing and not recoiling and (defenderState == "Blocking" or defenderState == "Blockstun" or defenderState == "Deflecting")
+	local under = weight == "Light" and defender.Turning == "Heavy"
+	local guarding = hit.Facing and not recoiling and not under and (defenderState == "Blocking" or defenderState == "Blockstun" or defenderState == "Deflecting")
 	local guardShattered = false
 	if guarding and not move.Unblockable then
 		local outcome = Weapons.blockOutcome(move, attackerWeapon, defenderWeapon, defender.Stamina)

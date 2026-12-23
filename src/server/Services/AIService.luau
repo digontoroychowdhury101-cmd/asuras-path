@@ -109,6 +109,7 @@ type Agent = {
 	Clearance: number,
 	Zone: Zones.Zone?, -- Monastery spawns fight only inside their zone (batch 15, #27)
 	Mind: Tactics.Mind?, -- a mob that fights by its Tactics list; nil: the dice below (react, decide)
+	Against: number?, -- the target its Mind has been fighting
 	Knots: GuardRoster.Knots?, -- guards only (a Mobs row with Knots): the server-owned knot count
 }
 
@@ -820,7 +821,10 @@ local function tacticsAct(agent: Agent): Tactics.Act
 		end,
 		CanPay = function(step)
 			local self = bodies()
-			return self ~= nil and self.Fighter.Qi >= stepMove(self.Fighter, step, Characters.Now()).QiCost
+			if not self then return false end
+			local f = self.Fighter
+			local move = stepMove(f, step, Characters.Now())
+			return f.Qi >= move.QiCost and f.Stamina >= Combat.attackStaminaCost(f, move)
 		end,
 		Cancel = function()
 			if agent.Pending == nil then return end
@@ -830,14 +834,15 @@ local function tacticsAct(agent: Agent): Tactics.Act
 			if self then self.Model:SetAttribute("AsuraTelegraph", nil) end
 		end,
 		Guard = function(up) Characters.SetGuard(agent.Id, up) end,
-		Hand = function(open)
+		Hand = function(turns)
 			local self = bodies()
-			if self then self.Fighter.Turning = open end
+			if self then self.Fighter.Turning = turns end
 		end,
 		Stance = function(name)
 			local self = bodies()
 			if self and self.Model:GetAttribute("AsuraFoeStance") ~= name then
 				self.Model:SetAttribute("AsuraFoeStance", name)
+				Characters.Cue("FoeStance", agent.Id, { stance = name })
 			end
 		end,
 		SlipBack = function()
@@ -869,11 +874,14 @@ local function tacticsView(agent: Agent, self: Entity, target: Entity, now: numb
 	local turn = turns[target.Id]
 	local free = turn == nil or Spacing.mayOpen(turn.Holder, agent.Id, turn.Since, turn.Until, now)
 	local cover = false
-	if turn and turn.Holder ~= agent.Id then
-		-- The partner is being punished: the other may step in, with the slow palm only.
-		local holder = Characters.GetEntity(turn.Holder)
-		local state = if holder then holder.Fighter.State else "Idle"
-		cover = holder ~= nil and (state == "Hitstun" or state == "StanceBroken" or Combat.recoiling(holder.Fighter, now))
+	-- While a partner is being punished this one keeps off, until the string has gone on long enough to be greedy.
+	for id, partner in agents do
+		local other = if partner ~= agent and partner.Target == agent.Target and not partner.Boss then Characters.GetEntity(id) else nil
+		if other and (other.Fighter.State == "Hitstun" or other.Fighter.State == "StanceBroken" or Combat.recoiling(other.Fighter, now)) then
+			free = false
+			cover = partner.Mind ~= nil and partner.Mind.Struck >= partner.Mind.Spec.CoverAfter
+			break
+		end
 	end
 	return {
 		Now = now, Dt = dt, Self = self.Fighter, Foe = target.Fighter, Gap = offset.Magnitude, Reach = reachOf(agent, self.Fighter),
@@ -889,7 +897,8 @@ local function tacticsTick(agent: Agent, mind: Tactics.Mind, self: Entity, targe
 	if turn and turn.Holder == agent.Id and (agent.Pending ~= nil or fired or self.Fighter.State ~= "Idle") and self.Fighter.State ~= "Blocking" then
 		turn.Until = now + Spacing.TurnGap
 	end
-	Tactics.tick(mind, tacticsView(agent, self, target, now, Tempo.TickSeconds, fired))
+	local view = tacticsView(agent, self, target, now, Tempo.TickSeconds, fired)
+	if agent.Mode == "Combat" then Tactics.tick(mind, view) else Tactics.look(mind, view) end -- it runs a player down with its guard lowered
 end
 
 local function tacticsThink(agent: Agent, mind: Tactics.Mind, self: Entity, target: Entity, now: number, fired: boolean)
@@ -929,7 +938,7 @@ local function tacticsEvent(event: Combat.Event)
 			local now = Characters.Now()
 			Tactics.event(mind, self.Fighter, event.Kind, if dealt then "Dealt" else "Took", if move then move.Kind else nil, now)
 			if event.Kind == "DeflectSpark" and not dealt and other.Id ~= agent.Target then -- the answer is for the one who struck
-				mind.Phrase, mind.Hurry = nil, false
+				mind.Phrase, mind.Hurry, mind.GuardAt = nil, false, now
 			end
 		end
 	end
@@ -941,10 +950,11 @@ local function mindFor(agent: Agent, forced: boolean?): Tactics.Mind?
 	local on = if forced ~= nil then forced else Settings.FoeTactics.Enabled
 	local e = Characters.GetEntity(agent.Id)
 	if not on or not mob or not mob.Tactics or not e then return nil end
+	e.Model:SetAttribute("AsuraFoeTactics", true) -- the client shows this foe's new tells, and an old one's never
 	return Tactics.new(mob.Tactics, tacticsAct(agent), e.Fighter.PoiseArmor, function() return agent.Rng:NextNumber() end, Characters.Now())
 end
 
--- No one to fight: guard, hand and phrase go.
+-- Its stance is broken or it is put back: guard, hand and phrase go.
 local function calm(agent: Agent, f: Combat.Fighter, now: number)
 	if agent.Mind then Tactics.stop(agent.Mind, f, now) end
 end
@@ -1491,6 +1501,17 @@ local function update(agent: Agent, now: number)
 		setMode(agent, "Combat", now)
 	end
 
+	-- A foe with a mind fights one player at a time. When that one dies, hides or leaves, or it turns to another, it starts
+	-- afresh, before anything it had warned can land on someone else.
+	if agent.Mind then
+		local known = if agent.Target ~= 0 then Characters.GetEntity(agent.Target) else nil
+		if not known or not isTargetable(agent, known) then agent.Target = 0 end
+		if agent.Against ~= agent.Target then
+			Tactics.forget(agent.Mind, f, now)
+			agent.Against = agent.Target
+		end
+	end
+
 	local pending = agent.Pending
 	local fired = pending ~= nil and now >= pending.At
 	if pending and fired then
@@ -1506,13 +1527,12 @@ local function update(agent: Agent, now: number)
 	if target and not isTargetable(agent, target) then
 		target = nil
 		agent.Target = 0
-		calm(agent, f, now) -- a blow warned to one player is never thrown at the next
 	end
 	if target and (agent.Mode == "Combat" or agent.Mode == "Engage") then
 		scoreAnnounce(agent, target)
 		if agent.Mind == nil then
 			react(agent, self, target, now)
-		elseif agent.Mode == "Combat" then -- it runs a player down with its guard lowered
+		else
 			tacticsTick(agent, agent.Mind, self, target, now, fired)
 		end
 	end
@@ -1540,7 +1560,6 @@ local function update(agent: Agent, now: number)
 	end
 
 	if agent.Mode == "Return" then
-		calm(agent, f, now)
 		moveTo(agent, agent.Home.Position)
 		if homeDistance <= 4 then
 			Characters.RestoreFighter(agent.Id)
@@ -1624,7 +1643,6 @@ local function update(agent: Agent, now: number)
 		agent.Target = if seen then seen.Id else 0
 	end
 	if not target then
-		calm(agent, f, now)
 		if now - agent.LastSeen > profile.SearchTime then
 			Characters.SetSprint(agent.Id, false)
 			setMode(agent, "Return", now)

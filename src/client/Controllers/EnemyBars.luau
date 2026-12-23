@@ -109,9 +109,9 @@ function Bars.step(view: View, dt: number, locked: any?, focus: any?)
 				plate.Posture.BackgroundColor3 = postureColor
 			end
 			KnotPips.draw(plate.Knots, entity.Model)
-			-- OPEN: hit it now. HAND OPEN: a foe that fights by FoeTactics is about to turn light attacks aside.
+			-- OPEN: hit it now. HAND OPEN, REACHING: a foe that fights by FoeTactics will turn lights, or heavies.
 			local stance = entity.Model:GetAttribute("AsuraFoeStance")
-			local mark = if placement.Mode == "Hidden" then "" elseif snapshot.Open == true then "OPEN" elseif stance == "Listening" or stance == "Reach" then "HAND OPEN" else ""
+			local mark = if placement.Mode == "Hidden" then "" elseif snapshot.Open == true then "OPEN" elseif stance == "Listening" then "HAND OPEN" elseif stance == "Reach" then "REACHING" else ""
 			if mark ~= plate.MarkShown then
 				plate.MarkShown = mark
 				plate.OpenMark.Visible = mark ~= ""

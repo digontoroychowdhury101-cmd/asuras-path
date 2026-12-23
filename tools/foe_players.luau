@@ -185,7 +185,7 @@ Players.Lazy = { "SprintLights", "BackTurnedLights", "BackTurnedHeavies", "BackT
 
 -- Readers --------------------------------------------------------------------------------------
 
--- skill: { Reaction, ReactionSd, Timing, Misread, Answers = { [move id or "Any"]: answer }, ProbeEvery, UseFeint, UseHeavy, Greed }
+-- skill: { Reaction, ReactionSd, Timing, Misread, Answers = { [move id or "Any"]: answer }, ProbeEvery, UseHeavy, Greed }
 -- Answers: "Deflect", "Dodge", "Guard", "Heavy" (strike first).
 function Players.Reader(state, skill, sim)
 	state.Seen = {}
@@ -252,32 +252,27 @@ function Players.Reader(state, skill, sim)
 			end
 			return
 		end
-		-- The open hand is on screen. A sharp player brings a heavy or a feint to it; a newcomer who has been turned aside once waits.
+		-- The hand he shows is on screen. A sharp player brings a heavy to the listening hand and a light to the reaching one;
+		-- a newcomer who has been turned aside once waits for either to close.
 		if f.State == "Blockstun" and sim.Combat.recoiling(f, now) then state.Turned = true end
-		local listening = target.Model.Attributes.AsuraFoeStance == "Listening"
-		state.Hand = if listening then state.Hand or now + skill.Reaction else nil
-		local wary = state.Hand ~= nil and now >= state.Hand and (skill.UseFeint or state.Turned)
-		if wary and not skill.UseFeint then return end
+		local stance = target.Model.Attributes.AsuraFoeStance
+		if stance ~= state.Stance then state.Stance, state.StanceAt = stance, now + skill.Reaction end
+		local hand = if now >= (state.StanceAt or 0) and (stance == "Listening" or stance == "Reach") then stance else nil
+		local sharp = skill.UseHeavy == 1
+		if hand and state.Turned and not sharp then return end
+		if sharp and hand and not state.Quick then state.Probe, state.Quick = now, true end -- it is an invitation: no waiting
+		if not hand then state.Quick = nil end
 		if gap < 7.4 and f.State == "Idle" and now >= (state.Probe or 0) then -- neutral: a probe now and then
 			state.Probe = now + sim.gauss(rng, skill.ProbeEvery or 1.4, 0.3)
-			local guarding = s.State == "Blocking"
-			if guarding and skill.UseFeint and rng:NextNumber() < 0.5 then
-				press(fight, player, "Heavy", x, z)
-				state.FeintAt = now + 0.1
-			else
-				press(fight, player, if guarding and rng:NextNumber() < (skill.UseHeavy or 0) then "Heavy" else "Light", x, z)
-			end
-		end
-		if state.FeintAt and now >= state.FeintAt then
-			state.FeintAt = nil
-			sim.Combat.tryFeint(f, now, {})
+			local heavy = hand ~= "Reach" and s.State == "Blocking" and rng:NextNumber() < (skill.UseHeavy or 0)
+			press(fight, player, if heavy then "Heavy" else "Light", x, z)
 		end
 	end
 end
 
 Players.Skills = {
 	-- Reads, and picks a different answer for each attack.
-	Mixed = { Reaction = 0.25, ReactionSd = 0.035, Timing = 0.035, Misread = 0.08, UseFeint = true, UseHeavy = 1,
+	Mixed = { Reaction = 0.25, ReactionSd = 0.035, Timing = 0.035, Misread = 0.08, UseHeavy = 1,
 		Answers = { Any = "Deflect", Unarmed_HangingPalm = "Heavy", Unarmed_RaisedElbow = "Dodge", Unarmed_Running = "Dodge" } },
 	-- As sharp as Mixed, with one answer to everything and lights only.
 	OnlyDeflect = { Reaction = 0.25, ReactionSd = 0.035, Timing = 0.035, Misread = 0.08, Answers = { Any = "Deflect" } },

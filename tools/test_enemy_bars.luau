@@ -114,6 +114,9 @@ check(view.Plates[foe].OpenMark.Visible == false, "the OPEN mark clears with the
 stance = "Listening"
 Bars.step(view, 1 / 12, nil, nil)
 check(view.Plates[foe].OpenMark.Visible == true and view.Plates[foe].OpenMark.Text == "HAND OPEN", "a listening hand shows on the plate")
+stance = "Reach"
+Bars.step(view, 1 / 12, nil, nil)
+check(view.Plates[foe].OpenMark.Text == "REACHING", "and so does one reaching for a heavy")
 foe.Snapshot.Open = true
 Bars.step(view, 1 / 12, nil, nil)
 check(view.Plates[foe].OpenMark.Text == "OPEN", "an opening is never hidden by the hand")
