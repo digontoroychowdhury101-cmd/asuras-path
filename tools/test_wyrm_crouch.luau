@@ -57,10 +57,11 @@ local game = { GetService = function(_, name)
 	return { AsurasPath = { Shared = { BossTypes = {}, BossEncounterRules = Rules, WorldDefinitions = World, BossAttackCatalog = Catalog } } }
 end }
 local FakeInstance = { new = function(class) return { ClassName = class, Destroy = function() end } end }
+local turns = {}
 local Motion = {
-	cancel = function() end, clamp = function(_, v) return v end, step = function() end, carry = function() end,
+	cancel = function() end, clamp = function(_, v) return v end, step = function() end, carry = function() end, turn = function(id) table.insert(turns, id) end,
 	approach = function(_, _, aim) return aim end,
-	begin = function(id, kind, to, t, impact, height, face, depart) table.insert(begins, { Start = t, Impact = impact, Depart = depart }) end,
+	begin = function(id, kind, to, t, impact, height, face, depart) table.insert(begins, { Start = t, Impact = impact, Depart = depart, Height = height }) end,
 	orbit = function(id, center, radius, laps, speed, t, hold) table.insert(orbits, { Hold = hold }); return t + 6 end,
 }
 local Attacks = Scene.load("src/server/Services/BossAttackService.luau", { game = game, Instance = FakeInstance, script = { Parent = {
@@ -142,6 +143,28 @@ moved = 0
 for t = 10, 10.34, 0.02 do Real.step(7, t); moved = math.max(moved, (entity.Root.Position - GROUND).Magnitude) end
 Real.step(7, 11.2)
 check("a held rise stays put through the crouch and arrives on time", moved < 1e-4 and (entity.Root.Position - V3.new(150, 55, 0)).Magnitude < 1e-3)
+
+-- 4. He comes round over the windup (23 Dec 2026): a target dead behind him never turns him more than 6 degrees in a tick, he
+-- faces it well before the strike, and his feet stay on the floor; the sweep's hop had hung his planted paws in the air.
+Real.cancel(7)
+stand(GROUND)
+Real.begin(7, "Aerial", GROUND, 10, 11.15, 0, V3.new(0.01, 0, 1))
+Real.turn(7)
+local worst, last = 0, entity.Root.CFrame.LookVector
+for t = 10, 11.14, 1 / 60 do
+	Real.step(7, t)
+	local look = entity.Root.CFrame.LookVector
+	worst, last = math.max(worst, math.deg(math.acos(math.clamp(look:Dot(last), -1, 1)))), look
+	if t >= 10.95 then check("he faces his target by 0.95 s", look.Z > 0.999, look) break end
+end
+check("no tick turns him more than 6 degrees", worst < 6 and worst > 3, worst)
+check("and he stays on the floor", near(entity.Root.Position.Y, GROUND.Y))
+for _, id in { "AzureTail", "WingSweep" } do
+	table.clear(turns)
+	play(moves[id])
+	check(id .. ": the service asks for one turn", #turns == 1 and turns[1] == WYRM, #turns)
+	check(id .. ": turns in place through the windup, no hop", #begins == 1 and begins[1].Height == 0 and near(begins[1].Impact, begins[1].Start + moves[id].Windup), #begins)
+end
 
 print(string.format("wyrm crouch: %d passed, %d failed", passed, failed))
 if failed > 0 then error("wyrm crouch failed") end

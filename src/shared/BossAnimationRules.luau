@@ -12,11 +12,11 @@
 -- creature keeps its procedural CreatureMotion pose. Animation is cosmetic only: no gameplay
 -- reads tracks or markers; damage stays on the server's impact times.
 local hasScript = pcall(function() return script.Parent end)
-local Catalog: any, Attacks: any
+local Catalog: any, Attacks: any, Settings: any
 if hasScript then
-	Catalog, Attacks = require(script.Parent.AnimationCatalog), require(script.Parent.BossAttackCatalog)
+	Catalog, Attacks, Settings = require(script.Parent.AnimationCatalog), require(script.Parent.BossAttackCatalog), require(script.Parent.CombatSettings)
 else
-	Catalog, Attacks = require("./AnimationCatalog"), require("./BossAttackCatalog")
+	Catalog, Attacks, Settings = require("./AnimationCatalog"), require("./BossAttackCatalog"), require("./CombatSettings")
 end
 
 local Rules = {}
@@ -59,7 +59,7 @@ Rules.Contacts = table.freeze({
 		Guandao_Art = { 0.317 },
 	}),
 	IronBull = table.freeze({ -- assets/animations/opening_cast/bull/manifest.json: each contact is the move's first active frame
-		Strike = { 0.5 }, Pursuit = { 1.0 }, LightningSpear = { 0.8, 1.5, 2.2 }, ThunderQuickstep = { 1.0 }, IronCharge = { 1.5 }, ColossalHammer = { 1.8 },
+		Strike = { 0.5 }, Pursuit = { 1.0 }, LightningSpear = { 0.8, 1.5, 2.2 }, ThunderQuickstep = { 1.0 }, IronCharge = { 1.5 }, IronChargeRun = { 1.5 }, ColossalHammer = { 1.8 },
 		IronBullMaul_L1 = { 0.217 }, IronBullMaul_L2 = { 0.167 }, IronBullMaul_L3 = { 0.317 }, IronBullMaul_Heavy = { 0.517 }, IronBullMaul_Running = { 0.283 },
 		IronBullMaul_Art = { 0.433 },
 	}),
@@ -104,6 +104,14 @@ Rules.Reactions = table.freeze({ StanceBroken = "PostureBreak", GuardBroken = "P
 local REACTION: { [string]: boolean } = {}
 for _, action in Rules.Reactions do REACTION[action] = true end
 REACTION.HitLightBack, REACTION.HitLightLeft, REACTION.HitLightRight = true, true, true
+-- Everything but a light staggers for Stun.HitstunHeavy or longer (CombatRules.hitstunFor), and that length reaches the client, so a
+-- look with its own heavy flinch answers a heavy with it. A look without one keeps the light flinch.
+Rules.HeavyHits = table.freeze({ HitLightFront = "HitHeavyFront", HitLightBack = "HitHeavyBack", HitLightLeft = "HitHeavyLeft",
+	HitLightRight = "HitHeavyRight" } :: { [string]: string })
+for _, action in Rules.HeavyHits do REACTION[action] = true end
+function Rules.heavyHit(action: string, stun: number?): string?
+	return if stun and stun >= Settings.Stun.HitstunHeavy - 0.02 then Rules.HeavyHits[action] else nil
+end
 
 -- The gait layer (Movement priority, below every attack): what the body does while the server slides his root. Rates are the clip's own planted-foot
 -- speed in rig studs per second at playback 1; a walking actor plays at speed / (rate x scale), so feet stay on the ground at any AI speed. Blocking replaces

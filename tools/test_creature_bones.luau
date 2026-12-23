@@ -215,9 +215,9 @@ local gt = wing(true, 1.0, nil, false)
 check("rows 9-10: the tips droop from the raised humerus", gt <= -18 and gt >= -26, { tip = gt })
 check("row 14: take-off is one downstroke from +55", math.abs(wing(false, 0, nil, true, { Since = 0, AttackFor = 30 }) - 55) < 1e-6)
 check("row 14: ... to -40 in 0.35 s", math.abs(wing(false, 0, nil, true, { Since = 0.35, AttackFor = 30 }) + 40) < 1e-6)
-local glide = { wing(false, 2.0, "Leap", true), wing(false, 2.13, "Leap", true), wing(true, 2.07, "Leap", true) }
-check("row 13: on the dive the wings lock out near +6 with a small flutter, no beat", math.abs(glide[1] - 6) <= 2 and math.abs(glide[2] - 6) <= 2
-	and math.abs(glide[3]) <= 2, glide)
+local same = true
+for i = 0, 23 do same = same and wing(false, i * 0.1, "Leap", true) == wing(false, i * 0.1, nil, true) and wing(true, i * 0.1, "Leap", true) == wing(true, i * 0.1, nil, true) end
+check("on the dive the wings keep their full beat (creator, 11 Dec: always flapping in the air)", same)
 check("row 12: a landing flares the wings to +60", wing(false, 0.4, nil, false, { Since = 0.4, AttackFor = 30 }) >= 59)
 local after = wing(false, 2.0, nil, false, { Since = 2.0, AttackFor = 30 })
 check("row 12: ... and settles into the V after 1.5 s", after >= 30 and after <= 40, { after = after })
@@ -241,7 +241,7 @@ for i = 0, 239 do
 	tmax = math.max(tmax, math.abs(math.deg((Motion.angles("Tail3", t, 0, 0, nil, true, SETTLED)))))
 end
 check("row 7: aloft the chest pitches 5 degrees with the stroke", math.abs(cmax - 5) < 0.1, { chest = cmax })
-check("row 13: the chest rides level in the glide", gmax < 1e-9)
+check("and the chest rides that beat on the dive too", math.abs(gmax - cmax) < 1e-9, { dive = gmax, beat = cmax })
 check("row 8: the necks give back 0.6 of the chest's pitch, so the heads hold their aim", nmax < 1e-6)
 check("row 15: the tail ripples behind the heave", tmax >= 8.5, { tail3 = tmax })
 local hover = Bones.Hover.AsuraBoss_AzureWyrm_P1

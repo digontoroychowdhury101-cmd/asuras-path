@@ -220,14 +220,18 @@ local function watchBossSwings(self: GameFeel)
       pcall(ContentProvider.PreloadAsync,ContentProvider,{sound}); sound:Destroy()
      end)
      -- A stopped move keeps its mark but loses AsuraBossAttack; the hit itself clears that too, so it is read just before.
-     task.delay(math.max(0,wait-0.1),function()
-      if model:GetAttribute("AsuraBossAttack")==nil then return end
-      task.wait(math.clamp(wait,0,0.1))
-      local root=entity.Root
-      if not root or not model.Parent or model:GetAttribute("AsuraTelegraph")~=mark or (entity.Snapshot and entity.Snapshot.State=="KO") then return end
-      local sound=Audio.at(key,root.Position,0.6)
-      if sound then sound.RollOffMaxDistance=220 end -- his arena is wider than the usual 120
-     end)
+     local function sound(at: number)
+      task.delay(math.max(0,at-0.1),function()
+       if model:GetAttribute("AsuraBossAttack")==nil then return end
+       task.wait(math.clamp(at,0,0.1))
+       local root=entity.Root
+       if not root or not model.Parent or model:GetAttribute("AsuraTelegraph")~=mark or (entity.Snapshot and entity.Snapshot.State=="KO") then return end
+       local played=Audio.at(key,root.Position,0.6)
+       if played then played.RollOffMaxDistance=220 end -- his arena is wider than the usual 120
+      end)
+     end
+     sound(wait)
+     if SfxCues.SwingAgain[key] then sound(wait+SfxCues.SwingAgain[key]) end
     end
    end
   end

@@ -2,8 +2,8 @@
 -- A running charge (Combat Systems, 10 Dec 2026): a ShieldCharge with Depart and Run runs up to Run studs on the ground
 -- before its bound, at RunSpeed, timed to reach the take-off point as the feet leave; the bound itself still covers no
 -- more than Radius (the 9 Dec bound cap). Runs the real BossMotion.begin/step on a stand-in entity (no Studio, no arena).
--- No listed move carries Run yet: Iron Charge's clip holds planted feet through the span the run would use, so it is
--- switched on with the clip that runs (the Twins clip owner).
+-- Iron Charge carries Run for the Bulwark, whose running clip IronChargeRun the client plays over it. A body with no such
+-- clip (Voss, who borrows the move on the oath) keeps the planted charge.
 local fs = require("@lune/fs")
 local Scene = require("./rig_scene")
 local V3 = Scene.V3
@@ -120,6 +120,12 @@ do
 	local service = fs.readFile("src/server/Services/BossAttackService.luau")
 	check("the attack service reads Run only for a charge with Depart", string.find(service,
 		"local run = if attack.Kind == \"ShieldCharge\" and attack.Depart then (attack :: any).Run else nil", 1, true) ~= nil)
+	check("only a body with its own running clip runs", string.find(service,
+		"\"_P1_\" .. attack.Id .. \"Run\") then run = nil end", 1, true) ~= nil)
+	local bull = find(Attacks.Bull, "IronCharge")
+	check("Iron Charge runs, at the speed its clip was made for", bull.Run == 15.2 and bull.RunSpeed == 16)
+	check("the running clip lands its blow when the server does", AnimRules.Contacts.IronBull.IronChargeRun[1] == bull.Windup
+		and AnimRules.Contacts.GeneralZhao.IronChargeRun == nil)
 	check("the run adds to the charge's limit", string.find(service, "if limit and run then limit += run end", 1, true) ~= nil)
 	check("the bound cap passed to the motion is Radius", string.find(service,
 		"if run then { Bound = attack.Radius, Speed = (attack :: any).RunSpeed or 16 } else nil) == true", 1, true) ~= nil)

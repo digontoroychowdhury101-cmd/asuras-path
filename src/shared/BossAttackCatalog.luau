@@ -7,7 +7,7 @@ type BossAttack = {
 	Count: number?, Pulses: { number }?, Arc: number?, Motion: Motion?, Element: string?, Unblockable: boolean?, DisplayName: string?, Fan: boolean?, Rise: number?,
 	AerialHeight: number?, OrbitRadius: number?, OrbitHeight: number?, Laps: number?, HalfWidth: number?, Gust: number?,
 	Parts: { [number]: any }?, -- Pattern: its Spot and Lane parts (BossHazards)
-	Recovery: number?, -- seconds the boss stays open after the strike (Wyrm moves; default 1.35)
+	Recovery: number?, -- seconds the boss stays open after the last blow (Wyrm moves default to 1.35, others to none; BossAttackService.spent)
 	-- Seconds into the windup at which a Lunge's root leaves (the travel clip's feet leave the ground); until then it holds
 	-- still. Scaled with the windup when the impact is moved, as the client phase-locks the clip. Nil: it lerps from the start.
 	Depart: number?,
@@ -23,22 +23,23 @@ local function move(id: string, kind: AttackKind, radius: number, damage: number
 	return result :: BossAttack
 end
 local Catalog = {
+	-- Recovery, both forms: from the last blow to the end of the clip's follow-through, so he is open while he is seen to recover.
 	Shen = {
 		-- The id FlowingJian stays stable for clips, tests and saves; four curved cuts of the guandao, each one deflected.
-		move("FlowingJian", "PerilousCut", 18, 15, 0.8, { Repeats = 4, Interval = 0.65, Arc = 150, Motion = "Lunge", DisplayName = "Flowing Glaive" }),
+		move("FlowingJian", "PerilousCut", 18, 15, 0.8, { Repeats = 4, Interval = 0.65, Arc = 150, Recovery = 0.75, Motion = "Lunge", DisplayName = "Flowing Glaive" }),
 		-- Parry timing is the point of these two: the blade hangs too long, and the second cut comes early.
-		move("HesitantMoon", "PerilousCut", 14, 20, 1.3, { Arc = 140, Motion = "Lunge", DisplayName = "Hesitant Moon" }),
-		move("WheelOfHeaven", "PerilousCut", 14, 16, 1.35, { Pulses = { 0, 0.38 }, Arc = 170, DisplayName = "Wheel of Heaven" }),
+		move("HesitantMoon", "PerilousCut", 14, 20, 1.3, { Arc = 140, Motion = "Lunge", Recovery = 0.85, DisplayName = "Hesitant Moon" }),
+		move("WheelOfHeaven", "PerilousCut", 14, 16, 1.35, { Pulses = { 0, 0.38 }, Arc = 170, Recovery = 0.85, DisplayName = "Wheel of Heaven" }),
 		move("PrayerBeads", "Barrage", 90, 12, 1.1, { Count = 7, Speed = 34, Fan = true, Rise = 5, DisplayName = "Prayer Beads" }),
-		move("AbbotSweep", "PerilousSweep", 16, 24, 1, { DisplayName = "Abbot's Sweep" }),
+		move("AbbotSweep", "PerilousSweep", 16, 24, 1, { Recovery = 0.95, DisplayName = "Abbot's Sweep" }),
 	},
 	Chimera = {
 		move("BloodWave", "Shockwave", 90, 30, 1.1, { Speed = 38, Height = 7, Element = "Blood", DisplayName = "Blood Wave" }),
-		move("GuandaoSkyfall", "Leap", 28, 35, 1.5, { Motion = "Aerial", Speed = 45, DisplayName = "Guandao Skyfall" }),
+		move("GuandaoSkyfall", "Leap", 28, 35, 1.5, { Motion = "Aerial", Speed = 45, Recovery = 1.1, DisplayName = "Guandao Skyfall" }),
 		-- The lunge brings the visible claw to the server's 12 stud reach; nothing ever attaches to a player.
-		move("CrimsonEmbrace", "PerilousGrab", 12, 40, 1.2, { Motion = "Lunge", DisplayName = "Crimson Embrace" }),
-		move("RendingArc", "PerilousCut", 14, 20, 0.9, { Pulses = { 0, 0.42, 1.05 }, Arc = 160, DisplayName = "Rending Arc" }),
-		move("PhantomDrift", "PerilousCut", 15, 26, 1, { Arc = 150, Motion = "Lunge", DisplayName = "Phantom Drift" }),
+		move("CrimsonEmbrace", "PerilousGrab", 12, 40, 1.2, { Motion = "Lunge", Recovery = 1.2, DisplayName = "Crimson Embrace" }),
+		move("RendingArc", "PerilousCut", 14, 20, 0.9, { Pulses = { 0, 0.42, 1.05 }, Arc = 160, Recovery = 0.65, DisplayName = "Rending Arc" }),
+		move("PhantomDrift", "PerilousCut", 15, 26, 1, { Arc = 150, Motion = "Lunge", Recovery = 1.0, DisplayName = "Phantom Drift" }),
 	},
 	Baize = {
 		move("MeteorPounce", "Leap", 100, 32, 2.1, { Motion = "Pillar", Speed = 32, Height = 9, Duration = 2.6, Element = "Frost" }),
@@ -73,18 +74,19 @@ local Catalog = {
 		move("StarlessSingularity", "Gravity", 32, 18, 1.8, { Duration = 4, Height = 10, Element = "Void" }),
 		move("BloodflameRitual", "Ritual", 130, 27, 2.5, { Duration = 3.5, Height = 9, Element = "Bloodflame" }),
 	},
+	-- The Twins' Recovery: one stands in his follow-through while the other may already press, so a right answer earns a blow.
 	Zhao = {
 		-- Depart: the travel clips hold their feet planted until then and land on the contact (TRAVEL_CLIPS.md, 9 Dec).
 		-- Bound caps (orchestrator, 9 Dec): each bound flies 0.4 s, so at about 50 studs/s it travels 20 at most. The
 		-- thrust's lane runs to its capped aim (Travel); the quickstep's Radius is its lane and travel cap together.
-		move("LightningSpear", "PerilousThrust", 30, 24, 0.8, { Motion = "Lunge", Repeats = 3, Interval = 0.7, Element = "Lightning", Depart = 0.4, Travel = 20 }),
-		move("ThunderQuickstep", "ShieldCharge", 20, 26, 1, { Motion = "Lunge", Depart = 0.6 }),
+		move("LightningSpear", "PerilousThrust", 30, 24, 0.8, { Motion = "Lunge", Repeats = 3, Interval = 0.7, Element = "Lightning", Depart = 0.4, Travel = 20, Recovery = 0.75 }),
+		move("ThunderQuickstep", "ShieldCharge", 20, 26, 1, { Motion = "Lunge", Depart = 0.6, Recovery = 0.75 }),
 	},
 	Bull = {
 		-- A 0.55 s bound from 0.95 s, 7 studs high (AerialHeight sets a Lunge's hop; the clip is authored to it).
 		-- Radius 28 (was 50, orchestrator 9 Dec): the bound flies 0.55 s, so 28 studs is about 50 studs/s. At 44 he read
 		-- catapulted in the 9 Dec recording. Radius is the lane and the travel cap together, so no hit outreaches the body.
-		move("IronCharge", "ShieldCharge", 28, 35, 1.5, { Motion = "Lunge", Element = "Iron", Depart = 0.95, AerialHeight = 7 }),
+		move("IronCharge", "ShieldCharge", 28, 35, 1.5, { Motion = "Lunge", Element = "Iron", Depart = 0.95, AerialHeight = 7, Recovery = 0.75, Run = 15.2, RunSpeed = 16 }),
 		move("ColossalHammer", "Shockwave", 65, 34, 1.8, { Speed = 26, Height = 7, Element = "Iron" }),
 	},
 	Wyrm = {

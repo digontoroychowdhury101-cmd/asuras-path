@@ -105,5 +105,64 @@ if fsok then
 	check("stilled lake floor is tagged as a water step surface", string.find(still, 'SetAttribute("AsuraStepSurface", "Water")', 1, true) ~= nil)
 end
 
+-- The dark, flat water belongs to whoever is at the lake, and never stays behind (ShenLakeController.Surface).
+if fsok then
+	local Scene = require("./rig_scene")
+	local function rgb(r, g, b) return { R = r / 255, G = g / 255, B = b / 255 } end
+	local map = { WaterWaveSize = 0.06, WaterWaveSpeed = 4, WaterReflectance = 0.5, WaterTransparency = 0.46, WaterColor = rgb(31, 69, 68) }
+	local terrain, tick = table.clone(map), nil
+	local camera = { CFrame = { Position = Scene.V3.new(lake.Vortex.X, lake.Vortex.Y, lake.Vortex.Z) } }
+	local phase, listener = nil, nil
+	local world = { Terrain = terrain, CurrentCamera = camera, GetAttribute = function() return phase end, GetServerTimeNow = function() return 100 end,
+		GetAttributeChangedSignal = function() return { Connect = function(_, fn) listener = fn; return { Disconnect = function() end } end } end }
+	local anything = setmetatable({}, { __index = function() return {} end })
+	local shared = { ShenLakeRules = Rules, Overworld = O, PresentationAssets = { Textures = {}, Audio = {} }, EffectsPreference = {},
+		BossAnimationRules = { Contacts = { GrandmasterShen = { HesitantMoon = { 1 } } } } }
+	shared.WaitForChild = function(_, name) return shared[name] end
+	local folder = { WaitForChild = function() return shared end }
+	local Lake = Scene.load("src/client/Controllers/ShenLakeController.luau", {
+		game = { GetService = function(_, name)
+			if name == "Workspace" then return world end
+			if name == "ReplicatedStorage" then return { WaitForChild = function() return folder end } end
+			return anything
+		end }, Color3 = { fromRGB = rgb }, script = { Parent = anything },
+		NumberSequence = { new = function() end }, NumberSequenceKeypoint = { new = function() end }, ColorSequence = { new = function() end },
+		task = { spawn = function(fn) tick = coroutine.create(fn); coroutine.resume(tick); return tick end, wait = coroutine.yield, cancel = function() end,
+			delay = function() end } })
+	Lake.Gather, Lake.Collapse = function() end, function() end
+	local function second() assert(coroutine.resume(tick)) end
+	local function be(state) phase = state .. ":90"; listener() end
+	local function is(want)
+		for k, v in want do
+			local now = terrain[k]
+			if type(v) == "number" then if math.abs(now - v) > 1e-6 then return false end elseif now.R ~= v.R then return false end
+		end
+		return true
+	end
+	local glass = { WaterWaveSize = 0, WaterWaveSpeed = 0, WaterReflectance = 1, WaterTransparency = 0.12, WaterColor = rgb(9, 17, 19) }
+	local home = camera.CFrame.Position
+	local controller = Lake.new({ State = { Entities = {} } })
+	check("the sleeping lake leaves the map's water alone", is(map))
+	be("Stilled")
+	check("the stilled lake is dark, flat glass", is(glass))
+	camera.CFrame = { Position = home + Scene.V3.new(4000, 0, 0) }
+	second()
+	check("a player who leaves gets the map's water back", is(map))
+	camera.CFrame = { Position = home }
+	second()
+	check("and the glass again on coming back", is(glass))
+	-- a spell void opens over the glass, the fight ends inside it, the void closes and writes back what it found
+	local found = { WaterTransparency = terrain.WaterTransparency, WaterReflectance = terrain.WaterReflectance, WaterWaveSize = terrain.WaterWaveSize }
+	terrain.WaterTransparency, terrain.WaterReflectance, terrain.WaterWaveSize = 1, 0, 0
+	be("Dormant")
+	check("the void's own water is left alone", terrain.WaterTransparency == 1 and terrain.WaterReflectance == 0)
+	for k, v in found do terrain[k] = v end
+	second()
+	check("glass written back after the fight does not stay", is(map))
+	be("Fight")
+	controller:Destroy()
+	check("leaving the game world puts the map's water back", is(map))
+end
+
 print(string.format("shen lake: %d passed, %d failed", passed, failed))
 if failed > 0 then error("shen lake checks failed") end

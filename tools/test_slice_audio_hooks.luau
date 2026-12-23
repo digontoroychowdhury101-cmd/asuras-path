@@ -649,6 +649,21 @@ do
 	task.wait(0.3)
 	check(live("Swing_TwinSentinels_ThunderQuickstep") == nil, "a boss gone from the world makes no sound")
 	enemy.Model.Parent, enemy.Model.AsuraBossAttack = home, nil
+	-- Cairn's WorldTremor slams twice under one mark: the second slam sounds too, unless he is stopped between them.
+	local tremor = "Swing_SlumberingTitan_WorldTremor"
+	local again = 1.6
+	ids[tremor], enemy.Model.AsuraDefinition, enemy.Model.Parent = upload, "SlumberingTitan", workspace
+	for _, stopped in { false, true } do
+		Audio.destroy(); elapsed += 5
+		mark(string.format("Perilous|WorldTremor|%.3f", elapsed + 0.108 + 0.2))
+		task.wait(0.4)
+		check(live(tremor) ~= nil, "WorldTremor's first slam sounds")
+		Audio.destroy()
+		if stopped then enemy.Model.AsuraBossAttack = nil end
+		task.wait(again - 0.1)
+		check((live(tremor) ~= nil) == not stopped, if stopped then "stopped between the slams, he makes no second sound" else "WorldTremor's second slam sounds")
+	end
+	enemy.Model.AsuraBossAttack, enemy.Model.Parent, ids[tremor] = nil, home, nil
 	enemy.Boss, enemy.Model.AsuraTelegraph, ids.Swing_TwinSentinels_ThunderQuickstep = nil, nil, nil;
 	(state :: any).Entities = nil
 	for _, key in { "Hit_GraveRobber", "Hit_GraveRobber_Heavy", "Death_GraveRobber", "Hurt_GraveRobber", "Swing_GraveRobber_Heavy", "Swing_GraveRobber", "Swing_GraveRobber_MeteorPounce" } do ids[key] = nil end

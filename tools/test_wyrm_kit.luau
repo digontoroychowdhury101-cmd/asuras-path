@@ -58,6 +58,7 @@ end }
 local Motion = {
 	cancel = function() end, clamp = function(_, v) return v end, begin = function() end, step = function() end,
 	approach = function(_, _, aim) return aim end,
+	turn = function() end,
 	carry = function(_, velocity) table.insert(carries, velocity) end, -- the Orbit dive leaves at the lap's speed (w29q)
 	orbit = function(id, center, radius, laps, speed, t) table.insert(orbits, { Center = center, Radius = radius, Laps = laps }); return t + 6 end,
 }
@@ -341,6 +342,11 @@ do
 	local dist, height, lead, hold = string.match(source,
 		"local EYE_DIST, EYE_HEIGHT, EYE_RADIUS, EYE_LEAD, EYE_HOLD, EYE_AFTER = (%d+), (%d+), %d+, ([%d.]+), ([%d.]+)")
 	local up = if dist and height then math.deg(math.atan(tonumber(height) / tonumber(dist))) else 90
+	-- the first listening Play (24 Dec) heard none of the eye's four sounds: they played 157 studs off, and a sound ends at 120
+	local carry, mute, sky = tonumber(string.match(source, "s%.RollOffMinDistance, s%.RollOffMaxDistance = (%d+), REACH")), 0, 0
+	for call in string.gmatch(source, "(%a+)%(\"Skarn_%a+\", centre") do if call == "skySound" then sky += 1 else mute += 1 end end
+	check("the storm eye's four sounds carry at full strength to the court", sky == 4 and mute == 0
+		and carry ~= nil and carry >= math.sqrt(tonumber(dist) ^ 2 + tonumber(height) ^ 2) + 60, { sky = sky, mute = mute, carry = carry })
 	check("the storm eye stands in a player's view behind him and builds with the rear", up <= 25 and tonumber(height) >= 40
 		and tonumber(lead) == 0.25 and tonumber(hold) == 0.2, string.format("%.1f deg, %s/%s/%s", up, tostring(height), tostring(lead), tostring(hold)))
 	check("the heavy bolt is the volley's first", string.find(source, "local heavy = e ~= nil and cue.Time <= e.First + 0.05", 1, true) ~= nil)

@@ -92,6 +92,13 @@ end
 local function sound(key: string, at: Vector3, volume: number?): Sound?
 	return if Audio then Audio.at(key, at, volume) else nil
 end
+-- A sound out of the storm's eye, which hangs about 157 studs from the court: past the 120 at which every other sound has died.
+-- It carries at full strength across the whole court, still from the eye's side.
+local function skySound(key: string, at: Vector3, volume: number?): Sound?
+	local s = sound(key, at, volume)
+	if s then s.RollOffMinDistance, s.RollOffMaxDistance = 250, REACH end
+	return s
+end
 
 -- Halved particle counts under reduced effects; every bright peak goes through Comfort.flash.
 local function count(n: number): number
@@ -674,11 +681,11 @@ local function stormEye(cue: Cue, at: Vector3, entity: Actor?, track: Track)
 		root.Destroying:Connect(function() Kit.clean(trove) end)
 	end
 	-- the 1.6 s gather cut peaks 1.3-1.6 s in: started so the peak sits on the first bolt
-	local gather = sound("Skarn_StormGather", centre)
+	local gather = skySound("Skarn_StormGather", centre)
 	if gather then gather.TimePosition = math.max(0, 1.6 - (first - now())) end
 	-- the eye's own sounds (elevenlabs-sfx, agy's picks, 11 Dec): a drone under the build and volley (3 s, ends on a cut
 	-- this fades), the tear as it opens (0.8 s from the rear), and the fall onto the court (peaks 0.33 s in)
-	local drone = sound("Skarn_EyeDrone", centre, 0.6)
+	local drone = skySound("Skarn_EyeDrone", centre, 0.6)
 	if drone then drone.TimePosition = math.max(0, now() - cue.Time) end
 	local payoff = last + 0.05
 	local turn, glow, before = 0, 0, now()
@@ -744,7 +751,7 @@ local function stormEye(cue: Cue, at: Vector3, entity: Actor?, track: Track)
 		if drone then drone.Volume = 0.6 * (1 - smooth((t - cue.Time - 2.6) / 0.4)) end
 		if not opened and t >= cue.Time + EYE_LEAD then
 			opened = true
-			if t < first then sound("Skarn_EyeOpen", centre, 0.9) end
+			if t < first then skySound("Skarn_EyeOpen", centre, 0.9) end
 		end
 		if not fell and t >= payoff then
 			fell = true
@@ -752,7 +759,7 @@ local function stormEye(cue: Cue, at: Vector3, entity: Actor?, track: Track)
 		end
 		if not rolled and t >= last + 0.15 then
 			rolled = true
-			sound("Skarn_ThunderRoll", centre)
+			skySound("Skarn_ThunderRoll", centre)
 		end
 	end)
 end

@@ -72,6 +72,10 @@ def thin(frames, bones, keep_times):
                     if qangle(slerp(frames[i]["q"][b], frames[j]["q"][b], u), np.array(frames[k]["q"][b])) > TOL_DEG:
                         ok = False
                         break
+                for b, v in (frames[k].get("pp", {}).items() if ok else ()):
+                    a, c = frames[i].get("pp", {}).get(b, (0, 0, 0)), frames[j].get("pp", {}).get(b, (0, 0, 0))
+                    if np.abs(np.array(a) * (1 - u) + np.array(c) * u - np.array(v)).max() > TOL_POS:
+                        ok = False
                 if ok and "p" in frames[k]:
                     lerp = np.array(frames[i]["p"]) * (1 - u) + np.array(frames[j]["p"]) * u
                     if np.abs(lerp - np.array(frames[k]["p"])).max() > TOL_POS:
@@ -96,7 +100,8 @@ def pose_xml(name, children, frame, moving, indent):
     pad = "\t" * indent
     keyed = name in moving
     R = qmat(frame["q"][name]) if keyed else np.eye(3)
-    p = frame["p"] if keyed and name == "Root" and "p" in frame else (0.0, 0.0, 0.0)
+    # the Root carries her float; a held prop that leaves her hand (the staff in Death) carries its own fall ("pp")
+    p = (frame["p"] if name == "Root" and "p" in frame else frame.get("pp", {}).get(name, (0.0, 0.0, 0.0))) if keyed else (0.0, 0.0, 0.0)
     kids = "".join(pose_xml(k, children, frame, moving, indent + 1) for k in children.get(name, []))
     return ('%s<Item class="Pose" referent="%s"><Properties><string name="Name">%s</string>'
             '<CoordinateFrame name="CFrame">%s</CoordinateFrame><float name="Weight">%d</float>'

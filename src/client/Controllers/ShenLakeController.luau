@@ -69,6 +69,10 @@ function Controller.new(camera: CameraController.CameraController): any
 		local since = tonumber(stamp)
 		if state and since then self:Apply(state, since) end
 	end
+	for key in STILL do if MAP[key] == nil then MAP[key] = (Workspace.Terrain :: any)[key] end end
+	self.Watch = task.spawn(function()
+		while true do task.wait(1); self:Surface() end
+	end)
 	self.Connection = Workspace:GetAttributeChangedSignal(Rules.PhaseAttribute):Connect(sync)
 	sync()
 	return self
@@ -100,16 +104,26 @@ function Controller.Cancel(self: any)
 end
 
 -- The stilled lake is pressed flat (ShenLakeRules): no waves while it holds the fighters, so it reads as a surface to stand on
--- (12 Dec take: the 0.06 chop and glare read as wading). Restored only if nothing else (VoidStage) changed the waves meanwhile.
-function Controller.StillSurface(self: any, on: boolean)
-	local terrain = Workspace.Terrain
-	if on and not self.Waves then
-		self.Waves = { terrain.WaterWaveSize, terrain.WaterWaveSpeed }
-		terrain.WaterWaveSize, terrain.WaterWaveSpeed = 0, 0
-	elseif not on and self.Waves then
-		if terrain.WaterWaveSize == 0 then terrain.WaterWaveSize, terrain.WaterWaveSpeed = self.Waves[1], self.Waves[2] end
-		self.Waves = nil
+-- (12 Dec take: the 0.06 chop and glare read as wading), and turns to dark glass that mirrors them. Water looks are one setting for
+-- the whole map, so a player away from the lake keeps the map's own; Surface looks again every second as he comes and goes.
+local STILL: { [string]: any } = { WaterWaveSize = 0, WaterWaveSpeed = 0, WaterReflectance = 1, WaterTransparency = 0.12, WaterColor = rgb(9, 17, 19) }
+local MAP: { [string]: any } = {} -- the map's own water, read once before the lake first touches it
+local function same(a: any, b: any): boolean -- the engine keeps single precision, so compare loosely
+	if type(b) == "number" then return math.abs(a - b) < 1e-3 end
+	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.01
+end
+function Controller.Surface(self: any)
+	local terrain: any = Workspace.Terrain
+	local still = self.Still and self:Near()
+	for key, value in STILL do
+		local now, want = terrain[key], if still then value else MAP[key]
+		-- A value that is neither the lake's nor the map's is VoidStage's: it writes back what it found, which the next look settles.
+		if not same(now, want) and (same(now, value) or same(now, MAP[key])) then terrain[key] = want end
 	end
+end
+function Controller.StillSurface(self: any, on: boolean)
+	self.Still = on
+	self:Surface()
 end
 
 function Controller.Apply(self: any, state: string, since: number)
@@ -285,6 +299,7 @@ function Controller.Destroy(self: any)
 	if not self.Connection then return end
 	self.Connection:Disconnect()
 	self.Connection = nil
+	task.cancel(self.Watch)
 	self:Cancel()
 	self:ClearCrack()
 	self:ClearStorm()

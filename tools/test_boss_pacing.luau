@@ -131,6 +131,80 @@ do -- the gap closer rests too
 	check("Rest: a gap closer does not start inside the rest either", ok)
 end
 
+-- 1b. Recovery: he stands in his follow-through after the last blow, and is open the whole time
+do
+	local function lastHeld(move: any, state: ((number) -> string)?): (number, number)
+		local id = fresh(V3.new(0, 3, -8)) -- in front of him, inside the cut
+		local t0 = now
+		Attacks.start(id, move, PLAYER, allowed, now)
+		local last = -1
+		for i = 1, 90 do
+			now = t0 + i * THINK
+			if state then entities[id].Fighter.State = state(now - t0) end
+			if Attacks.step(id, now) then last = now - t0 end
+		end
+		return last, #hits
+	end
+	local cuts = { Id = "Cuts", Kind = "PerilousCut", Radius = 18, Damage = 10, Posture = 10, Windup = 0.8, Pulses = { 0, 0.4 }, Arc = 170 }
+	local plain, plainHits = lastHeld(cuts)
+	local open = table.clone(cuts) :: any
+	open.Recovery = 0.9
+	local held, heldHits = lastHeld(open)
+	check("no Recovery: he is free on the last blow", near(plain, 1.2, THINK))
+	check("Recovery: he is held that long after the last blow", near(held, 1.2 + 0.9, 2 * THINK))
+	check("Recovery: no blow is added or lost", plainHits == heldHits and heldHits == 2)
+	local struck = lastHeld(open, function(t) return if t > 1.5 then "Hitstun" else "Idle" end)
+	check("Recovery: a hit that staggers him ends it", near(struck, 1.5, 2 * THINK))
+	do -- a hazard's opening is measured too, not only read from the catalogue
+		local sky
+		for _, list in { "Shen", "Chimera" } do
+			for _, m in require("../src/shared/BossAttackCatalog")[list] do if m.Id == "GuandaoSkyfall" then sky = m end end
+		end
+		sky = table.clone(sky) :: any
+		sky.Motion = nil
+		check("Guandao Skyfall holds him for its whole opening, counted from the landing", near(lastHeld(sky), sky.Windup + sky.Recovery, 2 * THINK))
+		sky.Recovery = nil
+		check("which outlasts the ring itself", lastHeld(sky) < 1.5 + 0.8)
+	end
+	for name, list in { Shen = "Anselm's ", Chimera = "Anselm's ", Zhao = "Voss's ", Bull = "the Bulwark's " } do -- every melee move and the skyfall leaves an opening; a volley or a wave holds him for its own flight
+		for _, move in require("../src/shared/BossAttackCatalog")[name] do
+			local rides = move.Kind == "Barrage" or move.Kind == "Shockwave"
+			check(list .. move.Id .. " leaves an opening", rides or (move.Recovery or 0) >= 0.6)
+		end
+	end
+end
+
+-- 1c. The Bulwark's running charge: it runs only for a body with its own running clip, and strikes from its take-off on
+do
+	local charge
+	for _, m in require("../src/shared/BossAttackCatalog").Bull do if m.Id == "IronCharge" then charge = m end end
+	local begin, approach = Motion.begin, Motion.approach
+	Motion.approach = function(_, _, aim) return aim end
+	Motion.begin = function(_, _, _, _, _, _, _, _, runs) return runs ~= nil end
+	local function cast(clip: boolean, second: number): (any, { [number]: boolean })
+		local id = fresh(V3.new(43, 3, 0))
+		actor(2, "Player", V3.new(second, 3, 0))
+		entities[id].Model:SetAttribute("AsuraLookKey", "IronBull")
+		if clip then entities[id].Model:SetAttribute("AsuraBossAnimation_IronBull_P1_IronChargeRun", "rbxassetid://1") end
+		local t0 = now
+		Attacks.start(id, charge, PLAYER, { [1] = true, [2] = true }, now)
+		for i = 1, 40 do now = t0 + i * THINK; Attacks.step(id, now) end
+		local struck = {}
+		for _, h in hits do struck[h.Victim] = true end
+		entities[2] = nil
+		for _, c in cues do if c.Kind == "Telegraph" then return c.Data, struck end end
+		return nil, struck
+	end
+	local cue, struck = cast(true, 8)
+	check("with his running clip he runs the full 43.2 studs", cue and cue.run == true and near(cue.x, 43, 0.01))
+	check("he strikes the player he lands on, not the one he ran past", struck[1] and not struck[2])
+	cue, struck = cast(true, 25)
+	check("a player under the leap itself is struck", struck[1] and struck[2])
+	cue, struck = cast(false, 8)
+	check("without the clip he makes the planted 28-stud charge, struck from his feet", cue and cue.run == nil and near(cue.x, 28, 0.01) and struck[2] and not struck[1])
+	Motion.begin, Motion.approach = begin, approach
+end
+
 -- 2. Hold: the boss is let go while the hazard runs on
 local function tremor(hold: number?)
 	return { Id = "Tremor", Kind = "Shockwave", Radius = 240, Damage = 10, Posture = 10, Windup = 1.5, Repeats = 2, Interval = 1.15,

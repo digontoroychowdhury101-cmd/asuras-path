@@ -15,6 +15,7 @@ local Layer = {}
 
 local rad = math.rad
 Layer.FULL_RATE = rad(50) -- turn rate (rad/s) that bends fully
+Layer.AIR_RATE = rad(22) -- the same aloft: his lap turns at 19 deg/s, which bent him a third of the way and read as a stiff body
 Layer.BANK = 0 -- radians of roll at a full turn; rad(28) once the clip banks are cut (see above)
 Layer.JAW = 0 -- radians the jaw opens with each breath; rad(4) once the cut jaw is live (the old skin tears past a few degrees)
 
@@ -86,7 +87,7 @@ function Layer.step(s: State, dt: number, input: Input): Pose
 	s.Clock += dt
 	local now = s.Clock
 	-- the spring: quick to take up a turn (about 120 ms), slower to let it go (about 250 ms), damping 0.7
-	local target = math.clamp(input.YawRate / Layer.FULL_RATE, -1.5, 1.5)
+	local target = math.clamp(input.YawRate / (if input.Airborne then Layer.AIR_RATE else Layer.FULL_RATE), -1.5, 1.5)
 	local w = if math.abs(target) > math.abs(s.Rate) then 14 else 8
 	s.Speed += (w * w * (target - s.Rate) - 2 * 0.7 * w * s.Speed) * dt
 	s.Rate += s.Speed * dt

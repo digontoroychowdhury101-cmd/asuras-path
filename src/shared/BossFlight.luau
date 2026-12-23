@@ -93,6 +93,14 @@ Flight.Fallback = table.freeze({ FlyForward = "Hover", FlyBankLeft = "GlideBankL
 Flight.Beating = table.freeze({ Hover = true, FlyForward = true, FlyBankLeft = true, FlyBankRight = true, Glide = true, GlideBankLeft = true,
 	GlideBankRight = true } :: { [string]: boolean })
 
+-- The server anchors a flying body for its whole flight, and also for the two sweeps it makes standing on its paws, so an anchored
+-- root alone does not mean aloft. `was`: the last answer, held while he is still anchored after the move's name is cleared.
+local STANDING = { Tail = true, WingSweep = true } -- AsuraBossAttack of AzureTail and WingSweep
+function Flight.standing(was: boolean?, attack: any, anchored: boolean): boolean
+	if attack == nil then return was == true and anchored end
+	return STANDING[attack] == true
+end
+
 -- When (server clock) a flying look's authored attack should start so its first contact lands on `impact` at speed 1, or nil to
 -- start it now through Rules.startPlan (a short hold is the windup's anticipation; a long one would freeze him in the air).
 function Flight.deferredStart(look: string, action: string, impact: number, now: number): number?

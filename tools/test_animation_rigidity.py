@@ -35,7 +35,8 @@ def check_clip(path):
         components = {component.tag: float(component.text) for component in frame}
         if not all(math.isfinite(value) for value in components.values()):
             raise ValueError(f"{name} has a non-finite CFrame")
-        if name not in TRANSLATABLE_POSES:
+        # Hester's held staff leaves her hand and falls in Death, and only there
+        if name not in TRANSLATABLE_POSES and not (name == "Staff" and path.stem.endswith("_Death")):
             distance = math.hypot(*(components[axis] for axis in "XYZ"))
             worst_translation = max(worst_translation, (distance, name))
         for column in range(3):

@@ -11,6 +11,7 @@ type Flight = { From: Vector3, To: Vector3, Start: number, Impact: number, Heigh
 	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Orbit: Orbit?, Depart: number?, BrakeFrom: Vector3?, BrakeStart: number?,
 	RunTo: Vector3?, RunStart: number?, -- a running charge's take-off point, and when the run to it starts
 	Fall: number?, -- a pillar pounce: when it leaves the column's top
+	Turn: number?, Facing: Vector3?, -- Motion.turn: seconds it takes to come round, and the facing it began with
 	Carry: Vector3? } -- Motion.carry: the velocity it starts with times its flight time, eased to rest at the landing
 -- A pillar pounce's dive crosses the floor at no more than this, studs per second (orchestrator, 10 Dec 2026): a plunging
 -- dive is not a glide, so it has its own limit, not the 50 of a bound. A long dive takes longer; the rise and the hold on
@@ -225,6 +226,22 @@ function Motion.carry(id: number, velocity: Vector3)
 	local flight = flights[id]
 	if flight then flight.Carry = velocity * (flight.Impact - (flight.Depart or flight.Start)) end
 end
+-- The body of the flight just begun comes round to its heading over a time that grows with the angle (180 degrees in 0.9 s), not in
+-- its first frame. Skarn's ground moves and climbs (23 Dec 2026): he snapped up to 180 degrees on planted paws.
+function Motion.turn(id: number)
+	local e, flight = Characters.GetEntity(id), flights[id]
+	if not e or not flight then return end
+	local from, to = e.Root.CFrame.LookVector, flight.Face or (flight.To - flight.From)
+	local flatFrom, flatTo = Vector3.new(from.X, 0, from.Z), Vector3.new(to.X, 0, to.Z)
+	if flatFrom.Magnitude < 1e-3 or flatTo.Magnitude < 1e-3 then return end
+	flight.Turn, flight.Facing = 0.2 + 0.7 * math.acos(math.clamp(flatFrom.Unit:Dot(flatTo.Unit), -1, 1)) / math.pi, flatFrom
+end
+-- One eased yaw turn, the short way round.
+local function comeRound(from: Vector3, to: Vector3, s: number): Vector3
+	local a, b = math.atan2(from.X, from.Z), math.atan2(to.X, to.Z)
+	local yaw = a + ((b - a + math.pi) % (2 * math.pi) - math.pi) * s * s * (3 - 2 * s)
+	return Vector3.new(math.sin(yaw), 0, math.cos(yaw))
+end
 -- hold: seconds he stays on the ground first (a take-off crouch), taken out of the launch so the impact keeps its time.
 function Motion.orbit(id: number, center: Vector3, radius: number, laps: number, speed: number, now: number, hold: number?): number
 	Motion.cancel(id)
@@ -296,11 +313,9 @@ function Motion.step(id: number, now: number)
 			else orbit.Center + radial * orbit.Radius
 		-- w38: one eased yaw turn from his facing at the cue onto the lap, across the crouch and climb. The take showed a one-frame
 		-- 90-180 deg snap onto the launch line, and the climb's Y in that line froze the heading, then whipped it 44 deg a frame.
-		local from, to = math.atan2(orbit.Face.X, orbit.Face.Z), math.atan2(tangent.X, tangent.Z)
-		local s = math.clamp(elapsed / orbit.Launch, 0, 1)
-		local yaw = from + ((to - from + math.pi) % (2 * math.pi) - math.pi) * s * s * (3 - 2 * s)
-		look = Vector3.new(math.sin(yaw), 0, math.cos(yaw))
+		look = comeRound(orbit.Face, tangent, math.clamp(elapsed / orbit.Launch, 0, 1))
 	end
+	if flight.Turn and flight.Facing then look = comeRound(flight.Facing, look, math.clamp((now - flight.Start) / flight.Turn, 0, 1)) end
 	if flight.BrakeFrom and now < flight.Start then -- the lead-in brake (Motion.brakeFirst): an even stop onto the leap's start
 		local u = math.clamp((now - (flight.BrakeStart :: number)) / math.max(flight.Start - (flight.BrakeStart :: number), 0.01), 0, 1)
 		point = flight.BrakeFrom:Lerp(flight.From, u * (2 - u))

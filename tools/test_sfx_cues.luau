@@ -172,6 +172,9 @@ check("ActorPose reports landings, never on a release",
 	has("src/client/Controllers/ActorPose.luau", "if onPlant and not release then")
 		and has("src/client/Controllers/ActorPose.luau", "SfxCues.landed(leftWas, plant.Left)")
 		and has("src/client/Controllers/ActorPose.luau", "SfxCues.landed(rightWas, plant.Right)"))
+check("a step on the stilled lake leaves rings, for players and for a boss",
+	select(2, string.gsub(fs.readFile("src/client/Controllers/Footsteps.luau"), "ripple%(", "")) == 3
+		and has("src/server/Services/BossArenas.luau", 'still:SetAttribute("AsuraStepSurface", "Water")'))
 check("Footsteps takes the landing hook and plays one slice",
 	has("src/client/Controllers/Footsteps.luau", "ActorPose.OnPlant = Footsteps.plant")
 		and has("src/client/Controllers/Footsteps.luau", "NumberRange.new(slice[1], slice[2])"))
@@ -220,6 +223,8 @@ check("Anselm steps only while he walks: his second form floats", SfxCues.BossSt
 local swingKey, swingAt = SfxCues.bossSwing("TwinSentinels", "Perilous|ThunderQuickstep|100.527")
 check("ThunderQuickstep's sound starts 0.527 s before its impact", swingKey == "Swing_TwinSentinels_ThunderQuickstep"
 	and math.abs((swingAt or 0) - 100) < 1e-6)
+check("WorldTremor's second sound follows the catalog's interval", string.find(fs.readFile("src/shared/BossAttackCatalog.luau"),
+	string.format('move%%("WorldTremor".-Repeats = 2, Interval = %.1f,', SfxCues.SwingAgain.Swing_SlumberingTitan_WorldTremor)) ~= nil)
 check("no mark, no sound", SfxCues.bossSwing("TwinSentinels", nil) == nil and SfxCues.bossSwing(nil, "Heavy|X|1.000") == nil)
 for key in SfxCues.SwingLead do check(key .. " is a sound the game holds", (Audio[key] or "") ~= "") end
 check("GameFeel plays boss specials from the mark and drops one called off",

@@ -42,9 +42,9 @@ function Motion.breathPose(toImpact: number, attackFor: number): (number, number
 	return lerp(rear, math.rad(-12), drive), lerp(math.rad(2), math.rad(28), smooth((Motion.BreathGlow - toImpact) / 0.2))
 end
 
--- Pure: how much of the flapping beat is running (0 in the launch stroke and the dive glide, 1 in the beat).
-function Motion.wyrmBeat(attack: string?, airborne: boolean, ev: WyrmEvents): number
-	if not airborne or attack == "Leap" then return 0 end
+-- Pure: how much of the flapping beat is running (0 in the launch stroke, 1 in the beat; a dive beats too).
+function Motion.wyrmBeat(airborne: boolean, ev: WyrmEvents): number
+	if not airborne then return 0 end
 	return smooth((ev.Since - LAUNCH) / 0.3)
 end
 
@@ -55,12 +55,11 @@ function Motion.wyrmWing(tip: boolean, t: number, attack: string?, airborne: boo
 		local s = math.sin(phi)
 		-- rows 3-4: a wide power stroke; the tip trails a radian behind and folds at the wrist on the way up
 		local beat = if tip then math.sin(phi - 1.0) * 30 - 12 * math.max(0, math.cos(phi)) else s * (if s > 0 then 50 else 38)
-		-- row 13: on the dive (Orbit and the StormVanish return, both "Leap") the wings lock out, with a flutter
-		local target = if attack == "Leap" then (if tip then 0 else 6) + math.sin(t * 9) * 2 else beat
-		-- row 14: every take-off is one full downstroke, then the beat or the glide takes over
+		-- row 14: every take-off is one full downstroke, then the beat takes over (a dive beats too: creator, 11 Dec, his wings
+		-- always flap in the air; row 13's locked glide is gone)
 		local launchTo = if tip then -20 else -40
 		if ev.Since < LAUNCH then return lerp(if tip then 10 else 55, launchTo, smooth(ev.Since / LAUNCH)) end
-		return lerp(launchTo, target, smooth((ev.Since - LAUNCH) / 0.3))
+		return lerp(launchTo, beat, smooth((ev.Since - LAUNCH) / 0.3))
 	end
 	-- row 9-10: the resting stance is a raised threat V, the tips drooping from it
 	local pose = if tip then -22 + math.sin(t * 1.2 - 0.75) * 3 else 35 + math.sin(t * 1.2) * 4
@@ -118,7 +117,7 @@ function Motion.angles(role: string, t: number, gait: number, stride: number, at
 	if leg then return math.sin(gait + leg) * math.rad(28) * stride, 0, 0 end
 	-- rows 7-8 and 15: aloft the chest pitches up as the downstroke lifts him, the necks hold their aim against it,
 	-- and the tail ripples behind the heave
-	local chest = if wyrm and airborne then math.sin(Motion.wyrmPhase(t) - 2.7) * math.rad(5) * Motion.wyrmBeat(attack, airborne, wyrm) else 0
+	local chest = if wyrm and airborne then math.sin(Motion.wyrmPhase(t) - 2.7) * math.rad(5) * Motion.wyrmBeat(airborne, wyrm) else 0
 	local breath = wyrm and attack == "Breath" and wyrm.ToImpact
 	if role == "Neck" then
 		local lunge = if attack == "PerilousGrab" or attack == "Breath" or attack == "Kneel" then math.rad(-12) elseif attack then math.rad(-6) else 0
@@ -132,7 +131,7 @@ function Motion.angles(role: string, t: number, gait: number, stride: number, at
 	elseif string.sub(role, 1, 4) == "Tail" then
 		local k = tonumber(string.sub(role, 5)) or 1
 		local swing = if attack == "Tail" then math.rad(34) else math.rad(8 + k * 3)
-		local ripple = if wyrm and airborne then math.sin(Motion.wyrmPhase(t) - 3.0 - 0.6 * k) * math.rad(3 + 2 * k) * Motion.wyrmBeat(attack, airborne, wyrm) else 0
+		local ripple = if wyrm and airborne then math.sin(Motion.wyrmPhase(t) - 3.0 - 0.6 * k) * math.rad(3 + 2 * k) * Motion.wyrmBeat(airborne, wyrm) else 0
 		return ripple, math.sin(t * (if attack == "Tail" then 7 else 2) - k * 0.6) * swing, 0
 	elseif role == "Hover" then
 		-- the chest heaves with the beat aloft (lagging the downstroke) and breathes on the ground

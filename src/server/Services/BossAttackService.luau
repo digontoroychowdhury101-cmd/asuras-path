@@ -22,7 +22,9 @@ type WyrmAttack = {
 type Active = { Attack: Types.Attack, Impact: number, Origin: Vector3, Aim: Vector3, Target: number,
 	Allowed: { [number]: boolean }?, Hazard: Hazards.Hazard?, Pulse: number, LastWave: number?, Wyrm: WyrmAttack?, Started: number?,
 	Release: number?, Pillar: boolean?, -- a Hurl: when he lets go (nil once he has), and whether a pillar took the stone
-	BrakeUntil: number? } -- a moving StopRamp body's lead-in brake: StopMoving waits until then
+	BrakeUntil: number?, -- a moving StopRamp body's lead-in brake: StopMoving waits until then
+	From: Vector3?, -- a running charge strikes from here, its take-off, not from where the run began behind him
+	Open: number? } -- the strike is spent and he stands in its follow-through until then (a move's Recovery)
 local active: { [number]: Active } = {}
 -- A move with Hold lets go of its boss that many seconds after it started, while its hazard runs on: the Titan's rings travel for
 -- nine seconds and his clip lasts under four. Only a move that sets Hold changes. A released hazard is not ended by the next attack
@@ -57,6 +59,13 @@ local function finish(id: number)
 	if current and current.LastWave and Characters.Now() < current.LastWave then
 		Characters.Cue("BossHazardCancel", id, { move = current.Attack.Id, boss = if e then e.Model:GetAttribute("AsuraEncounter") else nil })
 	end
+end
+-- The last blow is spent. A move with Recovery holds him in its follow-through, unable to guard, deflect or swing, for that many
+-- seconds from the blow: the opening the right answer earns (Anselm, 23 Dec 2026). Without it he is free at once, as he always was.
+local function spent(id: number, current: Active, now: number)
+	local a = current.Attack
+	local free = current.Impact + Rules.pulseOffset(a, Rules.pulseCount(a) - 1) + ((a :: any).Recovery or 0)
+	if now < free then current.Open = free else finish(id) end
 end
 local function dropReleased(id: number)
 	local list = released[id]
@@ -187,6 +196,7 @@ local function startWyrm(id: number, e: any, victim: any, current: Active, a: Wy
 		current.Aim = Motion.clamp(id, center + side * a.Radius)
 		local rise = Vector3.new(root.X, floor + (a.OrbitHeight or 52), root.Z)
 		Motion.begin(id, "Aerial", rise, now, w.Departure, 0, forward, now + (a.Crouch or 0))
+		Motion.turn(id)
 		wyrmCue(id, "BossTeleport", current, w, root, current.Impact, "depart")
 	elseif a.Id == "DescendingThunder" then
 		markThunder(id, e, current, w, center)
@@ -194,10 +204,13 @@ local function startWyrm(id: number, e: any, victim: any, current: Active, a: Wy
 		local hover = Vector3.new(root.X, floor + (a.OrbitHeight or 30), root.Z)
 		current.Origin = hover
 		Motion.begin(id, "Aerial", hover, now, current.Impact, a.AerialHeight, rotate(forward, -math.rad(a.Arc or 100) / 2), now + (a.Crouch or 0))
+		Motion.turn(id)
 		wyrmTell(id, e, current, w, hover, current.Impact, "mark")
 	else
-		Characters.Face(id, root + forward * a.Radius)
-		if a.Id == "WingSweep" then Motion.begin(id, "Aerial", root, now, current.Impact, 3, forward) end
+		-- He comes round on the floor through the windup. Face turned him up to 55 degrees in one frame and then stopped, and the
+		-- wing sweep's 3-stud hop hung his planted paws in the air (23 Dec 2026).
+		Motion.begin(id, "Aerial", root, now, current.Impact, 0, forward)
+		Motion.turn(id)
 		wyrmTell(id, e, current, w, root, current.Impact, "mark")
 	end
 end
@@ -233,6 +246,8 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	local limit = if attack.Kind == "ShieldCharge" then attack.Radius else (attack :: any).Travel
 	-- A running charge (Run): the bound still covers no more than Radius; the run before it adds Run studs of reach.
 	local run = if attack.Kind == "ShieldCharge" and attack.Depart then (attack :: any).Run else nil
+	-- Only a body whose own running clip is in the game runs. Voss borrows Iron Charge on the oath and has none, so he keeps the planted one.
+	if run and not e.Model:GetAttribute("AsuraBossAnimation_" .. tostring(e.Model:GetAttribute("AsuraLookKey")) .. "_P1_" .. attack.Id .. "Run") then run = nil end
 	if limit and run then limit += run end
 	if limit then
 		local flat = Vector3.new(aim.X - origin.X, 0, aim.Z - origin.Z)
@@ -264,6 +279,8 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 		local depart = if attack.Depart then now + attack.Depart * (impact - now) / math.max(attack.Windup, 0.01) else nil
 		running = Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim, limit), now, impact, (attack :: any).AerialHeight, nil, depart,
 			if run then { Bound = attack.Radius, Speed = (attack :: any).RunSpeed or 16 } else nil) == true
+		local lane = Vector3.new(aim.X - origin.X, 0, aim.Z - origin.Z)
+		if running and lane.Magnitude > attack.Radius then active[id].From = aim - lane.Unit * attack.Radius end
 		if brake then Motion.brakeFirst(id, brake, brakeUntil :: number) end -- the leap leaves from the brake's end
 	end
 	-- run: the charge runs before its bound (BossMotion.begin), so the client plays the running clip (IronChargeRun) over the planted one.
@@ -468,7 +485,7 @@ local function strike(id: number, current: Active, now: number)
 		local within = flat.Magnitude <= a.Radius
 		if a.Kind == "PerilousGrab" then within = delta.Magnitude <= a.Radius end
 		if a.Kind == "PerilousThrust" or a.Kind == "ShieldCharge" then
-			local p, origin, aim = victim.Root.Position, current.Origin, current.Aim
+			local p, origin, aim = victim.Root.Position, current.From or current.Origin, current.Aim
 			within = Rules.segmentHit(p.X, p.Z, origin.X, origin.Z, aim.X, aim.Z, 5) and math.abs(delta.Y) < 8
 		elseif a.Kind == "PerilousCut" then
 			local look = e.Root.CFrame.LookVector
@@ -539,6 +556,10 @@ function Service.step(id: number, now: number): boolean
 		stepWyrm(id, e, current, current.Wyrm, now)
 		return true
 	end
+	if current.Open then
+		if now >= current.Open then finish(id) end
+		return true
+	end
 	if current.Release then
 		if now < current.Release then -- until he lets go, the stone is aimed at his target where it stands
 			local victim = Characters.GetEntity(current.Target)
@@ -568,7 +589,7 @@ function Service.step(id: number, now: number): boolean
 					move = a.Id, element = a.Element, radius = a.Radius, pulse = current.Pulse + 1,
 					ox = current.Origin.X, oz = current.Origin.Z, x = current.Aim.X, y = current.Origin.Y - 3, z = current.Aim.Z,
 					impact = current.Impact + Rules.pulseOffset(a, current.Pulse) })
-			else finish(id); return true end
+			else spent(id, current, now); return true end
 		end
 	else
 		if not current.Hazard then
@@ -593,7 +614,7 @@ function Service.step(id: number, now: number): boolean
 		end
 		local hold = (a :: any).Hold
 		if not Hazards.step(id, current.Hazard :: Hazards.Hazard, now) then
-			finish(id)
+			spent(id, current, now)
 		elseif type(hold) == "number" and current.Started and now >= current.Started + hold then
 			local list = released[id] or {}
 			released[id] = list

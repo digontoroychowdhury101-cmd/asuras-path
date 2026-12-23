@@ -12,6 +12,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 local SfxCues = require(Shared.Shared.SfxCues)
 local Audio = require(script.Parent.SpatialAudio)
 local ActorPose = require(script.Parent.ActorPose)
+local Assets = require(Shared.Shared.PresentationAssets)
 
 local Step = SfxCues.Step
 local Footsteps = {}
@@ -48,11 +49,34 @@ local function defaultRunning(root: BasePart, mute: boolean)
 	end
 end
 
+-- A step on the stilled lake opens soft rings on the water. One emitter serves every step: rings stay where they were born.
+local rings: ParticleEmitter? = nil
+local function ripple(floor: RaycastResult?)
+	if not floor or floor.Instance:GetAttribute("AsuraStepSurface") ~= "Water" then return end
+	local e = rings
+	if not e or not e.Parent then
+		local spot = Instance.new("Attachment")
+		spot.Name, spot.Parent = "LakeStepRings", Workspace.Terrain
+		e = Instance.new("ParticleEmitter")
+		e.Texture, e.Rate, e.LockedToPart = Assets.Textures.Shockwave, 0, false
+		e.Orientation, e.EmissionDirection, e.Speed = Enum.ParticleOrientation.VelocityPerpendicular, Enum.NormalId.Top, NumberRange.new(0.01)
+		e.Lifetime, e.Rotation = NumberRange.new(0.8, 1.7), NumberRange.new(0, 360)
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.4, 3.4), NumberSequenceKeypoint.new(1, 6) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0.55), NumberSequenceKeypoint.new(1, 1) })
+		e.Color, e.LightEmission, e.LightInfluence = ColorSequence.new(Color3.fromRGB(176, 192, 200)), 0.1, 1
+		e.Parent = spot
+		rings = e
+	end
+	(e.Parent :: Attachment).WorldPosition = floor.Position + Vector3.yAxis * 0.05
+	e:Emit(2)
+end
+
 function Footsteps.plant(model: Model, root: BasePart, _side: string, at: Vector3)
 	local camera = Workspace.CurrentCamera
 	if camera and (camera.CFrame.Position - at).Magnitude > Step.RollOffMax then return end
 	ray.FilterDescendantsInstances = { model }
 	local hit = Workspace:Raycast(at + Vector3.yAxis, Vector3.yAxis * -4, ray)
+	ripple(hit)
 	local key = if hit then SfxCues.stepKey(SfxCues.surfaceOf(hit.Instance:GetAttribute("AsuraStepSurface"), hit.Material.Name)) else nil
 	defaultRunning(root, key ~= nil)
 	if not key then return end
@@ -108,6 +132,8 @@ function Footsteps.footfall(model: Model, side: any)
 	local distance = if camera then (camera.CFrame.Position - at).Magnitude else 0
 	if distance > cue.RollOffMax then return end
 	local scale = model:GetScale()
+	ray.FilterDescendantsInstances = { model }
+	ripple(Workspace:Raycast(at + Vector3.yAxis, Vector3.yAxis * -4, ray))
 	local volume, pitch = SfxCues.bossStepMix(cue, scale)
 	local sound = Audio.at(cue.Key, at, volume)
 	if sound then
@@ -293,6 +319,8 @@ function Footsteps.stop()
 		if running.Parent then running.Volume = volume end
 	end
 	table.clear(mutedVolume)
+	if rings and rings.Parent then rings.Parent:Destroy() end
+	rings = nil
 end
 
 return Footsteps

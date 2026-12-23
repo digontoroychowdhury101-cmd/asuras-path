@@ -909,6 +909,13 @@ local zhaoA, bullA = fakeActor("GeneralZhao", "Humanoid"), fakeActor("IronBull",
 Dispatch.action(zhaoA, false, "LightningSpear", "PerilousThrust"); Dispatch.action(bullA, false, "ColossalHammer", "Shockwave")
 check("each Twin requests its own attack slot", zhaoA.attributes.AsuraAnimationPlaying == "GeneralZhao_P1_LightningSpear|Stock"
 	and bullA.attributes.AsuraAnimationPlaying == "IronBull_P1_ColossalHammer|Stock" and zhaoA.loads[1].Id ~= bullA.loads[1].Id)
+local shenA = fakeActor("GrandmasterShen", "Humanoid")
+Dispatch.action(shenA, true, nil); Dispatch.action(shenA, false, "Shockwave", "Shockwave")
+check("the wave of a change of form leaves his Transform playing", #shenA.loads == 1 and shenA.loads[1].IsPlaying
+	and string.find(shenA.attributes.AsuraAnimationPlaying, "_Transform", 1, true) ~= nil, shenA.attributes.AsuraAnimationPlaying)
+local shenB = fakeActor("GrandmasterShen", "Humanoid")
+Dispatch.action(shenB, false, "Shockwave", "Shockwave")
+check("a wave of its own still starts a swing", #shenB.loads == 1, shenB.attributes.AsuraAnimationPlaying)
 local wuA = fakeActor("SovereignWu", "Humanoid", { AsuraBossPhase = 1, AsuraAnimationSet = "Ancient Oath", AsuraBossAnimation_SovereignWu_P2_Idle = "rbxassetid://777" })
 Dispatch.sync(wuA); Dispatch.sync(wuA)
 check("idle is requested once per phase", #wuA.loads == 1 and wuA.attributes.AsuraAnimationPlaying == "SovereignWu_P1_Idle|Stock")
@@ -923,8 +930,9 @@ wyrmA.attributes.AsuraBossAnimation_AzureWyrm_AzureTail = "rbxassetid://880"
 Dispatch.action(wyrmA, false, "AzureTail", "Tail")
 check("an authored creature track plays and claims the joints", #wyrmA.loads == 1 and wyrmA.attributes.AsuraAuthoredMotion == true)
 check("CreatureMotion releases joints an authored track owns", string.find(src("src/client/Controllers/CreatureMotion.luau"), "AsuraAuthoredMotion\") == true", 1, true) ~= nil)
-check("telegraphs pass the move, kind and impact to the dispatcher", string.find(src("src/client/Controllers/InterfaceController.luau"), "BossAnimations.action(sourceEntity.Model, cue.Kind == \"BossPhase\" or cue.Kind == \"BossEnrage\", data.move, data.kind, data.impact or data.finish)", 1, true) ~= nil)
-check("the boss frame hands each actor's server state to the dispatcher", string.find(src("src/client/Controllers/InterfaceController.luau"), "BossAnimations.sync(entity.Model, entity.Snapshot and entity.Snapshot.State)", 1, true) ~= nil)
+check("telegraphs pass the move, kind and impact to the dispatcher", string.find(src("src/client/Controllers/InterfaceController.luau"), "BossAnimations.action(sourceEntity.Model, cue.Kind == \"BossPhase\" or cue.Kind == \"BossEnrage\",", 1, true) ~= nil
+	and string.find(src("src/client/Controllers/InterfaceController.luau"), "if data.run then data.move .. \"Run\" else data.move, data.kind, data.impact or data.finish)", 1, true) ~= nil)
+check("the boss frame hands each actor's server state to the dispatcher", string.find(src("src/client/Controllers/InterfaceController.luau"), "BossAnimations.sync(entity.Model, entity.Snapshot and entity.Snapshot.State, entity.Snapshot)", 1, true) ~= nil)
 check("Zhao's shared-Guandao light swings are cued for their clips", string.find(src("src/server/Services/AIService.luau"), "AnimationRules.Melee[e.Model:GetAttribute(\"AsuraLookKey\")]", 1, true) ~= nil)
 
 -- The Lightning Spear plays once across its three pulses: phase-locked, re-timed, never restarted.
@@ -970,6 +978,26 @@ check("the fall holds its last frame instead of going back to idle", fall.Speed 
 fall.IsPlaying = false
 Dispatch.sync(fallen, "KO")
 check("a corpse never restarts a clip", #fallen.loads == loads)
+do -- a heavy's longer stagger plays the heavy flinch; the next blow inside a stagger flinches again
+	local Stun = require("../src/shared/CombatSettings").Stun
+	local struck = fakeActor("GrandmasterShen", "Humanoid", { AsuraBossAnimation_GrandmasterShen_P1_HitLightFront = "rbxassetid://74",
+		AsuraBossAnimation_GrandmasterShen_P1_HitHeavyFront = "rbxassetid://75" })
+	local function blow(seq, stun) Dispatch.sync(struck, "Hitstun", { ActionSeq = seq, StateDuration = stun }); return struck.loads[#struck.loads].Id end
+	check("a light blow plays the light flinch", blow(1, Stun.HitstunLight) == "rbxassetid://74" and #struck.loads == 1)
+	blow(1, Stun.HitstunLight)
+	check("one blow flinches once", #struck.loads == 1)
+	check("a heavy landing inside that stagger plays the heavy flinch", blow(2, Stun.HitstunHeavy) == "rbxassetid://75" and #struck.loads == 2)
+	struck.attributes.AsuraBossAnimation_GrandmasterShen_P1_HitHeavyFront = nil
+	check("a look without a heavy flinch keeps its light one", blow(3, Stun.HitstunHeavy) == "rbxassetid://74" and #struck.loads == 3)
+	struck.attributes.AsuraBossAnimation_GrandmasterShen_P1_HitHeavyFront = "rbxassetid://75"
+	blow(4, Stun.HitstunHeavy)
+	local reel, before = struck.loads[#struck.loads], #struck.loads
+	Dispatch.sync(struck, "Hitstun", { ActionSeq = 4, StateDuration = Stun.HitstunHeavy })
+	check("the heavy flinch plays through the stagger", reel.Id == "rbxassetid://75" and reel.IsPlaying and #struck.loads == before)
+	Dispatch.sync(struck, "Idle", { ActionSeq = 5, StateDuration = 0 })
+	check("and ends with it, though the clip is longer", not reel.IsPlaying and struck.attributes.AsuraAnimationPlaying == "GrandmasterShen_P1_Idle|Stock")
+	check("an infused light (0.15 s longer) is still a light", AnimRules.heavyHit("HitLightBack", Stun.HitstunLight + 0.15) == nil)
+end
 check("a corpse fades before the server removes it", AnimRules.DeathFadeAt + 1.3 < 4.0)
 check("an authored fall keeps the Humanoid's Animator running", string.find(src("src/server/CharacterService.luau"), 'GetAttribute("AsuraAuthoredDeath") == true then 0.01 else 0', 1, true) ~= nil)
 

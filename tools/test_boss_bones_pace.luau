@@ -75,7 +75,7 @@ local function load(map: any)
 		},
 		RunService = { Heartbeat = { Connect = function(_, fn) heartbeat = fn; return { Disconnect = function() heartbeat = nil end } end } },
 		Workspace = { CurrentCamera = { CFrame = CF.new(0, 20, 60) } },
-		ReplicatedStorage = { WaitForChild = function() return { Shared = { CreatureBones = map } } end },
+		ReplicatedStorage = { WaitForChild = function() return { Shared = { CreatureBones = map, BossFlight = Scene.load("src/shared/BossFlight.luau", {}) } } end },
 		Players = { GetPlayers = function() return {} end, GetPlayerByUserId = function() return nil end },
 	}
 	local module = Scene.load("src/client/Controllers/BossBones.luau", {

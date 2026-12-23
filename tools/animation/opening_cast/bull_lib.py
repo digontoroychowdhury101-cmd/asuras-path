@@ -128,9 +128,36 @@ def two_bone(S, T, u0, l0, pole0, pole1, label, diag):
     knee_dir = orth(pole1, axis)
     M = S + axis * along + knee_dir * height
     W = S + axis * dist_c
-    ru = frame3(M - S, pole1) @ frame3(u0, pole0).T
-    rl = frame3(W - M, pole1) @ frame3(l0, pole0).T
+    # Each bone's roll comes from the plane the limb bends in. Taken from the pole itself it flipped half a turn whenever the bone swung past the pole.
+    n1, n0 = np.cross(axis, knee_dir), unit(np.cross(u0 + l0, pole0))
+    ru = frame3(M - S, n1) @ frame3(u0, n0).T
+    rl = frame3(W - M, n1) @ frame3(l0, n0).T
     return ru, rl, W
+
+
+def ease_swivel(axes, poles, limit=60.0):
+    """The elbow's side for every frame, with no snap. Where the arm points almost along its pole the side is not defined and jumps in one frame: there it
+    comes round over several frames instead (a least-squares fit: close to the pole where that is clear, smooth where it is not). Hands do not move."""
+    n = len(axes)
+    e = orth(poles[0], axes[0])
+    side, clear, refs = [], [], []
+    for i, (a, p) in enumerate(zip(axes, poles)):
+        if i:  # carry the reference along with the arm by the smallest turn
+            b = axes[i - 1]
+            v, c = np.cross(b, a), float(np.dot(b, a))
+            e = orth(e + np.cross(v, e) + np.cross(v, np.cross(v, e)) / max(1 + c, 1e-6), a)
+        refs.append((e, np.cross(a, e)))
+        flat = p - a * np.dot(p, a)
+        clear.append(float(np.linalg.norm(flat)))
+        side.append(math.atan2(np.dot(flat, refs[-1][1]), np.dot(flat, e)))
+    side = np.unwrap(side)
+    if n < 4 or np.degrees(np.abs(np.diff(side))).max() <= limit:
+        return None
+    w = np.array(clear) ** 4
+    w[0] = w[-1] = 1e4  # the clip's ends meet other clips
+    bend = np.diff(np.eye(n), 2, axis=0)
+    fit = np.linalg.solve(np.diag(w) + 2.0 * bend.T @ bend, w * side)
+    return [refs[i][0] * math.cos(fit[i]) + refs[i][1] * math.sin(fit[i]) for i in range(n)]
 
 
 def hand_rotation(haft, face):
@@ -145,6 +172,7 @@ REST_CONTROLS = {
 }
 DIRECTION = {"haft", "face", "relb", "rknee", "lknee"}
 FEET = {"rf", "lf"}
+GRIP = {"rh", "haft", "face"}
 EASE = {
     "lin": lambda u: u, "in": lambda u: u * u, "out": lambda u: 1 - (1 - u) * (1 - u), "io": lambda u: u * u * (3 - 2 * u),
     "snap": lambda u: 1 - (1 - u) ** 3, "whip": lambda u: u * u * u,
@@ -167,26 +195,48 @@ class Clip:
         self.slot = slot or name
         self.feet_free = list(feet_free)
         self.mask = None
+        self._turns = {}
 
     def frames(self):
         n = int(round(self.length * FPS))
         return [i / FPS for i in range(n + 1)]
 
-    def channel(self, name, t):
+    def even_turn(self, t0, t1, u):
+        """The maul's turn between two keys at an even rate. Two directions blended across a wide angle creep, whip round in the middle and creep again; this
+        walks the same path by angle instead. Turns under 140 degrees are left as they were."""
+        if (t0, t1) not in self._turns:
+            keyed = [kt for kt, c, e in self.keys if t0 <= kt <= t1 and "haft" in c]
+            table = None
+            if len(keyed) == 2:
+                us = np.linspace(0, 1, 41)
+                R_ = [hand_rotation(self.channel("haft", t0, v), self.channel("face", t0, v)) for v in us]
+                turned = np.concatenate(([0.0], np.cumsum([ZR.angle_of(a.T @ b) for a, b in zip(R_, R_[1:])])))
+                if turned[-1] > 140.0:
+                    table = turned / turned[-1], us
+            self._turns[(t0, t1)] = table
+        table = self._turns[(t0, t1)]
+        return u if table is None else float(np.interp(u, *table))
+
+    def channel(self, name, t, at=None):
+        """`at`: how far along the segment that starts at t, in place of the time."""
         keyed = [(kt, c[name], e) for kt, c, e in self.keys if name in c]
         if not keyed:
             return np.asarray(REST_CONTROLS[name], float)
         if self.loop and keyed[-1][0] < self.length - 1e-6:
             keyed = keyed + [(self.length, keyed[0][1], keyed[0][2])]
-        if t <= keyed[0][0]:
+        if t <= keyed[0][0] and at is None:
             return np.asarray(keyed[0][1], float)
         if t >= keyed[-1][0]:
             return np.asarray(keyed[-1][1], float)
         vals = [np.asarray(k[1], float) for k in keyed]
         for i in range(len(keyed) - 1):
             t0, t1 = keyed[i][0], keyed[i + 1][0]
-            if t <= t1:
+            if t <= t1 and not (at is not None and t >= t1 - 1e-9):
                 u = EASE[keyed[i + 1][2]]((t - t0) / (t1 - t0) if t1 > t0 else 1.0)
+                if at is not None:
+                    u = at
+                elif name in GRIP:
+                    u = self.even_turn(t0, t1, u)
                 p1, p2 = vals[i], vals[i + 1]
                 if np.allclose(p1, p2, atol=1e-6):
                     out = p1
@@ -275,6 +325,11 @@ class Clip:
             c = self.controls(t)
             local, world, diag = self.solve(c)
             out.append([t, local, world, diag, c])
+        at = lambda W, bone: (W[bone] @ np.append(JOINT[bone], 1))[:3]
+        eased = ease_swivel([unit(at(W, "RightHand") - at(W, "RightUpperArm")) for _, _, W, _, _ in out], [unit(e[4]["relb"]) for e in out])
+        for e, pole in zip(out, eased or ()):
+            e[4]["relb"] = pole
+            e[1], e[2], e[3] = self.solve(e[4])
         derive_helpers(self, out)
         return out
 

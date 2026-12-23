@@ -246,7 +246,8 @@ TUNE = {
     "Under": dict(shape=(0.12, 0.012), reach=(0.2, 1.25), drag=(0.45, 1.05), legs=(0.22, 0.3), along=0.95, across=0.38, bend=0.14),
     "Hair": dict(shape=(0.08, 0.01), reach=(0.16, 1.3), drag=(0.45, 1.15), legs=(0, 0), along=0.96, across=0.34, bend=0.3),
     "Beard": dict(shape=(0.16, 0.05), reach=(0.06, 0.35), drag=(0.25, 0.5), legs=(0, 0), along=0.97, across=0.4, bend=0.3),
-    "Beads": dict(shape=(0.2, 0.09), reach=(0.05, 0.28), drag=(0.03, 0.05), legs=(0, 0), along=0.98, across=0.4, bend=0.1),
+    # the beads ride his chest: each strung bead is skinned over two bones, so any swing pulls it into a long dark claw
+    "Beads": dict(shape=(1, 1), reach=(0.0005, 0.0005), drag=(0.03, 0.05), legs=(0, 0), along=0.98, across=0.4, bend=0.1),
     "Mantle": dict(shape=(0.18, 0.05), reach=(0.07, 0.5), drag=(0.3, 0.7), legs=(0, 0), along=0.95, across=0.4, bend=0.1),
     "Sleeve": dict(shape=(0.16, 0.08), reach=(0.08, 0.55), drag=(0.3, 0.6), legs=(0, 0), along=0.9, across=0.4, bend=0.1),
     "Rag": dict(shape=(0.1, 0.02), reach=(0.1, 0.9), drag=(0.5, 1.2), legs=(0, 0), along=0.96, across=0.4, bend=0.15),
@@ -807,8 +808,9 @@ def build(phase):
     arms = [9, 10, 11, 12, 13, 14, 15, 16]
     # (2026-11-06) every garment avoids every volume it can reach: hair and beads the arms and weapon, sleeves the torso and weapon; the mantle lies on the upper arm, whose firm volume would lift it off (a garment resting inside a volume at rest keeps that clearance, ClothSim)
     # (2026-11-06, later) the arm volumes are no longer firm, so every garment avoids both arms too: the torn phase 2 sleeves (Rag) also the legs and hips
+    # (2026-12-23) not the beads: his forearm crosses his chest in every two-handed hold, and it threw the string up beside his face
     legs = [0, 1, 2, 3, 4, 7, 8]
-    hits = {"Coat": legs + arms, "Under": legs + arms, "Hair": [5, 6, 15, 16, 17] + arms, "Beard": [5, 15, 16, beard_sphere] + hit_tiles + arms, "Beads": [5, 15, 16, 17] + arms,
+    hits = {"Coat": legs + arms, "Under": legs + arms, "Hair": [5, 6, 15, 16, 17] + arms, "Beard": [5, 15, 16, beard_sphere] + hit_tiles + arms, "Beads": [5, 15, 16, 17],
             "Mantle": [5, 15, 16] + arms, "Sleeve": [4, 5, 15, 16] + arms, "Rag": [5, 15, 16] + legs + arms, "Orbs": [], "Fingers": []}
     # (2026-11-07) each particle's clearance from each volume it avoids, for the surface it carries rather than for the particle itself.
     # A particle is the mean of its patch, and the patch reaches nearer a limb than its mean (the inner robe lies on the trousers in the sculpt):

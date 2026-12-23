@@ -512,22 +512,29 @@ def build(phase):
                     contacts=[0.52], feet_free=[(0, 1.05)], notes="A cut that never comes: the whole body commits, the blade stops short at the top and he settles back. No warning is shown, because nothing is thrown.")
 
     def prayer_beads():
-        back = dict(rp=READY["rp"], haft=READY["haft"], face=READY["face"], rsl=RSL, lsl=LSL)
-        keys = [K(0, **READY), body(0.4, "io", yaw=-8, chest=-12, pitch=-2, sink=-0.06), body(0.9, "io", yaw=22, chest=34, pitch=-4, sink=-0.08, fwd=0.08), body(1.1, "whip", yaw=-10, chest=-18, pitch=8, sink=-0.26, fwd=-0.36, lf=(0, -0.85, 0, 0, 0), rf=(0.16, 0.36, 0, -28, 0)),
-                body(1.4, "out", yaw=-24, chest=-40, pitch=8, sink=-0.28, fwd=-0.42, lf=(0, -0.85, 0, 0, 0), rf=(0.16, 0.36, 0, -36, 0)), K(2.1, "io", **READY)]
-        for i in range(15):
-            t = 0.1 + i * 0.5 / 14
-            a = 200 + i / 14 * 540
-            d = L.unit(np.array([0.3, math.cos(math.radians(a)), math.sin(math.radians(a))]))
-            keys.append(K(t, "lin", rp=pinwheel_fist(0.95, 0.5, -0.5), rsl=-0.1, haft=tuple(d), face=E(d, (0.2, -math.sin(math.radians(a)), math.cos(math.radians(a)))), rlk=1.0, rhx=H(-20, 30)))
-        keys += [K(0.08, "io", lhw=1.0), K(0.18, "out", lhw=0.0, lua=(-20, 0, -6), lfa=(-50, 0, 0), lha=(0, 0, 0)), K(0.56, "io", lhw=0.0), K(0.72, "in", lhw=1.0), K(0.62, "lin", rlk=1.0), K(0.74, "lin", rlk=0.0, rsl=RSL)]
-        # (2026-12-08) the falling cut's hands are carried 0.3 out to his right and 0.3 forward after the blow (carry, 1.12-1.7 s: eased in by
-        # 1.26, held through the follow-through to 1.42, home by 1.7; the contact at 1.1 keeps its key). The shoulders no longer glide toward the
-        # haft (the creator's joint-chain rule of 5 Dec): with the hands on the arc's follow-through at his right hip the lead arm lay 0.20-0.21 in
-        # him from f38 to f46, the forearm through his belly at f42 and the wrist beside and behind his hip (arm_probe.py), and the polish took it
-        # only to 0.19. Carried, 0.16 at most and nothing left for the polish (src_variant.py, pb_cy); his chest turned further (-48) changed nothing
-        keys += carry(arc(0.74, 1.1, 1.42, 118, 80, FROM_HIGH_LEFT, aim=(0, 2), whip=2.4), 1.12, 1.26, 1.42, 1.7, (0.3, 0.0, -0.3)) + [K(2.1, "io", **back)]
-        return clip("PrayerBeads", 2.1, keys, contacts=[1.1], move="PrayerBeads", feet_free=[(0, 2.1)], notes="The glaive pinwheels and gathers seven beads off his breath, the left hand catches it and the falling cut flings them on the server's release.")
+        """(2026-12-24) A throw, not a cut. Until today it ended in the same falling cut as Flowing Glaive and Wheel of Heaven, so the wind-up promised
+        a blade and beads came (0.2 s before the blow the glaive was 23 and 11 deg from theirs, tells.py). The glaive stands planted at his right,
+        the blade above his head, and never moves; the open left hand gathers the beads at his chest, draws them back past his ear and flings them."""
+        POST = L.unit(np.array([0.05, 1.0, -0.03]))
+        SET = dict(rp=(1.02, 0.2, -0.55), haft=tuple(POST), face=E(POST, (0, 0, -1)), rsl=0.38)     # the butt on the floor: the fist's height above it less the 2.82 of haft below the reference grip
+        return clip("PrayerBeads", 2.1, [
+            K(0, **READY),
+            K(0.1, "io", lhw=1.0, ltw=0.0),
+            body(0.38, "io", yaw=-10, chest=-6, pitch=-2, sink=-0.03, fwd=0.02),
+            K(0.36, "io", lhw=0.0, ltw=1.0, lt=(0.5, -0.5, -0.85), lelb=(-0.8, -0.5, 0.2)),
+            K(0.4, "io", **SET),
+            K(0.52, "io", lt=(0.42, -0.42, -0.85)),
+            body(0.92, "io", yaw=24, chest=36, pitch=-8, sink=-0.05, fwd=0.14, rf=(0.2, 0.5, 0, -14, 0)),
+            K(0.92, "io", lt=(-0.62, 0.82, 0.32), lelb=(-0.9, 0.0, 0.45)),
+            body(1.1, "whip", yaw=-16, chest=-28, pitch=10, sink=-0.24, fwd=-0.34, lf=(0, -0.85, 0, 0, 0), rf=(0.16, 0.36, 0, -28, 0)),
+            K(1.1, "whip", lt=(0.2, 0.06, -1.42), lelb=(-0.8, -0.55, 0.1)),
+            body(1.38, "out", yaw=-26, chest=-42, pitch=11, sink=-0.26, fwd=-0.4, lf=(0, -0.85, 0, 0, 0), rf=(0.16, 0.36, 0, -34, 0)),
+            K(1.38, "out", lt=(0.62, -0.42, -1.12)),
+            K(1.45, "lin", **SET),
+            K(1.55, "io", lhw=0.0, ltw=1.0),
+            K(1.85, "io", lhw=1.0, ltw=0.0),
+            K(2.1, "io", **READY),
+        ], contacts=[1.1], move="PrayerBeads", feet_free=[(0, 2.1)], notes="Prayer Beads: he stands the glaive beside him, gathers the beads at his chest with the open left hand, draws them back past his ear and flings them on the server's release. The one move of this form where the blade is at rest.")
 
     def abbot_sweep():
         back = dict(rp=READY["rp"], haft=READY["haft"], face=READY["face"], rsl=RSL, lsl=LSL)
@@ -587,17 +594,18 @@ def build(phase):
             contacts=[0.9, 1.32, 1.95], move="RendingArc", feet_free=[(0, 2.6)], notes="Rending Arc: three cuts in a broken rhythm, the third held back so the third deflect has to wait for it.")
 
     def phantom_drift():
+        """(2026-12-24) From high on his right, the one side no other blow of this form starts from (Rending Arc his high left, Crimson Embrace his low
+        right, Blood Wave his low left, Skyfall straight up). Until today it opened with Rending Arc's first cut (0.4 s before the blow the two
+        glaives were 14 deg apart, tells.py), and that one needs three deflects where this needs one."""
         back = dict(rp=READY["rp"], haft=READY["haft"], face=READY["face"], rsl=RSL, lsl=LSL)
         return clip("PhantomDrift", 2.0, [
             K(0, **READY),
-            K(0.55, "io", pel=(0.02, -0.02, 0.2), pelR=(-8, 26, -8), chest=(-6, 40, 6), neck=(8, -40, 0), rf=(0.2, 0.7, 0, 0, 0), lf=(0, 0.2, 0, 0, 0)),
-            K(1.0, "whip", pel=(0, -0.2, -0.62), pelR=(26, -10, 0), chest=(14, -20, 0), neck=(-30, 26, 0), rf=(0.2, 1.0, 0, 0, 0), lf=(0, 0.65, 0, 0, 0)),
-            K(1.3, "out", pel=(0, -0.2, -0.7), pelR=(22, -30, -4), chest=(12, -50, 4), neck=(-26, 44, 0), rf=(0.2, 1.0, 0, 0, 0), lf=(0, 0.65, 0, 0, 0)),
+            K(0.55, "io", pel=(0.02, -0.05, 0.2), pelR=(-4, -30, 6), chest=(-4, -36, -4), neck=(4, 60, 0), rf=(0.2, 0.7, 0, 0, 0), lf=(0, 0.2, 0, 0, 0)),
+            K(1.0, "whip", pel=(0, -0.2, -0.62), pelR=(24, -6, 0), chest=(12, -8, 0), neck=(-28, 12, 0), rf=(0.2, 1.0, 0, 0, 0), lf=(0, 0.65, 0, 0, 0)),
+            K(1.3, "out", pel=(0, -0.2, -0.7), pelR=(20, 24, 4), chest=(10, 40, -4), neck=(-24, -54, 0), rf=(0.2, 1.0, 0, 0, 0), lf=(0, 0.65, 0, 0, 0)),
             K(2.0, "io", **READY),
-        # (2026-11-09) the cut goes forward with his glide (his hips 0.62 forward of his feet at the contact): left in front of his feet his arms
-        # folded against his chest to reach it (phase 2: right 0.20, f27-28)
-        ] + arc(0.25, 1.0, 1.32, 125, 80, FROM_HIGH_LEFT, aim=(0, -14), whip=2.8, centre=(0.32, 0.22, -1.7)) + [K(2.0, "io", **back)],
-            contacts=[1.0], move="PhantomDrift", feet_free=[(0, 2.0)], notes="Phantom Drift: he leans back and hangs in the air, then glides through the server's lunge with his legs trailing and the blade falling across him.")
+        ] + arc(0.25, 1.0, 1.32, 125, 80, (0.85, 0.5, 0.0), aim=(0, -8), whip=2.8, centre=(1.0, 0.22, -1.5)) + [K(2.0, "io", **back)],
+            contacts=[1.0], move="PhantomDrift", feet_free=[(0, 2.0)], notes="Phantom Drift: he leans away with the blade high off his right shoulder and hangs in the air, then glides through the server's lunge with his legs trailing and the blade sweeps down across him to his left.")
 
     def skyfall():
         back = dict(rp=READY["rp"], haft=READY["haft"], face=READY["face"], rsl=RSL, lsl=LSL)
@@ -889,6 +897,29 @@ def build(phase):
                       "rf": (FEET_R[0] + push[0] * 0.5, FEET_R[1] + push[1] * 0.6, 0, FEET_R[3], 0), "lf": (FEET_L[0] + push[0] * 0.2, FEET_L[1] + push[1] * 0.2, 0, FEET_L[3], 0)}
             return clip(name, 0.48, [K(0, **READY), K(0.09, "snap", **flinch), K(0.22, "out", **flinch), K(0.48, "io", **READY)], priority="Action3", feet_free=[(0, 0.48)], notes="Flinch from the blow's direction: chest first, then the hips and the rear foot give; the cloth takes the same push at run time.")
 
+        def heavy(name, push, turn_, lean_p, lean_r, step):
+            """(2026-12-23) A heavy lands, or anything but a light: his chest is thrown first and his head comes after it, the knees give, one foot steps
+            out under him to catch the weight, he hangs there a beat and gathers himself. The haft rides his chest, both hands on it."""
+            def at(k, sink, whip, head, foot=0.0, lift=0.0, hov=1.0):
+                body_ = {**READY, "pel": (READY["pel"][0] + push[0] * k, READY["pel"][1] - sink, READY["pel"][2] + push[1] * k),
+                         "pelR": (READY["pelR"][0] + lean_p * 0.45 * k, READY["pelR"][1] + turn_ * 0.6 * k, READY["pelR"][2] + lean_r * 0.6 * k),
+                         "chest": (READY["chest"][0] + lean_p * whip, READY["chest"][1] + turn_ * whip, READY["chest"][2] + lean_r * whip),
+                         "neck": (READY["neck"][0] + lean_p * head, READY["neck"][1] + turn_ * head * 0.6, 0)}
+                feet = {"rf": FEET_R, "lf": FEET_L}
+                f = feet[step]
+                body_[step] = (f[0] + push[0] * 1.15 * foot, f[1] + push[1] * 1.15 * foot, lift, f[3], f[4])
+                R0, a0 = chest_frame(READY)
+                R1, a1 = chest_frame(body_)
+                M = R1 @ R0.T
+                body_.update(rp=tuple(a1 + M @ (np.asarray(READY["rp"], float) - a0)), haft=tuple(M @ np.asarray(READY["haft"], float)), face=tuple(M @ np.asarray(READY["face"], float)))
+                return {**body_, **({"hov": H0 * hov} if floating else {})}
+            return Clip(rg, P + name, 0.72, [
+                K(0, **at(0, 0, 0, 0)), K(0.07, "snap", **at(0.6, 0.1, 0.85, -0.35, 0.55, 0.14, 0.75)), K(0.16, "out", **at(1.0, 0.22, 1.0, 0.3, 1.0, 0.0, 0.5)),
+                K(0.32, "io", **at(1.0, 0.26, 0.86, 0.5, 1.0, 0.0, 0.5)), K(0.46, "io", **at(0.55, 0.14, 0.3, 0.2, 0.55, 0.1, 0.8)),
+                K(0.58, "io", **at(0.1, 0.05, -0.12, -0.08, 0.0, 0.0, 1.0)), K(0.72, "io", **at(0, 0, 0, 0))],
+                priority="Action3", feet_free=[(0, 0.72)], airborne=floating, authored_feet=True,
+                notes="A heavy blow: thrown from the side it came from, chest before head, a step to catch himself, a beat, then he gathers the glaive in again.")
+
         down = dict(hov=0.0) if floating else {}
         bowed_h = H(14, -32)    # bowing, his hands slide back to the butt of the haft, so none of it comes back through his chest
         bowed = dict(rp=(0.9, -0.6, -0.95), haft=bowed_h, face=E(bowed_h, (0.2, -0.3, 0.9)), rsl=RSL, lsl=LSL)
@@ -980,6 +1011,8 @@ def build(phase):
                          face=tuple(M @ np.asarray(knee["face"], float)), rsl=RSL, lsl=LSL)
         return [
             hit("HitLightFront", (0.0, 0.2), 0, -5, 0), hit("HitLightBack", (0.0, -0.2), 0, 8, 0), hit("HitLightLeft", (0.2, 0.0), -9, -1, 4), hit("HitLightRight", (-0.2, 0.0), 9, -1, -4),
+            heavy("HitHeavyFront", (0.03, 0.44), 3, -21, 0, "rf"), heavy("HitHeavyBack", (0.0, -0.4), -3, 22, 0, "lf"),
+            heavy("HitHeavyLeft", (0.4, 0.06), -24, -5, 11, "rf"), heavy("HitHeavyRight", (-0.4, 0.06), 24, -5, -11, "lf"),
             Clip(rg, P + "PostureBreak", 1.0, [K(0, **READY, **({"hov": H0} if floating else {})), K(0.14, "snap", **thrown, **({"hov": H0 * 0.6} if floating else {})),
                                                K(0.46, "io", **reeling, **down), K(1.0, "in", **knee, **down)],
                  priority="Action3", feet_free=[(0, 1)], airborne=floating, authored_feet=True, notes="Stance broken: thrown back, the levitation fails if he had it, and he sinks to his right knee on the haft, still holding it in both hands."),
@@ -1117,6 +1150,7 @@ def build(phase):
         # (f29, after the passes) and only the polish's trunk turn clears them, which a pinned end forbids (pinned to the still hold or to its
         # own end, both exports failed validate: left arm 0.20-0.22 in his torso at f27-28; run_pb2.log, run_pb2c.log). The seam is then
         # what the polish changes at PostureBreak's end (seam_check.py)
+        # (2026-12-23) An export undoes the elbow-flip repairs in the committed clips: run ease_arms.py --write on every clip exported.
         if short == "PostureBreak" and phase == 1:
             c.pin_ends = ("end",)
         if short == "DeathblowVictim":

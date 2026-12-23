@@ -21,7 +21,7 @@ local function run(s, seconds, input)
 end
 local function yaw(pose, bone) return pose[bone] and pose[bone][2] or 0 end
 
-local left = { YawRate = rad(50), Airborne = true, Contact = false }
+local left = { YawRate = Layer.AIR_RATE, Airborne = true, Contact = false }
 local s = Layer.new()
 local early = run(s, 0.15, left)
 check("the tail swings out at the start of a turn", yaw(early, "Tail9") < 0)
@@ -31,7 +31,10 @@ check("and the tail follows it", yaw(held, "Tail9") > rad(10))
 check("aloft the spine and hips bend too", yaw(held, "Spine1") > 0 and yaw(held, "Hips") > 0)
 check("no bank while BANK is 0", held.Hips[3] == 0)
 
-local right = { YawRate = -rad(50), Airborne = true, Contact = false }
+local lap = run(Layer.new(), 6, { YawRate = rad(19), Airborne = true, Contact = false }) -- 60 studs/s round 180 studs
+check("his lap bends the head 9 deg and the tail 13 deg or more", deg(yaw(lap, "Head")) > 9 and deg(yaw(lap, "Tail8")) > 13)
+
+local right = { YawRate = -Layer.AIR_RATE, Airborne = true, Contact = false }
 local wave = run(s, 0.25, right)
 check("a reversal reaches the head before the tail tip", yaw(wave, "Head") < 0 and yaw(wave, "Tail9") > 0)
 

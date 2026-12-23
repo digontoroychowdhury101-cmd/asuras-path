@@ -20,10 +20,11 @@ type Playing = { Signature: string, Key: string, Source: string, Track: Animatio
 	PhaseTimeline: string?, Seek: boolean? }
 local playing: { [Model]: Playing } = {}
 local reacted: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any
+local answered: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any -- the stagger (Snapshot.ActionSeq) last flinched for
 -- The gait layer: one Movement-priority track per actor, chosen from his planted root velocity and fighter state. It runs under the idle's joints and
 -- stands down while any attack, transform or reaction owns the body, so a joint always has one owner and the root is never moved twice: the server slides the
 -- root, this only matches the feet to it.
-type Gait = { Action: string?, Id: string?, Track: AnimationTrack?, Last: Vector3?, At: number?, Velocity: Vector3, Rate: number,
+type Gait = { Standing: boolean?, Action: string?, Id: string?, Track: AnimationTrack?, Last: Vector3?, At: number?, Velocity: Vector3, Rate: number,
 	Yaw: number?, YawRate: number?, Vy: number?, Air: boolean?, EdgeAt: number?, TravelSince: number? }
 local gaits: { [Model]: Gait } = {}
 -- A flying look's attack that would hold its first frame for long waits here (BossFlight.deferredStart) while the flight gait
@@ -201,7 +202,8 @@ local function syncGait(model: Model, state: string?)
 	local airborne = false
 	if flying then
 		-- a corpse is anchored on the floor (CharacterService.settleCorpse): anchored counts as aloft only until KO (an authored Death keeps Health at 0.01)
-		airborne = (root.Anchored and state ~= "KO") or math.abs(gait.Vy or 0) > flying.AirVy
+		gait.Standing = Flight.standing(gait.Standing, model:GetAttribute("AsuraBossAttack"), root.Anchored)
+		airborne = (root.Anchored and state ~= "KO" and not gait.Standing) or math.abs(gait.Vy or 0) > flying.AirVy
 		if gait.Air ~= airborne then
 			gait.EdgeAt = if gait.Air ~= nil and not busy then clock else nil
 			gait.Air = airborne
@@ -276,7 +278,7 @@ local function syncGait(model: Model, state: string?)
 	end
 end
 
-local syncFrame: (model: Model, state: string?) -> ()
+local syncFrame: (model: Model, state: string?, snapshot: any?) -> ()
 
 local function prewarm(model: Model)
 	if warmedModels[model] or not model:GetAttribute("AsuraAnimationStatus") then return end
@@ -306,12 +308,14 @@ local function prewarm(model: Model)
 			queue(index, "Takeoff"); queue(index, "Land")
 		end
 		for _, action in Rules.Reactions do queue(index, action) end
+		for light, heavy in Rules.HeavyHits do queue(index, light); queue(index, heavy) end -- Reactions names the front flinch only
 	end
 	-- This phase's gait first: a first walk or turn held the paws in the idle pose while its clip downloaded, so the body
 	-- glided 0.7-2 s (Drust take 4, 15 Dec 2026). Then its attacks: a first play froze on frame 0 for 0.45-1.0 s and its
 	-- contact landed that late (w29s, 11 Dec 2026: Skarn's DescendingThunder, Orbit and StormVanish).
 	queueMotion(phase)
 	for _, action in Rules.slots(look, phase) do queue(phase, action) end
+	for action in Rules.Contacts[look] or {} do queue(phase, action) end -- a running charge's clip is no slot of its own
 	if nextPhase then
 		queue(phase, "Transform")
 		for _, action in Rules.slots(look, nextPhase) do queue(nextPhase, action) end
@@ -362,7 +366,7 @@ local function syncPhase(model: Model, state: string?): boolean
 end
 
 -- Every frame: see syncFrame, then the one speed write.
-function Animations.sync(model: Model, state: string?)
+function Animations.sync(model: Model, state: string?, snapshot: any?)
 	prewarm(model)
 	if syncPhase(model, state) then
 		local gait = gaits[model]
@@ -370,7 +374,7 @@ function Animations.sync(model: Model, state: string?)
 		writeRate(model)
 		return
 	end
-	syncFrame(model, state)
+	syncFrame(model, state, snapshot)
 	writeRate(model)
 	syncGait(model, state)
 	if model:GetAttribute("AsuraLookKey") == "AzureWyrm" then WyrmSoundPlayer.step(model) end
@@ -379,13 +383,18 @@ end
 -- Releases a held windup, returns to speed 1 once a contact passes, answers a cancelling
 -- server state (`state`: the actor's replicated fighter state) and otherwise keeps the idle for the
 -- current look and phase; a phase change re-resolves (and re-reads overrides).
-syncFrame = function(model: Model, state: string?)
+syncFrame = function(model: Model, state: string?, snapshot: any?)
 	local reaction = state and Rules.Reactions[state]
 	if reaction or state == "KO" then pending[model] = nil end
 	if not reaction then
+		-- A heavy flinch outlasts the stagger it plays for (0.8 s on 0.48): once he is free he straightens out of it, or he would
+		-- walk or guard while still reeling.
+		local flinch = reacted[model] == "Hitstun" and state ~= "KO" and playing[model]
 		reacted[model] = nil
-	elseif reacted[model] ~= state then
-		reacted[model] = state
+		if flinch and string.find(flinch.Key, "_HitHeavy", 1, true) then play(model, "Idle") end
+	elseif reacted[model] ~= state or (state == "Hitstun" and snapshot and answered[model] ~= snapshot.ActionSeq) then
+		-- a blow landing inside the last one's stagger is a new stagger, and gets its own flinch
+		reacted[model], answered[model] = state, snapshot and snapshot.ActionSeq
 		if reaction == "HitLightFront" then -- the flinch answers the side the blow came from (AIService: AsuraHitFrom)
 			local from = model:GetAttribute("AsuraHitFrom")
 			local root = model:FindFirstChild("HumanoidRootPart")
@@ -394,7 +403,8 @@ syncFrame = function(model: Model, state: string?)
 				reaction = Rules.hitAction(away.X, -away.Z)
 			end
 		end
-		local resolved = play(model, reaction)
+		local heavy = snapshot and Rules.heavyHit(reaction, snapshot.StateDuration)
+		local resolved = (heavy and play(model, heavy, nil, nil, true)) or play(model, reaction)
 		if not resolved or not resolved.Id then play(model, "Idle") end
 		return
 	end
@@ -434,6 +444,10 @@ end
 -- cue for the move already playing re-times it toward the contact this impact belongs to.
 function Animations.action(model: Model, transform: boolean, move: string?, kind: string?, impact: number?)
 	if syncPhase(model, nil) then return end
+	-- The wave of a change of form (AIService.scheduleShockwave) belongs to the Transform it rides on. No look has a clip of that name,
+	-- so it fell back to Strike and started the change over (heard in the Play of 24 Dec: Transform, Strike, Transform at one moment).
+	local changing = playing[model]
+	if move == "Shockwave" and changing and string.sub(changing.Key, -10) == "_Transform" and changing.Track and changing.Track.IsPlaying then return end
 	local action = if transform then "Transform" elseif move and move ~= "" then move else "Strike"
 	local waiting = pending[model]
 	if waiting and waiting.Action == action and type(impact) == "number" then
@@ -448,6 +462,7 @@ function Animations.action(model: Model, transform: boolean, move: string?, kind
 		local look = signature(model)
 		local startAt = Flight.deferredStart(look, action, impact, Animations.now())
 		if startAt then
+			stop(model) -- what is left of his last move would hold the body and keep the take-off's wing-beat from playing
 			pending[model] = { Action = action, Kind = kind, Impact = impact, StartAt = startAt }
 			return
 		end

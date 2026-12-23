@@ -92,12 +92,23 @@ check("each first contact sits on the move's windup or later", (function()
 	return true
 end)())
 
+-- The server anchors him for the two sweeps he makes standing on his paws too: anchored alone is not aloft
+do
+	local s = Flight.standing(nil, "Tail", true)
+	check("a tail sweep stands, though he is anchored", s and Flight.standing(false, "WingSweep", true))
+	s = Flight.standing(s, nil, true)
+	check("he still stands while the anchor outlives the move's name", s)
+	check("and flies again as soon as a flying move follows", not Flight.standing(s, "Leap", true))
+	check("a flight whose name is cleared first is still a flight", not Flight.standing(false, nil, true) and not Flight.standing(nil, nil, true))
+	check("let go of, he is simply on the ground", not Flight.standing(true, nil, false))
+end
+
 -- 6. BossAnimations wires it
 local client = fs.readFile("src/client/Controllers/BossAnimations.luau")
 check("the gait layer asks BossFlight for a flying look", string.find(client, "Flight.gait(look, airborne", 1, true) ~= nil)
 check("a beating clip after the take-off starts where the take-off's stroke ends", string.find(client, 'gait.Action == "Takeoff" and Flight.Beating[action :: string] then flying.TakeoffBeat', 1, true) ~= nil
 	and W.TakeoffBeat > 0 and W.TakeoffBeat < W.Beat)
-check("a dead wyrm anchored on the floor is not aloft (no hover over his corpse)", string.find(client, '(root.Anchored and state ~= "KO")', 1, true) ~= nil and string.find(client, "Anchored and humanoid.Health", 1, true) == nil)
+check("a dead wyrm anchored on the floor is not aloft (no hover over his corpse)", string.find(client, '(root.Anchored and state ~= "KO" and not gait.Standing)', 1, true) ~= nil and string.find(client, "Anchored and humanoid.Health", 1, true) == nil)
 check("a flight clip loops unless it is an edge", string.find(client, 'action ~= "Takeoff" and action ~= "Land"', 1, true) ~= nil)
 check("a flight gait never borrows a Strike", string.find(client, "local function flightClip", 1, true) ~= nil)
 check("the gait layer passes his climb rate and travel time", string.find(client, "gait.EdgeAt then clock - gait.EdgeAt else nil, gait.Vy,", 1, true) ~= nil

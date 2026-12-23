@@ -1308,7 +1308,8 @@ function Controller.OnCue(self: Interface, cue: Cue)
 		-- follows lands the strike contact (w29s: taken as the first contact, the strike pose came 2.5 s after he landed).
 		if sourceEntity and (cue.Kind == "Telegraph" or cue.Kind == "BossSwing" or cue.Kind == "BossPhase" or cue.Kind == "BossEnrage"
 			or (cue.Kind == "BossTeleport" and data.stage == "depart") or cue.Kind == "BossOrbit") then
-			BossAnimations.action(sourceEntity.Model, cue.Kind == "BossPhase" or cue.Kind == "BossEnrage", data.move, data.kind, data.impact or data.finish)
+			BossAnimations.action(sourceEntity.Model, cue.Kind == "BossPhase" or cue.Kind == "BossEnrage",
+				if data.run then data.move .. "Run" else data.move, data.kind, data.impact or data.finish)
 		end
 	end
 	if cue.Kind == "AltarRest" and cue.Source == own then
@@ -1528,7 +1529,7 @@ function Controller.UpdateBoss(self: Interface)
 		for _, id in fallen do
 			local entity = self.State:Get(id)
 			if entity then
-				BossAnimations.sync(entity.Model, entity.Snapshot and entity.Snapshot.State)
+				BossAnimations.sync(entity.Model, entity.Snapshot and entity.Snapshot.State, entity.Snapshot)
 				ShenPresentation.sync(entity.Model, entity.Snapshot and entity.Snapshot.State)
 			end
 		end
@@ -1537,7 +1538,7 @@ function Controller.UpdateBoss(self: Interface)
 	for _, id in self.BossMembers do
 		local entity = self.State:Get(id)
 		if entity then
-			BossAnimations.sync(entity.Model, entity.Snapshot and entity.Snapshot.State)
+			BossAnimations.sync(entity.Model, entity.Snapshot and entity.Snapshot.State, entity.Snapshot)
 			ShenPresentation.sync(entity.Model, entity.Snapshot and entity.Snapshot.State)
 		end
 	end

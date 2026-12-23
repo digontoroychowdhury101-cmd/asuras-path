@@ -16,6 +16,7 @@ local Map = require(Shared.CreatureBones)
 local Motion = require(script.Parent.CreatureMotion)
 local Layer = require(script.Parent.WyrmLayer)
 local GaitVelocity = require(script.Parent.GaitVelocity)
+local Flight = require(Shared.BossFlight)
 local Players = game:GetService("Players")
 
 local Bones = {}
@@ -23,7 +24,7 @@ Bones.Tag = "AsuraSkinnedBoss"
 
 type Link = { Bone: Bone, Role: string, Weight: number, Rest: CFrame }
 type Flex = { Bone: Bone, Role: string, Weight: number, Rest: CFrame }
-type Session = { Skin: Model, Actor: Model, Root: BasePart, Links: { Link }, Gait: number, Resting: boolean, Profile: Map.Gait?, Flex: { Flex }, Hips: Bone?, HipsRest: CFrame,
+type Session = { Standing: boolean?, Skin: Model, Actor: Model, Root: BasePart, Links: { Link }, Gait: number, Resting: boolean, Profile: Map.Gait?, Flex: { Flex }, Hips: Bone?, HipsRest: CFrame,
 	Hover: Map.Hover?, Heave: Bone?, HeaveRest: CFrame, Air: number,
 	Aloft: boolean, Changed: number, Attack: string?, AttackAt: number, Fresh: boolean, Track: Map.Track, Layered: Layered? }
 -- WyrmLayer's per-skin state: his bones by name, what it wrote last frame on each and over which base
@@ -115,6 +116,12 @@ local function target(s: Session, l: Layered): Model?
 	return l.Look
 end
 
+-- Aloft: anchored by BossMotion for a flight (not for a sweep he makes standing), or climbing or falling fast.
+local function aloft(s: Session): boolean
+	s.Standing = Flight.standing(s.Standing, s.Actor:GetAttribute("AsuraBossAttack"), s.Root.Anchored)
+	return (s.Root.Anchored and not s.Standing) or math.abs(s.Root.AssemblyLinearVelocity.Y) > 12
+end
+
 local function layer(s: Session, l: Layered, dt: number)
 	local root, at = s.Root, s.Root.Position
 	local scale = math.max(s.Actor:GetScale(), 0.1)
@@ -125,7 +132,7 @@ local function layer(s: Session, l: Layered, dt: number)
 	l.At = at
 	local _, yaw = root.CFrame:ToOrientation()
 	GaitVelocity.step(l.Turn, clock, at, yaw, 400 * scale / 5.8)
-	local airborne = root.Anchored or math.abs(root.AssemblyLinearVelocity.Y) > 12 -- BossBones' rule above
+	local airborne = aloft(s)
 	local key = s.Actor:GetAttribute("AsuraAnimationPlaying")
 	local contact = false
 	if type(key) == "string" then
@@ -135,7 +142,7 @@ local function layer(s: Session, l: Layered, dt: number)
 	local impact = if type(tell) == "string" then tonumber(string.match(tell, "|([^|]*)$")) else nil
 	if impact then
 		local to = impact - workspace:GetServerTimeNow()
-		contact = contact or (to < 1 and to > -0.6)
+		contact = contact or (to < 0.35 and to > -0.6) -- the layer fades in about 0.3 s; from 1 s out he froze through his whole windup
 	end
 	local humanoid = s.Actor:FindFirstChildOfClass("Humanoid")
 	contact = contact or (humanoid ~= nil and humanoid.Health <= 0)
@@ -226,7 +233,7 @@ local function step(dt: number)
 		end
 		-- a stance-broken giant keeps its height and bows its head (BossTactics sets AsuraKneeling on a sculpt body)
 		local attack = if s.Actor:GetAttribute("AsuraKneeling") == true then "Kneel" else s.Actor:GetAttribute("AsuraBossAttack")
-		local airborne = s.Root.Anchored or math.abs(velocity.Y) > 12
+		local airborne = aloft(s)
 		-- the Wyrm's wing events (take-off stroke, dive glide, landing flare, the wing sweep's raise) need when each began
 		local wyrm: Motion.WyrmEvents? = nil
 		if s.Hover then
@@ -265,7 +272,7 @@ local function step(dt: number)
 		if s.Hover and s.Heave then
 			-- the body rises and settles with each wing beat aloft; translation on Hips only, never on a limb
 			s.Air += ((if airborne then 1 else 0) - s.Air) * math.min(1, dt * 2.5)
-			local beatNow = Motion.wyrmBeat(if type(attack) == "string" then attack else nil, airborne, wyrm :: Motion.WyrmEvents)
+			local beatNow = Motion.wyrmBeat(airborne, wyrm :: Motion.WyrmEvents)
 			local lift = Map.heave(s.Hover, Motion.wyrmPhase(clock), s.Air, beatNow) * scale
 			local heave = s.Heave :: Bone
 			pose[heave] = CFrame.new(s.HeaveRest:VectorToObjectSpace(Vector3.new(0, lift, 0))) * (pose[heave] or CFrame.identity)
