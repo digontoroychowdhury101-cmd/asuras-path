@@ -148,8 +148,12 @@ class Take:
             self.note("play stopped")
 
     def start(self) -> None:
-        cpu, free = map(float, powershell(LOAD % 60).split())
-        self.note("load", f"cpu {cpu:.0f}% over a minute, {free} GB free")
+        end = time.time() + 300  # a full test run just before this one leaves the PC busy for a while
+        while True:
+            cpu, free = map(float, powershell(LOAD % 60).split())
+            self.note("load", f"cpu {cpu:.0f}% over a minute, {free} GB free")
+            if cpu <= MAX_CPU or time.time() > end:
+                break
         if cpu > MAX_CPU:
             raise Refused(f"the PC is busy: {cpu:.0f}% CPU over a minute (limit {MAX_CPU}%)")
         if free < MIN_FREE_GB:

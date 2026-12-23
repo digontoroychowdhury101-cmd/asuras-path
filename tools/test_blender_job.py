@@ -1,6 +1,7 @@
 """The Blender job runner's failure paths, with a pretend colab: python tools/test_blender_job.py (a few seconds, starts nothing real)."""
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -79,6 +80,25 @@ class Worker(unittest.TestCase):
         self.assertIn("waiting", said[0])
         self.assertEqual((r["code"], r["note"]), (75, "another job is using the Colab machine"))
 
+    def test_a_cell_is_left_running_once_the_job_has_started(self):
+        sent = []
+
+        def exec_(f, args):         # colab hangs up on the endless cell with an error; the job must go on
+            sent.append(Path(args[4]).read_text())
+            return (1, "@@BUSY\nTimeout waiting for output") if "@@BUSY" in sent[-1] else (0, "@@STARTED")
+        r = self.go(FakeColab(exec=exec_, download=(1, "x")))
+        self.assertEqual([s in (bj.START, bj.BUSY) for s in sent], [False, True, True])
+        self.assertEqual(sent[-1], bj.BUSY)
+        self.assertNotIn("did not start", r["note"])
+
+    def test_box_signs_from_colab_do_not_crash_a_windows_pipe(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "job.py").write_text("")
+            (Path(d) / "job.json").write_text(json.dumps({"what": "\u2502", "script": "job.py", "expect": ["out/a.png"], "minutes": 1}))
+            r = subprocess.run([sys.executable, str(bj.HERE), "check", d], capture_output=True, text=True,
+                               env={**os.environ, "PYTHONIOENCODING": "", "PYTHONUTF8": "0"})
+            self.assertEqual((r.returncode, r.stdout[:5]), (0, "ok: ?"), r.stderr)
+
     def test_no_card_free_is_unavailable(self):
         fake = FakeColab(new=(1, "Backend returned HTTP 503"))
         r = self.go(fake)
@@ -94,6 +114,20 @@ class Worker(unittest.TestCase):
         fake = FakeColab(new=new)
         self.assertEqual(self.go(fake)["code"], 75)
         self.assertEqual(fake.on, [])
+
+    def test_a_gateway_error_is_not_a_refusal(self):
+        for http in (502, 503, 504):
+            def new(f, args):
+                if args[4] == "T4":
+                    f.late = True       # it comes on a little after the error
+                return 1, f"Backend returned HTTP {http} while allocating {args[4]}"
+
+            def sessions(f, args):
+                if f.late and bj.time.skipped > 10:
+                    f.on, f.late = ["?"], False
+            fake = FakeColab(new=new, sessions=sessions)
+            fake.late = False
+            self.assertEqual((self.go(fake)["code"], fake.on, fake.late), (75, [], False), f"HTTP {http}: a machine is left on")
 
     def test_wrong_card_is_given_back(self):
         fake = FakeColab(status=(0, "[x] | Hardware: A100 |"))
@@ -232,7 +266,7 @@ class Folder(unittest.TestCase):
         self.assertEqual((r["code"], fake.on), (1, []))
 
     def test_the_two_scripts_sent_to_the_machine_are_sound(self):
-        for code in (bj.fill(bj.WATCH, ORPHAN=600), bj.START):
+        for code in (bj.fill(bj.WATCH, ORPHAN=600), bj.START, bj.BUSY):
             compile(code, "sent", "exec")
 
     def test_what_counts_as_a_secret(self):
@@ -312,10 +346,13 @@ print("SCRIPT DONE")
             (self.tree / "work/tmp/before.txt").unlink()
             (self.tree / "work/tmp/before.txt").write_text(" EDITED MEANWHILE")
             return step(*a)
+        (self.tree / "work/tmp/pic.png").write_text("OLD")
+        os.link(self.tree / "work/tmp/pic.png", self.main / "backup.png")     # tools/backup_local.py keeps results this way
         with self.fake_blender(), mock.patch.dict(os.environ, ASURA_TICKET="1"), mock.patch.object(bj, "blender_step", edited):
             self.assertEqual(bj.as_blender(o), 0)
         self.assertEqual((self.main / "work/x/made_a.npz").read_text(), "CLIP MODEL 248000/1 BAKE")
         self.assertEqual((self.tree / "work/tmp/pic.png").read_text(), "CLIP MODEL 248000/1 BAKE")
+        self.assertEqual((self.main / "backup.png").read_text(), "OLD")
         self.assertEqual((self.tree / "work/tmp/before.txt").read_text(), " EDITED MEANWHILE")
         self.assertFalse(list((self.main / "work/cloud-gpu/made").iterdir()))
 

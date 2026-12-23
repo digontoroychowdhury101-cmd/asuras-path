@@ -151,6 +151,13 @@ try:
     until(lambda: ticket(a)["where"] == "cloud", 30)
     (D / "q" / "CLOUD_OPEN").write_text("")
     check("either: moves to the other lane when the first is unavailable", q("wait", str(a))[0] == 0 and ticket(a)["lane"] == "cloud")
+    # the cloud lane takes short jobs only
+    code, out = q("add", "--chat", "t", "--kind", "render", "--minutes", "15", "--what", "x", "--where", "cloud", "--", "true")
+    check("a long job is refused for the cloud", code == 2 and "under 15 minutes" in out)
+    a = add('[ "$ASURA_LANE" = pc ]', "render", "15", "--where", "either")
+    check("a long either job runs on the PC", q("wait", str(a))[0] == 0 and ticket(a)["lane"] == "pc")
+    a = add("exit 75", "render", "15", "--where", "either")
+    check("a long job the PC cannot do fails instead of waiting for ever", q("wait", str(a), "--minutes", "1")[0] == 1)
 finally:
     (D / "q" / "STOP").write_text("")
 print(f"job queue: {checks[0]} passed, {checks[1]} failed  ({D})")

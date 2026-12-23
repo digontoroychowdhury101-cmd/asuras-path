@@ -1,3 +1,4 @@
+The Colab runner's two faults are closed and its lane takes jobs under 15 minutes; a film waits up to five minutes for a busy PC. Next: sync, one save, then hear the 155 in a Play.
 Moves that are called off fall silent (boss specials, felled bosses, weapon arts struck out of windup); Drust's claws and bite peak on the hit; upload and backup tools refuse unsafe repeats. Next: sync, one save, then hear the 155 in a Play.
 155 approved moves and sounds registered; boss specials, ordinary spells and three bosses' steps now have callers. Limb test in every full run. Next: fixes from review (called-off moves), sync, one save, then hear them in a Play.
 Ten new spell looks, seven boss blows and a new Oath-Bound Monk are in, all switched off until judged. Skarn's effect pictures load ahead. upload_approved.py sends only files on an approved list, at no cost. Next: sync and save, the old/new spell film, the Monk Play check, then register the approved uploads.

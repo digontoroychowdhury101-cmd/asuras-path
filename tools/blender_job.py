@@ -13,7 +13,7 @@ JOBDIR/job.json:
   {"what": "Wu strike stills", "blend": "scene.blend", "script": "job.py", "files": ["Strike.json"],
    "expect": ["out/f_0001.png"], "minutes": 5, "where": "either"}
 Optional: "args" [..] (after -- for the script), "blender" "5.3.0", "memory_gb" 3 (free memory the PC must have),
-"gpu" "L4" or "T4" (T4 is asked for first when minutes is 20 or less; the other one is the fallback),
+"gpu" "L4" or "T4" (T4 is asked for first when minutes is 5 or less; the other one is the fallback),
 "addons" true (use this PC's own Blender settings; never for the cloud).
 Only the files named there are used, on both machines. The script runs with the job folder as its working folder and writes to
 out/. Cycles is already set to the machine's own graphics card. Results land in JOBDIR/out, with run.json saying where they were made.
@@ -97,7 +97,7 @@ def load_job(d: Path) -> dict:
         job[k] = job[k] and str(job[k]).replace("\\", "/")
     for k in ("files", "expect"):
         job[k] = [str(n).replace("\\", "/") for n in job[k]]
-    job["gpu"] = job["gpu"] or ("T4" if job["minutes"] <= 20 else "L4")   # an L4 was refused twice on 23 Dec, after 2.5 and 3.5 minutes; a T4 came in 15 s
+    job["gpu"] = job["gpu"] or ("T4" if job["minutes"] <= 5 else "L4")   # the creator's default is the L4; a short job is over before one is refused (3 minutes on 23 Dec)
     if job["where"] not in ("pc", "cloud", "either"):
         wrong.append('"where" is pc, cloud or either')
     if job["addons"] and job["where"] != "pc":
@@ -255,9 +255,11 @@ def as_blender(o) -> int:
             for name in [n for n in made if n.startswith(slot + "/")]:
                 to = home / name[len(slot) + 1:]
                 to.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(d / name, to)
-                if sha(to) != made[name]:
-                    raise SystemExit(f"{to} was not written whole; the good copy is {d / name}")
+                new = to.with_name(to.name + ".new")    # never into the old file: the local backup shares its bytes (a hard link)
+                shutil.copyfile(d / name, new)
+                if sha(new) != made[name]:
+                    raise SystemExit(f"{new} was not written whole; the good copy is {d / name}")
+                os.replace(new, to)
         print(f"{len(made)} file(s) put back in " + ", ".join(sorted({str(h) for h in back.values()})))
         shutil.rmtree(d, ignore_errors=True)
     return code
@@ -454,6 +456,12 @@ if not os.path.exists("/content/remote.log"): subprocess.Popen(["python3", "/con
     stdout=open("/content/remote.log", "wb"), stderr=subprocess.STDOUT, start_new_session=True)
 print("@@STARTED")
 '''
+# Colab takes back a machine whose notebook runs nothing, job or no job: it went after 22 minutes on 23 Dec. So one cell never ends.
+BUSY = r'''
+import time
+print("@@BUSY", flush=True)
+time.sleep(24 * 3600)
+'''
 
 
 def fill(code: str, **values) -> str:
@@ -505,6 +513,14 @@ class Colab:
         f = self.run / "send.py"
         f.write_text(code, encoding="utf-8")
         return self.ask(name, "exec", "-s", name, "-f", str(f), "--timeout", "70", timeout=90)
+
+    def busy(self, name: str) -> None:
+        """Leaves a cell running and hangs up on it, so colab complains about a timeout here: that is the plan, not a failure."""
+        f = self.run / "send.py"
+        f.write_text(BUSY, encoding="utf-8")
+        _, text = self("exec", "-s", name, "-f", str(f), "--timeout", "5", timeout=60)
+        self.say("the machine is kept busy (the timeout above is meant)" if "@@BUSY" in text
+                 else "WARNING: no cell is running, so Colab may take the machine after about 20 minutes")
 
     def send(self, name: str, local: Path, there: str) -> None:
         self.ask(name, "upload", "-s", name, str(local), "/content/" + there, timeout=300)
@@ -617,7 +633,10 @@ def cloud_worker(run: Path) -> None:
                     result["gpu"] = gpu
                     break
                 log(f"asked for {gpu}, got: {text.strip()[:200]}")
-            unclear = rc and not re.search(r"HTTP \d+|rejected|refused", text)
+            # 502 to 504 come from something in front of colab: the machine may be starting all the same, and needs a moment to show
+            unclear = rc and not re.search(r"HTTP (?!50[234])\d+|rejected|refused", text)
+            if unclear:
+                time.sleep(20)
             if not colab.stop(gpu if unclear else ""):
                 raise RuntimeError("could not prove the machine is off")
         else:
@@ -641,6 +660,7 @@ def cloud_worker(run: Path) -> None:
         log(f"sent {(run / 'in.tar').stat().st_size / 2**20:.0f} MB in {result['upload_seconds']:.0f} s")
         if "@@STARTED" not in colab.python(name, START):
             raise RuntimeError("the job did not start")
+        colab.busy(name)
         got, stage, tick, moved = 0, "", -1, time.time()
         while True:
             still_wanted()
@@ -839,6 +859,8 @@ def sweep_worker(run: Path) -> None:
 
 
 def main() -> int:
+    if sys.stdout:              # colab and Blender print signs a Windows pipe cannot take; the helper has no stdout at all
+        sys.stdout.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="do", required=True)
     for name in ("check", "book", "run"):

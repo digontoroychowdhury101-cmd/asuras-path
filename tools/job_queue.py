@@ -40,6 +40,7 @@ PRIORITY = {"ask": 0, "landing": 1, "film": 2, "render": 3}  # ask = the creator
 DEFAULT = {"verify": "landing", "film": "film", "render": "render"}
 OVER = ("done", "failed", "cancelled")
 UNAVAILABLE = 75
+CLOUD_MINUTES = 15  # shortcut: Colab gets shorter jobs only, raise it once a run past 22 minutes has come back whole
 TICK = float(os.environ.get("ASURA_QUEUE_TICK") or 3)
 STARTUP = 20 * TICK  # seconds a job's keeper may take to appear before it counts as dead
 NOWINDOW, DETACHED, BREAKAWAY = 0x08000000, 0x00000008 | 0x00000200, 0x01000000
@@ -146,9 +147,13 @@ def rank(t: dict):
     return (max(min(p, 1), p - int((time.time() - t["added_s"]) // 7200)), t["n"])
 
 
+def fits(t: dict, lane: str) -> bool:
+    return lane != "cloud" or t["minutes"] < CLOUD_MINUTES
+
+
 def next_ticket(all_: list[dict], lane: str) -> dict | None:
     state = {t["n"]: t["state"] for t in all_}
-    ready = [t for t in all_ if t["state"] == "ready" and t["where"] in (lane, "either")
+    ready = [t for t in all_ if t["state"] == "ready" and t["where"] in (lane, "either") and fits(t, lane)
              and state.get(t["after"], "done") in OVER]
     return min(ready, key=rank, default=None)
 
@@ -239,8 +244,8 @@ def execute(n: int, lane: str) -> None:
             elif time.time() - start > limit:
                 state, note = "failed", f"stopped: over {limit / 60:.0f} minutes, booked for {t['minutes']:g}"
         log.write(f"--- ticket {n} {state} exit={code} {note} {stamp()}\n".encode())
-    if code == UNAVAILABLE and t["where"] == "either" and not t.get("moved"):
-        other = "cloud" if lane == "pc" else "pc"
+    other = "cloud" if lane == "pc" else "pc"
+    if code == UNAVAILABLE and t["where"] == "either" and not t.get("moved") and fits(t, other):
         update(n, ("running",), state="ready", where=other, moved=True, note=f"{lane} was unavailable, moved to {other}")
     else:
         update(n, ("running", state), state=state, exit=code, note=note, ended=stamp())
@@ -369,6 +374,8 @@ def add(o: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
         ap.error("give a command after --, or --commit for a verify, or --hold")
     if not o.minutes or o.minutes <= 0 or not o.what:
         ap.error("--minutes and --what are needed")
+    if o.where == "cloud" and not fits({"minutes": o.minutes}, "cloud"):
+        ap.error(f"the cloud lane takes jobs under {CLOUD_MINUTES} minutes for now: use --where pc, or split the job")
     with mutex():
         n = max((int(p.stem) for p in T.glob("[0-9]*.json") if p.stem.isdigit()), default=0) + 1
         save({"n": n, "chat": o.chat, "kind": o.kind, "what": o.what, "where": o.where, "priority": o.priority or DEFAULT[o.kind],
