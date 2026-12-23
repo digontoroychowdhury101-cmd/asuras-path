@@ -538,12 +538,16 @@ do
 	end
 	check("T-01 the Jian heavy's trace is thin, unlit muted brass fading along each segment", styled, #list)
 	local plain = beams("Jian_L1")
-	local stock = #plain > 0
+	-- A beam with no picture is a hard plank, and one that starts white is a white one (Studio films 133 and 165, 24 Dec).
+	local stock, widest, last = #plain > 0, 0, nil
 	for _, b in plain do
-		local first = value(b.Color.Keypoints[1])
-		stock = stock and b.LightEmission == 0.6 and near(b.Width0, 0.3) and first.R == 1 and first.G == 1 and first.B == 1
+		local first, final = value(b.Color.Keypoints[1]), value(b.Color.Keypoints[#b.Color.Keypoints])
+		stock = stock and b.LightEmission == 0.6 and type(b.Texture) == "string" and b.Texture ~= "" and near(first.R, 206 / 255) and near(first.B, 230 / 255)
+			and near(final.R, first.R) and near(final.B, first.B) and (last == nil or near(b.Width0, last))
+		widest, last = math.max(widest, b.Width0, b.Width1), b.Width1
 	end
-	check("T-02 every other swing keeps its weapon trail", stock, #plain)
+	check("T-02 every other swing is one soft stroke in its weapon's own colour, its pieces meeting at one width", stock, #plain)
+	check("T-02 it is thin where it starts, broad past its middle and pointed at its end", #plain >= 2 and plain[1].Width0 < 0.05 and plain[#plain].Width1 < 0.05 and widest > 0.3 and widest < 0.5, widest)
 
 	-- A hit freeze holds the arc at full width; the fade resumes on the clip clock once it ends (creator video 09).
 	do
@@ -559,11 +563,13 @@ do
 			for _, child in carrier:GetChildren() do if child.ClassName == "Beam" then drawn = child end end
 		end
 		PlaybackScale.request(model :: any, "HitStop", 0, math.huge)
+		trails:Update(1 / 30)
+		local full = drawn and drawn.Width1
 		for _ = 1, 8 do trails:Update(1 / 30) end
-		local held = drawn ~= nil and near(drawn.Width0, 0.3)
+		local held = drawn ~= nil and full > 0 and near(drawn.Width1, full)
 		PlaybackScale.clear("HitStop")
 		for _ = 1, 6 do trails:Update(1 / 30) end
-		check("T-03 a hit freeze holds the trail full, then it fades on the clip clock", held and drawn.Width0 == 0, drawn and drawn.Width0)
+		check("T-03 a hit freeze holds the trail full, then it fades on the clip clock", held and drawn.Width0 == 0 and drawn.Width1 == 0, drawn and drawn.Width1)
 		trails:Destroy()
 	end
 

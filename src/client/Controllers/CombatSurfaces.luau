@@ -29,6 +29,7 @@ function Surfaces.stain(folder: Instance, point: Vector3, direction: Vector3, ex
 		p.Transparency = 1
 		local decal = Instance.new("Decal")
 		decal.Texture, decal.Face, decal.Parent = Assets.Textures.BloodStain, Enum.NormalId.Top, p
+		decal.Color3 = Color3.fromRGB(118, 8, 17) -- the picture is only a white shape; untinted, blood lay on the floor as white dots
 		Tween:Create(decal, TweenInfo.new(7), { Transparency = 1 }):Play()
 	else
 		p.Shape = Enum.PartType.Ball; p.Transparency = 0.3

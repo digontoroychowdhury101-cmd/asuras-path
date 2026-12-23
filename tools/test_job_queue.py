@@ -152,11 +152,11 @@ try:
     (D / "q" / "CLOUD_OPEN").write_text("")
     check("either: moves to the other lane when the first is unavailable", q("wait", str(a))[0] == 0 and ticket(a)["lane"] == "cloud")
     # the cloud lane takes short jobs only
-    code, out = q("add", "--chat", "t", "--kind", "render", "--minutes", "15", "--what", "x", "--where", "cloud", "--", "true")
-    check("a long job is refused for the cloud", code == 2 and "under 15 minutes" in out)
-    a = add('[ "$ASURA_LANE" = pc ]', "render", "15", "--where", "either")
+    code, out = q("add", "--chat", "t", "--kind", "render", "--minutes", "26", "--what", "x", "--where", "cloud", "--", "true")
+    check("a long job is refused for the cloud", code == 2 and "at most 25 minutes" in out)
+    a = add('[ "$ASURA_LANE" = pc ]', "render", "26", "--where", "either")
     check("a long either job runs on the PC", q("wait", str(a))[0] == 0 and ticket(a)["lane"] == "pc")
-    a = add("exit 75", "render", "15", "--where", "either")
+    a = add("exit 75", "render", "26", "--where", "either")
     check("a long job the PC cannot do fails instead of waiting for ever", q("wait", str(a), "--minutes", "1")[0] == 1)
     # the cloud lane runs one job at a time, two once ASURA_CLOUD_JOBS says so; each of a pair ends only if the other is there too
     pair = [f"echo {me} >> {w}/{{0}}; for i in $(seq 40); do grep -q {other} {w}/{{0}} && exit 0; sleep 0.2; done; exit 1" for me, other in (("x", "y"), ("y", "x"))]

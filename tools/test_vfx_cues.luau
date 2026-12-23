@@ -772,6 +772,8 @@ do
 	local trails = fs.readFile("src/client/Controllers/WeaponTrails.luau")
 	local tableText = string.match(trails, "local COLORS = (%b{})")
 	check("WeaponTrails has its colour table", tableText ~= nil)
+	-- The stain's picture is a white mask made for tinting; untinted, blood lay on the floor as white dots (Studio film 165, 24 Dec).
+	check("blood on the floor is tinted", string.find(fs.readFile("src/client/Controllers/CombatSurfaces.luau"), "decal.Color3 = Color3.fromRGB(", 1, true) ~= nil)
 	local keys = {}
 	for key in string.gmatch(tableText or "", "([%w_]+)%s*=%s*Color3") do table.insert(keys, key) end
 	check("the table lists its keyed weapons", #keys >= 4, #keys)

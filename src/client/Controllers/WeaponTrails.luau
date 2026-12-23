@@ -38,31 +38,46 @@ local LIVE = 0.15 -- a record this long past its active frames belongs to an ear
 type Style = { Color: Color3, Width: number, Near: number, Far: number }
 local STYLES: { [string]: Style } = { Jian_Heavy = { Color = Color3.fromRGB(156, 130, 93), Width = 0.12, Near = 0.56, Far = 0.85 } }
 
--- Segments still shrinking: full width, age on their fighter's clip clock (real time for the debug outline).
-local fading: { [Beam]: { Width: number, Age: number, Model: Model? } } = setmetatable({}, { __mode = "k" }) :: any
+-- The lit trail's picture: soft across its width, even along its length, so the pieces join without a seam. A beam with no picture is a
+-- hard white plank (Studio films 133 and 165, 24 Dec). Fetched ahead: until a picture arrives its beam draws as a plank too.
+local BAND = "rbxassetid://139546609674187"
+local SOFT = 1.6 -- the picture fades toward its sides; this much wider reads as the same weight
+task.spawn(function()
+	pcall(function()
+		local band = Instance.new("Beam")
+		band.Texture = BAND
+		game:GetService("ContentProvider"):PreloadAsync({ band })
+	end)
+end)
+-- How broad the stroke is a share `k` of the way along: drawn out thin where it starts, heaviest past its middle, pointed at its end.
+local function swell(k: number): number return math.max(0.06, math.sin(math.pi * math.clamp(k, 0, 1) ^ 1.6)) end
 
-local function beam(carrier: BasePart, a: Attachment, b: Attachment, color: Color3, width: number, style: Style?, model: Model?)
+-- Segments still shrinking: full width at each end, age on their fighter's clip clock (real time for the debug outline).
+local fading: { [Beam]: { Width0: number, Width1: number, Age: number, Model: Model? } } = setmetatable({}, { __mode = "k" }) :: any
+
+local function beam(carrier: BasePart, a: Attachment, b: Attachment, color: Color3, width: number, style: Style?, model: Model?, from: number?, to: number?)
 	local item = Instance.new("Beam")
 	item.Attachment0, item.Attachment1, item.FaceCamera, item.Segments = a, b, true, 1
 	if style then
 		item.Color, item.Transparency, item.LightEmission = ColorSequence.new(style.Color), NumberSequence.new(style.Near, style.Far), 0
 	else
-		item.Color = ColorSequence.new(Color3.new(1, 1, 1), color)
-		item.Transparency = NumberSequence.new(0.1, 0.35)
-		item.LightEmission = 0.6
+		item.Texture, item.TextureMode, item.TextureSpeed = BAND, Enum.TextureMode.Stretch, 0
+		item.Color, item.Transparency, item.LightEmission = ColorSequence.new(color), NumberSequence.new(0.2), 0.6
 	end
-	item.Width0, item.Width1 = width, width
+	local w0, w1 = width, width
+	if from and to and not style then w0, w1 = width * SOFT * swell(from), width * SOFT * swell(to) end
+	item.Width0, item.Width1 = w0, w1
 	item.Parent = carrier
-	fading[item] = { Width = width, Age = 0, Model = model }
+	fading[item] = { Width0 = w0, Width1 = w1, Age = 0, Model = model }
 end
 
 local function age(step: number)
 	local now = os.clock()
 	for item, f in fading do
 		f.Age += step * (if f.Model then (PlaybackScale.of(f.Model, now)) else 1)
-		local width = f.Width * math.max(0, 1 - f.Age / FADE)
-		item.Width0, item.Width1 = width, width
-		if width <= 0 or not item.Parent then
+		local left = math.max(0, 1 - f.Age / FADE)
+		item.Width0, item.Width1 = f.Width0 * left, f.Width1 * left
+		if left <= 0 or not item.Parent then
 			fading[item] = nil
 		end
 	end
@@ -97,13 +112,14 @@ end
 type Ribbon = { Key: string, Model: Model, Carrier: BasePart, Last: Attachment?, Drawn: number, Color: Color3, Width: number, Debug: boolean?, Style: Style? }
 type GenericTrail = { Strike: Strike.Strike, Ribbon: Ribbon }
 
-local function grow(ribbon: Ribbon, upTo: number, tipAt: (number) -> (Vector3, Vector3))
-	local carrier = ribbon.Carrier
+-- `count`: how many samples the whole swing has.
+local function grow(ribbon: Ribbon, upTo: number, count: number, tipAt: (number) -> (Vector3, Vector3))
+	local carrier, pieces = ribbon.Carrier, math.max(count - 1, 1)
 	for index = ribbon.Drawn + 1, upTo do
 		local tip, hilt = tipAt(index)
 		local current = point(carrier, carrier.CFrame:PointToObjectSpace(tip))
 		if ribbon.Last then
-			beam(carrier, ribbon.Last, current, ribbon.Color, ribbon.Width, ribbon.Style, ribbon.Model)
+			beam(carrier, ribbon.Last, current, ribbon.Color, ribbon.Width, ribbon.Style, ribbon.Model, (index - 2) / pieces, (index - 1) / pieces)
 		end
 		if ribbon.Debug then
 			beam(carrier, point(carrier, carrier.CFrame:PointToObjectSpace(hilt)), current, ribbon.Color, 0.06, nil, ribbon.Model) -- the swept segment itself
@@ -198,7 +214,7 @@ local function bakedTrail(self: any, id: number, root: BasePart, model: Model, d
 	local frame = strikeFrame(root.CFrame, if strike then strike.Yaw else nil)
 	local bonus = if strike then strike.Bonus else 0
 	local scale = if strike then strike.Scale else model:GetScale()
-	grow(ribbon, reached, function(index: number): (Vector3, Vector3)
+	grow(ribbon, reached, #samples, function(index: number): (Vector3, Vector3)
 		local hx, hy, hz, tx, ty, tz = Trajectories.segment(data, (index - 1) / math.max(#samples - 1, 1), bonus, scale)
 		return frame:PointToWorldSpace(Vector3.new(tx, ty, tz)), frame:PointToWorldSpace(Vector3.new(hx, hy, hz))
 	end)
@@ -215,9 +231,9 @@ local function strikeTrail(self: any, id: number, root: BasePart, now: number)
 	local data = if strike.Baked and strike.Move then Trajectories.forMove(strike.Move) else nil
 	local shape = { Arc = strike.Arc, Reach = strike.Reach, Lunge = strike.Lunge }
 	if data or strike.Arc > Strike.SlashArc then
-		local steps = if data then #data.Samples - 1 else SAMPLES
+		local steps = if data then #data.Samples - 1 else math.max(SAMPLES, math.ceil(strike.Arc / 12)) -- a full circle in eight straight pieces is a board
 		local reached = 1 + math.floor(math.clamp((now - strike.Start) / math.max(strike.Active, 1e-3), 0, 1) * steps + 1e-6)
-		grow(ribbon, reached, function(index: number): (Vector3, Vector3)
+		grow(ribbon, reached, steps + 1, function(index: number): (Vector3, Vector3)
 			local progress = (index - 1) / math.max(steps, 1)
 			local hx, hy, hz, tx, ty, tz
 			if data then
@@ -233,8 +249,12 @@ local function strikeTrail(self: any, id: number, root: BasePart, now: number)
 	elseif not ribbon.Last then
 		local ax, ay, az, bx, by, bz = Strike.segment(shape, 1, 0)
 		local carrier = ribbon.Carrier
-		ribbon.Last = point(carrier, carrier.CFrame:PointToObjectSpace(frame:PointToWorldSpace(Vector3.new(ax, ay, az))))
-		beam(carrier, ribbon.Last, point(carrier, carrier.CFrame:PointToObjectSpace(frame:PointToWorldSpace(Vector3.new(bx, by, bz)))), ribbon.Color, ribbon.Width, ribbon.Style, ribbon.Model)
+		local hand, tip = frame:PointToWorldSpace(Vector3.new(ax, ay, az)), frame:PointToWorldSpace(Vector3.new(bx, by, bz))
+		local function on(k: number): Attachment return point(carrier, carrier.CFrame:PointToObjectSpace(hand:Lerp(tip, k))) end
+		ribbon.Last = on(0)
+		local broad = on(0.65)
+		beam(carrier, ribbon.Last, broad, ribbon.Color, ribbon.Width, ribbon.Style, ribbon.Model, 0, 0.65)
+		beam(carrier, broad, on(1), ribbon.Color, ribbon.Width, ribbon.Style, ribbon.Model, 0.65, 1)
 		finishGeneric(self.Generic, id)
 	end
 end

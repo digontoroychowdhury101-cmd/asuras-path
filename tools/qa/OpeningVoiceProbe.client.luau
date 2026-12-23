@@ -223,7 +223,7 @@ local entry = os.clock()
 local title, creation
 while os.clock() - entry < 120 do
 	local t = pg:FindFirstChild("AsuraTitle")
-	local begin = if t and t:IsA("ScreenGui") and t.Enabled then findButton(t, "Begin Journey") else nil
+	local begin = if t and t:IsA("ScreenGui") and t.Enabled and (t :: any).Block.Visible then findButton(t, "Begin Journey") else nil
 	if begin and not title then
 		task.wait(2.5) -- the menu fades in after the field and the name
 		title = os.clock() - entry

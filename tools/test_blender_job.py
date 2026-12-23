@@ -107,9 +107,9 @@ class FakeColab:
 
 @unittest.skipUnless(os.name == "nt", "the runner's PC side is Windows only")
 class Worker(unittest.TestCase):
-    def go(self, fake, GONE=90, job=lambda home: work(home)):
+    def go(self, fake, GONE=90, job=lambda home: work(home), follow=lambda colab, name: None):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(bj.Colab, "__call__", lambda s, *a, **k: fake(s, *a, **k)), \
-                mock.patch.object(bj, "time", Clock()), mock.patch.object(bj, "GONE", GONE):
+                mock.patch.object(bj, "time", Clock()), mock.patch.object(bj, "GONE", GONE), mock.patch.object(bj.Colab, "follow", follow):
             return job(Path(tmp) / "home")
 
     def test_the_helper_speaks_before_it_waits_its_turn(self):
@@ -119,16 +119,69 @@ class Worker(unittest.TestCase):
         self.assertIn("waiting", said[0])
         self.assertEqual((r["code"], r["note"]), (75, "another job is using the Colab machine"))
 
-    def test_a_cell_is_left_running_once_the_job_has_started(self):
-        sent = []
+    def test_a_cell_follows_the_job_and_is_hung_up_before_the_stop(self):
+        told, looks, cells, home = [], [], [], []
 
-        def exec_(f, args):         # colab hangs up on the endless cell with an error; the job must go on
-            sent.append(Path(args[4]).read_text())
-            return (1, "@@BUSY\nTimeout waiting for output") if "@@BUSY" in sent[-1] else (0, "@@STARTED")
-        r = self.go(FakeColab(exec=exec_, download=(1, "x")))
-        self.assertEqual([s in (bj.START, bj.BUSY) for s in sent], [False, True, True])
-        self.assertEqual(sent[-1], bj.BUSY)
-        self.assertNotIn("did not start", r["note"])
+        def popen(args, **k):
+            told.append(("follow", bj.time.time()))
+            self.assertEqual(Path(args[args.index("-f") + 1]).read_text(), bj.fill(bj.FOLLOW, ORPHAN=bj.ORPHAN))
+            cells.append(mock.Mock(poll=lambda: 1 if len(told) < 2 else None, kill=lambda: told.append(("hung up", 0))))      # the first connection is lost
+            return cells[-1]
+
+        def download(f, args):
+            looks.append(1)
+            touch(home[0], 1)
+            state = {"stage": "blender"} if len(looks) < 60 else {"stage": "blender", "ok": False, "done": True}
+            Path(args[4]).write_text(json.dumps({"state": state, "lots": [], "complete": "done" in state, "tick": len(looks)}))
+        fake = FakeColab(exec=(0, "@@STARTED"), download=download, stop=lambda f, a: told.append(("stop", 0)))
+        with mock.patch.object(bj.subprocess, "Popen", popen):
+            r = self.go(fake, job=lambda h: home.append(h) or work(h), follow=bj.Colab.follow)
+        self.assertEqual((r["code"], r["note"], len(looks)), (1, "", 60))
+        self.assertEqual([t[0] for t in told], ["follow", "follow", "hung up", "stop"])
+        self.assertGreaterEqual(told[1][1] - told[0][1], 60)
+        cells[-1].wait.assert_called()
+
+    def test_a_command_that_will_not_end_does_not_keep_the_machine(self):
+        def stuck(colab):
+            raise subprocess.TimeoutExpired("colab", 10)
+        fake = FakeColab(exec=(1, "x"))
+        with mock.patch.object(bj.Colab, "hang_up", stuck):
+            r = self.go(fake)
+        self.assertEqual((r["off"], fake.on), (True, []))
+        self.assertIn("did not end", r["note"])
+
+    def test_a_ticket_stops_before_the_queue_does(self):
+        """The queue kills a one-minute ticket after 16 minutes, counted from its start; the wait for the turn is part of that."""
+        for ticket, most in (("7", 12), ("", 16)):
+            looks = []
+
+            def job(home):
+                def download(f, args):
+                    looks.append(1)
+                    touch(home, 1)
+                    Path(args[4]).write_text(json.dumps({"state": {"stage": "blender"}, "lots": [], "complete": False, "tick": len(looks)}))
+                fake.fail = {"exec": (0, "@@STARTED"), "download": download}
+                return work(home, ticket=ticket)
+            fake = FakeColab()
+            r = self.go(fake, GONE=9999, job=job)
+            self.assertIn(f"over {most} minutes", r["note"])
+            self.assertEqual((r["off"], fake.on), (True, []))
+            self.assertLess(abs(len(looks) * 4 / 60 - most), 1)
+
+    def test_the_following_cell_ends_with_the_job(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            top, naps = Path(tmp).as_posix(), []
+            (Path(tmp) / "job" / "out").mkdir(parents=True)
+
+            def nap(seconds):
+                naps.append(seconds)
+                (Path(tmp) / "job" / "out" / "blender.log").write_text("Fra:1\nFra:2 Sample 64\n")
+                bj.write_json(Path(tmp) / "index.json", {"state": {"stage": "blender" if len(naps) < 3 else "done", "done": len(naps) >= 3}})
+            with mock.patch("time.sleep", nap), mock.patch("builtins.print") as said:
+                (Path(tmp) / "polled").touch()
+                exec(bj.fill(bj.FOLLOW, ORPHAN=600).replace("/content", top), {})
+        self.assertEqual([" ".join(c.args) for c in said.call_args_list],
+                         ["0.0 min, starting", *["0.0 min, blender Fra:2 Sample 64"] * 2, "0.0 min, done Fra:2 Sample 64"])
 
     def test_box_signs_from_colab_do_not_crash_a_windows_pipe(self):
         with tempfile.TemporaryDirectory() as d:
@@ -265,11 +318,11 @@ class Worker(unittest.TestCase):
             r, fake = self.swept(on)
             self.assertEqual((r["ok"], fake.on), (True, ["?creator"]))
 
-    def swept(self, on, **fail):
-        """Sweep after worker 7 was killed while it was asking for a T4."""
+    def swept(self, on, card="T4", **fail):
+        """Sweep after worker 7 was killed while it was asking for a card."""
         def job(home):
             with other(home, 7):
-                (home / "runs" / "1223-000000-7-t" / "asked.txt").write_text("T4")
+                (home / "runs" / "1223-000000-7-t" / "asked.txt").write_text(card)
             run = home / "runs" / "1223-000001-5-sweep"
             run.mkdir()
             bj.sweep_worker(run)
@@ -288,6 +341,39 @@ class Worker(unittest.TestCase):
         r, fake = self.swept([])            # it never comes: the sweep ends all the same
         self.assertTrue(r["ok"])
         self.assertLess(len(fake.calls), 40)
+
+    def test_a_sweep_answers_when_the_sign_in_runs_out(self):
+        for good in (0, 1):         # never signed in; signed out after the sweep's first look
+            asked = []
+
+            def sessions(f, args):
+                asked.append(1)
+                if len(asked) > good:
+                    raise bj.Unavailable("colab asks for a Google sign-in")     # as Colab.__call__ does
+            r, _ = self.swept([], card="", sessions=sessions)
+            self.assertEqual((r["ok"], r["sessions"]), (good == 1, None))
+
+    def test_a_live_job_that_notes_its_machine_meanwhile_keeps_it(self):
+        live = bj.Colab.live
+
+        def then_noted(colab):          # read first, and only then does job 9 write its address down
+            found = live(colab)
+            bj.Colab(colab.run.parent / "1223-000000-9-t").note("gpu-x")
+            return found
+
+        def job(home):
+            for n in (7, 9):
+                (home / "runs" / f"1223-000000-{n}-t").mkdir(parents=True)
+                (home / "runs" / f"1223-000000-{n}-t" / "asked.txt").write_text("T4")
+            with other(home, 7):
+                pass
+            with other(home, 9), mock.patch.object(bj.Colab, "live", then_noted):
+                run = home / "runs" / "1223-000001-5-sweep"
+                run.mkdir()
+                bj.Colab(run).stop()
+        fake = FakeColab(on=["?x"])
+        self.go(fake, job=job)
+        self.assertEqual(fake.on, ["?x"])
 
     def test_a_cut_off_helper_reports_what_the_sweep_found(self):
         for code, words in ((0, "no machine of it on"), (1, "may still be on")):
@@ -633,8 +719,41 @@ class Folder(unittest.TestCase):
         self.assertIn("died", r["note"])
         self.assertEqual((r["code"], fake.on), (1, []))
 
+    def test_a_silent_pc_ends_the_machine_while_the_cell_follows(self):
+        """The timer and the cell run side by side in one notebook, for real, with a second and a half for ten minutes."""
+        class Off(BaseException):
+            pass
+        nap, off, begun, calls = time.sleep, threading.Event(), time.time(), []
+
+        def unassign():             # Colab does not answer the first two times
+            calls.append(1)
+            if len(calls) < 3:
+                raise OSError("503")
+            off.set()
+
+        def sleep(seconds):
+            nap(0.05)
+            if threading.current_thread() is threading.main_thread():
+                if off.is_set():
+                    raise Off           # the machine is gone, and the cell with it
+                self.assertLess(time.time() - begun, 20, "the cell kept the machine")
+        runtime = mock.Mock(unassign=unassign)
+        colab = {"google": mock.Mock(), "google.colab": mock.Mock(runtime=runtime)}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(sys.modules, colab), mock.patch("time.sleep", sleep), mock.patch("builtins.print") as said:
+            top = Path(tmp).as_posix()
+            bj.write_json(Path(tmp) / "index.json", {"state": {"stage": "blender", "done": False}})     # a job that goes on and on
+            exec(bj.fill(bj.WATCH, ORPHAN=1.5).replace("/content", top), {})
+            with self.assertRaises(Off):
+                exec(bj.fill(bj.FOLLOW, ORPHAN=99).replace("/content", top), {})
+            self.assertGreaterEqual(time.time() - begun, 1.4)
+            self.assertGreater(len(said.call_args_list), 10)        # it was following all along
+            off.clear()             # and if the timer never got through: the cell falls silent too, and Colab takes the machine
+            begun = time.time()
+            exec(bj.fill(bj.FOLLOW, ORPHAN=1.5).replace("/content", top), {})
+            self.assertIn("nobody on the PC", said.call_args_list[-1].args[0])
+
     def test_the_two_scripts_sent_to_the_machine_are_sound(self):
-        for code in (bj.fill(bj.WATCH, ORPHAN=600), bj.START, bj.BUSY):
+        for code in (bj.fill(bj.WATCH, ORPHAN=600), bj.START, bj.fill(bj.FOLLOW, ORPHAN=600)):
             compile(code, "sent", "exec")
 
     def test_what_counts_as_a_secret(self):

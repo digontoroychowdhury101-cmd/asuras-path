@@ -47,7 +47,7 @@ PRIORITY = {"ask": 0, "landing": 1, "film": 2, "render": 3}  # ask = the creator
 DEFAULT = {"verify": "landing", "film": "film", "render": "render"}
 OVER = ("done", "failed", "cancelled")
 UNAVAILABLE = 75
-CLOUD_MINUTES = 15  # shortcut: Colab gets shorter jobs only, raise it once a run past 22 minutes has come back whole
+CLOUD_MINUTES = 25  # shortcut: one machine has stayed on for 30 minutes with its setup (24 Dec); raise it only after a longer run
 # shortcut: 2 needs the two-machine runner (2679bdc4) and its proof on two real machines; set it here then
 CLOUD_JOBS = int(os.environ.get("ASURA_CLOUD_JOBS") or 1)
 TICK = float(os.environ.get("ASURA_QUEUE_TICK") or 3)
@@ -157,7 +157,7 @@ def rank(t: dict):
 
 
 def fits(t: dict, lane: str) -> bool:
-    return lane != "cloud" or t["minutes"] < CLOUD_MINUTES
+    return lane != "cloud" or t["minutes"] <= CLOUD_MINUTES
 
 
 def next_ticket(all_: list[dict], lane: str) -> dict | None:
@@ -401,7 +401,7 @@ def add(o: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
     if not o.minutes or o.minutes <= 0 or not o.what:
         ap.error("--minutes and --what are needed")
     if o.where == "cloud" and not fits({"minutes": o.minutes}, "cloud"):
-        ap.error(f"the cloud lane takes jobs under {CLOUD_MINUTES} minutes for now: use --where pc, or split the job")
+        ap.error(f"the cloud lane takes jobs of at most {CLOUD_MINUTES} minutes: use --where pc, or split the job")
     with mutex():
         n = max((int(p.stem) for p in T.glob("[0-9]*.json") if p.stem.isdigit()), default=0) + 1
         save({"n": n, "chat": o.chat, "kind": o.kind, "what": o.what, "where": o.where, "priority": o.priority or DEFAULT[o.kind],

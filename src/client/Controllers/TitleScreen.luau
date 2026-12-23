@@ -97,7 +97,7 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 	local resize = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	-- Bound above the default camera and movement, which would otherwise take the arrows and WASD.
 	ContextActionService:BindActionAtPriority(MENU_ACTION, function(_: string, state: Enum.UserInputState, io: InputObject): Enum.ContextActionResult
-		if not gui.Enabled then return Enum.ContextActionResult.Pass end
+		if not (gui.Enabled and block.Visible) then return Enum.ContextActionResult.Pass end -- hidden under the loading screen: no key moves its focus
 		if state ~= Enum.UserInputState.Begin then return Enum.ContextActionResult.Sink end
 		local step = InputMap.menuStep(io.KeyCode)
 		if step == "Up" then
@@ -113,10 +113,17 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 	-- The loading screen's text sits over the same field: wait for it to dissolve before the menu.
 	local loading = player.PlayerGui:FindFirstChild("AsurasPathLoading")
 	if loading then
-		gui.Enabled = false
-		while loading.Parent do task.wait(0.1) end
+		-- Its wash and this one change places as it goes. One after the other, the field stood bare between them and flashed
+		-- (film of 24 Dec: 26, 176, then 154 of 255).
+		local under = loading:FindFirstChild("Wash") :: Frame?
+		block.Visible = false
+		while loading.Parent do
+			if under then wash.BackgroundTransparency = 1 - under.BackgroundTransparency end
+			task.wait()
+		end
+		if under then wash.BackgroundTransparency = 0 end
 		task.wait(0.4)
-		gui.Enabled = true
+		block.Visible = true
 	end
 	-- Open: the field fades up from black, then the name, then the menu.
 	local slow = TweenInfo.new(Title.FadeIn, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)

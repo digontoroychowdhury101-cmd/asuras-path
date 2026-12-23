@@ -50,6 +50,7 @@ GONE = 90                   # seconds without a sign of life from the asking pro
 LATE = 240                  # seconds a machine may still take to show up after whoever asked for it was killed
 ORPHAN = 600                # seconds without a question from the PC before the machine gives itself up
 NOWINDOW = 0x08000000
+COLAB = shutil.which("colab") or str(Path.home() / ".local" / "bin" / "colab.exe")
 SECRET = re.compile(r"(^|/)\.(env|git|ssh|aws|config)|id_rsa|\.(pem|key|pfx|env)$|(credential|token|secret|password)[^/.]*(\.(json|txt|ya?ml|ini|cfg|toml|csv))?$", re.I)
 SHA256 = {"5.3.0": "dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05"}  # Linux build, from blender.org
 LIBS = "libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libgl1 libegl1 libgomp1 libvulkan1"
@@ -446,10 +447,14 @@ WATCH = r'''
 import glob, os, threading, time
 open("/content/polled", "w").close()
 def watch():
-    while time.time() - max(os.path.getmtime(f) for f in ["/content/polled", *glob.glob("/content/in.tar.*")]) < __ORPHAN__:
+    while True:         # asked again and again: one call that fails must not leave the machine on
+        try:
+            if time.time() - max(os.path.getmtime(f) for f in ["/content/polled", *glob.glob("/content/in.tar.*")]) > __ORPHAN__:
+                from google.colab import runtime
+                runtime.unassign()
+        except Exception as e:
+            print(e)
         time.sleep(15)
-    from google.colab import runtime
-    runtime.unassign()
 threading.Thread(target=watch, daemon=True).start()
 print("@@WATCHING")
 '''
@@ -460,11 +465,24 @@ if not os.path.exists("/content/remote.log"): subprocess.Popen(["python3", "/con
     stdout=open("/content/remote.log", "wb"), stderr=subprocess.STDOUT, start_new_session=True)
 print("@@STARTED")
 '''
-# Colab takes back a machine whose notebook runs nothing, job or no job: it went after 22 minutes on 23 Dec. So one cell never ends.
-BUSY = r'''
-import time
-print("@@BUSY", flush=True)
-time.sleep(24 * 3600)
+# Colab keeps a machine for what its notebook does, not for a program in the background: three went 22 minutes after the notebook's last word
+# (23 and 24 Dec), the third with a silent cell nobody was connected to. So a cell follows the job, tells how far it is, and ends with it.
+# It also ends when the PC falls silent: should WATCH fail, Colab then takes the machine back as it did those three.
+FOLLOW = r'''
+import json, time
+from pathlib import Path
+begun, log, state = time.time(), Path("/content/job/out/blender.log"), {}
+while not state.get("done"):
+    try:
+        if time.time() - Path("/content/polled").stat().st_mtime > __ORPHAN__:
+            print("nobody on the PC asks any more", flush=True)
+            break
+        state = json.loads(Path("/content/index.json").read_text())["state"]
+        last = log.read_text(errors="replace")[-300:].strip().splitlines()[-1:] if log.exists() else []
+    except (OSError, ValueError):       # not there yet, or just being written
+        last = []
+    print(f"{(time.time() - begun) / 60:.1f} min, {state.get('stage', 'starting')}", *last, flush=True)
+    time.sleep(20)
 '''
 
 
@@ -481,6 +499,7 @@ class Colab:
     def __init__(self, run: Path):
         self.run, self.told, self.name = run, 0.0, PREFIX + "-".join(run.name.split("-")[:3])
         self.kinds = {}         # what stop() saw on last: {endpoint: whose}
+        self.cell, self.followed = None, 0.0        # see follow()
         self.first = False      # holding cloud.lock: no older copy of this file can have a machine on
         self.old_book = run.parent.parent / "machines.txt"      # the addresses older copies noted. Never write there: they stop whatever it lists
 
@@ -489,9 +508,8 @@ class Colab:
             f.write(f"{time.strftime('%H:%M:%S')} {text}\n")
 
     def __call__(self, *args: str, timeout: float = 120) -> tuple[int, str]:
-        exe = shutil.which("colab") or str(Path.home() / ".local" / "bin" / "colab.exe")
         try:
-            r = subprocess.run([exe, *args], stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, creationflags=NOWINDOW)
+            r = subprocess.run([COLAB, *args], stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, creationflags=NOWINDOW)
             text = (r.stdout + r.stderr).decode("utf-8", "replace")
             code = r.returncode
         except subprocess.TimeoutExpired:
@@ -521,13 +539,22 @@ class Colab:
         f.write_text(code, encoding="utf-8")
         return self.ask(name, "exec", "-s", name, "-f", str(f), "--timeout", "70", timeout=90)
 
-    def busy(self, name: str) -> None:
-        """Leaves a cell running and hangs up on it, so colab complains about a timeout here: that is the plan, not a failure."""
-        f = self.run / "send.py"
-        f.write_text(BUSY, encoding="utf-8")
-        _, text = self("exec", "-s", name, "-f", str(f), "--timeout", "5", timeout=60)
-        self.say("the machine is kept busy (the timeout above is meant)" if "@@BUSY" in text
-                 else "WARNING: no cell is running, so Colab may take the machine after about 20 minutes")
+    def follow(self, name: str) -> None:
+        """Keeps one colab command connected to the cell that follows the job; a lost connection is made again, at most once a minute."""
+        if self.cell and self.cell.poll() is None or time.time() - self.followed < 60:
+            return
+        self.say("following the job in its notebook" + (", again" if self.cell else ""))
+        self.followed = time.time()
+        (self.run / "follow.py").write_text(fill(FOLLOW, ORPHAN=ORPHAN), encoding="utf-8")
+        with open(self.run / "notebook.txt", "ab") as out:
+            self.cell = subprocess.Popen([COLAB, "exec", "-s", name, "-f", str(self.run / "follow.py"), "--timeout", "0"],
+                                         stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, creationflags=NOWINDOW)
+
+    def hang_up(self) -> None:
+        """Before the machine is stopped: the command writes the machine back into colab's list when it ends."""
+        if self.cell and self.cell.poll() is None:
+            self.cell.kill()
+            self.cell.wait(10)
 
     def send(self, name: str, local: Path, there: str) -> None:
         self.ask(name, "upload", "-s", name, str(local), "/content/" + there, timeout=300)
@@ -584,6 +611,9 @@ class Colab:
 
     def whose(self, on: dict[str, str]) -> dict[str, str]:
         """{endpoint: MINE, LIVE, DEAD, UNSURE or OTHER}"""
+        runs = list(self.run.parent.iterdir())
+        # both read before live(): a job that settles its request in between is then seen to be alive
+        wrote, asking = {x for r in runs for x in noted(r) or []}, {r: asks(r) for r in runs}
         live = self.live()
         names = {x for r in live for x in (Colab(self.run.parent / r).name, "asura-" + r[:15])}
         old = None in live.values() and not self.first
@@ -594,25 +624,28 @@ class Colab:
             if n in names or any(e in (seen or []) for seen in live.values()):
                 return LIVE
             if n.startswith((PREFIX, "asura-")):
-                for r in self.run.parent.iterdir():
+                for r in runs:
                     if noted(r) is not None and Colab(r).name == n:
                         Colab(r).note(e)
+                        asking[r] = ""
                 return DEAD
             if self.old_book.exists() and e in self.old_book.read_text(encoding="utf-8").split():
                 return LIVE if old else DEAD
-            if any(e in (noted(r) or []) for r in self.run.parent.iterdir()):
+            if e in wrote:
                 return DEAD
             if n != "?":
                 return OTHER
-            asked = {r.name: r for r in self.run.parent.iterdir() if asks(r) == self.cards[e]}
-            mine = self.run.name in asked
+            asked = [r for r in runs if asking[r] == self.cards[e]]
+            mine = self.run in asked
             if not asked:
                 return OTHER
-            if not mine and set(asked) & set(live):
+            if not mine and any(r.name in live for r in asked):
                 return LIVE
             if old:
                 return UNSURE
-            Colab(self.run if mine else next(iter(asked.values()))).note(e)
+            owner = self.run if mine else asked[0]
+            Colab(owner).note(e)
+            asking[owner] = ""
             return MINE if mine else DEAD
         # the named ones first: they settle requests, and then a nameless one is nobody's
         return {e: one(e, n) for e, n in sorted(on.items(), key=lambda x: x[1] == "?")}
@@ -678,7 +711,9 @@ def cloud_worker(run: Path) -> None:
     # a ticket can go to the PC instead; 240 s is enough for a dead run's machine to be stopped
     end = t0 + (240 if ask["ticket"] else 3600)
     beat, limit = run / "beat", max(job["minutes"] * 3, job["minutes"] + 15) * 60
-    changed = [beat.stat().st_mtime, time.time()]
+    if ask["ticket"]:       # the queue counts from the ticket's start, and kills without fetching what is done: be earlier
+        limit -= 240
+    begun, changed = t0, [beat.stat().st_mtime, time.time()]
 
     def still_wanted() -> None:
         now = beat.stat().st_mtime
@@ -686,7 +721,7 @@ def cloud_worker(run: Path) -> None:
             changed[:] = [now, time.time()]
         elif time.time() - changed[1] > GONE:
             raise RuntimeError("whoever asked for this job is gone")
-        if time.time() - t0 > limit:
+        if time.time() - (begun if ask["ticket"] else t0) > limit:
             raise RuntimeError(f"stopped: over {limit / 60:.0f} minutes, booked for {job['minutes']:g}")
     before = after = on_since = None
     tried = False
@@ -794,11 +829,11 @@ def cloud_worker(run: Path) -> None:
         log(f"sent {(run / 'in.tar').stat().st_size / 2**20:.0f} MB in {result['upload_seconds']:.0f} s")
         if "@@STARTED" not in colab.python(name, START):
             raise RuntimeError("the job did not start")
-        colab.busy(name)
         got, stage, tick, moved = 0, "", -1, time.time()
         while True:
             still_wanted()
-            colab.touch(name)
+            colab.touch(name)       # first: the cell ends at once if nobody has asked for a while
+            colab.follow(name)
             colab.fetch(name, "index.json", run / "index.json", timeout=45)
             index = json.loads((run / "index.json").read_text(encoding="utf-8"))
             state = index["state"]
@@ -835,6 +870,10 @@ def cloud_worker(run: Path) -> None:
     except BaseException as e:  # noqa: BLE001  the machine must be stopped whatever went wrong
         result.update(code=1, note=f"{type(e).__name__}: {e}")
     finally:
+        try:
+            colab.hang_up()
+        except Exception as e:  # noqa: BLE001  nothing may stand between here and the stop
+            result["note"] += f"  the notebook's command did not end: {e}"
         if tried:               # still under the starting lock if the start went wrong
             result["off"] = colab.stop((MINE, UNSURE))
             result["on_seconds"] = round(time.time() - on_since, 1)
@@ -997,7 +1036,11 @@ def sweep_worker(run: Path) -> None:
         colab.say("a dead job had asked for a machine that is not here yet; looking again")
         time.sleep(15)
     note = "no machine of a dead job is on" if off else "colab gave no clear answer; look at https://colab.research.google.com > Manage sessions"
-    write_json(run / "result.json", {"ok": off, "note": note, "sessions": colab.sessions()})
+    try:
+        on = colab.sessions()
+    except Unavailable as e:        # the asking side waits for an answer, whatever it is
+        on, note = None, f"{note}; {e}"
+    write_json(run / "result.json", {"ok": off, "note": note, "sessions": on})
 
 
 def main() -> int:

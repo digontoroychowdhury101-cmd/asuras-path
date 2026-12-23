@@ -185,6 +185,10 @@ check("title wordmark is two uploaded layers", string.find(titleScene, 'TitleSce
 check("title menu shows the wordmark, not a Garamond name", string.find(title, "TitleScene.wordmark(block", 1, true) ~= nil
 	and not string.find(title, "Forge.tracked(Title.Name)", 1, true))
 check("loading plate shows the wordmark", string.find(loading, ".wordmark(plate", 1, true) ~= nil)
+check("the title's wash fades in as the loading screen's fades out, so the field never flashes bare", string.find(loading, 'wash.Name = "Wash"', 1, true)
+	and string.find(title, 'loading:FindFirstChild("Wash")', 1, true) and string.find(title, "wash.BackgroundTransparency = 1 - under.BackgroundTransparency", 1, true)
+	and not string.find(title, "gui.Enabled = false\n\t\twhile loading.Parent", 1, true))
+check("no key reaches the menu while the loading screen hides it", string.find(title, "if not (gui.Enabled and block.Visible) then return", 1, true) ~= nil)
 check("title raises and clears TitleActive", string.find(title, "ui.TitleActive = true", 1, true) and string.find(title, "ui.TitleActive = false", 1, true))
 check("title uses no deprecated scheduler", not string.find(title, "%f[%w.]wait%(") and not string.find(title, "%f[%w.]spawn%(") and not string.find(title, "%f[%w.]delay%("))
 check("game lighting pauses under the title", string.find(boot, "if not ui.TitleActive then weather:Update(frame); environment:Update(frame) end", 1, true) ~= nil)
