@@ -29,6 +29,9 @@ end
 
 function Controller.SetState(self: MovementController, state: State)
 	self.State = state
+	if self.Model and self.Model:GetAttribute("AsuraMoving") ~= state then
+		self.Model:SetAttribute("AsuraMoving", state) -- local to this client: FighterAnimations picks the slide's body from it
+	end
 	if self.Humanoid then
 		local crouched = state == "Sliding" or (state == "Grounded" and self.SlideHeld)
 		self.Humanoid.HipHeight = if crouched then math.max(0, self.Hip - Settings.SlideHipDrop) else self.Hip

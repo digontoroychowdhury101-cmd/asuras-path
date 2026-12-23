@@ -2,6 +2,7 @@
 -- Test helper (not a test): scripted players for tools/foe_sim.luau. The lazy ones repeat a single tactic without
 -- reading the foe. The readers see a warning only after a human reaction time, press with a human timing error and
 -- sometimes misread. No player here knows anything a real player could not see on screen.
+local Vector3 = require("@lune/roblox").Vector3
 local Players = {}
 
 local function nearest(fight, player)
@@ -132,6 +133,7 @@ end)
 -- Heavy, then a feint with lights behind it, over and over; never looks at an attack.
 Players.HeavyFeintLoop = lazy(5, function(state, fight, player, _, gap, x, z, now)
 	local f = player.Fighter
+	if state.Turn == nil then state.Turn = fight.Rng:NextNumber() < 0.5 end
 	if state.FeintAt and now >= state.FeintAt then
 		fight.Sim.Combat.tryFeint(f, now, {})
 		state.FeintAt, state.LightsFrom, state.LightsTo = nil, now + 0.2, now + 0.9
@@ -181,7 +183,40 @@ Players.SlowHeavies = lazy(5, function(state, fight, player, _, gap, x, z, now)
 	if gap < 8 and beat(state, "Tap", now, 2.6) then press(fight, player, "Heavy", x, z) end
 end)
 
-Players.Lazy = { "SprintLights", "BackTurnedLights", "BackTurnedHeavies", "BackTurnedSlowHeavy", "SlowHeavies", "HeavyFeintLoop", "LightsOnly", "HeaviesOnly", "GuardAndPoke", "DodgeAndPoke", "BackAwayAndPoke", "TapGuardAndLight" }
+-- One heavy and `lights` lights, over and over, as fast as they come; never looks at him.
+local function heavyLights(lights)
+	return lazy(5, function(state, fight, player, _, gap, x, z, now)
+		if gap >= 8 or not beat(state, "Tap", now, 0.13) then return end
+		state.N = (state.N or math.floor(fight.Rng:NextNumber() * (lights + 1))) + 1
+		press(fight, player, if state.N % (lights + 1) == 0 then "Heavy" else "Light", x, z)
+	end)
+end
+Players.HeavyOneLight, Players.HeavyTwoLights, Players.HeavyThreeLights = heavyLights(1), heavyLights(2), heavyLights(3)
+
+-- Runs round him without locking on, so the body faces the way it runs; turns to him only to swing.
+local function circler(every)
+	return function(state)
+		return function(fight, player, now)
+			local foe, gap = nearest(fight, player)
+			if not foe then return end
+			local x, z = line(player, foe)
+			if finish(fight, player, foe, gap, x, z) then fight.Characters.Face(player.Id, foe.Root.Position) return end
+			local at = player.Root.Position
+			local swinging = player.Fighter.State ~= "Idle"
+						local along = Vector3.new(-z, 0, x) * 4 + Vector3.new(x, 0, z) * math.clamp(gap - 5.5, -3, 3)
+			if swinging then fight.Characters.Face(player.Id, foe.Root.Position) else fight.Characters.Face(player.Id, at + along) end
+			fight.Characters.MoveTo(player.Id, at + along)
+			if gap < 7.4 and not swinging and beat(state, "Tap", now, every) then
+				fight.Characters.Face(player.Id, foe.Root.Position)
+				press(fight, player, "Light", x, z)
+			end
+		end
+	end
+end
+Players.CircleQuick, Players.CircleSlow = circler(0.6), circler(0.8)
+
+Players.Circlers = { "CircleQuick", "CircleSlow" }
+Players.Lazy = { "HeavyOneLight", "HeavyTwoLights", "HeavyThreeLights", "SprintLights", "BackTurnedLights", "BackTurnedHeavies", "BackTurnedSlowHeavy", "SlowHeavies", "HeavyFeintLoop", "LightsOnly", "HeaviesOnly", "GuardAndPoke", "DodgeAndPoke", "BackAwayAndPoke", "TapGuardAndLight" }
 
 -- Readers --------------------------------------------------------------------------------------
 

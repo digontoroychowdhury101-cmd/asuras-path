@@ -126,6 +126,7 @@ local SCALE_INTERVAL = 0.25
 
 local agents: { [number]: Agent } = {}
 local turns: { [number]: { Holder: number, Since: number, Until: number } } = {} -- target id -> whose attack turn (MobSpacing)
+local finishes: { [number]: number } = {} -- target id -> the tick a foe last pressed a finish on it
 local spawnAgents: { [string]: number } = {}
 local bossAgents: { [string]: number } = {}
 local bossSpawns: { [string]: {} } = {}
@@ -200,8 +201,8 @@ end
 
 -- Where a fighting AI aims (StrikeGeometry): the target's position a short beat ahead along its
 -- ground velocity, so steady circling is read while a late reversal or dodge still makes it whiff.
-local function leadPoint(target: Entity): Vector3
-	return target.Root.Position + flat(target.Root.AssemblyLinearVelocity) * Settings.Tracking.AimLeadSeconds
+local function leadPoint(target: Entity, extra: number?): Vector3
+	return target.Root.Position + flat(target.Root.AssemblyLinearVelocity) * (Settings.Tracking.AimLeadSeconds + (extra or 0))
 end
 
 local function toCFrame(p: World.Placement): CFrame
@@ -537,12 +538,28 @@ local function publishTelegraph(agent: Agent, move: Combat.MoveData, class: Tele
 	end
 end
 
+-- The Oath-Bound Monk as he was before FoeTactics: he keeps his old faults until the creator has compared the two.
+local function oldMonk(agent: Agent): boolean
+	local mob = if agent.Boss then nil else World.Mobs[agent.Definition]
+	return mob ~= nil and mob.Tactics ~= nil and agent.Mind == nil
+end
+
+-- True when the target's back is turned on this foe.
+local function unseen(agent: Agent): boolean
+	local self, target = Characters.GetEntity(agent.Id), Characters.GetEntity(agent.Target)
+	if not self or not target or oldMonk(agent) then return false end
+	return flatUnit(target.Root.CFrame.LookVector):Dot(flatUnit(self.Root.Position - target.Root.Position)) < 0.3
+end
+
 local function queueAttack(agent: Agent, f: Combat.Fighter, action: "Light" | "Heavy" | "WeaponArt", now: number, ready: number?)
 	local move = Combat.selectMove(f, action, now)
 	local e = if agent.Boss then Characters.GetEntity(agent.Id) else nil
 	local look = e and e.Model:GetAttribute("AsuraLookKey")
-	local attackAt, _, impactAt = Telegraph.plan(move, now, PLAYER_REACTION, ready, if type(look) == "string" then AnimationRules.LightLead[look] else nil,
-		if type(look) == "string" then AnimationRules.MeleeLead[look] else nil)
+	local shortest = if type(look) == "string" then AnimationRules.MeleeLead[look] else nil
+	if f.State == "Idle" and unseen(agent) then shortest = math.max(shortest or 0, Spacing.RearLead) end
+	local attackAt, _, impactAt = Telegraph.plan(move, now, PLAYER_REACTION, ready, if type(look) == "string" then AnimationRules.LightLead[look] else nil, shortest)
+	-- A boss's follow-up whose combo window will have shut is not warned: the press would wait out the recovery and land late.
+	if agent.Boss and f.State == "Recovery" and not Combat.comboWindowOpen(f, attackAt) then return end
 	publishTelegraph(agent, move, Telegraph.classify(move), impactAt)
 	local answer = if agent.Kind == "Mob" then meleeAnswer(move, agent.Definition) else nil
 	if attackAt <= now + 1e-6 then
@@ -689,7 +706,13 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 	Characters.Face(agent.Id, leadPoint(target))
 
 	if tf.State == "StanceBroken" and distance <= Settings.Deathblow.Range then
-		Characters.PushIntent(agent.Id, "Heavy")
+		-- Only a finish that will take, and only one foe a tick: refused, the same press is a heavy nobody was warned of.
+		if oldMonk(agent) then
+			Characters.PushIntent(agent.Id, "Heavy")
+		elseif finishes[target.Id] ~= now and Characters.DeathblowTarget(agent.Id) then
+			finishes[target.Id] = now
+			Characters.PushIntent(agent.Id, "Heavy")
+		end
 		return
 	end
 
@@ -812,7 +835,8 @@ local function tacticsAct(agent: Agent): Tactics.Act
 			local f, now = self.Fighter, Characters.Now()
 			local move = stepMove(f, step, now)
 			if step.Move then f.HeavyMove = step.Move end
-			local attackAt, _, impactAt = Telegraph.plan(move, now, PLAYER_REACTION, ready + hold, nil, step.Lead)
+			local attackAt, _, impactAt = Telegraph.plan(move, now, PLAYER_REACTION, ready + hold, nil,
+				if unseen(agent) then math.max(step.Lead or 0, Spacing.RearLead) else step.Lead)
 			publishTelegraph(agent, move, Telegraph.classify(move), impactAt)
 			turns[agent.Target] = { Holder = agent.Id, Since = now, Until = now + Spacing.TurnGap }
 			local run = step.Action == "Running"
@@ -827,10 +851,10 @@ local function tacticsAct(agent: Agent): Tactics.Act
 			return f.Qi >= move.QiCost and f.Stamina >= Combat.attackStaminaCost(f, move)
 		end,
 		Cancel = function()
-			if agent.Pending == nil then return end
-			agent.Pending = nil
-			Characters.SetSprint(agent.Id, false)
 			local self = bodies()
+			if agent.Pending == nil and (not self or self.Fighter.State == "Startup") then return end -- that swing is still coming
+			if agent.Pending ~= nil then Characters.SetSprint(agent.Id, false) end
+			agent.Pending = nil
 			if self then self.Model:SetAttribute("AsuraTelegraph", nil) end
 		end,
 		Guard = function(up) Characters.SetGuard(agent.Id, up) end,
@@ -908,7 +932,8 @@ local function tacticsThink(agent: Agent, mind: Tactics.Mind, self: Entity, targ
 		moveTo(agent, phantom)
 		return
 	end
-	Characters.Face(agent.Id, leadPoint(target))
+	-- It aims where a steady runner will be when the blow lands, not where they are when its turning stops: change direction to beat it.
+	Characters.Face(agent.Id, leadPoint(target, Settings.Tracking.CommitLeadSeconds))
 	if target.Fighter.State == "StanceBroken" and flat(target.Root.Position - self.Root.Position).Magnitude <= Settings.Deathblow.Range then
 		-- Only the one whose turn it is takes the finish. Two asking at once left the second swinging an unwarned heavy.
 		local turn = turns[target.Id]
@@ -1054,6 +1079,7 @@ local function applyPhase(agent: Agent, boss: BossDef, index: number, self: Enti
 		PartyScaling.applyBoss(f, agent.ScaleBase, agent.ScaleSize)
 	end
 	f.KOProtected = index < #boss.Phases
+	f.FormToCome = f.KOProtected
 	if phase.Transition then
 		Characters.Tint(agent.Id, phase.Transition.BodyColor)
 	end
@@ -1202,7 +1228,8 @@ local function updateBoss(agent: Agent, boss: BossDef, self: Entity, now: number
 	end
 	if boss.Id == "AzureWyrm" then return updateWyrm(agent, boss, self, now) end
 	-- re-pick before the step, so a move it starts this tick is aimed at the new target
-	spreadTarget(agent, self, now, not agent.TacticsBusy and f.State == "Idle" and agent.Mode == "Combat")
+	-- and never with a blow already warned: that one is for the player who was shown it
+	spreadTarget(agent, self, now, not agent.TacticsBusy and agent.Pending == nil and f.State == "Idle" and agent.Mode == "Combat")
 	local busy = BossTactics.step(agent.Id, boss, agent.Phase, agent.Target, agent.Allowed, now)
 	agent.TacticsBusy = busy
 	if busy then
@@ -1517,7 +1544,9 @@ local function update(agent: Agent, now: number)
 	if pending and fired then
 		agent.Pending = nil
 		-- Too winded to run: the warned knee is dropped, never swapped for a jab nobody was shown.
-		if not pending.Run or Characters.SetSprint(agent.Id, true) then
+		if agent.Boss and Schema.isStunned(f.State) then
+			self.Model:SetAttribute("AsuraTelegraph", nil) -- struck out of it: pressed now, it would land after its mark
+		elseif not pending.Run or Characters.SetSprint(agent.Id, true) then
 			Characters.PushIntent(agent.Id, pending.Action)
 			agent.SubmittedThreat = pending.Answer
 		end
@@ -1667,12 +1696,16 @@ local function update(agent: Agent, now: number)
 	end
 
 	if agent.Mode == "Combat" then
-		if distance > (if agent.Mind then agent.Mind.Spec.Hover * 1.7 else reach * 1.8) then
+		if distance > (if agent.Mind then agent.Mind.Spec.Hover * (if agent.Mind.Backed then 2.7 else 1.7) else reach * 1.8) then
 			if agent.Mind then Tactics.pursue(agent.Mind, f, now) end
 			setMode(agent, "Engage", now)
 			return
 		end
-		if agent.Mind then tacticsThink(agent, agent.Mind, self, target, now, fired) else decide(agent, self, target, now) end
+		if agent.Mind then
+			tacticsThink(agent, agent.Mind, self, target, now, fired)
+		elseif not (fired and agent.Boss) then -- a boss never warns a second swing on the tick its warned one goes in
+			decide(agent, self, target, now) -- ordinary foes still can: the old fight stays exact until the creator has compared
+		end
 	end
 end
 

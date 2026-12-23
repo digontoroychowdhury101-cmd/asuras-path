@@ -17,7 +17,8 @@ TOOLS = HERE.parent
 
 def _joints(name):
     """part -> (parent, joint place in the parent, joint place in the part)"""
-    if name.startswith("GeneralZhao"):
+    if name.startswith(("GeneralZhao", "Monk_", "Jian_", "Fighter_", "Player_", "Unarmed_", "TwinDaggers_", "Dao_", "Guandao_", "Odachi_",
+                        "ChainScythe_", "WarFan_", "Catalyst_", "PrayerOf", "HeavenPiercing")):  # the R15 rig
         return _load(HERE / "general_zhao", "rig").JOINTS
     if name.startswith("IronBull"):
         rd = _load(TOOLS / "blender/bull_import", "rigdef")

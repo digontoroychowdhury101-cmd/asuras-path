@@ -59,8 +59,20 @@ def v(*a):
     return np.array(a[0] if len(a) == 1 else a, dtype=float)
 
 
+def norm(a):
+    return math.sqrt(np.dot(a, a))
+
+
+def cross(a, b):
+    """np.cross for two 3-vectors, without its set-up cost."""
+    ax, ay, az = a
+    bx, by, bz = b
+    return np.array([ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx], float)
+
+
 def unit(a):
-    n = np.linalg.norm(a)
+    a = np.asarray(a, float)
+    n = norm(a)
     return a / n if n > 1e-9 else a * 0
 
 
@@ -149,10 +161,10 @@ def align(b_local, n_local, b_world, n_world):
     b0, b1 = unit(np.asarray(b_local, float)), unit(np.asarray(b_world, float))
     n0 = unit(n_local - b0 * np.dot(n_local, b0))
     n1 = unit(n_world - b1 * np.dot(n_world, b1))
-    if np.linalg.norm(n1) < 1e-6:
-        n1 = unit(np.cross(b1, [0, 0, 1])) if abs(b1[2]) < 0.9 else unit(np.cross(b1, [1, 0, 0]))
-    L = np.column_stack([b0, n0, np.cross(b0, n0)])
-    W = np.column_stack([b1, n1, np.cross(b1, n1)])
+    if norm(n1) < 1e-6:
+        n1 = unit(cross(b1, [0, 0, 1])) if abs(b1[2]) < 0.9 else unit(cross(b1, [1, 0, 0]))
+    L = np.column_stack([b0, n0, cross(b0, n0)])
+    W = np.column_stack([b1, n1, cross(b1, n1)])
     return W @ L.T
 
 
@@ -182,14 +194,14 @@ def hand_frame(grip, direction, roll, up_hint=(0, 1, 0)):
     y = unit(up - d * np.dot(up, d))
     y = axis_angle(d, roll) @ y
     z = -d
-    x = np.cross(y, z)
+    x = cross(y, z)
     return np.column_stack([x, y, z]), np.asarray(grip, float)
 
 
 def two_bone(S, W, l1, l2, pole):
     """Elbow/knee position for chain S -> E -> W with lengths l1, l2, bending toward `pole` (a direction)."""
     D = W - S
-    d = np.linalg.norm(D)
+    d = norm(D)
     reach = (l1 + l2) * 0.99995
     dc = min(max(d, abs(l1 - l2) + 1e-4), reach)
     u = unit(D) if d > 1e-9 else np.array([0, -1.0, 0])
@@ -197,8 +209,8 @@ def two_bone(S, W, l1, l2, pole):
     h = math.sqrt(max(l1 * l1 - a * a, 0))
     p = np.asarray(pole, float)
     p = unit(p - u * np.dot(p, u))
-    if np.linalg.norm(p) < 1e-6:
-        p = unit(np.cross(u, [1, 0, 0]))
+    if norm(p) < 1e-6:
+        p = unit(cross(u, [1, 0, 0]))
     return S + u * a + p * h, d - dc  # elbow, unreachable excess (>0 means the target was out of reach)
 
 
@@ -213,13 +225,13 @@ def solve_limb(world, local, upper, lower, end, target_R, target_end_pos, pole, 
     W = target_end_pos + target_R @ np.asarray(a1e, float)  # wrist/ankle joint from the end part's target frame
     b1_local = np.asarray(a0l, float) - np.asarray(a1u, float)  # upper bone vector in upper-part space
     b2_local = np.asarray(a0e, float) - np.asarray(a1l, float)  # lower bone vector in lower-part space
-    l1, l2 = np.linalg.norm(b1_local), np.linalg.norm(b2_local)
+    l1, l2 = norm(b1_local), norm(b2_local)
     E, excess = two_bone(S, W, l1, l2, pole)
     f = unit(W - E)
     # Upper: bone onto S->E; twist so the hinge (local X) is perpendicular to the lower bone and bends the right way.
-    hinge_world = unit(np.cross(unit(E - S), f)) * (-hinge_sign)
-    if np.linalg.norm(np.cross(unit(E - S), f)) < 1e-4:  # straight limb: keep the hinge from the pole
-        hinge_world = unit(np.cross(unit(E - S), unit(np.asarray(pole, float)))) * (-hinge_sign)
+    hinge_world = unit(cross(unit(E - S), f)) * (-hinge_sign)
+    if norm(cross(unit(E - S), f)) < 1e-4:  # straight limb: keep the hinge from the pole
+        hinge_world = unit(cross(unit(E - S), unit(np.asarray(pole, float)))) * (-hinge_sign)
     parentU = world[JOINTS[upper][0]][:3, :3]
     Ru = align(b1_local, np.array([1.0, 0, 0]), E - S, hinge_world)
     local[upper] = frame(parentU.T @ Ru)
@@ -227,7 +239,7 @@ def solve_limb(world, local, upper, lower, end, target_R, target_end_pos, pole, 
     # Lower: bone onto E->W; split forearm/shin twist halfway between the hinge and the end part's X.
     end_x = target_R[:, 0]
     x_mix = unit(unit(Ru[:, 0] - f * np.dot(Ru[:, 0], f)) + unit(end_x - f * np.dot(end_x, f)))
-    if np.linalg.norm(x_mix) < 1e-6:
+    if norm(x_mix) < 1e-6:
         x_mix = Ru[:, 0]
     Rl = align(b2_local, np.array([1.0, 0, 0]), f, x_mix)
     local[lower] = frame(Ru.T @ Rl)
@@ -295,12 +307,7 @@ def segment_obb_distance(world, part, p0, p1, inflate=0.0, samples=24):
     M = world[part]
     inv = np.linalg.inv(M)
     half = np.asarray(SIZES[part]) / 2 + inflate
-    best = 1e9
-    for i in range(samples + 1):
-        p = p0 + (p1 - p0) * (i / samples)
-        q = (inv @ np.append(p, 1))[:3]
-        d = np.abs(q) - half
-        outside = np.linalg.norm(np.maximum(d, 0))
-        inside = min(max(d[0], d[1], d[2]), 0)
-        best = min(best, outside + inside)
-    return best
+    p = p0 + (p1 - p0) * (np.arange(samples + 1) / samples)[:, None]
+    d = np.abs(p @ inv[:3, :3].T + inv[:3, 3]) - half
+    outside = np.sqrt((np.maximum(d, 0) ** 2).sum(1))
+    return float((outside + np.minimum(d.max(1), 0)).min())

@@ -127,7 +127,7 @@ local services: {[string]: any} = {
 local elapsed = 1
 local environment = {
 	game = { GetService = function(_, name: string) return assert(services[name], name) end },
-	Instance = { new = new }, workspace = workspace,
+	Instance = { new = new }, workspace = workspace, NumberRange = { new = function(low, high) return { Min = low, Max = high } end },
 	Vector3 = Vector3, CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum,
 	TweenInfo = { new = function() return {} end }, task = task,
 	Random = { new = function() return { NextNumber = function() return 1.05 end } end },

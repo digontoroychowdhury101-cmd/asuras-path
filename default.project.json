@@ -1433,6 +1433,9 @@
             "HotbarArt": {
               "$path": "src/client/Controllers/HotbarArt.luau"
             },
+            "EdgeMarks": {
+              "$path": "src/client/Controllers/EdgeMarks.luau"
+            },
             "EnemyPlate": {
               "$path": "src/client/Controllers/EnemyPlate.luau"
             },
@@ -1543,6 +1546,9 @@
             },
             "ContactFx": {
               "$path": "src/client/Controllers/ContactFx.luau"
+            },
+            "HeavyFx": {
+              "$path": "src/client/Controllers/HeavyFx.luau"
             },
             "ScytheAura": {
               "$path": "src/client/Controllers/ScytheAura.luau"

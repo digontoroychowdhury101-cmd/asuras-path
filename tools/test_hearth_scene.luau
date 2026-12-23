@@ -315,7 +315,7 @@ do -- a leaving session: ReadFind refuses, the client is not told
 	arrive(s, nearLin)
 	check("a leaving session starts nothing", s.Player.Attributes[Kit.Attribute] == nil and recorded == 2)
 end
-check("the world sweep runs the hearth step for each placed session", has(world, "\t\t\t\t\tdiscover(s, position)\n\t\t\t\t\thearth(s, position, clock)\n"))
+check("the world sweep runs the hearth step for each placed session", has(world, "\t\t\tguarded(s, \"Discovery\", discover, s, position)\n\t\t\tguarded(s, \"Hearth scene\", hearth, s, position, clock)\n"))
 check("the session carries the hearth's start point (no new saved field)", has(world, "Hearth: { From: Vector3, Last: Vector3, Begun: boolean, Since: number? }?"))
 check("WorldService reads the shared kit", has(world, "local Hearth = require(Shared.Shared.HearthScene)"))
 check("the save schema stays at version 4", has(read("src/shared/ProfileSchema.luau"), "local CURRENT_SCHEMA_VERSION = 4\n"))

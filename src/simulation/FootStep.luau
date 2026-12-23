@@ -27,7 +27,7 @@ export type FootState = {
 	Lock: number, -- 0 = the clip's foot, 1 = this contact state
 }
 
-export type State = { Left: FootState, Right: FootState, Seeded: boolean, LastLeftX: number, LastLeftZ: number, Next: "Left" | "Right", SinceLift: number }
+export type State = { Left: FootState, Right: FootState, Seeded: boolean, LastLeftX: number, LastLeftZ: number, Next: "Left" | "Right", SinceLift: number, Released: boolean }
 
 -- One frame's input, in world space. (X, Z, Yaw) is where the clip wants the foot now; Ground is that point's height.
 export type Input = {
@@ -44,7 +44,7 @@ local function newFoot(): FootState
 end
 
 function Foot.new(): State
-	return { Left = newFoot(), Right = newFoot(), Seeded = false, LastLeftX = 0, LastLeftZ = 0, Next = "Left", SinceLift = 0 }
+	return { Left = newFoot(), Right = newFoot(), Seeded = false, LastLeftX = 0, LastLeftZ = 0, Next = "Left", SinceLift = 0, Released = false }
 end
 
 local function wrap(a: number): number
@@ -100,12 +100,19 @@ function Foot.update(state: State, input: Input, dt: number)
 		state.Seeded = true
 	end
 	if input.Release then
+		state.Released = true
 		-- A lock only falls while released; the next contact re-captures where the foot then is.
 		left.Lock = math.max(0, left.Lock - Foot.RELEASE_RATE * dt)
 		right.Lock = math.max(0, right.Lock - Foot.RELEASE_RATE * dt)
 		seat(left, input.LeftX, input.LeftGround, input.LeftZ, input.LeftYaw)
 		seat(right, input.RightX, input.RightGround, input.RightZ, input.RightYaw)
 		return
+	end
+	if state.Released then
+		-- Back on the ground: a foot last seen in the air is put on this floor, or it would hang there until it next steps.
+		state.Released = false
+		seat(left, input.LeftX, input.LeftGround, input.LeftZ, input.LeftYaw)
+		seat(right, input.RightX, input.RightGround, input.RightZ, input.RightYaw)
 	end
 	-- Lock amount jumps to 1 on contact; there is no partial blend in (ActorPose's offset smooths the jump inertially).
 	left.Lock, right.Lock = 1, 1

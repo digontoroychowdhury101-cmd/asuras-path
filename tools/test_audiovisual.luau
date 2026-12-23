@@ -126,6 +126,10 @@ for _=1,40 do audio.play('Clash',anchor)end
 check(not loop.Dead,'voice pressure preserves ambient loops')
 local live=0;for _,p in anchor:GetChildren()do if p.ClassName=='Sound'then live+=1 end end
 check(live==assets.Limits.Voices,'voice count bounded')
+local parryHit=audio.play('Deflect',anchor)
+check(parryHit.PlaybackRegionsEnabled and parryHit.PlaybackRegion[1]==assets.AudioStart.Deflect and assets.AudioStart.Deflect>=.14,'the deflect clang starts past its fade-in')
+check(audio.play('Deflect',anchor,1,false,1,nil,{.3,.4}).PlaybackRegion[1]==.3,'a slice asked for wins over the start')
+check(not audio.play('Clash',anchor).PlaybackRegionsEnabled,'other clips play from the top')
 local positional=audio.at('Clash',vec(1,2,3));local emitter=positional.Parent
 check(emitter:IsA('BasePart'),'positional sound attached to part')
 positional:Destroy();check(emitter.Dead,'eviction cleans up sound anchor')

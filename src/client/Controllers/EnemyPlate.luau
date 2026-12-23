@@ -2,6 +2,7 @@
 -- ModuleScript: StarterPlayer/StarterPlayerScripts/AsurasPath/Controllers/EnemyPlate
 -- One overhead enemy plate for EnemyBars: attack warning (icon + closing ring + cue text), name,
 -- health bar with damage trail and diamond caps, a centre-out posture bar and, on a guard, its knots.
+local Workspace = game:GetService("Workspace")
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
 local Sakura = require(script.Parent:WaitForChild("SakuraKit") :: ModuleScript)
 local Icons = require(script.Parent:WaitForChild("MoveIcons") :: ModuleScript)
@@ -12,7 +13,7 @@ local Plate = {}
 local C = Sakura.Colors
 
 -- Customization ------------------------------------------------------------------------------
-local HEIGHT = 3.4 -- studs above the root part
+Plate.Height = 3.4 -- studs above the root part
 local WIDTH = 150 -- health bar width (px)
 -- The ring turns gold this long before impact: the deflect window from the combat rules plus a
 -- reaction lead (TIMING_CONTRACT: cue = DeflectWindow + ReactionLead). A press counts for a
@@ -23,6 +24,8 @@ local PARRY_WINDOW = Settings.Posture.DeflectWindow + Plate.ReactionLead
 local CLASS_TEXT: { [string]: string } = { Light = "SLASH", Heavy = "HEAVY", Perilous = "PERILOUS" }
 
 export type Plate = {
+	Turn: boolean?, -- EdgeMarks: the player's back is to it, so a parry cannot meet it yet
+	Thrown: boolean?, -- EdgeMarks: the warned moment is the release; it lands later, so no press is called for then
 	Gui: BillboardGui, Name: TextLabel, Fill: Frame, Trail: Frame, Posture: Frame, Track: Frame, PostureTrack: Frame, Warn: Frame, Ring: Frame, RingStroke: UIStroke,
 	Cue: TextLabel, Icon: CanvasGroup?, IconKind: string, Trailing: number, Raw: string, Class: string, Start: number, Impact: number, Counter: string?,
 	Adornee: BasePart?, Mode: string, Lift: number, Knots: KnotPips.Row, OpenMark: TextLabel, MarkShown: string,
@@ -30,13 +33,10 @@ export type Plate = {
 	DeferredTelegraphTime: number?, WarningShown: boolean, RingScale: number, RingColor: Color3, RingThickness: number, CueText: string, CueColor: Color3,
 }
 
-function Plate.build(gui: ScreenGui, entity: any, range: number): Plate
-	local billboard = HudKit.make("BillboardGui", gui, {
-		Name = "EnemyPlate", Size = UDim2.fromOffset(WIDTH + 30, 88), StudsOffsetWorldSpace = Vector3.new(0, HEIGHT, 0),
-		AlwaysOnTop = true, LightInfluence = 0, MaxDistance = range * 1.5, ResetOnSpawn = false, Adornee = entity.Root,
-		Enabled = false, SizeOffset = Vector2.zero,
-	}) :: BillboardGui
-	local warn = HudKit.make("Frame", billboard, {
+-- The attack warning on its own: icon, closing ring and cue text, centred at the parent's top. The plate wears one over the
+-- foe's head and EdgeMarks one at the screen's edge. Plate.draw drives either.
+function Plate.mark(parent: Instance): any
+	local warn = HudKit.make("Frame", parent, {
 		Name = "Warn", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 17), Size = UDim2.fromOffset(28, 28),
 		BackgroundColor3 = C.Ink, BackgroundTransparency = 0.1, Visible = false,
 	}) :: Frame
@@ -46,10 +46,21 @@ function Plate.build(gui: ScreenGui, entity: any, range: number): Plate
 	}) :: Frame
 	HudKit.make("UICorner", ring, { CornerRadius = UDim.new(1, 0) })
 	local ringStroke = HudKit.make("UIStroke", ring, { Color = C.Ivory, Thickness = 2 }) :: UIStroke
-	local cue = HudKit.label(billboard, "", 13, Enum.Font.GothamBold, C.Ivory, {
+	local cue = HudKit.label(parent, "", 13, Enum.Font.GothamBold, C.Ivory, {
 		AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.5, 20, 0, 17), Size = UDim2.fromOffset(90, 16),
 		TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.2, Visible = false,
 	})
+	return { Warn = warn, Ring = ring, RingStroke = ringStroke, Cue = cue, Icon = nil, IconKind = "", Raw = "", Class = "", Start = 0, Impact = 0,
+		Counter = nil, WarningShown = false, RingScale = 1, RingColor = C.Ivory, RingThickness = 2, CueText = "", CueColor = C.Ivory }
+end
+
+function Plate.build(gui: ScreenGui, entity: any, range: number): Plate
+	local billboard = HudKit.make("BillboardGui", gui, {
+		Name = "EnemyPlate", Size = UDim2.fromOffset(WIDTH + 30, 88), StudsOffsetWorldSpace = Vector3.new(0, Plate.Height, 0),
+		AlwaysOnTop = true, LightInfluence = 0, MaxDistance = range * 1.5, ResetOnSpawn = false, Adornee = entity.Root,
+		Enabled = false, SizeOffset = Vector2.zero,
+	}) :: BillboardGui
+	local mark = Plate.mark(billboard)
 	local name = HudKit.label(billboard, entity.Name, 14, Enum.Font.Garamond, C.Ivory, {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 34), Size = UDim2.fromOffset(WIDTH, 15), TextStrokeTransparency = 0.25, Visible = false,
 	})
@@ -77,13 +88,14 @@ function Plate.build(gui: ScreenGui, entity: any, range: number): Plate
 	})
 	-- A guard's knots sit under the posture bar, where the eye already is when the stance breaks.
 	local knots = KnotPips.build(billboard, UDim2.new(0.5, 0, 0, 72), Vector2.new(0.5, 0), 10, C.Crimson, C.Gold)
-	return {
-		Gui = billboard, Name = name, Fill = fill, Trail = trail, Posture = posture, Track = track, PostureTrack = postureTrack, Warn = warn, Ring = ring, RingStroke = ringStroke,
-		Cue = cue, Icon = nil, IconKind = "", Trailing = 1, Raw = "", Class = "", Start = 0, Impact = 0, Counter = nil,
-		Adornee = entity.Root, Mode = "Hidden", Lift = 0, Knots = knots, OpenMark = openMark, MarkShown = "",
+	for key, value in {
+		Gui = billboard, Name = name, Fill = fill, Trail = trail, Posture = posture, Track = track, PostureTrack = postureTrack,
+		Trailing = 1, Adornee = entity.Root, Mode = "Hidden", Lift = 0, Knots = knots, OpenMark = openMark, MarkShown = "",
 		FillRatio = 1, TrailRatio = 1, PostureRatio = 0, PostureColor = C.Gold, NameColor = C.Ivory,
-		DeferredTelegraphTime = nil, WarningShown = false, RingScale = 1, RingColor = C.Ivory, RingThickness = 2, CueText = "", CueColor = C.Ivory,
-	}
+	} :: { [string]: any } do
+		mark[key] = value
+	end
+	return mark
 end
 
 -- True while an attack warning is (or is about to be) on screen.
@@ -92,7 +104,7 @@ function Plate.warning(plate: Plate, now: number): boolean
 	return remaining > -0.12 and remaining < 3
 end
 
-local function drawTelegraph(plate: Plate, now: number)
+function Plate.draw(plate: Plate, now: number)
 	local remaining = plate.Impact - now
 	local shown = Plate.warning(plate, now)
 	if shown ~= plate.WarningShown then
@@ -121,8 +133,10 @@ local function drawTelegraph(plate: Plate, now: number)
 		plate.RingScale = ringScale
 		plate.Ring.Size = UDim2.fromScale(ringScale, ringScale)
 	end
-	local window = remaining <= PARRY_WINDOW
-	local ringColor = if window then C.Gold elseif perilous then C.Crimson else C.Ivory
+	local trial = if perilous then nil else Workspace:GetAttribute("AsuraTrialWindow") -- Studio only (FoeTrial): the deflect window being tried
+	local window = remaining <= (if trial then trial + Plate.ReactionLead else PARRY_WINDOW) and not plate.Thrown
+	local parry = window and not plate.Turn -- gold always means: press Parry now
+	local ringColor = if parry then C.Gold elseif perilous or window then C.Crimson else C.Ivory
 	if ringColor ~= plate.RingColor then
 		plate.RingColor = ringColor
 		plate.RingStroke.Color = ringColor
@@ -132,12 +146,13 @@ local function drawTelegraph(plate: Plate, now: number)
 		plate.RingThickness = thickness
 		plate.RingStroke.Thickness = thickness
 	end
-	local cueText = if perilous then string.upper(plate.Counter or "Dodge") .. "!" elseif window then "PARRY!" else CLASS_TEXT[plate.Class] or "ATTACK"
+	-- A red blow whose answer is a deflect has to be faced first; every other answer works from any side.
+	local cueText = if perilous and not (plate.Turn and plate.Counter == "Deflect") then string.upper(plate.Counter or "Dodge") .. "!" elseif parry then "PARRY!" elseif plate.Turn then (if window then "DODGE!" else "TURN") else CLASS_TEXT[plate.Class] or "ATTACK"
 	if cueText ~= plate.CueText then
 		plate.CueText = cueText
 		plate.Cue.Text = cueText
 	end
-	local cueColor = if perilous then C.Crimson elseif window then C.Gold else C.Ivory
+	local cueColor = if perilous or (window and not parry) then C.Crimson elseif parry then C.Gold else C.Ivory
 	if cueColor ~= plate.CueColor then
 		plate.CueColor = cueColor
 		plate.Cue.TextColor3 = cueColor
@@ -156,7 +171,7 @@ function Plate.telegraph(plate: Plate, model: Model, now: number)
 	elseif raw == nil and plate.Raw ~= "" then -- the attack was called off: its countdown goes too
 		plate.Raw, plate.Impact = "", 0
 	end
-	if plate.DeferredTelegraphTime == nil then drawTelegraph(plate, now) end
+	if plate.DeferredTelegraphTime == nil then Plate.draw(plate, now) end
 end
 
 -- Focus keeps only the warning, and Compact hides the name.
@@ -164,7 +179,7 @@ function Plate.mode(plate: Plate, mode: string, lift: number)
 	local enabled = mode ~= "Hidden"
 	local now = plate.DeferredTelegraphTime
 	plate.DeferredTelegraphTime = nil
-	if enabled and now then drawTelegraph(plate, now) end
+	if enabled and now then Plate.draw(plate, now) end
 	if lift ~= plate.Lift then
 		plate.Lift = lift
 		plate.Gui.SizeOffset = Vector2.new(0, lift / plate.Gui.Size.Y.Offset) -- +Y raises the plate

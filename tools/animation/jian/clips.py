@@ -2,7 +2,8 @@
 
 Attack clips are timed from the built WeaponSchema (jianlib.timing): clip length = the move's total, the contact sits in
 the authoritative active window, and FighterAnimations phase-locks playback to the server's move clock, so the blade
-reaches the swept shape StrikeGeometry checks. Every attack starts and ends on READY so strings chain cleanly.
+reaches the swept shape StrikeGeometry checks. A string hands over at the first frame of recovery and ActorPose blends
+from wherever the blade is, so an attack need not pass through READY.
 """
 import jianlib as J
 from jianlib import Clip, pose
@@ -10,11 +11,13 @@ from jianlib import Clip, pose
 READY = J.READY
 
 
-def attack(name, move, keys, timing, **kw):
+def attack(name, move, keys, timing, natural=False, **kw):
     m = timing[move]
     s, a = m["startup"], m["active"]
-    return Clip(name, m["total"], keys, priority="Action2", move=move, kind=m["kind"], contacts=[s + a * 0.5],
+    clip = Clip(name, m["total"], keys, priority="Action2", move=move, kind=m["kind"], contacts=[s + a * 0.5],
                 active=(s, a, m["arc"], m["reach"] + m["lunge"] * 0.35), **kw)
+    clip.natural = natural
+    return clip
 
 
 def idle():
@@ -29,97 +32,152 @@ def idle():
                 notes="Ready stance loop (Movement priority, above avatar idle packs); legs keyed, so it only plays while standing.")
 
 
+def on_path(path, keys):
+    """Lays today's blade path into a cut's active frames. The server's hits are baked from that path
+    (StrikeTrajectoryData), so a cut may be redrawn around it and not across it."""
+    first, last = path[0][0], path[-1][0]
+    keys = [(t, {k: v for k, v in c.items() if not (k in ("grip", "dir", "edge") and first - 1e-6 <= t <= last + 1e-6)}, e) for t, c, e in keys]
+    return keys + [(t, {"grip": g, "dir": d, "edge": u}, "linear" if i else "snap") for i, (t, g, d, u) in enumerate(path)]
+
+
 def light1(T):
-    # Darting Thrust: a compact fencing extension. Coil the right shoulder back, then the front foot steps as the
-    # hips drive the right shoulder through and the arm extends level along the facing.
+    # Darting Thrust, off the line: the fist cocks wide of the right shoulder, the body slips left of its own point so the
+    # blade drives past it in plain view, then the edge tears out low to the left, where the second cut coils.
     m = T["Jian_L1"]
     s, a = m["startup"], m["active"]
+    path = [
+        (s, (0.2932, -0.2368, -1.7271), (-0.0276, 0.0615, -0.9977), (0.0013, 0.9981, 0.0615)),
+        (s + a * 0.5, (0.18, -0.12, -2.15), (-0.02, 0.03, -0.9994), (0.0006, 0.9996, 0.03)),
+        (s + a, (0.2211, -0.1097, -2.1267), (-0.0484, 0.0906, -0.9947), (0.0044, 0.9959, 0.0905)),
+    ]
     keys = [
         (0, pose(), "linear"),
-        (0.055, {"grip": (0.56, -0.54, -0.72), "dir": (-0.08, 0.2, -1), "pel": (0.1, -0.4, 0.15), "pelR": (0, 14, 0),
-                "chest": (6, -6, 0), "lh": (-0.25, -0.15, -0.85)}, "inout"),
-        (s + a * 0.5, {"grip": (0.18, -0.12, -2.15), "dir": (-0.02, 0.03, -1), "edge": (0, 1, 0),
-                       "pel": (0.08, -0.48, -0.4), "pelR": (0, 36, 0), "chest": (6, -2, 0),
-                       "rf": (0.38, -1.25, 0, -6, 0), "relb": (1, -0.4, 0.2),
-                       "lh": (-1.15, -0.35, 0.75), "lfing": (-0.4, 0.3, 1), "lpalm": (0, -1, 0.2)}, "snap"),
-        (s + a, {"grip": (0.18, -0.12, -2.2)}, "linear"),
-        (s + a + 0.07, {"grip": (0.3, -0.35, -1.6), "dir": (-0.1, 0.2, -1), "pel": (0.06, -0.42, -0.2),
-                        "pelR": (0, 30, 0), "chest": (5, -8, 0), "rf": (0.42, -0.95, 0, -7, 0),
-                        "lh": (-0.7, -0.3, 0.1), "lfing": (0, 0.5, -1), "lpalm": (1, -0.2, 0)}, "out"),
-        (m["total"], pose(), "inout"),
+        (0.055, {"grip": (1.3, -0.08, -0.62), "dir": (0.32, 0.32, -1), "edge": (0.3, 1, 0.1), "pel": (0.12, -0.42, 0.2),
+                 "pelR": (0, -14, 0), "chest": (2, -22, -4), "relb": (1, 0.1, 0.6), "lh": (-0.75, -0.05, -1.0),
+                 "lfing": (0.2, 0.3, -1), "lf": (-0.95, 0.65, 0, 42, 0), "rf": (0.45, -0.6, 0, -8, 0)}, "settle"),
+        (s + a * 0.5, {"pel": (-0.95, -0.56, 0.02), "pelR": (-9, 44, 0), "chest": (-3, 14, 4), "rf": (-0.45, -1.3, 0, -10, 0), "lf": (-1.3, 0.75, 0, 42, 0),
+                       "relb": (0.6, -1, 0.2), "lh": (-2.4, -0.1, 0.3), "lfing": (-1, 0.35, 0.2), "lpalm": (0, -1, 0.2)}, "snap"),
+        (s + a + 0.028, {"grip": (-0.35, -0.42, -1.95), "dir": (-0.55, -0.08, -0.85), "edge": (0, -1, 0.3)}, "in2"),
+        (s + a + 0.07, {"grip": (-1.3, -0.25, -1.4), "dir": (-0.86, -0.2, -0.42), "edge": (-0.3, -1, 0.2),
+                        "pel": (-0.7, -0.52, -0.1), "pelR": (-9, 48, 0), "chest": (-3, 22, 2), "relb": (0.6, -1, 0.4),
+                        "lh": (-1.7, 0.55, 0.6), "lfing": (-0.5, 0.8, 0.4), "lpalm": (0, -1, 0)}, "out"),
+        (s + a + 0.1, {"grip": (-1.2, -0.32, -1.35), "pel": (-0.68, -0.52, -0.12), "pelR": (-8, 47, 0), "chest": (-3, 21, 2),
+                       "rf": (-0.45, -1.3, 0, -10, 0), "lf": (-1.3, 0.75, 0, 42, 0)}, "linear"),
+        # Left alone he is still down by the hip here; the ready stance blends in from it.
+        (m["total"], pose(grip=(-0.5, -0.62, -1.25), dir=(-0.72, -0.05, -0.72), edge=(-0.2, -1, 0.2), pelR=(-4, 40, 0),
+                          chest=(0, 14, 0), pel=(-0.5, -0.48, -0.1), rf=(-0.3, -1.2, 0, -9, 0), lf=(-1.2, 0.7, 0, 42, 0),
+                          lh=(-1.35, 0.35, 0.1), lfing=(-0.5, 0.8, -0.2), lpalm=(0, -1, 0)), "in2"),
     ]
-    return attack("Jian_L1", "Jian_L1", keys, T, slot="Jian.Light1", notes="Darting Thrust: level thrust, front-foot step, rear hand counterweights.")
+    clip = attack("Jian_L1", "Jian_L1", on_path(path, keys), T, natural=True, slot="Jian.Light1",
+                  notes="Darting Thrust: cocked wide, body slips left of the point, edge torn out low to the left hip.")
+    clip.joins = [(s + a, lambda: light2(T).pose_at(0))]  # where the second cut takes over
+    return clip
 
 
 def light2(T):
-    # Rising Willow Cut: a backhand that coils the blade low across the left hip, then the hips unwind and the edge
-    # rises left-low to right-high through the facing (StrikeGeometry sweeps slashes left to right).
+    # Rising Willow Cut: starts from the thrust's full stretch, drags the blade low across the left hip as the body slips
+    # back over its right foot, then the hips unwind and the edge rises left-low to right-high through the facing
+    # (StrikeGeometry sweeps slashes left to right).
     m = T["Jian_L2"]
     s, a = m["startup"], m["active"]
-    keys = [
-        (0, pose(), "linear"),
-        (0.06, {"grip": (-0.15, -0.7, -0.75), "dir": (-0.8, -0.35, -0.5), "edge": (-0.2, -1, 0.3), "pelR": (0, 34, 0),
-                "chest": (6, 20, 0), "pel": (0.0, -0.42, 0.05), "relb": (0.6, -1, 0.6),
-                "lh": (-0.55, -0.25, 0.15), "lfing": (-0.3, 0.4, -1), "lpalm": (0, -0.3, 1)}, "inout"),
-        (s, {"grip": (0.05, -0.55, -1.3), "dir": (-0.6, -0.2, -0.78), "edge": (0.6, 0.6, -0.2), "pelR": (0, 28, 0),
-             "chest": (4, 10, 0)}, "snap"),
-        (s + a * 0.5, {"grip": (0.35, -0.25, -1.6), "dir": (0.0, 0.3, -1), "edge": (0.7, 0.7, 0), "pelR": (0, 18, 0),
-                       "chest": (2, -6, 0), "pel": (0.08, -0.45, -0.1), "rf": (0.5, -0.75, 0, -8, 0)}, "linear"),
-        (s + a, {"grip": (0.7, 0.05, -1.35), "dir": (0.62, 0.55, -0.6), "edge": (0.6, 0.7, 0.3), "pelR": (0, 8, 0),
-                 "chest": (-2, -18, 0), "lh": (-1.3, -0.15, 0.25), "lfing": (-1, 0.2, 0.3), "lpalm": (0, -1, 0)}, "linear"),
-        (s + a + 0.05, {"grip": (0.9, 0.3, -0.85), "dir": (0.65, 0.72, -0.25), "edge": (0.2, 0.3, 1), "pelR": (0, 4, 0),
-                        "chest": (-4, -22, 0)}, "out"),
-        (m["total"], pose(), "inout"),
+    path = [
+        (s, (0.05, -0.55, -1.3), (-0.6, -0.2, -0.78), (0.6, 0.6, -0.2)),
+        (s + a / 3, (0.2426, -0.3556, -1.55), (-0.2146, 0.1378, -0.9669), (0.703, 0.7091, -0.055)),
+        (s + a * 2 / 3, (0.4685, -0.1481, -1.5667), (0.2221, 0.396, -0.891), (0.6543, 0.617, 0.4373)),
+        (s + a, (0.7, 0.05, -1.35), (0.62, 0.55, -0.6), (0.6, 0.7, 0.3)),
     ]
-    return attack("Jian_L2", "Jian_L2", keys, T, slot="Jian.Light2",
-                  notes="Rising Willow Cut: backhand diagonal, left hip to right shoulder height, hips unwind.")
+    keys = [
+        # Exactly the first cut's last hitting frame, so the string has no seam.
+        (0, pose(grip=(0.2211, -0.1097, -2.1267), dir=(-0.0484, 0.0906, -0.9947), edge=(0.0044, 0.9959, 0.0905), pel=(-0.95, -0.56, 0.02),
+                 pelR=(-9, 44, 0), chest=(-3, 14, 4), rf=(-0.45, -1.3, 0, -10, 0), lf=(-1.3, 0.75, 0, 42, 0), relb=(0.6, -1, 0.2),
+                 lh=(-2.4, -0.1, 0.3), lfing=(-1, 0.35, 0.2), lpalm=(0, -1, 0.2)), "linear"),
+        (0.055, {"grip": (-0.75, -0.6, -1.15), "dir": (-0.82, -0.32, -0.47), "edge": (-0.2, -1, 0.3), "pel": (-0.45, -0.66, 0.05), "pelR": (-2, 44, 0),
+                 "chest": (7, 22, 0), "relb": (0.6, -1, 0.5), "rf": (0.05, -1.05, 0.14, -9, 0), "lf": (-1.15, 0.72, 0, 42, 0),
+                 "lh": (-1.3, 0.75, -0.65), "lfing": (0.3, 0.6, -0.7), "lpalm": (0, 0.3, 1), "lelb": (-1, 0.8, 0.3)}, "settle"),
+        (0.072, {"grip": (-0.56, -0.74, -1.12), "dir": (-0.82, -0.28, -0.52), "edge": (0.05, -0.8, 0.25)}, "linear"),  # round the bottom, not back the way it came
+        (s, {"pel": (-0.12, -0.58, -0.05), "pelR": (0, 30, 0), "chest": (5, 12, 0), "rf": (0.45, -0.85, 0, -8, 0)}, "in2"),
+        (s + a, {"pel": (0.08, -0.4, -0.25), "pelR": (0, 0, 0), "chest": (-4, -26, 4), "rf": (0.45, -0.85, 0, -8, 0), "lf": (-0.95, 0.65, 0, 42, 0),
+                 "relb": (1, -0.6, 0.5), "lh": (-1.6, -0.2, 0.35), "lfing": (-1, 0.1, 0.4), "lpalm": (0, -1, 0), "lelb": (-1, -1, 0.3)}, "linear"),
+        # The edge runs on past the shoulder and the chest opens with it.
+        (s + a + 0.05, {"grip": (1.3, 0.8, -0.75), "dir": (0.72, 0.9, 0.05), "edge": (0.1, 0.1, 1), "pelR": (0, -8, 0), "chest": (-8, -30, 6),
+                        "relb": (1, -0.3, 0.6)}, "out"),
+        (s + a + 0.09, {"grip": (1.32, 0.86, -0.66), "dir": (0.74, 0.88, 0.12), "chest": (-8, -31, 6), "rf": (0.45, -0.85, 0, -8, 0)}, "linear"),
+        (m["total"], pose(grip=(0.8, 0.0, -0.9), dir=(0.3, 0.6, -0.8), pelR=(0, 6, 0), chest=(0, -20, 0)), "inout"),
+    ]
+    clip = attack("Jian_L2", "Jian_L2", on_path(path, keys), T, natural=True, slot="Jian.Light2",
+                  notes="Rising Willow Cut: drawn back from the thrust, low across the left hip, then the hips unwind and it runs on past the right shoulder.")
+    clip.joins = [(s + a, lambda: light3(T).pose_at(0))]
+    return clip
 
 
 def light3(T):
-    # Horizon Sweep: a flat 120 degree cut at chest height; the blade chambers past the left shoulder and the whole
-    # body pivots on a right-foot step, with the left hand thrown out to balance the follow-through.
+    # Horizon Sweep: the rising blade never stops. The wrist rolls it over the top in front of the face, the body coils under
+    # it, and it comes back through flat at chest height on a deep right-foot step, the left hand thrown out for balance.
     m = T["Jian_L3"]
     s, a = m["startup"], m["active"]
-    keys = [
-        (0, pose(), "linear"),
-        (0.06, {"grip": (-0.25, -0.05, -0.75), "dir": (-0.82, 0.05, 0.55), "edge": (0.4, 0, -1), "pelR": (0, 42, 0),
-                "chest": (2, 26, 0), "pel": (0.0, -0.4, 0.1), "relb": (0.4, -1, 0.8),
-                "lh": (-0.6, -0.3, 0.25), "lfing": (0, 0.6, -1), "lpalm": (1, 0, 0)}, "inout"),
-        (s, {"grip": (-0.05, -0.15, -1.35), "dir": (-0.87, 0.0, -0.5), "edge": (0.5, 0, -0.87), "pelR": (0, 34, 0),
-             "chest": (2, 14, 0)}, "snap"),
-        (s + a * 0.5, {"grip": (0.4, -0.15, -1.65), "dir": (0.0, 0.02, -1), "edge": (1, 0, 0), "pelR": (0, 14, 0),
-                       "chest": (2, -4, 0), "pel": (0.12, -0.5, -0.15), "rf": (0.75, -0.8, 0, -25, 0)}, "linear"),
-        (s + a, {"grip": (0.85, -0.15, -1.25), "dir": (0.87, 0.0, -0.5), "edge": (0.5, 0, 0.87), "pelR": (0, -6, 0),
-                 "chest": (2, -20, 0), "lh": (-1.45, -0.1, -0.2), "lfing": (-1, 0.1, -0.2), "lpalm": (0, -1, 0)}, "linear"),
-        (s + a + 0.06, {"grip": (1.05, -0.2, -0.55), "dir": (0.82, 0.02, 0.4), "edge": (-0.4, 0, 1), "pelR": (0, -14, 0),
-                        "chest": (0, -26, 0)}, "out"),
-        (m["total"], pose(), "inout"),
+    path = [
+        (s, (-0.05, -0.15, -1.35), (-0.87, 0.0, -0.5), (0.5, 0, -0.87)),
+        (s + a / 3, (0.2407, -0.1537, -1.613), (-0.3297, 0.0139, -0.944), (0.9441, 0, -0.3298)),
+        (s + a * 2 / 3, (0.5593, -0.1481, -1.5796), (0.3315, 0.0152, -0.9433), (0.9434, 0, 0.3315)),
+        (s + a, (0.85, -0.15, -1.25), (0.87, 0.0, -0.5), (0.5, 0, 0.87)),
     ]
-    return attack("Jian_L3", "Jian_L3", keys, T, slot="Jian.Light3",
-                  notes="Horizon Sweep: flat chest-height cut, full pivot on a right-foot step, left arm counterbalance.")
+    keys = [
+        (0, pose(grip=(0.7, 0.05, -1.35), dir=(0.62, 0.55, -0.6), edge=(0.6, 0.7, 0.3), pel=(0.08, -0.4, -0.25), pelR=(0, 0, 0), chest=(-4, -26, 4),
+                 rf=(0.45, -0.85, 0, -8, 0), lf=(-0.95, 0.65, 0, 42, 0), relb=(1, -0.6, 0.5), lh=(-1.6, -0.2, 0.35), lfing=(-1, 0.1, 0.4), lpalm=(0, -1, 0)), "linear"),
+        (0.04, {"grip": (0.5, 0.5, -1.2), "dir": (0.0, 1, -0.25), "edge": (1, 0, 0.2), "pel": (0.0, -0.34, -0.15), "pelR": (0, 14, 0), "chest": (-4, 0, 0),
+                "relb": (1, -0.4, 0.3)}, "linear"),
+        (0.075, {"grip": (0.0, 0.3, -1.15), "dir": (-0.85, 0.5, -0.1), "edge": (0.4, 0.4, -0.9), "pel": (-0.08, -0.45, -0.1), "pelR": (0, 38, 0), "chest": (3, 24, -3),
+                 "relb": (0.5, -1, 0.3), "rf": (0.5, -1.15, 0.14, -14, 0), "lh": (-1.5, -0.45, 0.1), "lfing": (-0.8, 0.2, -0.5), "lpalm": (0, -1, 0)}, "linear"),
+        (s, {"pelR": (0, 34, 0), "chest": (4, 18, -2), "pel": (-0.02, -0.62, -0.3), "rf": (0.5, -1.45, 0, -20, 0)}, "in2"),
+        (s + a, {"pelR": (-4, -14, 0), "chest": (2, -28, 2), "pel": (0.08, -0.64, -0.36), "lf": (-0.92, 0.45, 0.06, 44, -14), "rf": (0.5, -1.45, 0, -20, 0), "relb": (1, -0.5, 0.4),
+                 "lh": (-1.8, -0.15, -0.1), "lfing": (-1, 0.2, 0.2), "lpalm": (0, -1, 0)}, "linear"),
+        (s + a + 0.06, {"grip": (1.4, -0.1, -0.35), "dir": (0.75, 0.15, 0.65), "edge": (-0.5, 0, 0.8), "pelR": (-4, -22, 0), "chest": (0, -30, 2),
+                        "lh": (-1.85, 0.05, -0.25), "lf": (-0.92, 0.45, 0.06, 44, -14)}, "out"),
+        (s + a + 0.1, {"grip": (1.42, -0.08, -0.28), "dir": (0.72, 0.16, 0.7), "rf": (0.5, -1.45, 0, -20, 0), "pel": (0.08, -0.62, -0.34), "chest": (0, -31, 2)}, "linear"),
+        (m["total"], pose(grip=(0.85, -0.4, -0.85), dir=(0.35, 0.2, -0.9), pelR=(0, -4, 0), chest=(2, -18, 0), rf=(0.5, -0.95, 0, -12, 0)), "inout"),
+    ]
+    clip = attack("Jian_L3", "Jian_L3", on_path(path, keys), T, natural=True, slot="Jian.Light3",
+                  notes="Horizon Sweep: the blade rolls over the top out of the second cut, then sweeps flat at chest height on a deep right step.")
+    clip.joins = [(s + a, lambda: light4(T).pose_at(0))]
+    return clip
 
 
 def light4(T):
-    # Piercing Heron Lunge: the string's finisher. The sword fist draws back to the hip while the left hand points
-    # the line, then a long right-foot lunge drives a level thrust; the left arm flings back like a heron's wing.
+    # Piercing Heron Lunge, the finisher: from the third cut's end the blade wheels up behind the right shoulder, the body
+    # drops off the line into a long lunge as the point drives home, then it tears out high to the right and he holds,
+    # arms open like a heron's wings, for a breath.
     m = T["Jian_L4"]
     s, a = m["startup"], m["active"]
-    keys = [
-        (0, pose(), "linear"),
-        (0.075, {"grip": (0.9, -0.65, -0.15), "dir": (0.05, 0.12, -1), "pel": (0.05, -0.55, 0.15), "pelR": (0, 12, 0),
-                 "chest": (4, 0, 0), "relb": (0.8, -1, 0.6), "lh": (-0.15, -0.15, -0.95), "lfing": (0.1, 0.1, -1),
-                 "lpalm": (1, 0, 0)}, "inout"),
-        (s + a * 0.5, {"grip": (0.15, -0.25, -2.3), "dir": (0.0, 0.0, -1), "edge": (0, 1, 0), "pel": (0.1, -0.85, -0.8),
-                       "pelR": (0, 38, 0), "chest": (12, -4, 0), "rf": (0.4, -1.75, 0, -4, 0), "lf": (-0.75, 0.75, 0, 50, 0),
-                       "relb": (1, -0.3, 0.2), "lh": (-1.2, 0.35, 0.9), "lfing": (-0.5, 0.5, 1), "lpalm": (0, -1, 0)}, "snap"),
-        (s + a, {"grip": (0.15, -0.25, -2.4)}, "linear"),
-        (s + a + 0.09, {"grip": (0.3, -0.4, -1.8), "dir": (-0.08, 0.15, -1), "pel": (0.08, -0.6, -0.45),
-                        "pelR": (0, 32, 0), "chest": (8, -6, 0), "rf": (0.42, -1.25, 0, -6, 0),
-                        "lh": (-0.9, -0.1, 0.45)}, "out"),
-        (m["total"], pose(), "inout"),
+    path = [
+        (s, (0.4186, -0.3838, -1.5425), (0.0321, 0.0203, -0.9993), (-0.0001, 0.9998, 0.0203)),
+        (s + a / 3, (0.2058, -0.2786, -2.1382), (0.0082, 0.001, -1.0), (0.0, 1.0, 0.001)),
+        (s + a * 2 / 3, (0.1658, -0.2233, -2.4053), (-0.0139, 0.0126, -0.9998), (0.0002, 0.9999, 0.0126)),
+        (s + a, (0.1974, -0.2494, -2.3297), (-0.0385, 0.0605, -0.9974), (0.0023, 0.9982, 0.0605)),
     ]
-    return attack("Jian_L4", "Jian_L4", keys, T, slot="Jian.Light4",
-                  notes="Piercing Heron Lunge: hip chamber, long lunge thrust, rear arm flung back as a wing.")
+    keys = [
+        (0, pose(grip=(0.85, -0.15, -1.25), dir=(0.867, 0, -0.4983), edge=(0.4983, 0, 0.867), pelR=(-4, -14, 0), chest=(2, -28, 2), pel=(0.08, -0.64, -0.36),
+                 rf=(0.5, -1.45, 0, -20, 0), lf=(-0.92, 0.45, 0.06, 44, -14), relb=(1, -0.5, 0.4),
+                 lh=(-1.8, -0.15, -0.1), lfing=(-1, 0.2, 0.2), lpalm=(0, -1, 0)), "linear"),
+        (0.035, {"grip": (1.42, 0.3, -0.5), "dir": (0.9, 0.5, 0.15), "edge": (0.2, 0.2, 1), "rf": (0.48, -0.9, 0.2, -14, 0)}, "linear"),
+        (0.05, {"grip": (1.43, 0.62, -0.2), "dir": (0.72, 0.8, 0.15)}, "linear"),
+        (0.07, {"grip": (1.36, 0.83, -0.12), "dir": (0.55, 0.95, 0.1), "edge": (0, 0.2, 1), "pel": (0.1, -0.24, 0.2),
+                "pelR": (0, -22, 0), "chest": (-8, -24, -6), "relb": (1, 0.2, 0.8), "rf": (0.45, -0.35, 0.2, -8, 0),
+                "lf": (-1.05, 0.55, 0, 46, 0), "lh": (-0.9, 0.35, -1.1), "lfing": (0, 0.5, -1), "lpalm": (1, 0, 0)}, "linear"),
+        (0.1, {"grip": (1.1, 0.6, -0.4), "dir": (0.4, 0.75, -0.55), "edge": (0, 0.6, 0.8)}, "linear"),
+        (s + a * 0.5, {"pel": (-0.95, -0.9, 0.05), "pelR": (-14, 46, 0), "chest": (-4, 14, 6), "rf": (-0.35, -1.6, 0, -8, 0), "lf": (-1.3, 0.8, 0, 46, 0),
+                       "relb": (0.6, -1, 0.2), "lh": (-2.95, -0.1, 0.35), "lfing": (-1, 0.1, 0.25), "lpalm": (0, -1, 0), "lelb": (-0.3, -1, 0.6)}, "snap"),
+        (s + a + 0.035, {"grip": (0.8, 0.12, -1.72), "dir": (0.6, 0.5, -0.75), "edge": (-0.2, 1, 0.3)}, "in2"),
+        (s + a + 0.085, {"grip": (1.2, 0.75, -0.95), "dir": (0.75, 0.8, -0.15), "edge": (-0.4, 0.4, 1),
+                         "pel": (-0.5, -0.8, -0.35), "pelR": (-10, 2, 0), "chest": (-2, -28, -4), "relb": (0.8, -0.2, 1),
+                         "lh": (-1.85, -0.5, 0.0), "lfing": (-1, -0.5, 0.4), "lpalm": (0, -1, 0)}, "out"),
+        (s + a + 0.135, {"grip": (1.28, 0.8, -0.85), "dir": (0.8, 0.76, -0.05), "rf": (-0.35, -1.6, 0, -8, 0), "lf": (-1.3, 0.8, 0, 46, 0),
+                         "pel": (-0.45, -0.78, -0.32)}, "linear"),
+        (m["total"], pose(grip=(0.75, -0.35, -0.95), dir=(0.15, 0.4, -1), pelR=(0, 14, 0), chest=(3, -14, 0),
+                          pel=(-0.05, -0.45, -0.15), rf=(0.3, -1.0, 0, -8, 0), lf=(-0.85, 0.65, 0, 42, 0),
+                          lh=(-0.7, -0.3, -0.5)), "inout"),
+    ]
+    return attack("Jian_L4", "Jian_L4", on_path(path, keys), T, natural=True, slot="Jian.Light4",
+                  notes="Piercing Heron Lunge: blade wheeled up behind the shoulder, long lunge off the line, torn out high and held open.")
 
 
 def heavy(T):
@@ -247,23 +305,32 @@ def guard():
 
 
 def guard_impact():
-    # A blocked hit drives the guard back into the chest; it re-sets by the end of blockstun.
+    # A blocked hit drives the guard into the chest: the blade is knocked across, the shoulders give, the head tucks behind
+    # it; then he shoves the weight back off and re-sets by the end of blockstun.
     keys = [(0, pose(**GUARD_POSE), "linear"),
-            (0.06, {"grip": (0.32, -0.32, -0.6), "dir": (-0.4, 0.88, -0.1), "chest": (-6, -6, 3), "lh": (-0.4, 0.0, -0.5)}, "out"),
+            (0.05, {"grip": (0.38, -0.2, -0.76), "dir": (-0.72, 0.62, -0.5), "edge": (0.1, 0.1, -1), "chest": (-17, -2, 8), "neck": (12, 0, -6),
+                    "lh": (-0.42, 0.16, -0.4)}, "out"),
+            (0.11, {"grip": (0.38, -0.24, -0.78), "chest": (-16, -3, 7)}, "inout"),
+            (0.21, {"grip": (0.36, -0.42, -0.9), "dir": (-0.2, 0.92, -0.4), "edge": (0, 0, -1), "chest": (13, -8, -2), "neck": (0, 0, 0),
+                    "lh": (-0.38, -0.1, -0.9)}, "inout"),
             (0.35, pose(**GUARD_POSE), "inout")]
     return Clip("Jian_GuardImpact", 0.35, keys, priority="Action3", mask=J.UPPER, slot="Jian.GuardImpact",
-                notes="Guard recoil under a blocked hit; ends on the guard pose.")
+                notes="Guard recoil under a blocked hit: knocked across the chest, shoved back; ends on the guard pose.")
 
 
 def deflect():
-    # Beat parry: the blade snaps to the inside line, then beats outward with the forte, returning to ready.
+    # Beat parry: the blade whips across to the inside, meets the blow at arm's length in front of the face, and throws it
+    # wide to the right with the whole back turning. The open finish hangs a moment: that is the opening he made.
+    wide = {"grip": (1.22, 0.12, -0.85), "dir": (0.9, 0.42, -0.2), "edge": (0.4, -0.2, 1), "chest": (2, -30, -6), "relb": (1, -0.7, 0.5),
+            "lh": (-1.05, -0.45, -0.1), "lfing": (-0.5, 0.2, -1), "lpalm": (0, -1, 0)}
     keys = [(0, pose(), "linear"),
-            (0.05, {"grip": (0.15, -0.15, -1.05), "dir": (-0.35, 0.88, -0.35), "edge": (-1, 0, -0.2), "chest": (4, 4, 0),
-                    "lh": (-0.4, -0.3, -0.3), "lfing": (0, 0.6, -1), "lpalm": (1, 0, 0)}, "inout"),
-            (0.11, {"grip": (0.6, -0.05, -1.05), "dir": (0.35, 0.82, -0.45), "edge": (1, 0, -0.3), "chest": (2, -16, 0)}, "inout"),
+            (0.045, {"grip": (0.12, -0.42, -1.2), "dir": (-0.7, 0.62, -0.35), "edge": (0.6, 0.5, -0.3), "chest": (6, 14, 3), "relb": (0.8, -1, 0.3),
+                     "lh": (-0.5, -0.35, -0.5), "lfing": (0, 0.6, -1), "lpalm": (1, 0, 0)}, "inout"),
+            (0.155, wide, "inout"),
+            (0.205, dict(wide, grip=(1.24, 0.08, -0.82)), "inout"),
             (0.32, pose(), "inout")]
     return Clip("Fighter_Deflect", 0.32, keys, priority="Action3", mask=J.UPPER, slot="Deflect",
-                notes="Beat parry, upper body only.")
+                notes="Beat parry: whips inside, meets the blow at arm's length, throws it wide. Upper body only.")
 
 
 def roll():

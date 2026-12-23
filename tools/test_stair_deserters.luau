@@ -141,15 +141,15 @@ if captain then
 			Model = { GetScale = function() return 1 end, GetAttribute = function() return nil end },
 		}
 		local agent = {
-			Id = foe.Id, Kind = "Mob", Definition = captain.Id, Profile = captain.AI,
+			Id = foe.Id, Kind = "Mob", Definition = captain.Id, Profile = captain.AI, Target = defender.Id,
 			NextThink = 0, RecomposeUntil = 0, DeflectAt = math.huge,
 			Rng = { NextNumber = function(_, low) return low or 0.5 end },
 		}
 		local aiTick = luau.load(fightSource, { environment = {
-			Combat = Combat, Weapons = Weapons, Settings = Settings, Tempo = Tempo,
+			Combat = Combat, Weapons = Weapons, Settings = Settings, Tempo = Tempo, World = World,
 			Spacing = Spacing, AnimationRules = AnimationRules, turns = {},
 			Characters = {
-				GetEntity = function() return selfEntity end,
+				GetEntity = function(id) return if id == defender.Id then targetEntity else selfEntity end,
 				Face = function() end, StopMoving = function() end,
 				PushIntent = function(_, action) intent = action end,
 			},

@@ -98,7 +98,7 @@ end
 function Sim.fight(opts)
 	local now = 100
 	local entities, agents, order, events = {}, {}, {}, {}
-	local record = { Took = 0, Dealt = 0, Swings = 0, Moves = {}, Outcomes = {}, FoeOutcomes = {}, Openings = 0, Unwarned = 0, Rear = 0, Time = 0, Won = false, Warnings = {}, Strikes = {}, Log = {} }
+	local record = { Took = 0, Dealt = 0, Swings = 0, Moves = {}, Outcomes = {}, FoeOutcomes = {}, Openings = 0, Unwarned = 0, Astray = 0, Rear = 0, Time = 0, Won = false, Warnings = {}, Strikes = {}, Log = {} }
 	local fight = { Sim = Sim, Entities = entities, Agents = agents, Record = record, Rng = rng(opts.Seed * 7919 + 17), Now = now }
 	local Characters = {}
 	fight.Characters = Characters
@@ -143,12 +143,14 @@ function Sim.fight(opts)
 
 	local turns = {}
 	local env = { Characters = Characters, Settings = Settings, World = World, Weapons = Weapons, Tempo = Tempo, Schema = Schema, Combat = Combat, Spacing = Spacing,
-		Bodies = Bodies, ThreatCode = ThreatCode, GuardRoster = GuardRoster, Tactics = Tactics, Vector3 = Vector3, agents = agents, turns = turns, AIService = {},
-		BossRules = { scoreAnnounce = function() return false end }, AnimationRules = { LightLead = {}, MeleeLead = {}, Melee = {} }, Zones = {}, Telemetry = nil,
+		Bodies = Bodies, ThreatCode = ThreatCode, GuardRoster = GuardRoster, Tactics = Tactics, Vector3 = Vector3, agents = agents, turns = turns, finishes = {}, AIService = {},
+		BossRules = { scoreAnnounce = function() return false end }, AnimationRules = require("../src/shared/BossAnimationRules"), Zones = {}, Telemetry = nil,
+		BossMotion = { partner = function() return nil end },
 	}
 	local mind = brain(opts.Source, env)
 
 	local player = body(1, opts.Weapon or "Jian", 0, 0, opts.PlayerStats)
+	player.Fighter.DeflectScale = opts.DeflectScale
 	entities[1] = player
 	local mob = World.Mobs[opts.Mob or "CorruptWanderingMonk"]
 	for n = 1, opts.Count or 1 do
@@ -190,8 +192,8 @@ function Sim.fight(opts)
 					local tell = warned[e.Id]
 					local told = tell and not tell.Used and tell.Move == f.Move.Id and math.abs(now + f.Move.Timing.StartupSeconds - tell.Impact) < 0.05
 					e.WarnedAt = if told then tell.At else nil
-					if told then tell.Used = true end
-					e.WarnedFront = e.WarnedAt ~= nil and tell.Front
+					if told then tell.Used = true else record.Astray += 1 end
+					e.WarnedFair = e.WarnedAt ~= nil and (tell.Front or tell.Impact - tell.At >= Spacing.RearLead - TICK) -- the mark at the screen's edge has that long
 				end
 			end
 		elseif action == "Dash" or action == "Roll" then
@@ -206,7 +208,9 @@ function Sim.fight(opts)
 			if action == "Block" then return true end
 			if action == "Deflect" and Combat.defenceLocked(f, now) then return false end
 			local kind = if action == "Light" and f.Sprinting and f.State == "Idle" then "RunningAttack" else action
-			return (Schema.canAct(f.State, kind, f.Stamina, f.Posture, Combat.context(f, now)))
+			-- As the server asks (CharacterService): by the move's own cost, not the action's usual one.
+			local move = if kind == "Light" or kind == "Heavy" or kind == "WeaponArt" or kind == "RunningAttack" then Combat.selectMove(f, kind, now) else nil
+			return (Schema.canAct(f.State, kind, f.Stamina, f.Posture, Combat.context(f, now, if move then { StaminaCost = move.StaminaCost } else nil)))
 		end
 	end
 
@@ -224,7 +228,7 @@ function Sim.fight(opts)
 				local class, move, impact = string.match(tell, "^(%a+)|([^|]*)|([%d%.]+)$")
 				local to = entities[agent.Id].Root.Position - player.Root.Position
 				local lx, lz = Strike.look(player.Root.Yaw)
-				warned[agent.Id] = { Raw = tell, At = now, Class = class, Move = move, Impact = tonumber(impact), Front = to.X * lx + to.Z * lz >= 0.2 * to.Magnitude }
+				warned[agent.Id] = { Raw = tell, At = now, Opener = entities[agent.Id].Fighter.State == "Idle", Class = class, Move = move, Impact = tonumber(impact), Front = to.X * lx + to.Z * lz >= 0.2 * to.Magnitude }
 				table.insert(record.Warnings, warned[agent.Id])
 			end
 		end
@@ -265,7 +269,7 @@ function Sim.fight(opts)
 			local facing = math.cos(Strike.delta(defender.Root.Yaw, bearing + math.pi)) >= 0.15
 			local before = defender.Fighter.ActiveHP
 			if opts.OnContact then opts.OnContact(fight, attacker, defender, move) end
-			local outcome = Combat.resolveHit(attacker.Fighter, defender.Fighter, now, { Facing = facing, Region = "Torso" }, events)
+			local outcome = Combat.resolveHit(attacker.Fighter, defender.Fighter, now, { Facing = facing, NoRearBonus = attacker.Id < 0, Region = "Torso" }, events)
 			local list = if attacker.Id > 0 then record.Outcomes else record.FoeOutcomes
 			list[outcome] = (list[outcome] or 0) + 1
 			if opts.Trace then table.insert(record.Log, { now - 100, attacker.Id, move.Id, outcome, before - defender.Fighter.ActiveHP, defender.Fighter.Posture }) end
@@ -274,7 +278,7 @@ function Sim.fight(opts)
 					record.Unwarned += 1
 					if opts.Trace then table.insert(record.Log, { now - 100, "UNWARNED", attacker.Id, move.Id }) end
 				end
-				if not facing and outcome ~= "Whiff" and not attacker.WarnedFront then record.Rear += 1 end -- behind now, and behind when it was announced
+				if not facing and outcome ~= "Whiff" and not attacker.WarnedFair then record.Rear += 1 end -- from behind, and not announced in front or in good time
 			end
 		end
 		for _, event in events do

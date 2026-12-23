@@ -162,7 +162,7 @@ local function scene(catalog: any, definition: string?, heavyMove: string?)
 		end,
 		AnimationPlayed = quiet, GetPlayingAnimationTracks = function() return {} end,
 	}
-	local humanoid = { RigType = roblox.Enum.HumanoidRigType.R15, FindFirstChildOfClass = function() return animator end }
+	local humanoid = { RigType = roblox.Enum.HumanoidRigType.R15, FindFirstChildOfClass = function() return animator end, GetState = function() return roblox.Enum.HumanoidStateType.Running end }
 	local entity = { Id = 1, Model = model, Root = root, Humanoid = humanoid, Boss = false, Snapshot = nil, UpdatedAt = clock, Age = 0, Connections = {} }
 	state.Entities[1] = entity
 	local function publish()

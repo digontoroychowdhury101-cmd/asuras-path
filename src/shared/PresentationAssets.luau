@@ -352,5 +352,8 @@ Assets.AudioGain = {
 	Cairn_BoulderBurst = 1.41, Stinger_Intro_Wu = 2.24, Stinger_Intro_Wyrm = 0.60, Stinger_Sig_Shen = 1.88, Stinger_Sig_Bull = 1.68,
 	Stinger_Ult_BlazingSun = 0.79,
 }
+-- Seconds of quiet lead-in skipped so the blow lands on the hit: loud 147 ms late became 2, and 76 ms became 16 (23 Dec). An entry
+-- belongs to today's file; drop it when that key gets a new one.
+Assets.AudioStart = { Deflect = 0.145, HeavyImpactArmour = 0.06 }
 Assets.Limits = { Voices = 32, Bursts = 16, Shards = 96, Stains = 20, TrailActors = 24, Scenery = 100 }
 return table.freeze(Assets)

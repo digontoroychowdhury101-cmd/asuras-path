@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
 local ActionBar = require(script.Parent:WaitForChild("ActionBar") :: ModuleScript)
 local EnemyBars = require(script.Parent:WaitForChild("EnemyBars") :: ModuleScript)
+local EdgeMarks = require(script.Parent:WaitForChild("EdgeMarks") :: ModuleScript)
 local Callouts = require(script.Parent:WaitForChild("CombatCallouts") :: ModuleScript)
 local TargetPlate = require(script.Parent:WaitForChild("TargetPlate") :: ModuleScript)
 local Visibility = require(script.Parent:WaitForChild("HudVisibility") :: ModuleScript)
@@ -24,7 +25,7 @@ local FOCUS_RANGE = 80 -- same reach as the lock itself; beyond it the plate is 
 local taught: { [string]: number } = {} -- boss counters warned this session (hint on the first few)
 
 export type CombatHud = typeof(setmetatable({} :: {
-	State: any, Camera: any, Input: any, Ui: any, Bar: ActionBar.View, Bars: EnemyBars.View, Callouts: Callouts.View,
+	State: any, Camera: any, Input: any, Ui: any, Bar: ActionBar.View, Bars: EnemyBars.View, Edge: EdgeMarks.View, Callouts: Callouts.View,
 	Target: TargetPlate.View, FocusId: number, FocusUntil: number, Disconnects: { () -> () }, PreviousCommand: any,
 }, Controller))
 
@@ -32,7 +33,7 @@ function Controller.new(state: any, camera: any, input: any, ui: any): CombatHud
 	local gui = ui.Gui :: ScreenGui
 	local self = setmetatable({
 		State = state, Camera = camera, Input = input, Ui = ui,
-		Bar = ActionBar.new(gui), Bars = EnemyBars.new(gui, state), Callouts = Callouts.new(gui, state), Target = TargetPlate.new(gui),
+		Bar = ActionBar.new(gui), Bars = EnemyBars.new(gui, state), Edge = EdgeMarks.new(gui, state), Callouts = Callouts.new(gui, state), Target = TargetPlate.new(gui),
 		FocusId = 0, FocusUntil = 0, Disconnects = {}, PreviousCommand = input.OnCommand,
 	}, Controller)
 	self.Target.Root.Destroying:Once(HudKit.bindScale(self.Target.Root, 0.9))
@@ -42,7 +43,10 @@ function Controller.new(state: any, camera: any, input: any, ui: any): CombatHud
 	end))
 	table.insert(self.Disconnects, state:OnCue(function(cue)
 		local entity = if cue.Kind == "Telegraph" then state:Get(cue.Source) else nil
-		if entity then EnemyBars.cue(self.Bars, entity, cue.Data) end
+		if entity then
+			EnemyBars.cue(self.Bars, entity, cue.Data)
+			EdgeMarks.cue(self.Edge, entity, cue.Data)
+		end
 		local data = cue.Data
 		local mine = entity ~= nil and ui.BossId ~= nil and entity.Model:GetAttribute("AsuraEncounter") == ui.BossId
 		if mine and type(data.counter) == "string" and type(data.impact) == "number" and Visibility.of(ui).Combat then
@@ -85,8 +89,10 @@ function Controller.Update(self: CombatHud, dt: number)
 	local plated = not hidden and not bossShown and focus ~= nil and not focus.Boss
 	if hidden then
 		if next(self.Bars.Plates) ~= nil then EnemyBars.destroy(self.Bars) end
+		EdgeMarks.clear(self.Edge)
 	else
 		EnemyBars.step(self.Bars, dt, locked, if plated then focus else nil)
+		EdgeMarks.step(self.Edge)
 	end
 	Callouts.step(self.Callouts, dt, snapshot, hidden)
 	TargetPlate.update(self.Target, focus, dt, not plated)
@@ -97,6 +103,7 @@ function Controller.Destroy(self: CombatHud)
 	table.clear(self.Disconnects)
 	self.Input.OnCommand = self.PreviousCommand
 	EnemyBars.destroy(self.Bars)
+	EdgeMarks.destroy(self.Edge)
 	Visibility.restore()
 	self.Bar.Root:Destroy()
 	self.Callouts.Text:Destroy()

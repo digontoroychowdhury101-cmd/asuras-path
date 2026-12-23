@@ -122,6 +122,8 @@ function Audio.play(key: string, parent: Instance, volume: number?, looped: bool
 	s.RollOffMode, s.RollOffMinDistance, s.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 7, 120
 	s.PlaybackSpeed = pitch or (if looped then 1 else rng:NextNumber(0.95, 1.05))
 	s.Looped = looped == true
+	local start = (Assets :: any).AudioStart and (Assets :: any).AudioStart[key]
+	if start and not region then region = NumberRange.new(start, 60000) end -- 60000: to the clip's end (the engine's own default)
 	if region then
 		s.PlaybackRegionsEnabled, s.PlaybackRegion = true, region
 	end

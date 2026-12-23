@@ -29,6 +29,15 @@ Controller.__index = Controller
 local BASE_OFFSET = Vector3.new(1.8, 1.4, 10.5)
 local CORRECTION_SPEED = 22
 local MIN_DISTANCE, MAX_DISTANCE = 8, 16
+local FINISH_YAW, FINISH_BACK = math.rad(35), 0.65 -- the player's own finishing blow is seen from his shoulder's side, and the view is on its way back this long after it began
+-- Locked on up close, the lens steps out to the side and turns a little off the line, or the foe stands hidden behind the
+-- player's own body and hat (24 Dec: a fifth of him showed at sword's reach; now his head and most of him do).
+local DUEL_SIDE, DUEL_YAW = 4, math.rad(12)
+local DUEL_NEAR, DUEL_FAR = 8, 12 -- studs: all of it within the first, none past the second
+local SPRINT_FOV, SPRINT_PACE = 5, 12 -- degrees wider at a sprint, once the body is really moving this fast (studs/s)
+local BIG_ROOM = 8 -- studs further back per 1 of scale over 1, for a big boss close by that is not the locked one
+local BIG_NEAR, BIG_FAR = 9, 13 -- all of it within the first, none past the second
+local BIG_ABOVE = 4 -- studs per 1 of scale: higher than this he is flying over, not standing beside the player
 local LOCK_RANGE = 60
 local LOCK_BREAK_RANGE = 80
 local LOCK_PITCH_NEAR = 6 -- half-separation floor for the lock pitch (studs)
@@ -40,6 +49,7 @@ local OCCLUSION_RECOVER = 6
 local SWITCH_COOLDOWN = 0.25
 local SWITCH_MOUSE = 45
 local SWITCH_STICK = 0.85
+local FACE_RATE = math.rad(1000) -- per second: how fast a locked body comes round in neutral, 180 degrees in 0.18 s
 
 -- Rotational drag on lock tracking per head injury tier (concussion / eye trauma).
 local TRAUMA_DRAG: { [string]: number } = { None = 1, Impaired = 0.75, Injured = 0.5, Severe = 0.3 }
@@ -54,6 +64,7 @@ type Fields = {
 	Yaw: Spring,
 	Pitch: Spring,
 	Distance: Spring,
+	Room: Spring, -- further back for a big boss at the player's side; the wall tilt is judged without it
 	TargetYaw: number,
 	TargetPitch: number,
 	Occluded: number,
@@ -67,6 +78,8 @@ type Fields = {
 	SwitchAccumulator: number,
 	Fov: number,
 	MovementFov: Spring,
+	SideYaw: Spring,
+	Duel: Spring,
 	MovementDrop: Spring,
 	MovementTilt: Spring,
 	Gliding: boolean,
@@ -156,7 +169,7 @@ function Controller.new(state: WorldState): CameraController
 		Camera = camera,
 		Yaw = spring(0),
 		Pitch = spring(DEFAULT_PITCH),
-		Distance = spring(BASE_OFFSET.Z),
+		Distance = spring(BASE_OFFSET.Z), Room = spring(0),
 		TargetYaw = 0,
 		TargetPitch = DEFAULT_PITCH,
 		Occluded = BASE_OFFSET.Z,
@@ -169,7 +182,7 @@ function Controller.new(state: WorldState): CameraController
 		LastSwitch = 0,
 		SwitchAccumulator = 0,
 		Fov = Config.Camera.FOV,
-		MovementFov = spring(0), MovementDrop = spring(0), MovementTilt = spring(0),
+		MovementFov = spring(0), SideYaw = spring(0), Duel = spring(0), MovementDrop = spring(0), MovementTilt = spring(0),
 		Gliding = false, Sliding = false, SlideTurn = 0,
 		Sensitivity = 1,
 		FovPunch = spring(0),
@@ -349,6 +362,7 @@ function Controller.Face(self: CameraController, look: Vector3)
 end
 
 function Controller.Impulse(self: CameraController, direction: Vector3?, magnitude: number, fovPunch: number?)
+	if self.BossShotState then return end -- a staged shot holds the lens: a kick saved up would go off as it ends
 	local push = if direction and direction.Magnitude > 1e-3 then direction.Unit else Vector3.new(0, 1, 0)
 	local localPush = self.Camera.CFrame:VectorToObjectSpace(push)
 	magnitude = Effects.motion(magnitude) -- reduced motion keeps a quarter of the kick (batch 25)
@@ -440,9 +454,9 @@ local function hostileBodies(self: Fields, own: Entity): { Clearance.Body }
 			count += 1
 			local body = bodies[count]
 			if body then
-				body.Model, body.Root, body.Locked = entity.Model, root, entity.Id == self.Locked
+				body.Model, body.Root, body.Locked, body.Boss = entity.Model, root, entity.Id == self.Locked, entity.Boss
 			else
-				bodies[count] = { Model = entity.Model, Root = root, Locked = entity.Id == self.Locked }
+				bodies[count] = { Model = entity.Model, Root = root, Locked = entity.Id == self.Locked, Boss = entity.Boss }
 			end
 		end
 	end
@@ -450,6 +464,22 @@ local function hostileBodies(self: Fields, own: Entity): { Clearance.Body }
 		table.remove(bodies)
 	end
 	return bodies
+end
+
+-- How far back the lens should stand for the big bosses close to the player and not locked, 0 for none.
+local function bigDistance(bodies: { Clearance.Body }, at: Vector3): number
+	local furthest = 0
+	for _, body in bodies do
+		if body.Boss and not body.Locked then
+			local flat = Vector3.new(body.Root.Position.X - at.X, 0, body.Root.Position.Z - at.Z).Magnitude
+			local scale = if flat < BIG_FAR then body.Model:GetScale() else 1
+			if scale > 1 and body.Root.Position.Y - at.Y < BIG_ABOVE * scale then
+				local room = (scale - 1) * BIG_ROOM * math.clamp((BIG_FAR - flat) / (BIG_FAR - BIG_NEAR), 0, 1)
+				furthest = math.max(furthest, math.min(BASE_OFFSET.Z + room, MAX_DISTANCE))
+			end
+		end
+	end
+	return furthest
 end
 
 function Controller.Update(self: CameraController, dt: number)
@@ -481,7 +511,13 @@ function Controller.Update(self: CameraController, dt: number)
 		target = nil
 	end
 
-	stepSpring(self.MovementFov, if self.Gliding then 10 else 0, 10, dt)
+	local pace, snap = root.AssemblyLinearVelocity, own.Snapshot
+	local sprinting = snap ~= nil and snap.Sprinting and snap.State == "Idle" and Vector3.new(pace.X, 0, pace.Z).Magnitude > SPRINT_PACE
+	stepSpring(self.MovementFov, if self.Gliding then 10 elseif sprinting then Effects.motion(SPRINT_FOV) else 0, 10, dt)
+	local finishing = snap ~= nil and snap.State == "DeathblowAttacker" and snap.StateElapsed + (own.Age or 0) + os.clock() - (own.UpdatedAt or 0) < FINISH_BACK
+	local apart = if target and target.Root then (drawnPosition(target) - root.Position) * Vector3.new(1, 0, 1) else nil
+	stepSpring(self.Duel, if apart then math.clamp((DUEL_FAR - apart.Magnitude) / (DUEL_FAR - DUEL_NEAR), 0, 1) else 0, 5, dt)
+	stepSpring(self.SideYaw, (if finishing then Effects.motion(FINISH_YAW) elseif apart then self.Duel.Value * DUEL_YAW else 0) * self.Shoulder, 9, dt)
 	stepSpring(self.MovementDrop, if self.Sliding then -0.6 else 0, 14, dt)
 	stepSpring(self.MovementTilt, if self.Sliding then -math.clamp(self.SlideTurn, -1, 1) * math.rad(4) else 0, 12, dt)
 	local pivot = root.Position + Vector3.new(0, BASE_OFFSET.Y + self.MovementDrop.Value, 0)
@@ -515,7 +551,7 @@ function Controller.Update(self: CameraController, dt: number)
 		local desired, current = held or Strike.yaw(look.X, look.Z), Strike.yaw(root.CFrame.LookVector.X, root.CFrame.LookVector.Z)
 		if desired and current and flat.Magnitude > 0.1 then
 			local step = if snapshot then Strike.turnStep(snapshot.State, snapshot.StateElapsed, snapshot.StateDuration, dt) else math.huge
-			local yaw = Strike.turn(current, desired, step)
+			local yaw = Strike.turn(current, desired, math.min(step, FACE_RATE * dt))
 			if yaw ~= current then
 				root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, yaw, 0)
 			end
@@ -530,6 +566,8 @@ function Controller.Update(self: CameraController, dt: number)
 	stepSpring(self.Yaw, self.TargetYaw, omega, dt)
 	stepSpring(self.Pitch, self.TargetPitch, omega, dt)
 	stepSpring(self.Distance, desiredDistance, 8, dt)
+	local bodies = hostileBodies(self, own)
+	stepSpring(self.Room, math.max(bigDistance(bodies, root.Position) - desiredDistance, 0), 8, dt)
 	stepSpring(self.ShoulderSpring, self.Shoulder, 10, dt)
 	stepSpring(self.FovPunch, 0, 14, dt)
 
@@ -546,17 +584,18 @@ function Controller.Update(self: CameraController, dt: number)
 	probeFilter(self, params)
 	-- Crane (post-F26 step 6): probe the un-craned boom; the more a wall squeezes it, the more the lens
 	-- swings up and looks down over the player (Studio: the sealed fog gate held it 4.5 studs off the head).
-	local shoulder = BASE_OFFSET.X * self.ShoulderSpring.Value
-	local plain = CFrame.fromEulerAnglesYXZ(self.Pitch.Value, self.Yaw.Value, 0)
+	local shoulder = (BASE_OFFSET.X + (DUEL_SIDE - BASE_OFFSET.X) * self.Duel.Value) * self.ShoulderSpring.Value
+	local heading = self.Yaw.Value + self.SideYaw.Value
+	local plain = CFrame.fromEulerAnglesYXZ(self.Pitch.Value, heading, 0)
 	local plainOrigin = plain:VectorToWorldSpace(Vector3.new(shoulder * 0.35, 0, 0))
 	local plainBoom = plain:VectorToWorldSpace(Vector3.new(shoulder, 0, self.Distance.Value)) - plainOrigin
 	local plainHit = Workspace:Spherecast(pivot + plainOrigin, PROBE_RADIUS, plainBoom, params)
 	self.BoomRatio = if plainHit then plainHit.Distance / math.max(plainBoom.Magnitude, 1e-3) else 1
 	stepSpring(self.Crane, Clearance.crane(self.BoomRatio), 6, dt)
 	local pitch = math.max(self.Pitch.Value - self.Crane.Value, PITCH_MIN)
-	local rotation = CFrame.fromEulerAnglesYXZ(pitch + swayPitch, self.Yaw.Value, self.Roll + swayRoll + self.MovementTilt.Value)
+	local rotation = CFrame.fromEulerAnglesYXZ(pitch + swayPitch, heading, self.Roll + swayRoll + self.MovementTilt.Value)
 	local origin = pivot + rotation:VectorToWorldSpace(Vector3.new(shoulder * 0.35, 0, 0))
-	local desired = pivot + rotation:VectorToWorldSpace(Vector3.new(shoulder, 0, self.Distance.Value))
+	local desired = pivot + rotation:VectorToWorldSpace(Vector3.new(shoulder, 0, self.Distance.Value + self.Room.Value))
 
 	local offset = desired - origin
 	local length = offset.Magnitude
@@ -577,7 +616,6 @@ function Controller.Update(self: CameraController, dt: number)
 	local shake = rotation:VectorToWorldSpace(Vector3.new(self.Shake.X, self.Shake.Y, 0))
 	camera.CFrame = CFrame.new(position + shake) * rotation
 	camera.Focus = CFrame.new(pivot)
-	local bodies = hostileBodies(self, own)
 	Clearance.step(bodies, position + shake, root.Position, dt)
 	Clearance.own(own.Model, (position - pivot).Magnitude, position + shake, dt)
 	Clearance.roofs(position + shake, pivot)

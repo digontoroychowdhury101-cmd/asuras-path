@@ -428,6 +428,7 @@ World.Mobs = {
 			Rest = { 1.0, 2.0 },
 			Notice = 0.28,
 			Sight = 0.45,
+			Patience = 1.5,
 			GiveUp = 1.6,
 			Poise = 0.5,
 			Steps = {

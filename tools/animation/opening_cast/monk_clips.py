@@ -224,6 +224,57 @@ def art(T):
 HANGING_PALM_ROW = {"kind": "Heavy", "startup": 66 / 60, "active": 3 / 60, "total": 93 / 60, "arc": 30, "reach": 4.2}
 
 
+# The short hand (Combat's Unarmed_RaisedElbow, 46/4/50 frames at the 1.4x tempo): the same rise as the hanging palm, but it falls at once.
+RAISED_ROW = {"kind": "Heavy", "startup": 33 / 60, "active": 3 / 60, "total": 72 / 60, "arc": 30, "reach": 4.2}
+RISE = 0.3   # both hands rise alike until here (tools/test_monk_tells.py holds them to it)
+# He leans to his left under it, so the right side stretches and the palm hangs half a head above his crown;
+# the other hand presses down and wide, so from 25 studs he is one long diagonal.
+UP = pose(pel=(0.06, -0.06, 0.16), pelR=(0, -34, 0), chest=(4, -6, 16), rh=(0.78, 2.4, 0.04), relb=(1, -0.25, 0.35), rflex=-28,
+          lh=(-1.62, 0.02, -0.75), lelb=(-0.6, -0.6, 0.8), lflex=-30, look=(0, 0.9, -12), lookW=0.9)
+
+
+def raised():
+    """The first 0.3 s of both hands: a dip onto the rear leg, then one open hand goes up over the head, the other measures."""
+    return [
+        (0, pose(), "linear"),
+        (0.09, {"pel": (0.02, -0.42, 0.14), "pelR": (0, -34, 0), "chest": (-9, -2, 0), "rh": (0.78, 0.28, -0.32), "relb": (1, -0.6, 0.5),
+                "rflex": -10, "lh": (-0.75, 0.5, -1.35), "lflex": -25}, "inout"),
+        (RISE - 0.05, dict(UP, rh=(0.78, 2.43, 0.07), pel=(0.06, -0.055, 0.17)), "out"),
+        (RISE, UP, "settle"),
+    ]
+
+
+def falling(m, low):
+    """The raised hand comes down in front of him as one weight: hips and lead foot first, the palm-heel arriving at full speed."""
+    s, a = m["startup"], m["active"]
+    down = {"pel": (0.0, low, -0.46), "pelR": (0, 20, 0), "chest": (-19, 6, 3), "lf": (-0.5, -1.08, 0, -10, 0), "rf": (0.6, 0.5, 0, 30, -12),
+            "lh": (-1.2, -0.28, 0.2), "lelb": (-0.8, -0.5, 0.8), "lflex": 0, "look": (0, 0.4, -6)}
+    hit = dict(down, rh=(0.08, 0.5, -2.3), relb=(0.5, -0.8, 0.3), rflex=-55)
+    return [
+        (s - 0.075, {"pel": (0.03, low * 0.55 - 0.1, -0.2), "pelR": (0, -14, 0), "chest": (0, 2, -2), "rh": (0.64, 1.78, -0.8), "relb": (1, -0.3, 0.2),
+                     "lh": (-1.5, -0.2, -0.4), "lf": (-0.48, -0.95, 0, -12, 0)}, "in"),
+        (s, hit, "in"),
+        (s + a, dict(hit, rh=(0.08, 0.42, -2.3), pel=(0.0, low - 0.04, -0.48)), "linear"),
+        (s + a + 0.1, dict(hit, rh=(0.12, 0.3, -2.12), rflex=-30, chest=(-21, 5, 3)), "settle"),
+    ]
+
+
+def short_hand(T):
+    m = T.get("Unarmed_RaisedElbow", RAISED_ROW)
+    for k in ("startup", "active", "total"):
+        assert abs(m[k] - RAISED_ROW[k]) < 1e-5, "Unarmed_RaisedElbow %s is %.4f s: re-time the clip" % (k, m[k])
+    s, a = m["startup"], m["active"]
+    keys = raised() + [(RISE + 0.05, UP, "inout")] + falling(m, -0.5) + [
+        (s + a + 0.22, {"lh": (-1.1, -0.4, -0.6)}, "inout"),
+        (s + a + 0.34, {"rh": (0.42, 0.35, -1.25), "relb": (0.6, -1, 0.3), "rflex": 0, "lh": (-0.7, 0.05, -1.15), "pel": (0.0, -0.46, -0.2),
+                        "pelR": (0, -8, 0), "chest": (-14, 8, 0)}, "inout"),
+        (m["total"], pose(), "inout"),
+    ]
+    return Clip("Monk_ShortHand", m["total"], keys, priority="Action2", move="Unarmed_RaisedElbow", kind=m["kind"], contacts=[s],
+                active=(s, a, m["arc"], m["reach"]), striker=R, slot="CorruptWanderingMonk.RaisedElbow",
+                notes="Short hand: one hand rises over his head and falls at once. The first 0.3 s are the long hand's.")
+
+
 def hanging_palm(T):
     # Hanging Palm (boss-storytelling 4.8): he sinks onto the rear leg, draws the right palm back to the hip and raises
     # the left hand before the sternum in a one-handed prayer, eyes on the player's chest. Then the hang: for half a
@@ -255,6 +306,128 @@ def hanging_palm(T):
     return Clip("Monk_HangingPalm", m["total"], keys, priority="Action2", move="Unarmed_HangingPalm", kind=m["kind"],
                 contacts=[s], active=(s, a, m["arc"], m["reach"]), striker=R, slot="CorruptWanderingMonk.HangingPalm",
                 notes="Hanging Palm: palm drawn to the hip and held dead still, then a low bow-stance palm-heel to the chest.")
+
+
+def long_hand(T):
+    # The new Monk's hanging palm (the old Monk keeps hanging_palm): the same rise, and then it stays up. While it hangs he only sinks and leans over the lead foot, the
+    # open palm turning to face the player, so the shape grows until it falls. Contact is the startup itself (TIMING_CONTRACT 7).
+    m = T.get("Unarmed_HangingPalm", HANGING_PALM_ROW)
+    for k in ("startup", "active", "total"):
+        assert abs(m[k] - HANGING_PALM_ROW[k]) < 1e-5, "Unarmed_HangingPalm %s is %.4f s: re-time the clip" % (k, m[k])
+    s, a = m["startup"], m["active"]
+    keys = raised() + [
+        (0.42, UP, "inout"),   # and it does not fall
+        (0.92, dict(UP, pel=(0.06, -0.16, 0.24), chest=(8, -10, 20), rh=(0.74, 2.3, 0.12), rflex=-55, lh=(-1.66, -0.12, -0.62)), "inout"),
+    ] + falling(m, -0.62) + [
+        (s + a + 0.22, {"rh": (0.3, 0.4, -1.6), "rflex": -10, "lh": (-1.1, -0.4, -0.6), "pel": (0.0, -0.5, -0.3), "pelR": (0, 0, 0),
+                        "chest": (-15, 8, 0)}, "inout"),
+        (m["total"], pose(), "inout"),
+    ]
+    return Clip("Monk_LongHand", m["total"], keys, priority="Action2", move="Unarmed_HangingPalm", kind=m["kind"],
+                contacts=[s], active=(s, a, m["arc"], m["reach"]), striker=R, slot="CorruptWanderingMonk.LongHand",
+                notes="Long hand: one hand rises over his head and hangs there, then the whole body brings it down.")
+
+
+# --------------------------------------------------------------------------------------------- stances (AsuraFoeStance)
+def listening():
+    # The listening hand: he comes up tall out of the guard, turns an ear to the player and opens both arms, front hand
+    # long and palm up, rear hand low behind him. The guard is a narrow shut shape; this is the widest one he has.
+    b = pose(pel=(0.08, -0.16, 0.24), pelR=(0, -30, 0), chest=(5, -4, -7), neck=(-2, -16, 24), lookW=0.75,
+             lh=(-1.72, 1.02, -1.3), lelb=(-0.5, -1, 0.2), lflex=-30, rh=(1.98, -0.02, 0.42), relb=(0.6, -0.5, 1), rflex=-35,
+             lf=(-0.5, -0.72, 0, -18, 0), rf=(0.55, 0.52, 0, 40, 0))
+    k = [(0.0, b, "inout"),
+         (0.8, dict(b, pel=(0.09, -0.21, 0.25), neck=(-2, -13, 27), lh=(-1.74, 0.95, -1.27), rh=(1.96, -0.07, 0.43)), "inout")]
+    return Clip("Monk_Listening", 1.6, k, loop=True, priority="Action", slot="CorruptWanderingMonk.Listening",
+                notes="Listening hand: tall, side-on, head cocked, arms opened wide. Lights are turned aside.")
+
+
+def reach():
+    # He goes for the heavy he has heard: a long lunge, both open hands out to catch it at face height. Held on the last frame.
+    k = [(0.0, pose(pel=(0.06, -0.26, 0.1), pelR=(0, -26, 0), chest=(-4, 0, 0), lh=(-1.2, 1.0, -1.55), rh=(1.2, 0.5, -0.7)), "linear"),
+         (0.12, pose(pel=(0.0, -0.52, -0.5), pelR=(0, -4, 0), chest=(-20, 2, 0), neck=(12, 0, 0), lh=(-0.46, 1.26, -2.22), rh=(0.5, 0.92, -2.2),
+                     lelb=(-1, -0.4, 0.2), relb=(1, -0.4, 0.2), lflex=-45, rflex=-45, lf=(-0.5, -1.08, 0, -10, 0), rf=(0.6, 0.5, 0, 30, -20)), "snap"),
+         (0.5, {"lh": (-0.42, 1.22, -2.28), "rh": (0.46, 0.88, -2.24), "pel": (0.0, -0.55, -0.56)}, "settle")]
+    return Clip("Monk_Reach", 0.5, k, loop=False, priority="Action2", slot="CorruptWanderingMonk.Reach",
+                notes="Reach: lunges with both hands out to catch a heavy.")
+
+
+def open_back():
+    # A heavy has gone through his guard: arms thrown wide, chest open to the sky, two catching steps back, then a sag.
+    front, rear = (-0.45, -0.55, 0, -14, 0), (0.6, 0.5, 0, 30, 0)
+    lf, rf = (-0.5, 0.05, 0, -14, 0), (0.66, 1.2, 0, 34, 0)
+    k = [(0.0, pose(rh=(0.14, 1.12, -0.72), lh=(-0.16, 1.05, -0.86), chest=(-12, 4, 0), neck=(10, 0, 0)), "linear"),
+         (0.09, {"pel": (0.0, -0.24, 0.4), "pelR": (4, -14, 0), "chest": (24, -6, 6), "neck": (-24, 0, -8), "rh": (1.8, 0.75, 0.55), "lh": (-1.88, 0.8, 0.05),
+                 "relb": (0.4, -1, 0.5), "lelb": (-0.4, -1, 0.5), "rflex": -30, "lflex": -30, "lookW": 0.3, "lf": front}, "snap"),
+         (0.15, {"rf": rf, "lf": front}, "inout"),
+         (0.24, {"pel": (0.1, -0.36, 0.72), "chest": (16, 8, -8), "neck": (-10, 8, 10), "rh": (1.7, 0.55, 0.3), "lh": (-1.68, 1.08, 0.1)}, "out"),
+         (0.29, {"lf": lf}, "inout"),
+         (0.42, {"pel": (-0.05, -0.62, 0.6), "pelR": (0, -18, 0), "chest": (-20, 4, 7), "neck": (12, 0, -6), "rh": (1.1, -0.55, -0.35),
+                 "lh": (-1.25, -0.4, -0.3), "rflex": 0, "lflex": 0, "relb": (1, -0.2, 0.6), "lelb": (-1, -0.2, 0.6), "lf": lf, "rf": rf}, "inout"),
+         (0.56, {"lf": front, "rf": rf}, "inout"),
+         (0.58, {"pel": (0.0, -0.48, 0.3), "chest": (-13, 8, 0), "neck": (8, 0, 0), "rh": (0.6, 0.2, -0.5), "lh": (-0.55, 0.15, -0.8), "lookW": 0.8}, "inout"),
+         (0.68, {"rf": rear}, "inout"),
+         (0.7, pose(), "inout")]
+    return Clip("Monk_OpenBack", 0.7, k, priority="Action3", slot="CorruptWanderingMonk.OpenBack",
+                notes="Broken by a heavy: thrown open backwards, sags, recovers. Stretched over the opening (0.5 s).")
+
+
+def open_over():
+    # His blow, or his catch, met air: he falls past his own front foot, one arm swinging through, the back of his neck bare.
+    lead, near, rear = (-0.5, -1.05, 0, -10, 0), (-0.45, -0.55, 0, -14, 0), (0.6, 0.5, 0, 30, 0)
+    far = (0.72, -1.45, 0, 16, 0)
+    k = [(0.0, pose(rh=(0.08, 0.42, -2.2), lh=(-0.95, -0.15, 0.1), pel=(0.0, -0.5, -0.48), chest=(-18, 6, 0), pelR=(0, 16, 0), lf=lead, rf=rear),
+          "linear"),
+         (0.12, {"pel": (-0.1, -0.62, -0.85), "pelR": (-12, 34, 0), "chest": (-34, 18, 6), "neck": (22, 0, 8), "rh": (-0.9, -0.62, -1.8), "relb": (0.6, 0.3, 1),
+                 "lh": (-1.8, 0.45, 0.2), "lelb": (-0.6, 0.6, 0.6), "lflex": -30, "lookW": 0.15}, "out"),
+         (0.2, {"rf": far}, "inout"),
+         (0.28, {"pel": (0.12, -0.82, -1.05), "pelR": (-14, 30, 0), "chest": (-40, 14, -6), "neck": (26, 0, -6), "rh": (-0.35, -1.35, -1.7),
+                 "lh": (-1.5, 0.1, -0.35)}, "inout"),
+         (0.4, {"rf": far}, "inout"),
+         (0.46, {"pel": (0.06, -0.7, -0.75), "chest": (-30, 6, 4), "neck": (16, 0, 4), "rh": (0.55, -0.85, -1.35), "lh": (-0.95, -0.75, -1.35)}, "inout"),
+         (0.55, {"rf": rear, "lf": lead}, "inout"),
+         (0.6, {"pel": (0.0, -0.46, -0.2), "pelR": (0, -6, 0), "chest": (-14, 8, 0), "neck": (8, 0, 0), "rh": (0.5, 0.2, -0.85), "lh": (-0.55, 0.15, -1.3),
+                "lookW": 0.8}, "inout"),
+         (0.69, {"lf": near}, "inout"),
+         (0.7, pose(), "inout")]
+    return Clip("Monk_OpenOver", 0.7, k, priority="Action3", slot="CorruptWanderingMonk.OpenOver",
+                notes="Dodged or baited: topples past his front foot, neck bare, scrambles up. Stretched over the opening (0.7 to 0.9 s).")
+
+
+# --------------------------------------------------------------------------- what he does while a warned blow is still coming
+def bead_lead():
+    # Beads: he drops low and steps in behind both palms, pressed together before the face. The jab opens out of it.
+    k = [(0.0, pose(), "linear"),
+         (0.1, {"pel": (0.0, -0.5, 0.06), "pelR": (0, -24, 0), "chest": (-6, 6, 0), "neck": (6, 0, 0), "rh": (0.42, 0.42, -0.95), "lh": (-0.42, 0.5, -1.1),
+                "rflex": -20, "lflex": -20, "lf": (-0.45, -0.75, 0.3, -10, 14)}, "linear"),    # weight onto the rear leg, lead foot up
+         (0.2, {"pel": (0.0, -0.68, -0.14), "pelR": (0, -14, 0), "chest": (-16, 4, 0), "neck": (12, 0, 0), "rh": (0.14, 0.74, -0.98), "lh": (-0.12, 0.76, -1.06),
+                "relb": (1, -0.25, 0.1), "lelb": (-1, -0.25, 0.1), "rflex": -35, "lflex": -35, "lf": (-0.44, -0.95, 0, -10, 0), "rf": (0.6, 0.5, 0, 30, 0)}, "in"),
+         (0.27, {"pel": (0.0, -0.75, -0.24), "rf": (0.57, 0.42, 0.16, 28, -18)}, "linear"),   # the rear foot follows, off the ground
+         (0.33, {"pel": (0.0, -0.8, -0.3), "chest": (-21, 0, 0), "rf": (0.55, 0.3, 0, 26, -16)}, "out"),
+         (0.417, {"pel": (0.0, -0.76, -0.3), "chest": (-19, -3, 0), "rh": (0.16, 0.62, -0.84), "lh": (-0.12, 0.66, -0.96)}, "inout")]
+    return Clip("Monk_BeadLead", 0.417, k, priority="Action", slot="CorruptWanderingMonk.LightLead",
+                notes="Beads: a low step in, palms together, in the 0.417 s before each palm.")
+
+
+def knee_lead():
+    # Flying knee: he dives into the run with both arms swept back, head down. Arms and chest only; the run carries the legs.
+    k = [(0.0, pose(), "linear"),
+         (0.06, {"rh": (0.7, 0.0, -0.95), "lh": (-0.62, 0.0, -1.25), "rspace": 0.0, "lspace": 0.0}, "in"),   # down past the hips, not through the shoulders
+         (0.13, {"rh": (1.25, -0.6, -0.2), "lh": (-1.25, -0.6, -0.3), "rspace": 0.0, "lspace": 0.0}, "linear"),
+         (0.22, {"chest": (-34, 0, 0), "neck": (26, 0, 0), "rh": (1.3, -0.3, 0.72), "lh": (-1.3, -0.3, 0.72), "relb": (0.8, 0.5, 0.5), "lelb": (-0.8, 0.5, 0.5),
+                 "rflex": -25, "lflex": -25, "rspace": 1.0, "lspace": 1.0, "pel": (0, -0.4, -0.1), "pelR": (-6, 0, 0)}, "out"),
+         (0.283, {"chest": (-38, 0, 0), "rh": (1.24, -0.18, 0.88), "lh": (-1.24, -0.18, 0.88)}, "inout")]
+    return Clip("Monk_KneeLead", 0.283, k, priority="Action", mask=UPPER, slot="CorruptWanderingMonk.RunningLead",
+                notes="Flying knee: head down, both arms swept back, while the run carries him in.")
+
+
+def art_lead():
+    # Sundering palm: both arms sweep out and up in one wide ring before the gather, so the red warning has a body behind it.
+    k = [(0.0, pose(), "linear"),
+         (0.2, {"pel": (0.0, -0.18, 0.12), "pelR": (0, -4, 0), "chest": (10, 0, 0), "rh": (1.35, 2.12, -0.15), "lh": (-1.35, 2.12, -0.15), "relb": (0.6, -1, 0.4),
+                "lelb": (-0.6, -1, 0.4), "rflex": -30, "lflex": -30}, "out"),
+         (0.367, {"pel": (0.0, -0.4, 0.18), "chest": (8, 0, 0), "rh": (1.35, 0.7, -0.1), "lh": (-1.35, 0.7, -0.1)}, "in")]
+    return Clip("Monk_ArtLead", 0.367, k, priority="Action", slot="CorruptWanderingMonk.WeaponArtLead",
+                notes="Sundering palm: a wide ring of the arms before he gathers.")
 
 
 def guard():
@@ -326,4 +499,5 @@ def death():
 def library():
     T = C.timing()
     return [idle(), move(), walk(), run(), light1(T), light2(T), light3(T), light4(T), heavy(T), running(T), art(T), hanging_palm(T), guard(),
-            guard_impact(), hit_light(), hit_heavy(), stance_broken(), death()]
+            guard_impact(), hit_light(), hit_heavy(), stance_broken(), death(), long_hand(T), short_hand(T), listening(), reach(), open_back(), open_over(),
+            bead_lead(), knee_lead(), art_lead()]

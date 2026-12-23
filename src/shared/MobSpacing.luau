@@ -18,6 +18,9 @@ Spacing.AllyGap = 3.4 -- two foes closing on one target keep at least this far a
 -- TurnMax, so a player who stunlocks one foe still has the other to answer.
 Spacing.TurnGap = 0.8
 Spacing.TurnMax = 3.0
+-- A blow opened on a target whose back is turned lands no sooner than this after its warning: time to see the mark at the
+-- screen's edge (EdgeMarks) and step aside or turn round.
+Spacing.RearLead = 0.6
 
 -- Fraction of the weapon-scaled run speed per AI mode. Engage only sprints from far away.
 local PACE = table.freeze({ Idle = 0.38, Patrol = 0.38, Alert = 0.42, Return = 0.5, Combat = 0.55, Engage = 0.7 })

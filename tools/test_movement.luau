@@ -61,6 +61,7 @@ local function instance(class)
 	function obj:GetDescendants() local out={};for _,c in self.Children do table.insert(out,c);for _,d in c:GetDescendants() do table.insert(out,d)end end;return out end
 	function obj:FindFirstAncestor(name) local p=self.Parent;while p do if p.Name==name then return p end;p=p.Parent end;return nil end
 	function obj:GetAttribute(name) return self.Attributes and self.Attributes[name] end
+	function obj:SetAttribute(name, value) self.Attributes = self.Attributes or {}; self.Attributes[name] = value end
 	return obj
 end
 local Instance = { new = instance }
@@ -136,6 +137,7 @@ check(move.State == "Grounded" and near(humanoid.HipHeight,1.4), "stationary cro
 move:Release("Slide"); humanoid.MoveDirection = Vector3.xAxis
 root.AssemblyLinearVelocity = vec(40,0,0); move:Press("Slide")
 check(move.State == "Sliding" and near(move.SlideSpeed,56) and near(humanoid.HipHeight,1.4), "slide adds forty percent and lowers stance")
+check(model:GetAttribute("AsuraMoving") == "Sliding", "the slide is marked on the character for its own clip")
 move:Step(0.1)
 check(root.AssemblyLinearVelocity.Magnitude < 56 and root.AssemblyLinearVelocity.Magnitude > 50, "flat slide decays with friction")
 local momentum = root.AssemblyLinearVelocity.Magnitude

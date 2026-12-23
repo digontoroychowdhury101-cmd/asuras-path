@@ -104,8 +104,8 @@ stop3()
 -- ActorPose calls the dust hook beside the sound hook, never instead of it; the bootstrap starts and stops it
 local pose = fs.readFile("src/client/Controllers/ActorPose.luau")
 check(pose:find("Pose.OnPlantFx = nil", 1, true) ~= nil, "ActorPose declares OnPlantFx")
-check(pose:find("pcall(onPlant, self.Model", 1, true) ~= nil and pose:find("if onPlantFx and not release then", 1, true) ~= nil
-	and pose:find("pcall(onPlantFx, self.Model", 1, true) ~= nil, "both hooks called, dust never on a release")
+check(pose:find("for _, hook in { Pose.OnPlant or false, Pose.OnPlantFx or false }", 1, true) ~= nil
+	and pose:find("if not release then\n\t\tsounded(self, leftWas, rightWas)", 1, true) ~= nil, "both hooks called, dust never on a release")
 local boot = fs.readFile("src/client/Bootstrap.client.luau")
 check(boot:find("GroundFx.start(state)", 1, true) ~= nil and boot:find("stopGroundFx()", 1, true) ~= nil, "bootstrap starts and stops GroundFx")
 check(fs.readFile("default.project.json"):find('"GroundFx"', 1, true) ~= nil, "GroundFx mapped in the project")

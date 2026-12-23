@@ -59,7 +59,7 @@ for _, f in FRAMES do
 end
 """ % (",".join(frames), name, "true" if loop else "false", priority)
     if publish == "register":
-        slot = json.loads((ROOT / "assets/animations/jian/manifest.json").read_text())["clips"][name]["slot"]
+        slot = json.loads((ROOT / folder / "manifest.json").read_text())["clips"][name]["slot"]
         body += """local id = game:GetService("KeyframeSequenceProvider"):RegisterKeyframeSequence(seq)
 game:GetService("Players").LocalPlayer:SetAttribute("AsuraAnimReview_%s", id)
 return { slot = "%s", id = id, keyframes = #seq:GetKeyframes() }

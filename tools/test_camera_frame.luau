@@ -390,7 +390,7 @@ local function newWorld(sources)
 		return p
 	end
 	function w.rig(name: string, id: number, kind: string, at)
-		local model = w.New("Model", { Name = name })
+		local model = w.New("Model", { Name = name, GetScale = function() return w.Scale or 1 end })
 		local entity = { Id = id, Kind = kind, Model = model, Boss = false, Snapshot = nil, At = at }
 		for _, piece in { "HumanoidRootPart", "UpperTorso", "Head", "LeftHand", "RightHand" } do
 			local p = w.part(piece, at, model)
@@ -717,6 +717,97 @@ print(string.format("steady %.1f-%.1f s (%d frames): fade writes %d on %d frames
 	STEADY_FROM, STEADY_TO, frames, steady.Fade, busy(now, "Fade", STEADY_FROM, STEADY_TO), sum(before, "Fade", STEADY_FROM, STEADY_TO),
 	busy(before, "Fade", STEADY_FROM, STEADY_TO), steady.Filter + steady.Group, sum(before, "Filter", STEADY_FROM, STEADY_TO) + sum(before, "Group", STEADY_FROM, STEADY_TO),
 	steady.Tagged, sum(before, "Tagged", STEADY_FROM, STEADY_TO), steady.Scans, sum(before, "Scans", STEADY_FROM, STEADY_TO), #now.Detached, #before.Detached))
+
+-- The Bulwark (1.7 scale) at the player's side with the lock on nobody: the lens stands back, the wall tilt is judged from
+-- where it always was, his chest fades where it hides the player and his hammer stays solid.
+do
+	local w = newWorld(NOW)
+	local C = w.Clearance
+	local function piece(size, at) return { Size = size, CFrame = CF.new(at), Transparency = 0, LocalTransparencyModifier = 0, IsA = function(_, c) return c == "BasePart" end, GetAttribute = function(p, n) return p[n] end } end
+	local lens, player = V3.new(0, 7, 16), V3.new(0, 3, 0)
+	local root, chest, hammer = piece(V3.new(3, 3, 2), V3.new(0, 5, 7)), piece(V3.new(3, 3, 2), V3.new(0, 5, 7)), piece(V3.new(3, 3, 4), V3.new(1, 13, 7))
+	root.Position, root.Transparency = V3.new(0, 5, 7), 1
+	local link = { Connect = function() return { Disconnect = function() end } end }
+	local parts = { root, chest, hammer }
+	local model = { GetDescendants = function() return parts end, DescendantAdded = link, DescendantRemoving = link, FindFirstChild = function() return nil end }
+	for _, part in parts do part.IsDescendantOf = function() return true end end
+	local function look(locked, at, frames)
+		root.Position = at or root.Position
+		for _ = 1, frames or 20 do C.step({ { Model = model, Root = root, Locked = locked, Boss = true } }, lens, player, DT) end
+		return chest.LocalTransparencyModifier, hammer.LocalTransparencyModifier
+	end
+	local body, maul = look(false, nil, 1)
+	check("a boss's chest eases into its fade", body > 0 and body < C.Fade)
+	body, maul = look(false)
+	check("the chest on the line fades and the raised hammer stays solid", math.abs(body - C.Fade) < 1e-9 and maul == 0)
+	hammer.CFrame = CF.new(0, 5, 9)
+	body, maul = look(false)
+	check("the hammer fades when it comes between, by where it is now", math.abs(maul - C.Fade) < 1e-9)
+	body, maul = look(true, nil, 1)
+	check("locked, he is solid at once", body == 0 and maul == 0)
+	look(false)
+	body, maul = look(false, V3.new(0, 5, -4))
+	check("once he is past the player he is solid again", body == 0 and maul == 0)
+
+	-- Most bosses are one skinned body cut in chunks, whose boxes never move with the pose.
+	w = newWorld(NOW)
+	C = w.Clearance
+	chest.AsuraSkinned, hammer.CFrame, chest.LocalTransparencyModifier, hammer.LocalTransparencyModifier = "true", CF.new(1, 13, 7), 0, 0
+	body, maul = look(false, V3.new(0, 5, 7), 60)
+	check("a boss of one skinned body fades whole, never in patches", math.abs(body - C.Fade) < 1e-6 and math.abs(maul - C.Fade) < 1e-6)
+
+	w = newWorld(NOW)
+	w.Scale = 1.7
+	local hero = w.rig("Hero", 1, "Player", V3.new(0, 3, 0))
+	local bull = w.rig("Bull", 2, "Enemy", V3.new(0, 3, -6))
+	bull.Boss = true
+	local view = w.Controller.new(w.State)
+	w.View = view
+	local function stand(z)
+		w.place(bull, V3.new(0, 3, z))
+		w.run(w.Now + 3, function() end)
+		return view.Distance.Value + view.Room.Value
+	end
+	check("six studs off, the lens stands 16 back", math.abs(stand(-6) - 16) < 0.05)
+	check("and the wall tilt is judged from 10.5", math.abs(view.Distance.Value - 10.5) < 0.05)
+	w.place(bull, V3.new(0, 20, -6))
+	w.run(w.Now + 3, function() end)
+	check("flying over the player he moves nothing", math.abs(view.Distance.Value + view.Room.Value - 10.5) < 0.05)
+	check("fourteen off, 10.5 as ever", math.abs(stand(-14) - 10.5) < 0.05)
+	bull.Boss = false
+	check("an ordinary foe moves nothing", math.abs(stand(-6) - 10.5) < 0.05)
+	-- Locked on: how far to the player's right the foe stands in the picture, in degrees between the two of them.
+	local function beside(z)
+		stand(z)
+		local lens = view.Camera.CFrame
+		local a, b = lens:PointToObjectSpace(hero.Root.Position), lens:PointToObjectSpace(bull.Root.Position)
+		return math.deg(math.atan2(b.X, -b.Z) - math.atan2(a.X, -a.Z))
+	end
+	view:SetLock(2)
+	local far, close = beside(-14), beside(-4.5)
+	check("a locked foe at sword's reach stands beside the player in the picture, not behind him", close > 10 and close < 16, close)
+	check("one far off is seen as before", far > 4 and far < 8, far)
+	view:ToggleShoulder()
+	check("the shoulder key puts him on the other side", math.abs(beside(-4.5) + close) < 0.2, beside(-4.5))
+	view:ToggleShoulder()
+	view:SetLock(nil)
+	stand(-6)
+	check("and letting go brings the lens home", math.abs(view.Duel.Value) < 0.01 and math.abs(view.SideYaw.Value) < 0.01)
+	local function wide(speed, sprint, state)
+		hero.Snapshot = { Sprinting = sprint, State = state or "Idle" }
+		hero.Root.AssemblyLinearVelocity = V3.new(0, 0, -speed)
+		w.run(w.Now + 2, function() end)
+		return view.MovementFov.Value
+	end
+	check("a sprint widens the view 5 degrees", math.abs(wide(30, true) - 5) < 0.05)
+	hero.Snapshot, hero.Age, hero.UpdatedAt = { State = "DeathblowAttacker", StateElapsed = 0 }, 0, w.Now -- one sample: the camera ages it
+	w.run(w.Now + 0.46, function() end)
+	local turned = math.deg(view.SideYaw.Value)
+	check("his own finishing blow is seen from the side as the blade goes in", turned > 28 and turned < 36, turned)
+	w.run(w.Now + 0.64, function() end) -- 1.1 s: CombatSettings' attacker lock
+	check("and the view is nearly home when he can move again", math.deg(view.SideYaw.Value) < 4, math.deg(view.SideYaw.Value))
+	check("a run does not, nor a sprint held standing still, nor a cut", math.abs(wide(22, false)) < 0.05 and math.abs(wide(0, true)) < 0.05 and math.abs(wide(30, true, "Startup")) < 0.05)
+end
 
 print(string.format("camera frame: %d passed, %d failed", passed, failed))
 if failed > 0 then error("camera frame regression failed") end

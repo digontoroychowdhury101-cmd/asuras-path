@@ -48,9 +48,9 @@ local ai = fs.readFile("src/server/Services/AIService.luau")
 check("AIService requires BossTargeting", string.find(ai, "require(Shared.Shared.BossTargeting)", 1, true) ~= nil)
 local spread = string.find(ai, "spreadTarget(agent, self, now, not agent.TacticsBusy", 1, true)
 local tactic = string.find(ai, "local busy = BossTactics.step(agent.Id, boss, agent.Phase, agent.Target", 1, true)
-check("updateBoss re-picks before BossTactics.step, free only when no tactic ran last step and Idle in Combat",
+check("updateBoss re-picks before BossTactics.step, free only when no tactic ran last step, no blow is warned and Idle in Combat",
 	spread ~= nil and tactic ~= nil and spread < tactic
-		and string.find(ai, 'not agent.TacticsBusy and f.State == "Idle" and agent.Mode == "Combat")', 1, true) ~= nil
+		and string.find(ai, 'not agent.TacticsBusy and agent.Pending == nil and f.State == "Idle" and agent.Mode == "Combat")', 1, true) ~= nil
 		and string.find(ai, "agent.TacticsBusy = busy", 1, true) ~= nil)
 local wyrmStep = string.find(ai, "if BossAttacks.step(agent.Id, now) then spreadTarget(agent, self, now, false) return true end", 1, true)
 local wyrmFree = string.find(ai, 'spreadTarget(agent, self, now, self.Fighter.State == "Idle")', 1, true)

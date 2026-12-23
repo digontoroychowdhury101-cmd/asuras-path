@@ -2,8 +2,10 @@
 
     python tools/animation/clip_compare.py JOB.json [--main DIR] [--sheet-only]
 
-JOB: {"boss": "voss" | "bull" | "shen1" | "shen2", "title": str, "out": sheet.png, "old_label": str, "new_label": str,
+JOB: {"boss": "voss" | "bull" | "shen1" | "shen2" | "monk" | "fighter", "title": str, "out": sheet.png, "old_label": str, "new_label": str,
       "rows": [{"label": str, "old": clip.rbxmx or null, "new": clip.rbxmx, "times": [seconds, ...]}]}
+Optional: "distance" (studs to the fighter, 8), "view": "own" (from behind him, for the player's own moves), "crop" (degrees of
+height; 25 makes a cell exactly as big as on a 1080-line screen). "monk" and "fighter" are plain stand-ins (stand_in.py).
 Every row shows, for each time, the old pose directly above the new one. Anselm's cloth goes through the game's own
 simulation (cloth_bake.py). --main is the checkout that holds the untracked models. This file also runs inside Blender.
 """
@@ -18,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 RUNNER = str(HERE.parent / "blender_job.py")  # this PC or Colab
 CELL = (300, 340)
-SCALE = {"voss": 1.2, "bull": 1.7, "shen1": 1.3, "shen2": 1.3}  # BossRoster.luau
+SCALE = {"voss": 1.2, "bull": 1.7, "shen1": 1.3, "shen2": 1.3, "monk": 1.0, "fighter": 1.0}  # BossRoster.luau
 SOLE = -3.1924
 LEAD = 0.6  # cloth_bake's idle before a "c1_" shot
 
@@ -69,6 +71,10 @@ def in_blender(job, tmp, main):
         for o in [o for o in bpy.data.objects if o.type == "MESH"]:
             name = o.name.split(".")[0]
             pieces.append((o, bone.get(name, name), o.matrix_world.copy()))
+    elif boss in ("monk", "fighter"):
+        from clip_poses import _load
+        from stand_in import build
+        pieces = build(boss, _load(HERE / "general_zhao", "rig").fk({}), to_blender)
     else:
         phase = int(boss[-1])
         bpy.ops.import_scene.gltf(filepath=str(main / ("assets/build/grandmaster_shen/Shen_P%d_Game.glb" % phase)))
@@ -89,7 +95,7 @@ def in_blender(job, tmp, main):
     sc.render.engine = "BLENDER_WORKBENCH"
     sh = sc.display.shading
     sh.light, sh.color_type, sh.show_cavity, sh.show_shadows = "STUDIO", "TEXTURE", True, True
-    sc.view_settings.exposure = 1.5  # these bosses are near black; lift them so the pose reads
+    sc.view_settings.exposure = 0.3 if boss in ("monk", "fighter") else 1.5  # the bosses are near black; lift them so the pose reads
     sc.world = bpy.data.worlds.new("w")
     sh.background_type, sh.background_color = "VIEWPORT", (0.20, 0.21, 0.23)
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=30, y_subdivisions=30, size=60, location=(0, 0, SOLE))
@@ -100,10 +106,13 @@ def in_blender(job, tmp, main):
         floor.data.materials.append(m)
     for p in floor.data.polygons:
         p.material_index = (int(p.center.x // 2) + int(p.center.y // 2)) % 2
-    # CameraController.luau, locked on at 8 studs: 1.8 across, 8 + 0.28 x 8 behind the player, looking 10 degrees down.
+    # CameraController.luau, locked on: 1.8 across, 8 + 0.28 x the distance behind the player (16 at most), looking 10 degrees down.
     s = SCALE[boss]
-    back, down = 10.24, math.radians(10)
-    eye = Vector((-1.8, 8 + back * math.cos(down), 3 + 1.4 + back * math.sin(down))) / s
+    distance = job.get("distance", 8)
+    back, down = min(8 + 0.28 * distance, 16), math.radians(10)
+    eye = Vector((-1.8, distance + back * math.cos(down), 3 + 1.4 + back * math.sin(down))) / s
+    if job.get("view") == "own":
+        eye = Vector((1.8, -back * math.cos(down), 3 + 1.4 + back * math.sin(down))) / s
     eye.z += SOLE
     look = Vector((0, 0, (job.get("look", 3.9)) / s + SOLE))
     cam = bpy.data.cameras.new("fight")

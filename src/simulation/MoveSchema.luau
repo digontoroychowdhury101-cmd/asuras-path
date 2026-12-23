@@ -50,6 +50,7 @@ export type InjuryRegion = "Head" | "Torso" | "LeftArm" | "RightArm" | "LeftLeg"
 export type InjuryGroup = "Head" | "Torso" | "Arm" | "Leg"
 
 export type Context = {
+	PostureLimit: number?, -- the fighter's own full bar; StanceBreakThreshold is only the bare player's
 	ComboWindowOpen: boolean?,
 	CancelWindowOpen: boolean?,
 	Sprinting: boolean?,
@@ -462,7 +463,7 @@ function Schema.canAct(state: State, action: Action, stamina: number, posture: n
 		return false, if Schema.isStunned(state) or Schema.isLocked(state) then reasons.StateLocked else reasons.NotInWindow
 	end
 
-	if posture >= Settings.Posture.StanceBreakThreshold and action ~= "Move" and action ~= "Equip" then
+	if posture >= math.max(ctx.PostureLimit or 0, Settings.Posture.StanceBreakThreshold) and action ~= "Move" and action ~= "Equip" then
 		return false, reasons.PostureBroken
 	end
 

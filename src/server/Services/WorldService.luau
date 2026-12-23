@@ -66,6 +66,7 @@ type Session = {
 	Life: number,
 	DeathLife: number,
 	Hearth: { From: Vector3, Last: Vector3, Begun: boolean, Since: number? }?, -- M5-02: live only, never saved
+	Faults: { [string]: string }?, -- the last fault reported for each step of the once-a-second pass (guarded)
 	FlashbackSince: number?, -- the Abbot's flashback: when the player began standing in it; live only
 }
 
@@ -408,7 +409,7 @@ end
 -- The Abbot's flashback (AbbotFlashback): once due for Settle seconds out of a fight, saved once through ReadFind, then the
 -- read-only attribute tells that player's client to play it. A seen scene never starts again.
 local function flashback(s: Session, position: Vector3, now: number)
-	if s.Fight or not Flashback.due(s.Bosses, s.Discoveries, position.X, position.Y, position.Z) then
+	if not Flashback.Enabled or s.Fight or not Flashback.due(s.Bosses, s.Discoveries, position.X, position.Y, position.Z) then
 		s.FlashbackSince = nil
 		return
 	end
@@ -467,6 +468,38 @@ local function flush(s: Session)
 		s.PendingOre = math.min(MAX_SAFE_INTEGER, s.PendingOre + ore)
 		s.ElixirsDirty = s.ElixirsDirty or charges ~= nil
 	end)
+end
+
+-- Runs one step for one player and keeps its fault from the other steps and the other players. A step that keeps
+-- failing the same way is reported once, since the pass comes round every second.
+local function guarded(s: Session, name: string, step: (...any) -> (), ...: any)
+	local ok, problem = pcall(step, ...)
+	local faults: { [string]: string } = s.Faults or {}
+	if not ok and faults[name] ~= tostring(problem) then
+		faults[name] = tostring(problem)
+		s.Faults = faults
+		warn(string.format("[WorldService] %s failed for %d: %s", name, s.UserId, tostring(problem)))
+	end
+end
+
+-- Once a second, for every player: progress is saved first, then the place they stand in and the story extras.
+local function sweepSessions(clock: number)
+	for userId, s in sessions do
+		if s.Leaving then continue end
+		if clock - s.LastFlush >= FLUSH_INTERVAL then guarded(s, "Save", flush, s) end
+		guarded(s, "Place", function()
+			local position = entityPosition(userId)
+			if not position then return end
+			local region = World.regionAt(position.X, position.Y, position.Z)
+			if region ~= s.Region then
+				s.Region = region
+				s.Player:SetAttribute("AsuraRegion", region)
+			end
+			guarded(s, "Discovery", discover, s, position)
+			guarded(s, "Hearth scene", hearth, s, position, clock)
+			guarded(s, "Flashback", flashback, s, position, clock)
+		end)
+	end
 end
 
 -- Blocking flush used on leave/shutdown before the profile lease is released.
@@ -1849,28 +1882,12 @@ function WorldService.Start()
 	table.insert(disconnectors, AI.OnBossDefeated(onBossDefeated))
 	table.insert(disconnectors, Characters.OnStep(function(_now: number, _dt: number)
 		tickCounter += 1
+		-- The players' pass comes first, so a fault in the gates cannot stop the saves.
+		if tickCounter % 60 == 0 then
+			sweepSessions(os.clock())
+		end
 		if tickCounter % GATE_INTERVAL == 0 then
 			updateGates()
-		end
-		if tickCounter % 60 == 0 then
-			local clock = os.clock()
-			for userId, s in sessions do
-				if s.Leaving then continue end
-				local position = entityPosition(userId)
-				if position then
-					local region = World.regionAt(position.X, position.Y, position.Z)
-					if region ~= s.Region then
-						s.Region = region
-						s.Player:SetAttribute("AsuraRegion", region)
-					end
-					discover(s, position)
-					hearth(s, position, clock)
-					flashback(s, position, clock)
-				end
-				if clock - s.LastFlush >= FLUSH_INTERVAL then
-					flush(s)
-				end
-			end
 		end
 	end))
 	table.insert(connections, Players.PlayerRemoving:Connect(function(player: Player)

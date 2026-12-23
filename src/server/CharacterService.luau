@@ -1403,6 +1403,7 @@ local function resolveContact(c: Contact, now: number)
 	local before = #frameEvents
 	local outcome = Combat.resolveHit(attacker.Fighter, defender.Fighter, now, {
 		Facing = c.Facing,
+		NoRearBonus = attacker.Kind == "Enemy",
 		Region = c.Region :: any,
 		PostureBonus = c.Bonus,
 		Move = c.Move,
@@ -2323,7 +2324,7 @@ function Service.ResolveWeaponHit(sourceId: number, targetId: number): string
  local move=source.Fighter.Move
  if not move or (source.Root.Position-target.Root.Position).Magnitude>move.Reach+source.Fighter.ReachBonus then return "Whiff" end
  local before=#frameEvents
- local result=Combat.resolveHit(source.Fighter,target.Fighter,simTime,{Facing=facingDot(target,source)>=FACING_DOT,Region="Torso"},frameEvents)
+ local result=Combat.resolveHit(source.Fighter,target.Fighter,simTime,{Facing=facingDot(target,source)>=FACING_DOT,NoRearBonus=source.Kind=="Enemy",Region="Torso"},frameEvents)
  for index=before+1,#frameEvents do eventPoints[frameEvents[index]]=target.Root.Position end
  return result
 end
@@ -2352,7 +2353,7 @@ local function bossContactSettled(c: BossContact, target: Entity): boolean
 	local f, at = target.Fighter, c.At :: number
 	return c.Invulnerable == true or Combat.dashCovers(f, at)
 		or (c.Facing == true and (c.Kind == "PerilousThrust" or c.Kind == "PerilousCut")
-			and Combat.isPerilousDeflectTimed(f, at, Settings.Posture.DeflectWindow))
+			and Combat.isPerilousDeflectTimed(f, at))
 		or (c.Facing == true and (c.Kind == "Barrage" or c.Kind == "ShieldCharge" or c.Kind == "Hurl") and Combat.isDeflectTimed(f, at))
 end
 

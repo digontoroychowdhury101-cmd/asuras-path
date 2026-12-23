@@ -97,6 +97,7 @@ python3 tools/test_boss_runtime.py
 python3 tools/test_shen_integration.py
 python3 tools/test_gait_start.py # Baize: a gait clip starts from a stand where its planted paws match the idle stance (16 Dec)
 python3 tools/test_wu_clip_motion.py # Hester: no clip may hold her hips or free arm frozen (census, 11 Dec)
+python3 tools/test_monk_tells.py # the Monk: long and short hand rise alike, each tell is its own big shape (23 Dec)
 python3 tools/test_export_upload_guard.py # boss export: faceless leftovers stripped, an unweighted face vertex refused (11 Dec)
 python3 tools/test_wyrm_export_guard.py # Skarn: wyrm_export refuses bakes older than wyrm_clips.py (20 Dec)
 python3 tools/test_wyrm_floor.py # Skarn: no grounded tail through the floor, every clip baked (20 Dec)

@@ -115,6 +115,9 @@ type Fields = {
 export type WorldState = typeof(setmetatable({} :: Fields, Controller))
 
 local PROTOCOL_TAG = "Asura1"
+-- The server settles a deathblow as the button goes down; the finishing clip's blade goes in this long after. The event is
+-- told then, so its sound, blood, stop and number meet the blade (Fighter_DeathblowAttacker, tip through the chest at 0.46 s).
+Controller.DeathblowLands = 0.46
 local ENEMY_TAG = "AsuraEnemy"
 
 local function fire<T>(list: { (T) -> () }, value: T)
@@ -340,18 +343,28 @@ function Controller.Untrack(self: WorldState, entity: Entity)
 	fire(self.RemovedListeners, entity)
 end
 
+-- Told at once, or for a deathblow pressed at `pressed`, as its blade goes in.
+local function tell(listeners: { (any) -> () }, news: any, pressed: number?)
+	local wait = if pressed then pressed + Controller.DeathblowLands - Workspace:GetServerTimeNow() else 0
+	if wait > 0 then
+		task.delay(math.min(wait, Controller.DeathblowLands), fire, listeners, news)
+	else
+		fire(listeners, news)
+	end
+end
+
 function Controller.Receive(self: WorldState, payload: any)
 	if type(payload) ~= "table" or payload.v ~= PROTOCOL_TAG then
 		return
 	end
 	local time = if type(payload.t) == "number" then payload.t else Workspace:GetServerTimeNow()
 	if type(payload.cue) == "string" then
-		fire(self.CueListeners, {
+		tell(self.CueListeners, {
 			Kind = payload.cue,
 			Source = if type(payload.s) == "number" then payload.s else 0,
 			Data = if type(payload.d) == "table" then payload.d else {},
 			Time = time,
-		} :: Cue)
+		} :: Cue, if payload.cue == "SignatureFinisher" then time else nil) -- a mastered weapon's deathblow
 		return
 	end
 	if type(payload.e) ~= "table" then
@@ -391,7 +404,7 @@ function Controller.Receive(self: WorldState, payload: any)
 		if event.Kind == "Evade" and event.Source == self.LocalId and event.Value > 0 and not dashing then
 			self.LastDashAt = -math.huge
 		end
-		fire(self.EventListeners, event)
+		tell(self.EventListeners, event, if event.Kind == "Deathblow" then event.Time else nil)
 	end
 end
 

@@ -61,6 +61,7 @@ local GroundFx = require(controllers:WaitForChild("GroundFx", timeout) :: Module
 local FlaskFx = require(controllers:WaitForChild("FlaskFx", timeout) :: ModuleScript)
 local StingerPlayer = require(controllers:WaitForChild("StingerPlayer", timeout) :: ModuleScript)
 local ContactFx = require(controllers:WaitForChild("ContactFx", timeout) :: ModuleScript)
+local HeavyFx = require(controllers:WaitForChild("HeavyFx", timeout) :: ModuleScript)
 local Effects = require(Shared:WaitForChild("Shared"):WaitForChild("EffectsPreference") :: ModuleScript) :: any
 
 local net = Shared:WaitForChild("Net", timeout)
@@ -164,6 +165,7 @@ local stopGroundFx = GroundFx.start(state) -- dust from every planted foot, the 
 local stopFlaskFx = FlaskFx.start(state) -- the healing flask: jade mist while drinking, motes when the heal lands
 local stopStingers = StingerPlayer.start(state, ui) -- the 22 musical stingers on boss beats and the player's big moments
 local stopContactFx = ContactFx.start() -- each hit and guarded blow by its named combat cue (CUE_NAMES.md)
+local stopHeavyFx = HeavyFx.start(state) -- the Chain Scythe's chain, and the dust under a foe the Twin Daggers launch
 ui.OnIntent = function(action: string, variant: string?)
 	send(action, variant)
 end
@@ -240,6 +242,7 @@ local function destroy()
 	stopGroundFx()
 	stopFlaskFx()
 	stopStingers()
+	stopHeavyFx()
 	stopContactFx()
 	pause:Destroy()
 	controls:Destroy()

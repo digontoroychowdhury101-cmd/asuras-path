@@ -1,6 +1,6 @@
 """Weapon-family clips and the universal actions the Jian set lacks, on the shared R15 template rig (jianlib).
 
-    python3 tools/animation/families/families.py [--only Dao,Guandao] [--list]
+    python3 tools/animation/families/families.py [--only Dao,Guandao_WeaponArt] [--list]
 
 Each family states its real geometry from CharacterService.WEAPON_VISUALS / WeaponModels (where the fist sits on the weapon, where
 the striking end is, which hand holds what), its ready stance and a strike list. Every attack is built from the move's own
@@ -24,7 +24,10 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "tools/animation/jian"))
 sys.path.insert(0, str(ROOT / "tools/animation/general_zhao"))
 import jianlib as J  # noqa: E402
+import arts  # noqa: E402
+import fists  # noqa: E402
 import rig  # noqa: E402
+import sais  # noqa: E402
 from jianlib import Clip, EASE  # noqa: E402,F401
 from rig import unit  # noqa: E402
 
@@ -77,9 +80,11 @@ class FamilyClip(Clip):
     def __init__(self, family, *a, **kw):
         super().__init__(*a, **kw)
         self.family = family
+        self.fist = family.fist
         self.base = dict(family.ready)
 
-    def solve(self, c):
+    def controls(self, t):
+        c = super().controls(t)
         weight = float(c["hold"])
         if weight > 0.001 and self.family.hold > 0:
             c = dict(c)
@@ -97,7 +102,7 @@ class FamilyClip(Clip):
             c["lh"] = tuple(lh)
             c["lfing"] = tuple(unit(np.asarray(c["lfing"], float) * (1 - weight) + (-e) * weight))
             c["lpalm"] = tuple(unit(np.asarray(c["lpalm"], float) * (1 - weight) + np.cross(d, e) * weight))
-        return super().solve(c)
+        return c
 
 
 def pose(family, **over):
@@ -173,30 +178,6 @@ def thrust(f, m, height=-0.1, radius=1.62, step=1.2, pitch=2.0, side=0.16):
     return keys
 
 
-def punch(f, m, hand="R", height=0.1, step=0.95, hook=False):
-    """A fist's strike. The R15 fist's knuckle line is hand -Y, so `dir` stays thumb-up and `edge` points back along the forearm."""
-    s, a, total = m["startup"], m["active"], m["total"]
-    half = min(m["arc"] * 0.5, 40.0) if hook else 0.0
-    reach = 1.42 if hand == "R" else 1.25
-    fwd = lambda yaw: np.array(yawed(yaw))
-    back = lambda yaw: tuple(-fwd(yaw))
-    if hand == "R":
-        strike = lambda yaw, r, h: dict(grip=(0.3 + fwd(yaw)[0] * r, h, fwd(yaw)[2] * r), dir=(0.0, 1.0, -0.08), edge=back(yaw), relb=(1, -0.5, 0.25))
-        turn = 1
-    else:
-        strike = lambda yaw, r, h: dict(lh=(-0.3 + fwd(yaw)[0] * r, h, fwd(yaw)[2] * r), lfing=tuple(fwd(yaw)), lpalm=(0.15, 1, 0), lelb=(-1, -0.5, 0.25))
-        turn = -1
-    keys = [(0, pose(f), "linear")]
-    keys.append((max(s * 0.62, 0.05), dict(strike(-half, 0.7, height - 0.2), pel=(0.03, -0.48, 0.1), pelR=(0, 16 * turn, 0), chest=(4, 8 * turn, 0)), "inout"))
-    keys.append((s + a * 0.5, dict(strike(0, reach if not hook else 1.3, height), pel=(0.06, -0.54, -0.28), pelR=(0, -24 * turn, 0), chest=(5, -14 * turn, 0),
-                                   rf=(0.42, -step, 0, -6, 0)), "snap"))
-    keys.append((s + a, dict(strike(half, reach - 0.03 if not hook else 1.22, height)), "linear"))
-    keys.append((min(s + a + max(0.05, m["recovery"] * 0.3), total - 0.05), dict(strike(half * 1.2, 0.95, height - 0.1), pel=(0.05, -0.48, -0.12),
-                                                                              pelR=(0, -10 * turn, 0), chest=(3, -6 * turn, 0), rf=(0.42, -step * 0.7, 0, -6, 0)), "out"))
-    keys.append((total, pose(f), "inout"))
-    return keys
-
-
 def attack_clip(f, name, key, keys, m, notes="", check=True):
     s, a = m["startup"], m["active"]
     return FamilyClip(f, name, m["total"], keys, priority="Action2", move=None if not check else key, kind=m["kind"], contacts=[s + a * 0.5],
@@ -248,6 +229,14 @@ def attacks(f, T):
         keys, check, note = build(f, move)
         clip = attack_clip(f, f.weapon + "_" + key, key, keys, move, note, check)
         clip.move_id = f.weapon + table[key]
+        clip.natural = hasattr(build, "drawn")
+        clip.dual = f.dual or f.hold > 0  # a left hand on the haft rolls about it, as a second blade does
+        clip.pivot, clip.steel, clip.haft = f.points[0][1], (f.points[1][2], f.points[2][2]), f.hold > 0
+        if f.fist:
+            clip.reach = 1.65, 1.7  # an empty hand may straighten the arm behind it
+        if key.startswith("Light") and out and clip.natural and out[-1].natural:  # the next cut takes over at the first recovery frame
+            clip.joins = [(0.0, lambda p=out[-1]: p.pose_at(p.active[0] + p.active[1] if p.active else p.ends))]
+        clip.ends = move["startup"] + move["active"]
         out.append(clip)
     return out
 
@@ -255,6 +244,15 @@ def attacks(f, T):
 # ------------------------------------------------------------------------------------------------- the families
 def S(kind, note, check=True, **kw):
     return lambda f, m: (kind(f, m, **kw), check, note)
+
+
+def B(build, note, check=False):
+    """A move with a builder of its own. The server's fists are a plain reach and arc, so they have no blade path to check."""
+    def own(f, m):
+        return build(pose(f), m), check, note
+
+    own.drawn = True
+    return own
 
 
 def one_handed_ready(**over):
@@ -269,26 +267,27 @@ FAMILIES = [
                   "lpalm": (0.15, 1, 0), "lelb": (-1, -0.7, 0.3), "chest": (5, -8, 0), "pelR": (0, 18, 0)},
            guard={"grip": (0.3, 0.3, -0.72), "dir": (0, 1, -0.05), "edge": (0.2, -0.45, 1), "chest": (8, -6, 0), "lh": (-0.26, 0.34, -0.74), "lfing": (0.1, 0.55, -1), "lpalm": (0.3, 1, 0)},
            carry={"grip": (0.75, -0.55, -0.5), "dir": (0, 1, -0.1), "edge": (0, -0.3, 1), "lh": (-0.75, -0.55, -0.5), "lfing": (0, -0.3, -1), "lpalm": (0.2, 1, 0)},
-           notes="Fists: jab, cross, hook, knee-driving straight, palm heavy.",
-           strikes=[("Light1", S(punch, "Flicker Jab: lead straight.", check=False, hand="R")), ("Light2", S(punch, "Cross: rear hand, hips through.", check=False, hand="L", step=0.7)),
-                    ("Light3", S(punch, "Hook: wide right fist through the 60 degree arc.", check=False, hand="R", hook=True, height=0.15)),
-                    ("Light4", S(punch, "Long straight on a deep step.", check=False, hand="L", step=1.2)),
-                    ("Heavy", S(punch, "Driving palm, whole body behind it.", check=False, hand="R", step=1.3, height=0.0)),
-                    ("Running", S(punch, "Running straight.", check=False, hand="R", step=1.4)),
-                    ("WeaponArt", S(punch, "Qi palm on the long step.", check=False, hand="L", step=1.4, height=0.2))]),
+           notes="Fists: jab, cross, hook, palm; an elbow, a knee and a planted palm. Drawn in fists.py.",
+           strikes=[("Light1", B(fists.jab, "Flicker Jab: right lead over the shoulder, body slipped left.")),
+                    ("Light2", B(fists.cross, "Snapping Cross: left hand past the ear, right elbow ripped back.")),
+                    ("Light3", B(fists.hook, "Temple Hook: the arm one bent bar, wide of the body, swung by the hips.")),
+                    ("Light4", B(fists.collapsing_palm, "Collapsing Palm: the stance changes feet, left palm heel, right arm thrown back.")),
+                    ("Heavy", B(fists.mountain_elbow, "Iron Mountain Elbow: rear-leg coil, stamp, folded elbow with the turned back behind it.")),
+                    ("Running", B(fists.flying_knee, "Flying Knee: off the ground, right knee through, both hands ripped down.")),
+                    ("WeaponArt", B(fists.qi_palm, "Sundering Qi Palm: arms open, sink, one planted palm."))]),
     Family("Dao", [(0, -0.158, 0.4), (0, -0.158, -0.4), (0, -0.158, -3.2)], ready=one_handed_ready(grip=(0.55, -0.72, -0.85), dir=(0.2, 0.32, -1), edge=(0, 1, 0.3)),
            guard={"grip": (0.34, -0.2, -0.95), "dir": yawed(-30, 40), "edge": (0.5, 0.2, -1)}, carry={"grip": (0.82, -0.68, -0.6), "dir": (0.14, -0.08, -1), "edge": (0, 1, 0.1), "lh": (-0.95, -0.85, -0.15)},
            notes="Single edge, chopping weight: falling and rising cuts from the shoulder; the free hand braces.",
            strikes=[("Light1", S(slash, "Falling cut left to right.", rise=-0.7, height=-0.05, radius=1.4)), ("Light2", S(slash, "Rising cut.", rise=0.4, height=-0.1, radius=1.3, width=0.72)),
                     ("Light3", S(slash, "Flat sweep through 150 degrees, full pivot.", height=-0.12, radius=1.25, drive=1.0, width=0.6, step=1.05)), ("Light4", S(slash, "Chop on a deep step.", rise=-0.85, height=0.1, radius=1.45, step=1.3)),
                     ("Heavy", S(slash, "Overhead chop through the body line.", rise=-0.7, height=0.1, radius=1.35, step=1.35, lean=0.08)), ("Running", S(slash, "Running flat cut.", radius=1.45, step=1.4)),
-                    ("WeaponArt", S(slash, "Two-beat full sweep.", radius=1.45, drive=1.4, step=1.3))]),
+                    ("WeaponArt", B(arts.gale, "Crimson Gale Massacre: a leap, one cut as wide as his arms, down onto one knee.", True))]),
     Family("Guandao", [(0, -0.158, 0.4), (0, -0.158, -1.0), (0, 0.24, -10.0)], hold=0.8, ready={"grip": (0.32, -0.72, -0.2), "dir": (-0.22, 0.42, -1), "edge": (0, 1, 0.4), "relb": (1, -1, 0.5), "lelb": (-1, -1, 0.3)},
            guard={"grip": (0.28, -0.5, -0.3), "dir": yawed(-18, 40), "edge": (0, 0.6, -1)}, carry={"grip": (-0.05, -0.62, -0.42), "dir": (-0.05, 0.32, -1), "edge": (0, 1, 0.3), "hold": 1.0},
            notes="Right fist at the butt, left on the haft; the arc comes from the hips and the long lever.",
            strikes=[("Light1", S(slash, "Wide flat cleave.", radius=0.5, drive=1.25, step=0.95)), ("Light2", S(slash, "Rising reverse cleave.", rise=0.55, radius=0.5, drive=1.25, step=0.8)),
                     ("Light3", S(thrust, "Long point thrust.", radius=0.5, side=-0.05, step=1.25, height=-0.25)), ("Heavy", S(slash, "Falling full-lever cleave.", rise=-0.8, height=0.1, radius=0.5, drive=1.3, step=1.2)),
-                    ("Running", S(thrust, "Running charge, point first.", radius=0.5, side=-0.05, step=1.3, height=-0.25)), ("WeaponArt", S(slash, "Whirling sweep.", radius=0.5, drive=1.5, step=1.2))]),
+                    ("Running", S(thrust, "Running charge, point first.", radius=0.5, side=-0.05, step=1.3, height=-0.25)), ("WeaponArt", B(arts.cyclone, "Crescent Moon Cyclone: coil, one full turn with the glaive at arm's length, and the brake.", True))]),
     Family("Odachi", [(0, 0, 0.4), (0, 0, -0.7), (0, 0, -6.0)], hold=0.45, ready={"grip": (0.3, -0.62, -0.5), "dir": (-0.15, 0.55, -1), "edge": (0, 1, 0.5), "lelb": (-1, -1, 0.3)},
            guard={"grip": (0.28, -0.35, -0.55), "dir": yawed(-14, 58), "edge": (0, 0.5, -1)}, carry={"grip": (-0.05, -0.6, -0.5), "dir": (-0.05, 0.5, -1), "edge": (0, 1, 0.4)},
            notes="Both fists close on the handle behind the guard. Shared by the Colossal Odachi and Calamity Bone Cleaver: identical timing and blade.",
@@ -297,8 +296,13 @@ FAMILIES = [
     Family("TwinDaggers", [(0, -0.1, 0.1), (0, -0.1, -0.5), (0, -0.1, -2.25)], dual=True, ready=one_handed_ready(grip=(0.5, -0.55, -0.85), dir=(0.05, 0.1, -1), edge=(0, 1, 0.1), lh=(-0.5, -0.45, -0.75), lfing=(0.05, -0.95, -0.25), lpalm=(-1, 0, 0), lelb=(-1, -1, 0.1)),
            guard={"grip": (0.45, -0.15, -0.9), "dir": yawed(-24, 18), "edge": (0.3, 1, 0.2), "lh": (-0.42, -0.05, -0.85), "lfing": (0.1, -0.9, -0.35), "lpalm": (-1, 0, 0)}, carry={"grip": (0.8, -0.6, -0.55), "dir": (0.08, 0, -1), "lh": (-0.8, -0.6, -0.5), "lfing": (0, -1, -0.15), "lpalm": (-1, 0, 0)},
            notes="A sai in each hand: the off hand stays forward with its blade clear of the body.",
-           strikes=[("Light1", S(slash, "Shadow fang.", radius=1.45, step=0.9)), ("Light2", S(slash, "Twin flurry return.", rise=0.5, radius=1.45, step=0.75)), ("Light3", S(slash, "Rising talon.", rise=0.45, radius=1.35, step=1.0)), ("Light4", S(slash, "Falling sai.", rise=-0.8, height=0.1, radius=1.45, step=1.1)),
-                    ("Heavy", S(slash, "Airborne launch uppercut.", rise=1.0, radius=1.32, step=1.2, drive=1.2)), ("Running", S(slash, "Pursuing cut.", radius=1.5, step=1.35)), ("WeaponArt", S(slash, "Nightfall flurry.", radius=1.5, drive=1.3, step=1.2))]),
+           strikes=[("Light1", B(sais.fang, "Shadow Fang: low lunge, right blade opens, left trails like a wing.", True)),
+                    ("Light2", B(sais.flurry, "Twin Flurry: left blade crosses high, right opens under it.", True)),
+                    ("Light3", B(sais.talon, "Rising Talon: both blades cross low and tear apart upward.", True)),
+                    ("Light4", B(sais.falling, "Falling Sai: right falls, then the left from overhead into a deep knee.", True)),
+                    ("Heavy", B(sais.launch, "Airborne Launch: crouch, both blades ripped skyward, off the ground.", True)),
+                    ("Running", B(sais.pursuit, "Pursuing Cut: in low with the blades behind, right through, left after it.", True)),
+                    ("WeaponArt", B(sais.nightfall, "Nightfall Flurry: left, right, left, right, and one full spin.", True))]),
     Family("ChainScythe", [(0, 0, 0.0), (0, 0, -1.0), (1.9, 0, -1.8)], ready=one_handed_ready(grip=(0.65, -0.5, -0.75), dir=(0.15, 0.5, -1), edge=(0, 1, 0.4), lh=(-0.55, -0.55, -0.7)),
            guard={"grip": (0.42, -0.1, -0.9), "dir": yawed(-16, 50), "edge": (0.2, 0.4, -1)}, carry={"grip": (0.85, -0.65, -0.55), "dir": (0.1, 0.1, -1)},
            notes="Sickle in the right fist, chain hanging from it. The hand motion only: the chain's 15-stud reach is not animated by a body clip.",
@@ -418,7 +422,9 @@ def main():
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"clips": {}}
     T = timing()
     failed = 0
-    for f, clip in library(T, only):
+    for f, clip in library(T, only and {o.split("_")[0] for o in only}):
+        if only and not only & {f.weapon, clip.name}:
+            continue
         baked = clip.bake()
         stats, problems = validate(f, clip, baked)
         path = OUT / (clip.name + ".rbxmx")

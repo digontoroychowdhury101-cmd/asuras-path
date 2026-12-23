@@ -105,7 +105,7 @@ check("far from the summit barrier", (barrier.X - o.X) ^ 2 + (barrier.Z - o.Z) ^
 local service = fs.readFile("src/server/Services/WorldService.luau")
 check("WorldService asks the gate", string.find(service, "Flashback.due(s.Bosses, s.Discoveries", 1, true) ~= nil)
 check("WorldService saves once through ReadFind", string.find(service, "WorldService.ReadFind(s.UserId, Flashback.Id) == \"Read\"", 1, true) ~= nil)
-check("WorldService runs it in the sweep", string.find(service, "flashback(s, position, clock)", 1, true) ~= nil)
+check("WorldService runs it in the sweep", string.find(service, "guarded(s, \"Flashback\", flashback, s, position, clock)", 1, true) ~= nil)
 local client = fs.readFile("src/client/Controllers/AbbotFlashback.client.luau")
 check("ghosts never collide", string.find(client, "part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false", 1, true) ~= nil)
 check("ghost limbs turn at their joints only", string.find(client, "j.C0 * turn * j.C1:Inverse()", 1, true) ~= nil)

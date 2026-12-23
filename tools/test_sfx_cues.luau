@@ -169,9 +169,8 @@ check("an enemy sounds a mark at most once per MarkGap",
 check("a Deathblow event plays Deathblow in place of the generic hit",
 	has("src/client/Controllers/GameFeelController.luau", 'or (kind=="Deathblow" and playSlice(self,"Deathblow",1.0,point))'))
 check("ActorPose reports landings, never on a release",
-	has("src/client/Controllers/ActorPose.luau", "if onPlant and not release then")
-		and has("src/client/Controllers/ActorPose.luau", "SfxCues.landed(leftWas, plant.Left)")
-		and has("src/client/Controllers/ActorPose.luau", "SfxCues.landed(rightWas, plant.Right)"))
+	has("src/client/Controllers/ActorPose.luau", "if not release then\n\t\tsounded(self, leftWas, rightWas)")
+		and has("src/client/Controllers/ActorPose.luau", "SfxCues.landed(was, foot)"))
 check("a step on the stilled lake leaves rings, for players and for a boss",
 	select(2, string.gsub(fs.readFile("src/client/Controllers/Footsteps.luau"), "ripple%(", "")) == 3
 		and has("src/server/Services/BossArenas.luau", 'still:SetAttribute("AsuraStepSurface", "Water")'))

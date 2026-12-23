@@ -74,7 +74,7 @@ local blockHit: any = nil
 local casts = {}
 local groundY: ((x: number, z: number) -> number?) = function() return 0 end
 local Workspace: any = {
-	Children = {}, GetServerTimeNow = function() return clock end, WaitForChild = function() return nil end, GetAttribute = function() return nil end,
+	Children = {}, GetServerTimeNow = function() return clock end, WaitForChild = function() return nil end, Switches = {}, GetAttribute = function(self, name) return self.Switches[name] end,
 	Blockcast = function(_, cframe, size, direction, params)
 		table.insert(casts, { From = cframe.Position, Direction = direction, Filter = params.FilterDescendantsInstances })
 		return blockHit
@@ -90,7 +90,7 @@ local Workspace: any = {
 local PlaybackScale, ActorPose
 local reduced = false
 local shared = finder({
-	Simulation = finder({ CombatRules = Combat, LocalPrediction = Prediction, AnimationTiming = Timing, FootStep = Foot, WeaponSchema = Weapons, MoveSchema = require("../src/simulation/MoveSchema") }),
+	Simulation = finder({ CombatRules = Combat, LocalPrediction = Prediction, AnimationTiming = Timing, FootStep = Foot, StrikeGeometry = Strike, WeaponSchema = Weapons, MoveSchema = require("../src/simulation/MoveSchema") }),
 	Shared = finder({ AnimationCatalog = Catalog, WorldDefinitions = { Mobs = {} }, StrikeTrajectories = Trajectories, CombatSettings = Settings,
 		EffectsPreference = { reducedMotion = function() return reduced end }, SfxCues = require("../src/shared/SfxCues") }),
 })
@@ -128,7 +128,8 @@ local function load(path: string, script: any?)
 end
 PlaybackScale = load("src/client/Controllers/PlaybackScale.luau")
 ActorPose = load("src/client/Controllers/ActorPose.luau")
-local poseFor = setmetatable({ PlaybackScale = PlaybackScale, ActorPose = ActorPose }, nil)
+local heard: { { any } } = {} -- what CombatFeedback plays of its own
+local poseFor = setmetatable({ PlaybackScale = PlaybackScale, ActorPose = ActorPose, SpatialAudio = { at = function(...) table.insert(heard, { ... }) end } }, nil)
 local World = load("src/client/Controllers/WorldStateController.luau")
 local Fighter = load("src/client/Controllers/FighterAnimations.luau", { Parent = poseFor })
 local net = finder({ StateSnapshots = { OnClientEvent = quiet } })
@@ -246,7 +247,7 @@ local function scene(rig)
 		end,
 		AnimationPlayed = quiet, GetPlayingAnimationTracks = function() return {} end,
 	}
-	local humanoid = { RigType = roblox.Enum.HumanoidRigType.R15, FindFirstChildOfClass = function() return animator end }
+	local humanoid = { RigType = roblox.Enum.HumanoidRigType.R15, FindFirstChildOfClass = function() return animator end, GetState = function() return roblox.Enum.HumanoidStateType.Running end }
 	local entity = { Id = 1, Model = model, Root = root, Humanoid = humanoid, Boss = false, Snapshot = nil, UpdatedAt = clock, Age = 0, Connections = {} }
 	state.Entities[1] = entity
 	local function publish(age)
@@ -884,7 +885,7 @@ do
 			resolve = function() return { Key = "Boss_Smash", Source = "Custom", Id = "rbxassetid://9", Priority = "Action", Looped = false, Speed = 1 } end }
 		local track = newTrack("rbxassetid://9")
 		local animator = { LoadAnimation = function() return track end }
-		local humanoid = { RigType = roblox.Enum.HumanoidRigType.R15, FindFirstChildOfClass = function() return animator end }
+		local humanoid = { RigType = roblox.Enum.HumanoidRigType.R15, FindFirstChildOfClass = function() return animator end, GetState = function() return roblox.Enum.HumanoidStateType.Running end }
 		local attrs = { AsuraLookKey = "Boss" }
 		local model = { Name = "Boss", GetAttribute = function(_, n) return attrs[n] end, SetAttribute = function(_, n, v) attrs[n] = v end,
 			FindFirstChild = function() return nil end, FindFirstChildOfClass = function() return humanoid end }
@@ -1027,6 +1028,13 @@ do
 	check("T-FW-04 released feet follow the clip", near(state.Left.X, 2.5) and state.Left.Lock == 0)
 	Foot.update(state, input(3, 0), 1 / 60)
 	check("T-FW-04 the next contact captures where the foot now is", near(state.Left.X, 2.5) and state.Left.Lock == 1)
+	do -- A jump on the spot: seen last with the floor out of reach, then back on it without a step sideways.
+		local air = input(3, 0, 0, 0, 0, true)
+		air.LeftGround, air.RightGround = 6, 6
+		Foot.update(state, air, 1 / 60)
+		Foot.update(state, input(3, 0), 1 / 60)
+		check("T-FW-04 a landing on the spot puts both feet back on the floor", state.Left.Y == 0 and state.Right.Y == 0, state.Left.Y)
+	end
 	Foot.update(state, input(90, 0), 1 / 60)
 	check("T-FW-05 a teleport re-seats, it does not swing across", near(state.Left.X, 89.5) and not state.Left.Swinging)
 	state = Foot.new()
@@ -1148,7 +1156,57 @@ do
 		pose:SetStep(V3.new(0, 0, -2))
 		pose:Apply(1 / 60, 40)
 		check("T-FW-11 a strike step moves the body, not the root", near(m.Root.Transform.Position.Z, -2, 1e-6) and root.Position == rootCF.Position)
+		-- A cut cancelled at full stretch, its step kept: the real body walks up under it (Carry) as the next clip starts.
+		local far, jump, back = -2, 0, 0
+		pose:SetStep(V3.new(0, 0, -2)); pose:Apply(1 / 60, 40.02)
+		for i = 1, 40 do
+			local step = math.max(2 - 0.5 * i, 0)
+			local walked = V3.new(0, 0, if i <= 4 then -0.5 else 0)
+			root.CFrame += walked; root.Position += walked
+			pose:Carry(walked)
+			if i == 1 then pose:Transition() end
+			pose:SetStep(V3.new(0, 0, -step))
+			m.Root.Transform = CF.identity
+			pose:Apply(1 / 60, 40.02 + i / 60)
+			local drawn = root.Position.Z + m.Root.Transform.Position.Z
+			jump, back = math.max(jump, math.abs(drawn - far)), math.max(back, drawn + 2)
+			far = drawn
+		end
+		check("T-FW-11 a chained cut with its step kept never throws or drags the drawn body", jump < 0.01 and back < 0.01, jump .. " " .. back)
 		pose:Destroy()
+	end
+
+	-- A blow turns the struck chest the way it was driven, then lets it come home; the legs and the root are left alone.
+	do
+		local function struck(from, along, times, dies)
+			local model, m = makeRig(1)
+			local rootCF = CF.new(0, 3.1924, 0)
+			local root = { CFrame = rootCF, Position = rootCF.Position, AssemblyLinearVelocity = V3.zero, Size = V3.new(2, 2, 1) }
+			local pose = ActorPose.attach(model, root, false)
+			m.Root.Parent.CFrame = rootCF
+			for _ = 1, times or 1 do ActorPose.struck(model, from, along, math.rad(15)) end
+			local most, peak, at, last = 0, CF.identity, 0, 0
+			for i = 1, 60 do
+				if i == 4 then pose:Release(dies == true) end
+				pose:Apply(1 / 60, 60 + i / 60)
+				local a = select(2, m.Waist.Transform:ToAxisAngle())
+				if a > most then most, peak, at = a, m.Waist.Transform, i / 60 end
+				last = a
+			end
+			local still = m.Root.Transform == CF.identity and m.LeftHip.Transform == CF.identity
+			local at20 = math.deg(most)
+			pose:Destroy()
+			return peak, at20, at, last, still
+		end
+		local peak, most, at, last, still = struck(V3.new(0, 3, -4), V3.new(0, 0, 1))
+		check("T-FW-13 a punch from the front tips the chest back", peak.UpVector.Z > 0.2, peak.UpVector)
+		check("T-FW-13 by what it was told, within a tenth of a second", most > 13 and most < 15.5 and at < 0.1, most .. " at " .. at)
+		check("T-FW-13 and it comes home with nothing else moved", last < 1e-3 and still, last)
+		check("T-FW-13 a killing blow's turn comes home too", select(4, struck(V3.new(0, 3, -4), V3.new(0, 0, 1), 1, true)) < 1e-3)
+		check("T-FW-13 one from behind throws it forward", struck(V3.new(0, 3, 4), V3.new(0, 0, -1)).UpVector.Z < -0.2)
+		check("T-FW-13 a cut to the right and one to the left turn it opposite ways",
+			struck(V3.new(0, 3, -4), V3.new(1, 0, 0)).LookVector.X > 0.1 and struck(V3.new(0, 3, -4), V3.new(-1, 0, 0)).LookVector.X < -0.1)
+		check("T-FW-13 blows landing together never fold it", select(2, struck(V3.new(0, 3, -4), V3.new(0, 0, 1), 5)) < 32.1)
 	end
 
 	-- The avatar joint upgrade (StarterPlayer.AvatarJointUpgrade) builds R15 rigs on AnimationConstraint joints. The same
@@ -1649,7 +1707,7 @@ do
 			AnimationPlayed = quiet, GetPlayingAnimationTracks = function() return {} end,
 		}
 		local entity = { Id = id, Model = rig, Root = root, Boss = false, UpdatedAt = clock, Age = 0, Connections = {},
-			Humanoid = { RigType = roblox.Enum.HumanoidRigType.R15, FindFirstChildOfClass = function() return animator end } }
+			Humanoid = { RigType = roblox.Enum.HumanoidRigType.R15, FindFirstChildOfClass = function() return animator end, GetState = function() return roblox.Enum.HumanoidStateType.Running end } }
 		s.State.Entities[id] = entity
 		local function publish()
 			sampleTick += 2
@@ -2015,6 +2073,71 @@ do
 	end
 end
 
+-- T-KS. The kept step: a light gains its ground and the drawn body never slides home.
+do
+	local function swing(on, foe, floor, spoil)
+		local s = scene()
+		Workspace.Switches.AsuraKeptStep = on
+		if foe then s.State.Entities[2] = { Id = 2, Kind = "Enemy", Model = roblox.Instance.new("Model"), Root = { Position = foe, CFrame = CF.new(foe) }, Snapshot = nil, UpdatedAt = clock, Age = 0 } end
+		if floor then groundY = floor end
+		assert(Combat.tryAttack(s.Fighter, "Light", clock))
+		s.Publish()
+		local first, best, back, most = s.Root.Position.Z, 0, 0, 0
+		for i = 1, 40 do
+			Combat.step(s.Fighter, clock, 1 / 60)
+			if spoil then spoil(s, i) end
+			s.Publish()
+			local was = s.Root.Position.Z
+			s.Frame()
+			most = math.max(most, was - s.Root.Position.Z)
+			local actor = s.Animations.Actors[s.Entity.Model]
+			local drawn = first - s.Root.Position.Z - actor.Step.Z
+			best = math.max(best, drawn)
+			back = math.max(back, best - drawn)
+		end
+		groundY = function() return 0 end
+		Workspace.Switches.AsuraKeptStep = nil
+		return first - s.Root.Position.Z, back, best, most
+	end
+	local gained, back, best = swing(nil)
+	check("T-KS-01 off: the body slides home as before", near(gained, 0) and back > 1.5, back)
+	gained, back, best = swing(true)
+	check("T-KS-02 on: the cut keeps its ground", best > 1.5 and near(gained, best, 0.05), gained .. " of " .. best)
+	check("T-KS-02 and the drawn body never slides back", back < 0.05, back)
+	check("T-KS-03 the real body is never thrown", select(4, swing(true)) <= 30 / 60 + 1e-6)
+	check("T-KS-04 it stops short of a foe", (swing(true, V3.new(0, 3, -4))) < 0.3)
+	check("T-KS-05 a foe behind stops nothing", (swing(true, V3.new(0, 3, 3))) > 1.5)
+	check("T-KS-06 it stops at a ledge", (swing(true, nil, function(_, z) return if z > -1.6 then 0 else nil end)) < 0.7)
+	check("T-KS-07 a body struck mid-swing gains nothing", near((swing(true, nil, nil, function(s, i)
+		if i >= 4 then s.Fighter.State, s.Fighter.StateStart, s.Fighter.StateEnd = "Hitstun", clock, clock + 1 end
+	end)), 0))
+	check("T-KS-08 nor does a rooted one", near((swing(true, nil, nil, function(s) s.Entity.Model:SetAttribute("RootUntil", clock + 1) end)), 0))
+end
+
+-- T-DB. The server settles a deathblow at the press; what is heard and seen of it waits for the blade.
+do
+	local env, waits, told = environment(nil), {}, {}
+	env.task = { delay = function(seconds, run, ...) table.insert(waits, { seconds, run, ... }) end }
+	local Late = luau.load(fs.readFile("src/client/Controllers/WorldStateController.luau"), { debugName = "Late", environment = env })()
+	local state = setmetatable({ EventListeners = { function(event) table.insert(told, event.Kind) end } }, Late)
+	local function send(age)
+		state:Receive({ v = "Asura1", t = clock - age, e = { { k = 8, s = 1, t = 2, v = 40 }, { k = 4, s = 1, t = 2, v = 5 } } })
+	end
+	send(0.1)
+	check("T-DB-01 a hit is told at once, the deathblow not yet", #told == 1 and told[1] == "Hit", table.concat(told, ","))
+	check("T-DB-02 it waits for the blade, less the time it spent on the way", #waits == 1 and near(waits[1][1], 0.36, 1e-6), waits[1] and waits[1][1])
+	waits[1][2](waits[1][3], waits[1][4])
+	check("T-DB-03 then it is told", told[2] == "Deathblow")
+	send(0.6)
+	table.clear(waits)
+	state.CueListeners = { function(cue) table.insert(told, cue.Kind) end }
+	state:Receive({ v = "Asura1", t = clock, cue = "SignatureFinisher", s = 1, d = {} })
+	state:Receive({ v = "Asura1", t = clock, cue = "SpellStartup", s = 1, d = {} })
+	check("T-DB-05 a signature finisher's cue waits with it, no other cue does", #waits == 1 and told[#told] == "SpellStartup")
+	table.remove(told)
+	check("T-DB-04 one that comes after the blade is told at once", #waits == 1 and told[3] == "Deathblow")
+end
+
 -- T-FB. CombatFeedback constructed and destroyed for real.
 do
 	local Feedback = load("src/client/Controllers/CombatFeedback.luau", { Parent = poseFor })
@@ -2026,6 +2149,70 @@ do
 	local feedback = Feedback.new(state, camera)
 	local blur, vignette = feedback.Blur, feedback.Vignette
 	check("T-FB-01 construction parents its blur and vignette", blur.Parent ~= nil and vignette.Parent == gui)
+	-- T-FB-04. A blow weighs what its move does.
+	do
+		local bodies, kicks = {}, {}
+		local function body(id)
+			local attrs = {}
+			local model = { GetAttribute = function(_, n) return attrs[n] end }
+			bodies[id] = { Id = id, Kind = if id == 1 then "Player" else "Enemy", Model = model, Root = { CFrame = CF.new(0, 3, 0), Position = V3.new(0, 3, -4 * id) }, Attrs = attrs }
+		end
+		body(1); body(2)
+		state.LocalId, state.Entities, state.Get = 1, bodies, function(_, id) return bodies[id] end
+		camera.Impulse = function(_, direction, magnitude, fov) table.insert(kicks, { Direction = direction, Magnitude = magnitude, Fov = fov }) end
+		local at = 100
+		local function land(kind, weapon, move, late, telegraph, lands)
+			at += 10; clock += 10
+			table.clear(kicks)
+			bodies[1].Attrs.AsuraStrike = Strike.encode({ Arc = 10, Reach = 7, Lunge = 1, Yaw = 0, Start = at, Active = 0.05, Weapon = weapon, Bonus = 0, Scale = 1, Move = move, Baked = true })
+			bodies[2].Attrs.AsuraTelegraph = telegraph and string.format("%s|%.3f", telegraph, at + (lands or 0.4))
+			feedback:Update(0)
+			bodies[2].Attrs.AsuraTelegraph = nil -- the server clears it before the counter is sent
+			feedback:Event({ Kind = kind, Source = 1, Target = 2, Time = at + (late or 0.03) }, V3.new(0, 0, -1))
+			local hold = 0
+			for ms = 1, 200 do if PlaybackScale.of(bodies[2].Model, clock + ms / 1000) == 0 then hold = ms / 1000 end end
+			return hold, kicks[1]
+		end
+		local light, lightKick = land("Hit", "Jian", "Jian_L2")
+		local heavy, heavyKick = land("Hit", "Dao", "Dao_Heavy")
+		check("T-FB-04 a heavy holds longer than a light", near(light, 0.05, 0.002) and near(heavy, 0.09, 0.002), light .. " " .. heavy)
+		check("T-FB-04 and kicks the camera at least three times as hard", heavyKick.Magnitude > 3 * lightKick.Magnitude and lightKick.Magnitude > 0.3)
+		check("T-FB-04 a cut shoves the picture the way the blade went", heavyKick.Direction.X > 0.7, heavyKick.Direction)
+		local _, thrust = land("Hit", "Jian", "Jian_L1")
+		check("T-FB-04 a thrust dips it, its own way is all depth", thrust.Direction.Y < -0.9, thrust.Direction)
+		check("T-FB-04 a blow from a strike long over keeps the plain weight", select(2, land("Hit", "Dao", "Dao_Heavy", 2)).Magnitude < 0.12)
+		check("T-FB-04 a heavy into the long hand is the longest stop", near((land("CounterHit", "Dao", "Dao_Heavy", nil, "Heavy|Unarmed_HangingPalm")), 0.12, 0.002))
+		check("T-FB-04 and the only one with a sound under the hit", #heard == 1 and heard[1][1] == "GithubHeavyImpact", #heard)
+		check("T-FB-04 no other counter is", (land("CounterHit", "Dao", "Dao_Heavy", nil, "Light|Unarmed_L1")) < 0.1 and #heard == 1)
+		check("T-FB-04 nor one long after the hand was shown", (land("CounterHit", "Dao", "Dao_Heavy", nil, "Heavy|Unarmed_HangingPalm", -4)) < 0.1 and #heard == 1)
+		local finish, finishKick = land("Deathblow", "Dao", "Dao_Heavy", 5)
+		check("T-FB-05 the deathblow is the longest stop and the hardest kick, and dips the view", near(finish, 0.16, 0.002)
+			and finishKick.Magnitude > 1.4 * heavyKick.Magnitude and finishKick.Direction.Y < -0.9, finish)
+		local me, on = state.LocalId, camera.Locked
+		state.LocalId, camera.Locked = 99, 2
+		check("T-FB-05 an ally's finish on the foe you hold stays light", select(2, land("Deathblow", "Dao", "Dao_Heavy", 5)).Magnitude < 0.6)
+		state.LocalId, camera.Locked = me, on
+		check("T-FB-05 and has a low, long blow under its own sound", heard[#heard][1] == "HeavyImpactArmour", heard[#heard][1])
+		body(3); body(4)
+		land("Hit", "Dao", "Dao_Heavy")
+		for id = 3, 4 do feedback:Event({ Kind = "Hit", Source = 1, Target = id, Time = at + 0.03 }, V3.new(0, 0, -1)) end
+		check("T-FB-04 one swing through three foes kicks once", #kicks == 1, #kicks)
+		state.LocalId, camera.Locked = 4, 2
+		check("T-FB-04 an ally's heavy on your foe is not your blow", land("Hit", "Dao", "Dao_Heavy") < 0.06 and kicks[1].Magnitude < 0.12)
+		state.LocalId, camera.Locked = 1, nil
+		local real, turned = ActorPose.struck, {}
+		ActorPose.struck = function(_, _, along, angle) table.insert(turned, { along, angle }) end
+		land("Hit", "Dao", "Dao_Heavy"); land("Hit", "Jian", "Jian_L1"); land("Armored", "Dao", "Dao_Heavy"); land("Block", "Dao", "Dao_Heavy")
+		check("T-FB-04 a light that lands on its first tick, its start rounded up past it, is still a blow", near(land("Hit", "Jian", "Jian_L2", -0.0004), 0.05, 0.002) and #turned == 3, #turned)
+		bodies[1].Attrs.AsuraStrike, bodies[1].Boss = nil, true
+		feedback:Event({ Kind = "Hit", Source = 1, Target = 2, Time = at + 5 }, V3.new(0, 0, -1))
+		check("T-FB-04 a boss's stomp turns it as a heavy does", #turned == 4 and turned[4][2] == turned[1][2], #turned)
+		bodies[1].Boss = nil
+		ActorPose.struck = real
+		check("T-FB-04 a hit turns the struck chest the way the blade went, a heavy furthest, armour and guard not at all",
+			turned[1][1].X > 0.6 and turned[1][1].Z < -0.5 and math.abs(turned[2][1].X) < 1e-6 and turned[1][2] > 1.5 * turned[2][2], #turned)
+		PlaybackScale.clear("HitStop")
+	end
 	local body = {}
 	clock = 500
 	feedback:HitStop({ body }, 0.5, "1:2")

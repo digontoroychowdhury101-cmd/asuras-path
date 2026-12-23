@@ -148,6 +148,7 @@ export type Fighter = {
 	Sprinting: boolean,
 	DeflectPressedAt: number,
 	DeflectWindow: number,
+	DeflectScale: number?, -- Studio trial only (FoeTrial): times the base window, never against red attacks, to feel other values before one is chosen
 	LastDeflectPress: number,
 	DeflectChain: number,
 	-- The press that last earned deflect Qi: one press covering several contacts is paid once.
@@ -199,6 +200,7 @@ export type Fighter = {
 	Turning: ("Light" | "Heavy")?,
 	-- ActiveHP floors at 1 (multi-phase bosses); cleared for the final phase.
 	KOProtected: boolean,
+	FormToCome: boolean?, -- a boss with another form ahead; a guard captain's knots protect him from a KO without this
 	InvulnerableUntil: number,
 	PendingHeal: number,
 	PendingHealAt: number,
@@ -228,6 +230,8 @@ export type HitContext = {
 	Facing: boolean,
 	-- Hurtbox region struck by the lag-compensated query.
 	Region: InjuryRegion,
+	-- A foe's blow on a player from behind does no more than one from the front. The rear bonus is the player's reward.
+	NoRearBonus: boolean?,
 	-- Server-authored weak-point bonus, applied only after defenses accept a clean hit.
 	PostureBonus: number?,
 	-- A contact resolved after a bounded defender grace (TIMING_CONTRACT §5.3): the move that made it and the
@@ -642,6 +646,7 @@ function Rules.context(f: Fighter, now: number, extra: Context?): Context
 		DeflectReady = true,
 		Qi = f.Qi,
 		ArmTier = Rules.armTier(f),
+		PostureLimit = Rules.maxPosture(f),
 	}
 	if extra then
 		for key, value in extra :: any do
@@ -1072,13 +1077,17 @@ function Rules.tryDeflect(f: Fighter, now: number, pressTime: number?): (boolean
 	if f.State == "Hitstun" or f.State == "Blockstun" then
 		pressed = math.max(pressed, f.StateStart) -- never retroactive: a window cannot cover a contact already resolved
 	end
-	if pressed - f.LastDeflectPress <= posture.DeflectSpamLockout then
+	local lockout = posture.DeflectSpamLockout
+	if f.DeflectScale then -- a wider window waits longer for a second press, so that blind taps still deflect a third at most
+		lockout = math.max(lockout, 3 * (posture.DeflectWindow * f.DeflectScale + Tempo.TickSeconds))
+	end
+	if pressed - f.LastDeflectPress <= lockout then
 		f.DeflectChain += 1
 	else
 		f.DeflectChain = 0
 	end
 	f.LastDeflectPress = pressed
-	local base = Schema.headDeflectWindow(f.Injuries.Head)
+	local base = Schema.headDeflectWindow(f.Injuries.Head) * (f.DeflectScale or 1)
 	f.DeflectWindow = math.max(posture.DeflectChainFloor, base * (1 - posture.DeflectSpamDecay) ^ f.DeflectChain)
 	f.DeflectPressedAt = pressed
 	clearMove(f)
@@ -1397,7 +1406,7 @@ function Rules.applyBossAttack(source: Fighter, target: Fighter, now: number, da
 	-- Same deflect rule as every other contact (Stage 2): the press's own window, scaled by head injury and spam
 	-- decay, with half-tick tolerance, never wider than the baseline window. A success resets the spam chain.
 	-- As for every perilous strike, only a deliberate press counts (isPerilousDeflectTimed).
-	if (kind == "PerilousThrust" or kind == "PerilousCut") and facing and Rules.isPerilousDeflectTimed(target, at, Settings.Posture.DeflectWindow) then
+	if (kind == "PerilousThrust" or kind == "PerilousCut") and facing and Rules.isPerilousDeflectTimed(target, at) then
 		if not untouchable(target, now, held) then
 			target.DeflectChain = 0
 			target.LastDeflectPress = -NEVER
@@ -1442,7 +1451,12 @@ function Rules.executeDeathblow(attacker: Fighter, victim: Fighter, now: number,
 	attacker.DeathblowPartner = victim.Id
 	victim.DeathblowPartner = attacker.Id
 	local damage = math.max(deathblow.MinimumDamage, victim.MaxHP * deathblow.DamageFraction) * (if attacker.SignatureFinisher then 1.2 else 1)
-	if lethal then damage = math.huge end
+	if lethal then
+		damage = math.huge
+	elseif victim.FormToCome then
+		-- The finish leaves what it leaves a fresh boss, so the next form is a fight and not one blow.
+		damage = math.min(damage, victim.ActiveHP - victim.MaxHP * (1 - deathblow.DamageFraction))
+	end
 	local dealt = Rules.applyDamage(victim, damage, "Deathblow", now)
 	if deathblow.ClearsPosture then
 		victim.Posture = 0
@@ -1504,9 +1518,9 @@ end
 -- A perilous strike needs a deliberate press: the first of a burst, or one quick correction (DeflectChain 0 or 1).
 -- Later rapid presses keep their shrunken window for ordinary strikes but never deflect a perilous one, so mashing
 -- Guard cannot answer it. Boss perilous combos space their contacts at least 0.38 s apart, wider than
--- DeflectSpamLockout, so one timed press per contact stays at chain 0.
-function Rules.isPerilousDeflectTimed(defender: Fighter, hitTime: number, cap: number?): boolean
-	return defender.DeflectChain <= Settings.Posture.PerilousDeflectChainMax and Rules.isDeflectTimed(defender, hitTime, cap)
+-- DeflectSpamLockout, so one timed press per contact stays at chain 0. Its window is never wider than the game's own.
+function Rules.isPerilousDeflectTimed(defender: Fighter, hitTime: number): boolean
+	return defender.DeflectChain <= Settings.Posture.PerilousDeflectChainMax and Rules.isDeflectTimed(defender, hitTime, Settings.Posture.DeflectWindow)
 end
 
 local function hitstunFor(move: MoveData): number
@@ -1632,7 +1646,7 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 		and (defenderState == "Active" or defenderState == "Recovery")
 	local counter = (defenderState == "Startup" or dodged) and not armored
 	local counterScale = Settings.Counter
-	local critical = if hit.Facing then 1 else (attackerWeapon.CriticalMultiplier or 1.5)
+	local critical = if hit.Facing or hit.NoRearBonus then 1 else (attackerWeapon.CriticalMultiplier or 1.5)
 	local damage = critical * Schema.damage(move.BaseDamage, snap.ArmTier) * snap.DamageScale * (if counter then counterScale.HitMultiplier else 1)
 	local category: DamageCategory = move.Kind
 	local dealt = Rules.applyDamage(defender, damage, category, now, snap.DefenderProtection)

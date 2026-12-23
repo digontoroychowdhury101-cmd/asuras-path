@@ -24,6 +24,7 @@ export type Spec = {
 	Rest: { number }, -- seconds between phrases, least and most
 	Notice: number, -- seconds before it answers anything it sees
 	Sight: number, -- seconds the player must have had it in view before it starts a blow
+	Patience: number, -- seconds without that before it strikes all the same, with the longer warning a turned back gets (MobSpacing.RearLead)
 	GiveUp: number, -- seconds it walks after a player before it drops the phrase
 	Poise: number, -- its poise while a heavy of its own is under way
 	Steps: { [string]: Step },
@@ -65,12 +66,12 @@ export type Mind = {
 	OpenedFor: number,
 	Hits: number,
 	Backed: boolean, -- it has just slipped back out of a blow
-	Seen: number, -- seconds the player has had it in view; no blow starts before Sight
+	Seen: number, -- seconds the player has had it in view
+	SeenAt: number, -- when that was last long enough
 	Heard: boolean, -- the hand has opened to blocked lights since the last phrase (once is all, or a slow poker would hold it there)
 	HitAt: number,
-	Slip: boolean, -- it will step back as soon as it can stand
+	Slip: boolean, -- a heavy has hurt it: it will step back as soon as it can, one hand out
 	Countered: boolean, -- it will stand open once this stagger ends
-	Wary: boolean, -- a heavy has hurt it: it shows a hand as soon as its guard is up
 	Struck: number, StruckAt: number, -- blows landed on it in a row
 	AwayFor: number,
 	Rush: boolean,
@@ -102,15 +103,15 @@ export type Act = {
 
 local Tactics = {} :: any
 local NEVER = math.huge
-local HELPLESS = { GuardBroken = true, StaminaBroken = true, StanceBroken = true, DeathblowAttacker = true }
+local HELPLESS = { GuardBroken = true, StaminaBroken = true, StanceBroken = true, DeathblowAttacker = true, DeathblowVictim = true }
 
 function Tactics.new(spec: Spec, act: Act, poise: number, random: () -> number, now: number): Mind
 	return {
 		Spec = spec, Act = act, Random = random, Poise = poise, Habits = {}, Phrase = nil, Index = 1, Last = "", Queued = spec.Opener,
 		NextAt = now, DropAt = NEVER, GuardAt = now, Hand = "Listening" :: Hand, HandFrom = NEVER, HandUntil = -NEVER,
 		Hurry = false, Firm = false, Landed = false,
-		OpenUntil = -NEVER, OpenedFor = -NEVER, Hits = 0, Heard = false, HitAt = -NEVER, Slip = false, Countered = false, Wary = false,
-		Struck = 0, StruckAt = -NEVER, Backed = false, Seen = 0, AwayFor = 0, Rush = false,
+		OpenUntil = -NEVER, OpenedFor = -NEVER, Hits = 0, Heard = false, HitAt = -NEVER, Slip = false, Countered = false,
+		Struck = 0, StruckAt = -NEVER, Backed = false, Seen = 0, AwayFor = 0, Rush = false, SeenAt = now,
 	}
 end
 
@@ -174,20 +175,21 @@ local function guess(mind: Mind): Hand
 end
 
 -- Between phrases it stands behind its guard.
-local function rest(mind: Mind, now: number)
+local function rest(mind: Mind, now: number, free: number?)
 	mind.Phrase, mind.GuardAt = nil, now
 	mind.NextAt = now + between(mind, mind.Spec.Rest)
 	local hand = mind.Spec.Hand
 	if mind.Random() < hand.Chance + hand.LeanLight * (mind.Habits.Light or 0) + hand.LeanHeavy * (mind.Habits.Heavy or 0) then
-		show(mind, guess(mind), now, hand.OpenAfter, hand.Hold)
+		show(mind, guess(mind), now, math.max(hand.OpenAfter, (free or now) - now + hand.Show), hand.Hold)
 	end
 end
 
 local function open(mind: Mind, self: any, seconds: number, now: number)
 	lower(mind, self)
-	mind.Act.Cancel()
 	mind.Phrase, mind.Hits = nil, 0
-	if Combat.openFor(self, now, seconds) then
+	local opened = Combat.openFor(self, now, seconds)
+	mind.Act.Cancel()
+	if opened then
 		mind.OpenUntil, mind.GuardAt, mind.NextAt = now + seconds, now + seconds, now + seconds -- the opening is the player's; the turn after it is its own
 		mind.Act.Stance("Open")
 	end
@@ -197,8 +199,8 @@ end
 function Tactics.stop(mind: Mind, self: any, now: number)
 	lower(mind, self)
 	mind.Act.Cancel()
-	mind.Phrase, mind.Slip, mind.Countered, mind.Wary, mind.Hits, mind.Rush, mind.Hurry = nil, false, false, false, 0, false, false
-	mind.GuardAt, mind.NextAt, mind.Backed, mind.Seen = now, now + mind.Spec.Rest[1], false, 0
+	mind.Phrase, mind.Slip, mind.Countered, mind.Hits, mind.Rush, mind.Hurry = nil, false, false, 0, false, false
+	mind.GuardAt, mind.NextAt, mind.Backed, mind.Seen, mind.SeenAt = now, now + mind.Spec.Rest[1], false, 0, now
 	self.PoiseArmor = mind.Poise
 end
 
@@ -218,12 +220,8 @@ function Tactics.pursue(mind: Mind, self: any, now: number)
 	mind.Phrase, mind.Slip, mind.Rush, mind.Hurry = nil, false, false, false
 	mind.GuardAt = now
 	self.PoiseArmor = mind.Poise
-	if mind.Backed then -- it was the foe that stepped back: it comes in behind its guard
-		mind.Backed = false
-	else
-		mind.Queued = mind.Spec.Chase
-		remember(mind, "Away")
-	end
+	mind.Backed, mind.Queued = false, mind.Spec.Chase
+	remember(mind, "Away")
 end
 
 -- What a combat event taught it. `role` says whether this foe dealt the event's blow or took it; `kind` is the blow's move kind.
@@ -234,7 +232,7 @@ function Tactics.event(mind: Mind, self: any, event: string, role: "Dealt" | "To
 			remember(mind, "Guard")
 		elseif event == "DeflectSpark" then
 			remember(mind, "Deflect")
-			rest(mind, now)
+			rest(mind, now, self.RecoilUntil)
 			mind.GuardAt = self.RecoilUntil
 		elseif event == "Evade" then
 			remember(mind, "Dodge")
@@ -244,7 +242,7 @@ function Tactics.event(mind: Mind, self: any, event: string, role: "Dealt" | "To
 		return
 	end
 	if event == "DeflectSpark" then -- its hand turned the player's blow: it answers at once
-		remember(mind, if light then "Light" else "Heavy")
+		remember(mind, if self.Turning == "Heavy" then "Heavy" else "Light") -- the turned player's move is already gone
 		lower(mind, self)
 		self.Posture = math.max(0, self.Posture - mind.Spec.Hand.Steady)
 		mind.Hits, mind.Hurry = 0, true
@@ -252,7 +250,7 @@ function Tactics.event(mind: Mind, self: any, event: string, role: "Dealt" | "To
 	elseif event == "Block" then
 		remember(mind, if light then "Light" else "Heavy")
 		if not light then
-			mind.Slip, mind.Wary = true, true -- a heavy it is not reaching for always breaks its guard; then it steps back
+			mind.Slip = true -- a heavy it is not reaching for always breaks its guard; then it steps back
 			open(mind, self, mind.Spec.Open.Broken, now)
 			return
 		end
@@ -271,7 +269,7 @@ function Tactics.event(mind: Mind, self: any, event: string, role: "Dealt" | "To
 		remember(mind, if light then "Light" else "Heavy")
 		mind.Act.Cancel() -- a warned blow it can no longer throw is dropped, never thrown late
 		mind.Phrase, mind.Hurry = nil, false
-		mind.Slip, mind.Wary = mind.Slip or not light, mind.Wary or not light
+		mind.Slip = mind.Slip or not light
 		mind.Struck = if now - mind.StruckAt < 1 then mind.Struck + 1 else 1
 		mind.StruckAt = now
 		if now < mind.OpenUntil then return end
@@ -290,6 +288,7 @@ end
 -- Every server tick, fighting or running in: how long the player has had it in view.
 function Tactics.look(mind: Mind, view: View)
 	mind.Seen = if view.InView then mind.Seen + view.Dt else 0
+	if mind.Seen >= mind.Spec.Sight then mind.SeenAt = view.Now end
 end
 
 -- Every server tick while it fights.
@@ -321,12 +320,15 @@ function Tactics.tick(mind: Mind, view: View)
 		open(mind, self, spec.Open.Countered, now)
 		return
 	end
-	if mind.Slip and self.State == "Idle" then
+	if mind.Slip and (self.State == "Idle" or self.State == "Blocking") then
 		mind.Slip = false
+		lower(mind, self)
 		act.SlipBack()
 		self.Posture *= 0.5 -- the step back is a breath
 		mind.Phrase, mind.Backed = nil, true
-		mind.GuardAt, mind.NextAt = now + spec.Notice, now + spec.Rest[1]
+		mind.GuardAt, mind.NextAt = now, now + spec.Rest[1]
+		show(mind, guess(mind), now, spec.Hand.Show, spec.Hand.Keep) -- the hand is out as it steps
+		act.Stance(mind.Hand)
 		return
 	end
 	if self.State == "Recovery" and mind.Landed and self.Move and self.Move.Kind ~= "Light" then
@@ -337,10 +339,6 @@ function Tactics.tick(mind: Mind, view: View)
 		and (self.State == "Idle" or self.State == "Recovery" or Combat.lightHitstunDefendable(self, now)) then
 		act.Guard(true)
 	end
-	if mind.Wary and self.State == "Blocking" then
-		mind.Wary = false
-		show(mind, guess(mind), now, spec.Hand.Tell, spec.Hand.Keep)
-	end
 
 	if self.State == "Blocking" or self.State == "Blockstun" then
 		local handOpen = now >= mind.HandFrom and now < mind.HandUntil
@@ -349,7 +347,7 @@ function Tactics.tick(mind: Mind, view: View)
 		if now >= mind.HandUntil and mind.HandFrom < NEVER then
 			mind.HandFrom, mind.Hits = NEVER, 0
 		end
-	elseif self.State ~= "Hitstun" then
+	elseif self.State ~= "Hitstun" and self.State ~= "Dashing" then
 		act.Stance(nil)
 	end
 
@@ -385,7 +383,7 @@ function Tactics.think(mind: Mind, view: View)
 	-- It never starts a blow into a heavy it has had time to see coming; it keeps its guard up, and the heavy breaks it.
 	local foe = view.Foe
 	local coming = foe.Move ~= nil and weighty(foe.Move.Kind) and (foe.State == "Startup" or foe.State == "Active") and now >= foe.MoveStart + spec.Notice
-	local clear = mind.Seen >= spec.Sight and view.Turn ~= "Wait" and not coming
+	local clear = (mind.Seen >= spec.Sight or now - mind.SeenAt >= spec.Patience) and view.Turn ~= "Wait" and not coming
 	if view.Pending then
 		mind.Rush = true
 		act.Approach()
@@ -395,7 +393,7 @@ function Tactics.think(mind: Mind, view: View)
 		if self.State == "Startup" then act.Approach() else act.Hold() end
 		return
 	end
-	if not mind.Phrase and now >= mind.NextAt and clear then
+	if not mind.Phrase and not mind.Slip and now >= mind.NextAt and clear then
 		local queued = mind.Queued
 		begin(mind, if view.Turn == "Cover" then phraseById(spec, spec.Cover) elseif queued then phraseById(spec, queued) else choose(mind), now)
 	end

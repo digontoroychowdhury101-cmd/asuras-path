@@ -3,7 +3,12 @@ local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local Schema = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.MoveSchema) :: any
 local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference) :: any
+local Strike = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.StrikeGeometry) :: any
+local Weapons = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.WeaponSchema) :: any
+local Trajectories = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.StrikeTrajectories) :: any
 local PlaybackScale = require(script.Parent.PlaybackScale)
+local Audio = require(script.Parent.SpatialAudio) :: any
+local ActorPose = require(script.Parent.ActorPose) :: any
 local Feedback = {}
 Feedback.__index = Feedback
 -- Hit-freeze profile B (orchestrator 11 Dec): the one table of hold lengths; GameFeel's authored contact hold reads it too.
@@ -14,7 +19,7 @@ local HITSTOP: { [string]: number } = {
 	DeflectSpark = 0.05,
 	GuardBreak = 0.083,
 	StanceBreak = 0.083,
-	Deathblow = 0.1,
+	Deathblow = 0.16, -- every fight ends on it: the longest stop there is
 }
 Feedback.Holds = HITSTOP
 local DUPLICATE_CUE = 0.03 -- one contact can raise several events; between the same two bodies they are one stop
@@ -26,7 +31,7 @@ local WEIGHT: { [string]: number } = {
 	DeflectSpark = 0.25,
 	GuardBreak = 0.5,
 	StanceBreak = 0.55,
-	Deathblow = 0.9,
+	Deathblow = 3,
 	KO = 0.6,
 }
 local FOV_PUNCH: { [string]: number } = {
@@ -36,6 +41,19 @@ local FOV_PUNCH: { [string]: number } = {
 	Deathblow = -8,
 	DeflectSpark = 1.2,
 }
+-- A blow that lands weighs what its move does (DIRECTION.md section 6, 24 Dec). The tables above are the floor.
+local BLOWS: { [string]: boolean } = { Hit = true, CounterHit = true, Armored = true }
+type Blow = { Hold: number, Kick: number, Fov: number? }
+local BLOW: { [string]: Blow } = {
+	Light = { Hold = 0.05, Kick = 0.6 },
+	RunningAttack = { Hold = 0.07, Kick = 1.2, Fov = 1 },
+	WeaponArt = { Hold = 0.07, Kick = 1.2, Fov = 1 },
+	Heavy = { Hold = 0.09, Kick = 2, Fov = 2 },
+}
+local JOLT: { [string]: number } = { Heavy = math.rad(28), RunningAttack = math.rad(22), WeaponArt = math.rad(24) } -- how far the struck chest turns
+local JOLT_LIGHT = math.rad(15)
+local LONG_HAND = "Unarmed_HangingPalm"
+local LONG_HAND_HOLD = 0.12 -- a counter into the Monk's long hand is the longest stop before the end
 local BLUR_BY_TIER: { [string]: number } = { None = 0, Impaired = 4, Injured = 8, Severe = 14 }
 local FOV_CLAMP_BY_TIER: { [string]: number } = { None = 0, Impaired = 4, Injured = 8, Severe = 14 }
 local SWAY_BY_TIER: { [string]: number } = { None = 0, Impaired = 0.004, Injured = 0.009, Severe = 0.016 }
@@ -74,7 +92,7 @@ function Feedback.new(state: any, camera: any): any
 		vignetteEdge(gui, "Top", UDim2.fromScale(1, 0.3), UDim2.fromScale(0, 0), 90),
 		vignetteEdge(gui, "Bottom", UDim2.fromScale(1, 0.3), UDim2.fromScale(0, 0.7), 270),
 	}
-	return setmetatable({ State=state, Camera=camera, Blur=blur, Vignette=gui, VignetteEdges=edges, Stops={}, Tier="None" }, Feedback)
+	return setmetatable({ State=state, Camera=camera, Blur=blur, Vignette=gui, VignetteEdges=edges, Stops={}, LongHands=setmetatable({}, { __mode="k" }) :: any, Tier="None" }, Feedback)
 end
 -- Asks each body's playback owner to freeze its action layer. The owner keeps the clip on the server's timeline, so
 -- the frozen time is repaid afterward at a bounded rate; the server's clocks and the body's movement do not stop.
@@ -93,18 +111,79 @@ function Feedback.HitStop(self: any, models: { Model }, duration: number, pair: 
 		PlaybackScale.request(model, "HitStop", 0, now + duration)
 	end
 end
+-- The move behind a blow: its strike must have been live when the event was stamped (batches settle up to 0.15 s late).
+-- Start is written to a thousandth, so half the blows that land on their first tick are stamped just before it.
+local function moveOf(attacker: any, time: number): (any, number?)
+	local strike = attacker and Strike.decode(attacker.Model:GetAttribute("AsuraStrike"))
+	if not strike or not strike.Move or time < strike.Start - 0.002 or time > strike.Start + strike.Active + 0.15 then
+		return nil
+	end
+	local weapon = Weapons.Weapons[strike.Weapon]
+	return weapon and Weapons.findMove(weapon, strike.Move), strike.Start
+end
+-- Which way the blow shoves the picture: along the blade's travel across the attacker's body. The kick drops its depth,
+-- so a thrust or a punch, which travels straight ahead, dips the view instead.
+local function shove(attacker: any, move: any): Vector3
+	local data = Trajectories.forFighter(move.Id, attacker.Model:GetAttribute("AsuraDefinition"))
+	if data and attacker.Root then
+		local _, _, _, ax, ay, az = Trajectories.segment(data, 0, 0)
+		local _, _, _, bx, by, bz = Trajectories.segment(data, 1, 0)
+		local across = Vector3.new(bx - ax, by - ay, 0)
+		if across.Magnitude > math.abs(bz - az) then
+			return attacker.Root.CFrame:VectorToWorldSpace(across.Unit)
+		end
+	end
+	return -Vector3.yAxis
+end
+-- When each foe's last announced long hand lands. The server clears the warning before it sends the counter that breaks it.
+local function watchLongHands(self: any)
+	for _, entity in self.State.Entities do
+		local told = entity.Kind == "Enemy" and entity.Model:GetAttribute("AsuraTelegraph")
+		if type(told) == "string" then
+			local move, impact = string.match(told, "^%a+|([^|]*)|([%d%.]+)$")
+			if move then self.LongHands[entity.Model] = if move == LONG_HAND then tonumber(impact) else nil end
+		end
+	end
+end
 function Feedback.Event(self: any, event: any, direction: Vector3)
  local id = self.State.LocalId
+ local source, target = self.State:Get(event.Source), self.State:Get(event.Target)
+ local dealt, began
+ if BLOWS[event.Kind] then dealt, began = moveOf(source, event.Time) end
+ local way = if dealt then shove(source, dealt) else -Vector3.yAxis
+ local slam = not dealt and BLOWS[event.Kind] and source and source.Boss -- a boss's stomp or wave has no strike of its own to read
+ if (dealt or slam) and event.Kind ~= "Armored" and source.Root and target and target.Root and not Comfort.reducedMotion() then
+  local through = source.Root.CFrame.LookVector * 0.6 -- every blow drives in as well as across
+  if slam then ActorPose.struck(target.Model, source.Root.Position, target.Root.Position - source.Root.Position, JOLT.Heavy)
+  else ActorPose.struck(target.Model, source.Root.Position, if way.Y < -0.9 then through else way + through, JOLT[dealt.Kind] or JOLT_LIGHT) end
+ end
+ if event.Kind == "Deathblow" then direction = way end -- a blade driven in dips the view, as a thrust does
  if event.Source ~= id and event.Target ~= id and event.Source ~= self.Camera.Locked and event.Target ~= self.Camera.Locked then return end
  local models: {Model} = {}
  for _, actorId in {event.Source, event.Target} do
   local e = self.State:Get(actorId); if e then table.insert(models, e.Model) end
  end
- if HITSTOP[event.Kind] then self:HitStop(models, HITSTOP[event.Kind], event.Source .. ":" .. event.Target) end
- if WEIGHT[event.Kind] then self.Camera:Impulse(direction, WEIGHT[event.Kind] * (if event.Target == id then 1 else 0.6), FOV_PUNCH[event.Kind]) end
+ local hold, kick, fov = HITSTOP[event.Kind], WEIGHT[event.Kind], FOV_PUNCH[event.Kind]
+ local move = if event.Source == id or event.Target == id then dealt else nil -- an ally's blow on your foe stays light
+ local blow = move and BLOW[move.Kind]
+ if blow then
+  hold, kick, fov, direction = math.max(hold, blow.Hold), math.max(kick, blow.Kick), fov or blow.Fov, way
+  local lands = if event.Kind == "CounterHit" and target then self.LongHands[target.Model] else nil
+  if lands and math.abs(lands - event.Time) < 1.5 then
+   hold = LONG_HAND_HOLD
+   if target.Root then Audio.at("GithubHeavyImpact", target.Root.Position, 1.2) end -- under the usual hit: the loudest blow in the fight
+  end
+ end
+ if event.Kind == "Deathblow" and event.Source ~= id and event.Target ~= id then kick = 0.9 end -- an ally's finish on your foe stays light
+ if event.Kind == "Deathblow" and target and target.Root then Audio.at("HeavyImpactArmour", target.Root.Position, 0.6) end -- the finisher's own sound is all edge after its first thump: this is the weight under it
+ if hold then self:HitStop(models, hold, event.Source .. ":" .. event.Target) end
+ local swing = if blow then event.Source .. ":" .. tostring(began) else nil
+ if kick and (not swing or self.Kicked ~= swing) then self.Camera:Impulse(direction, kick * (if event.Target == id then 1 else 0.6), fov) end
+ self.Kicked = swing or self.Kicked -- one kick a swing, however many it strikes
 end
 function Feedback.Update(self: any, dt: number)
 	local now = os.clock()
+	watchLongHands(self)
 	for pair, stop in self.Stops do
 		if now - stop.At > 1 then
 			self.Stops[pair] = nil

@@ -253,8 +253,9 @@ do
 	check("wiring: Release comes before ActorPose.attach", release ~= nil and attach ~= nil and release < attach)
 	check("wiring: posed fighters skipped", string.find(anim, "return actor ~= nil and actor.Pose ~= nil", 1, true) ~= nil)
 	check("wiring: optional require", string.find(anim, "if followSource then require(followSource) else nil", 1, true) ~= nil)
-	local gate = string.find(anim, "RootFollow.gate(self, self.State, self.FollowSkip)", 1, true)
-	local loop = string.find(anim, "for _, entity in self.State.Entities do", 1, true)
+	local update = assert(string.find(anim, "function Animations.Update(", 1, true)) -- helpers above it walk the fighters too
+	local gate = string.find(anim, "RootFollow.gate(self, self.State, self.FollowSkip)", update, true)
+	local loop = string.find(anim, "for _, entity in self.State.Entities do", update, true)
 	check("wiring: the gate runs at the top of Update, before the fighters", gate ~= nil and loop ~= nil and gate < loop)
 	check("wiring: Animations.new starts no follow", string.find(anim, "RootFollow.new(", 1, true) == nil)
 	check("module: never writes a root's CFrame", string.find(source, "root.CFrame =", 1, true) == nil and string.find(source, "Root.CFrame =", 1, true) == nil)

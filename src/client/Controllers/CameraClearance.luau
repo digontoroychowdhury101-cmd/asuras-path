@@ -26,7 +26,7 @@ function Clearance.covers(root: CFrame, lo: Vector3, hi: Vector3, lens: Vector3,
 	return Clearance.crosses(root:PointToObjectSpace(lens), root:PointToObjectSpace(player), lo, hi, pad)
 end
 
-export type Body = { Model: Model, Root: BasePart, Locked: boolean }
+export type Body = { Model: Model, Root: BasePart, Locked: boolean, Boss: boolean? }
 
 -- A body that has faded and is still in the fight. Its BaseParts stay cached until one joins or leaves
 -- the model. A fade covers the parts drawn (Transparency below 1) when it begins, and they are written
@@ -37,6 +37,8 @@ type Record = {
 	Stale: boolean, -- a BasePart joined or left since Parts was gathered
 	Faded: { BasePart }, -- the parts the current fade covers
 	Fading: boolean,
+	Skinned: boolean, -- one body bent by bones: its parts are cuts through it whose boxes never move, so it fades whole
+	Pieces: { [BasePart]: number }, -- a boss fades piece by piece: how far each has gone, 0 to 1, only those not solid
 	Amount: number, -- 0 solid .. 1 fully faded, eased toward Fading over Clearance.Ease
 	Front: number, -- the last frame the body stood in the lens
 	Seen: number, -- the last frame the body was in the fight
@@ -64,7 +66,7 @@ local function paint(parts: { BasePart }, value: number)
 end
 
 local function track(model: Model): Record
-	local record: Record = { Parts = {}, Lo = Vector3.zero, Hi = Vector3.zero, Stale = true, Faded = {}, Fading = false, Amount = 0, Front = 0, Seen = 0, Links = {} }
+	local record: Record = { Parts = {}, Lo = Vector3.zero, Hi = Vector3.zero, Stale = true, Faded = {}, Fading = false, Skinned = false, Pieces = {}, Amount = 0, Front = 0, Seen = 0, Links = {} }
 	local function changed(d: Instance)
 		if d:IsA("BasePart") then record.Stale = true end
 	end
@@ -79,6 +81,8 @@ local function solid(record: Record)
 	record.Fading, record.Amount = false, 0
 	paint(record.Faded, 0)
 	table.clear(record.Faded)
+	for part in record.Pieces do part.LocalTransparencyModifier = 0 end
+	table.clear(record.Pieces)
 end
 
 local function forget(model: Model, record: Record)
@@ -91,10 +95,15 @@ end
 local function refresh(model: Model, root: BasePart, record: Record)
 	record.Stale = false
 	gather(model, record.Parts)
+	for part in record.Pieces do
+		if not part:IsDescendantOf(model) then part.LocalTransparencyModifier, record.Pieces[part] = 0, nil end
+	end
 	local frame0 = root.CFrame
+	record.Skinned = false
 	local lo, hi = -root.Size * 0.5, root.Size * 0.5
 	local first = true
 	for _, part in record.Parts do
+		if part:GetAttribute("AsuraSkinned") == "true" then record.Skinned = true end
 		if part.Transparency < 1 then
 			local cf, h = frame0:ToObjectSpace(part.CFrame), part.Size * 0.5
 			local a, b, c = cf.RightVector * h.X, cf.UpVector * h.Y, cf.LookVector * h.Z
@@ -103,6 +112,10 @@ local function refresh(model: Model, root: BasePart, record: Record)
 		end
 	end
 	record.Lo, record.Hi = lo, hi
+	if record.Skinned and next(record.Pieces) then -- the skin arrived while he was fading by pieces
+		for part in record.Pieces do part.LocalTransparencyModifier = 0 end
+		table.clear(record.Pieces)
+	end
 end
 
 local function fadeIn(record: Record)
@@ -133,6 +146,26 @@ local function ease(record: Record, dt: number)
 	if record.Amount == 0 then table.clear(record.Faded) end
 end
 
+-- A boss is too big to fade whole: only the pieces between the lens and the player do, each by its own box, so a raised
+-- weapon stays solid and in its true place. `front` is false once the body no longer stands in the lens.
+local function pieces(record: Record, front: boolean, lens: Vector3, player: Vector3, dt: number)
+	local toPlayer = (player - lens).Magnitude
+	for _, part in record.Parts do
+		local was = record.Pieces[part] or 0
+		local target = 0
+		if front and part.Transparency < 1 then
+			local cf, half = part.CFrame, part.Size * 0.5
+			if Clearance.covers(cf, -half, half, lens, player, Clearance.Pad * math.min((cf.Position - lens).Magnitude / toPlayer, 1)) then target = 1 end
+		end
+		if was ~= target then
+			local step = dt / Clearance.Ease
+			local share = if target > was then math.min(target, was + step) else math.max(target, was - step)
+			record.Pieces[part] = if share > 0 then share else nil
+			part.LocalTransparencyModifier = Clearance.Fade * share
+		end
+	end
+end
+
 -- Called once per camera frame with the hostile, living bodies the camera knows about; dt eases the fade (nil: at once).
 function Clearance.step(bodies: { Body }, cameraPosition: Vector3, playerPosition: Vector3, dt: number?)
 	frame += 1
@@ -147,16 +180,21 @@ function Clearance.step(bodies: { Body }, cameraPosition: Vector3, playerPositio
 		end
 		local record = records[model]
 		local toBody = (position - cameraPosition).Magnitude
-		if Clearance.shouldFade(toBody, toPlayer, (position - playerPosition).Magnitude, body.Locked) then
-			local entry = record or track(model)
-			if entry.Stale then refresh(model, body.Root, entry) end
+		local front = Clearance.shouldFade(toBody, toPlayer, (position - playerPosition).Magnitude, body.Locked)
+		if front or (record and next(record.Pieces)) then
+			record = record or track(model)
+			if (record :: Record).Stale then refresh(model, body.Root, record :: Record) end
+		end
+		if record and body.Boss and not body.Locked and not record.Skinned and (front or next(record.Pieces)) then
+			pieces(record, front, cameraPosition, playerPosition, dt or math.huge)
+		elseif front then
+			local entry = record :: Record
 			-- the player's half-width as seen at the body's depth (perspective: it shrinks toward the lens)
 			if Clearance.covers(body.Root.CFrame, entry.Lo, entry.Hi, cameraPosition, playerPosition, Clearance.Pad * toBody / toPlayer) then
 				entry.Front = frame
 				if not entry.Fading then fadeIn(entry) end
 			end
-			record = entry
-		elseif body.Locked and record and record.Amount > 0 then
+		elseif body.Locked and record and (record.Amount > 0 or next(record.Pieces)) then
 			solid(record)
 		end
 		if record then record.Seen = frame end

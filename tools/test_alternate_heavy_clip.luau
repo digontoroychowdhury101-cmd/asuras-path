@@ -183,7 +183,7 @@ local function scene(catalog: any, definition: string?, heavyMove: string?)
 		end,
 		AnimationPlayed = quiet, GetPlayingAnimationTracks = function() return {} end,
 	}
-	local humanoid = { RigType = roblox.Enum.HumanoidRigType.R15, FindFirstChildOfClass = function() return animator end }
+	local humanoid = { RigType = roblox.Enum.HumanoidRigType.R15, FindFirstChildOfClass = function() return animator end, GetState = function() return roblox.Enum.HumanoidStateType.Running end }
 	local entity = { Id = 1, Model = model, Root = root, Humanoid = humanoid, Boss = false, Snapshot = nil, UpdatedAt = clock, Age = 0, Connections = {} }
 	state.Entities[1] = entity
 	local function publish()
@@ -293,6 +293,125 @@ do
 	check("D-01 an ordinary heavy still sends the weapon's own move id", s.Entity.Snapshot.Move == Weapons.Weapons.Unarmed.Heavy.Id, s.Entity.Snapshot.Move)
 	check("D-02 and the monk plays its Heavy, not the Hanging Palm", playing(s, monkHeavyId) and s.Tracks[PALM_ID] == nil)
 	s.State:Destroy()
+end
+
+-------------------------------------------------------------------------------------------------
+-- E. The monk's tells: his stance and his warned blows show on his body, and only once their clips exist
+-------------------------------------------------------------------------------------------------
+
+do
+	local TELLS = { "LongHand", "RaisedElbow", "Listening", "Reach", "OpenBack", "OpenOver", "LightLead", "RunningLead", "WeaponArtLead" }
+	local ids, own = {}, {}
+	for index, key in TELLS do
+		local slot = assert(Catalog.character(MONK, key), key .. " has a slot")
+		ids[key], own[key] = "rbxassetid://77" .. index, table.clone(slot)
+		own[key].Custom = ids[key]
+		LENGTHS[ids[key]] = 0.3
+	end
+	local withTells = setmetatable({ character = function(definition, key)
+		return if definition == MONK and own[key] then own[key] else Catalog.character(definition, key)
+	end }, { __index = Catalog })
+	local guard = Catalog.character(MONK, "Guard").Custom
+	local function stand(catalog, steps)
+		local s = scene(catalog, MONK, nil)
+		for _, step in steps do
+			local f = s.Fighter
+			f.State, f.StateStart, f.StateEnd = step[1], clock, clock + (step[3] or 1)
+			f.ActionSeq = (f.ActionSeq or 0) + 1
+			s.Entity.Model:SetAttribute("AsuraFoeTactics", true)
+			s.Entity.Model:SetAttribute("AsuraFoeStance", step[2])
+			s.Publish()
+			for _ = 1, 6 do
+				s.Frame()
+			end
+		end
+		return s
+	end
+	local s = stand(withTells, { { "Blocking", "Guard" } })
+	check("E-01 a shut guard is his guard", playing(s, guard) and not playing(s, ids.Listening))
+	s = stand(withTells, { { "Blocking", "Guard" }, { "Blocking", "Listening" } })
+	check("E-02 the listening hand replaces the guard", playing(s, ids.Listening) and not s.Tracks[guard].IsPlaying)
+	s = stand(withTells, { { "Blocking", "Listening" }, { "Idle", nil } })
+	check("E-03 and lets go in neutral", not s.Tracks[ids.Listening].IsPlaying)
+	s = stand(withTells, { { "Blocking", "Guard" }, { "Blockstun", "Open", 0.5 } })
+	check("E-04 a heavy through his guard throws him back", playing(s, ids.OpenBack) and not playing(s, ids.OpenOver))
+	check("E-05 stretched over the opening", math.abs(s.Tracks[ids.OpenBack].Speed - 0.6) < 0.1, s.Tracks[ids.OpenBack].Speed)
+	s = stand(withTells, { { "Blocking", "Reach" }, { "Blockstun", "Open", 0.7 } })
+	check("E-06 a baited reach falls forward", playing(s, ids.OpenOver) and not playing(s, ids.OpenBack))
+	s = stand(withTells, { { "Recovery", nil }, { "Blockstun", "Open", 0.9 } })
+	check("E-07 so does a dodged blow", playing(s, ids.OpenOver))
+	s = stand(withTells, { { "Blocking", "Guard" }, { "Blockstun", "Guard", 0.3 } })
+	check("E-08 an ordinary block is not an opening", not playing(s, ids.OpenBack) and not playing(s, ids.OpenOver))
+
+	local function warned(catalog, move, before, frames, old)
+		local w = scene(catalog, MONK, nil)
+		w.Entity.Model:SetAttribute("AsuraFoeTactics", not old or nil)
+		local startup = Weapons.Weapons.Unarmed.Moves[move].Timing.StartupSeconds
+		w.Entity.Model:SetAttribute("AsuraTelegraph", ("Heavy|%s|%.3f"):format(move, clock + before + startup))
+		for _ = 1, frames do
+			w.Frame()
+		end
+		return w
+	end
+	s = warned(withTells, "Unarmed_L1", 0.3, 9)
+	check("E-09 a warned palm steps in first", playing(s, ids.LightLead) and math.abs(s.Tracks[ids.LightLead].TimePosition - 0.15) < 0.05,
+		s.Tracks[ids.LightLead].TimePosition)
+	s = warned(withTells, "Unarmed_L1", 0.3, 9, true)
+	check("E-21 the old Monk never steps in", s.Tracks[ids.LightLead] == nil or s.Tracks[ids.LightLead].Played == 0)
+	s = warned(withTells, "Unarmed_L1", 0.3, 24)
+	check("E-10 and holds its last pose until the blow begins", s.Tracks[ids.LightLead].IsPlaying)
+	assert(Combat.tryAttack(s.Fighter, "Light", clock))
+	s.Publish()
+	s.Frame()
+	check("E-11 the blow takes over", not s.Tracks[ids.LightLead].IsPlaying)
+	s = warned(withTells, "Unarmed_L1", 0.3, 9)
+	s.Entity.Model:SetAttribute("AsuraTelegraph", nil)
+	s.Frame()
+	check("E-12 a dropped warning drops the step", not s.Tracks[ids.LightLead].IsPlaying)
+
+	s = warned(withTells, "Unarmed_Running", 0.3, 9)
+	check("E-15 the running knee has its own step in", playing(s, ids.RunningLead))
+	s = warned(withTells, "Unarmed_L1", 0.3, 24)
+	for _ = 1, 40 do
+		s.Frame()
+	end
+	check("E-16 a blow that never comes does not freeze him", not s.Tracks[ids.LightLead].IsPlaying)
+	s = warned(withTells, "Unarmed_L1", -3, 6)
+	check("E-17 nor does an old warning met on arrival", s.Tracks[ids.LightLead] == nil or s.Tracks[ids.LightLead].Played == 0)
+	s = warned(withTells, "Unarmed_L1", 0.3, 0)
+	s.Entity.Model:SetAttribute("AsuraTelegraph", "Light|Unarmed_L1|1.2.3")
+	check("E-18 a broken warning is ignored", pcall(s.Frame))
+
+	s = stand(withTells, { { "Blocking", "Guard" }, { "Blockstun", "Open", 0.18 } })
+	s.Fighter.StateEnd = s.Fighter.StateStart + 0.5 -- the block was sent first, the opening a tick later
+	s.Publish()
+	for _ = 1, 3 do
+		s.Frame()
+	end
+	check("E-19 an opening that lengthens keeps its clip to the end", playing(s, ids.OpenBack) and s.Tracks[ids.OpenBack].Speed < 1, s.Tracks[ids.OpenBack].Speed)
+	s = stand(withTells, { { "Blocking", "Guard" }, { "Blockstun", "Guard", 1 } })
+	for _, stance in { "Reach", "Open" } do
+		s.Entity.Model:SetAttribute("AsuraFoeStance", stance)
+		s.Frame()
+	end
+	check("E-20 baited out of a block he still falls forward", playing(s, ids.OpenOver) and not playing(s, ids.OpenBack))
+
+	local function palm(catalog, tactics)
+		local w = scene(catalog, MONK, PALM)
+		w.Entity.Model:SetAttribute("AsuraFoeTactics", tactics)
+		swing(w, 3)
+		return w
+	end
+	local live = Catalog.character(MONK, "HangingPalm").Custom
+	check("E-22 the new Monk raises the long hand", playing(palm(withTells, true), ids.LongHand))
+	check("E-23 the old one keeps his own", playing(palm(withTells, nil), live))
+	check("E-24 as does the new one until the long hand is uploaded", Catalog.character(MONK, "LongHand").Custom ~= nil or playing(palm(Catalog, true), live))
+
+	local before = stand(Catalog, { { "Blocking", "Listening" } })
+	local published = Catalog.character(MONK, "Listening").Custom
+	check("E-13 without a clip he keeps his guard", if published then playing(before, published) else playing(before, guard))
+	before = stand(Catalog, { { "Blocking", "Guard" }, { "Blockstun", "Open", 0.5 } })
+	check("E-14 and his block recoil", Catalog.character(MONK, "OpenBack").Custom ~= nil or playing(before, Catalog.character(MONK, "GuardImpact").Custom))
 end
 
 print(("test_alternate_heavy_clip: %d passed, %d failed"):format(passed, failed))

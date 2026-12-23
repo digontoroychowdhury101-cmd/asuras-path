@@ -22,6 +22,10 @@ local function row(name: string, size: { number }, shape: string, tone: string, 
 end
 
 local Kit = {}
+-- The switch. OFF since 24 Dec 2026, by decision. While off nothing is staged, saved as seen or told
+-- to a player, so it can come back for everyone.
+Kit.Enabled = false
+Kit.Settle = 2 -- seconds a player stands there before it starts
 Kit.Id = "FlashbackAbbot" -- the saved discovery (world.discoveries), through WorldService.ReadFind
 Kit.Attribute = "AsuraFlashback"
 Kit.Boss = "GrandmasterShen"

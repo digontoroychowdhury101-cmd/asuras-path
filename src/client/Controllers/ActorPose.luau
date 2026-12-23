@@ -32,6 +32,8 @@ local JOINTS: { { Part: string, Joint: string } } = {
 	{ Part = "RightUpperLeg", Joint = "RightHip" }, { Part = "RightLowerLeg", Joint = "RightKnee" }, { Part = "RightFoot", Joint = "RightAnkle" },
 }
 
+local JOLT_HALFLIFE = 0.09 -- a struck chest is turned furthest at 0.06 s and home by about 0.3
+local JOLT_MAX = math.rad(32) -- however many blows land together
 local HALFLIFE = 0.045 -- seconds for a transition's pose offset to halve
 local REST_ANGLE, REST_RATE = 1e-3, 1e-2 -- an offset below these has finished
 local MAX_OFFSET_RATE = 25 -- radians/s of carried joint speed: a one-frame pop is not momentum
@@ -40,12 +42,29 @@ local LEG_MAX = 0.995 -- fraction of the full leg a solved leg may reach
 local KNEE_MIN = 0.1 -- fraction of the shorter bone the hip-to-ankle span keeps, so the knee never folds through
 local RAY_RANGE = 6
 local STANCE_X, STANCE_Z = 0.55, 0.15 -- moving stance at scale 1: hip width, sword-side foot a little forward
+local STRIDE_X = 0.3 -- a gait cycle's own foot line at scale 1: what a stride turned off the hips' line turns about
 local STANCE_BLEND_SPEED = 4 -- studs/s at which the clip's foot placement has fully given way to the moving stance
 local LIFT_FLOOR = 0.02 -- studs: a clip's foot higher than its rest by more than this is lifted on purpose
 local UPPER_AT_SCALE_1 = 0.9207 -- a standard R15 upper leg, hip joint to knee joint
 local LEAN_MAX = math.rad(9) -- the body's tilt into its travel at full speed, relative to its facing
 local LEAN_SPEED = 16 -- studs/s of travel that reaches LEAN_MAX
 local LEAN_RATE = 12 -- how quickly the lean follows, per second
+-- A stride (SetStride): the hips turn toward the travel and the chest turns back, so a strafe or a diagonal runs on
+-- legs that point where they go; what the hips cannot reach the footfalls themselves are turned by.
+local HIPS_MAX = math.rad(62)
+local HIPS_RATE = 10
+local HIPS_SPEED = math.rad(600) -- per second at most, so a change of direction swings the hips round
+local CHEST_BACK = 0.85 -- share of the hips' turn the chest takes back
+local SLOW_RATE = 5 -- per second: how long a change of speed or direction keeps leaning the body
+local PUSH_LEAN = math.rad(20) / 22 -- radians per stud/s the velocity has just changed by: into a start or a turn, back off a stop
+local PUSH_MAX = math.rad(16)
+local SEED_MAX = 3 -- studs at scale 1 a foot may be from its clip when a stride takes it over and still be eased across
+local HIGH_FADE = 22 -- per second: a taken-over foot's height easing to its clip's
+local HOLD_MAX = 1.1 -- studs at scale 1 a planted toe may trail its clip before it lets go
+local TOUCH = 0.05 -- share of the cycle before its plant that a foot coming down already holds its spot, so it never skids in
+local SWING_CLEAR = 0.16 -- studs at scale 1 a swinging sole clears the floor by in mid swing, whatever the clip is fading from
+local HOLD_FADE = 16 -- per second: the plant's leftover offset fading while the foot swings
+local LANDING_KICK = 30 -- studs/s: a full jump's landing drops the hips about 0.4 studs
 
 -- A rig joint: a Motor6D, or the AnimationConstraint the avatar joint upgrade puts in its place
 -- (StarterPlayer.AvatarJointUpgrade; Default means Enabled from its phase 2). Both take Transform the same way; a constraint's C0 and C1 are its
@@ -72,6 +91,12 @@ local function frames(joint: RigJoint): (CFrame?, CFrame?)
 	return a0.CFrame, a1.CFrame
 end
 
+-- The gait cycle whose clip moves the legs: its track, the share of the cycle a foot is planted (the left foot lands at
+-- phase 0, the right at 0.5), how much longer or shorter than the clip's this ground speed makes the stride, and
+-- whether it plays backward under a body backing away. Lean is the forward lean the clip itself carries, degrees;
+-- Travel the velocity all of this was chosen for.
+export type Stride = { Track: AnimationTrack, Duty: number, Reach: number, Back: boolean, Lean: number, Travel: Vector3 }
+
 type Joint = {
 	Motor: RigJoint, C0: CFrame, C1: CFrame,
 	Input: CFrame, -- the Animator's value this frame
@@ -92,10 +117,20 @@ export type ActorPose = typeof(setmetatable({} :: {
 	Upper: number, Lower: number, AnkleHeight: number, RestAnkleY: number,
 	LastDt: number, RootWas: Vector3?, Velocity: Vector3,
 	Released: boolean, Idle: boolean,
+	Jolt: Vector3, JoltV: Vector3, -- a blow turning the chest and head, over whatever the clip does with them
+	Stock: boolean, Low: string?, -- Roblox's own run has the legs; the foot last heard landing
 	Owner: boolean, -- the client's own character: physics moves its root after this write, so contact targets lead it
 	ClipFeet: boolean, -- an action owns the stance: the clip's foot placement stays the neutral while moving
 	Stats: { Transitions: number, Excess: number, Drift: number },
 	Ground: { [string]: { At: Vector3, Y: number, Clock: number } },
+	Stride: Stride?,
+	Striding: boolean, -- last frame's feet came from the stride
+	Hips: number, -- the pelvis's turn toward the travel, radians
+	Slow: Vector3, -- the velocity a moment ago: what the body has not yet leaned away from
+	Placed: boolean, -- last frame's feet were written here: where they stand is known
+	WasBack: boolean, -- the last stride ran backward
+	WasTurn: number, -- and the angle it ran at
+	Holds: { [string]: any }, -- per foot in a stride: where its toe holds the ground, and the offset that keeps it there
 }, Pose))
 
 local function rotationVector(c: CFrame): Vector3
@@ -114,10 +149,11 @@ local function fromRotationVector(x: Vector3): CFrame
 	return CFrame.fromAxisAngle(x / angle, angle)
 end
 
-local function decayVector(x: Vector3, v: Vector3, dt: number): (Vector3, Vector3)
-	local xx, vx = Timing.decay(x.X, v.X, HALFLIFE, dt)
-	local xy, vy = Timing.decay(x.Y, v.Y, HALFLIFE, dt)
-	local xz, vz = Timing.decay(x.Z, v.Z, HALFLIFE, dt)
+local function decayVector(x: Vector3, v: Vector3, dt: number, halflife: number?): (Vector3, Vector3)
+	local half = halflife or HALFLIFE
+	local xx, vx = Timing.decay(x.X, v.X, half, dt)
+	local xy, vy = Timing.decay(x.Y, v.Y, half, dt)
+	local xz, vz = Timing.decay(x.Z, v.Z, half, dt)
 	return Vector3.new(xx, xy, xz), Vector3.new(vx, vy, vz)
 end
 
@@ -129,6 +165,25 @@ function Pose.noteWrite(motor: Instance, value: CFrame)
 	local joint = attached[motor]
 	if joint then
 		joint.Written = value
+	end
+end
+
+local bodies: { [Model]: ActorPose } = setmetatable({}, { __mode = "kv" }) :: any
+-- A blow lands on this body: its chest and head turn the way the blow drives them and come back. `from` is where it came
+-- from and `along` the way it travels (world); a cut across turns the chest round, a thrust or a punch tips it back.
+function Pose.struck(model: Model, from: Vector3, along: Vector3, angle: number)
+	local self = bodies[model]
+	if not self or self.Released then
+		return
+	end
+	local toward = Vector3.new(from.X - self.Root.Position.X, 0, from.Z - self.Root.Position.Z)
+	if toward.Magnitude < 1e-3 or along.Magnitude < 1e-3 then
+		return
+	end
+	local hips = self.Joints.Root.Motor.Parent :: BasePart -- the waist turns in the hips' space, and a stride or a swing has them turned
+	local turn = hips.CFrame:VectorToObjectSpace((toward.Unit + Vector3.new(0, 0.8, 0)):Cross(along.Unit))
+	if turn.Magnitude > 1e-3 then
+		self.JoltV += turn.Unit * angle * 1.386 / JOLT_HALFLIFE * math.exp(1) -- the critically damped spring's own peak
 	end
 end
 
@@ -158,9 +213,11 @@ function Pose.attach(model: Model, root: BasePart, owner: boolean): ActorPose?
 	ray.IgnoreWater = true
 	local self = setmetatable({ Model = model, Root = root, Joints = joints, Order = order, Transitioned = false, Step = Vector3.zero,
 		Feet = false, Plant = Foot.new(), Ray = ray, Drop = 0, DropV = 0, Weight = 0, LeanX = 0, LeanZ = 0, Upper = 0, Lower = 0, AnkleHeight = 0, RestAnkleY = 0,
-		LastDt = 1 / 60, RootWas = nil, Velocity = Vector3.zero, Released = false, Idle = false, Owner = owner, ClipFeet = false,
-		Stats = { Transitions = 0, Excess = 0, Drift = 0 }, Ground = {} }, Pose)
+		LastDt = 1 / 60, RootWas = nil, Velocity = Vector3.zero, Released = false, Idle = false, Jolt = Vector3.zero, JoltV = Vector3.zero, Stock = false, Low = nil, Owner = owner, ClipFeet = false,
+		Stats = { Transitions = 0, Excess = 0, Drift = 0 }, Ground = {}, Stride = nil, Striding = false, Placed = false, WasBack = false, WasTurn = 0, Hips = 0, Slow = Vector3.zero,
+		Holds = { Left = { Planted = false, Spent = false, At = Vector3.zero, Off = Vector3.zero, Rise = 0, Floor = 0, High = 0, Clear = 0 }, Right = { Planted = false, Spent = false, At = Vector3.zero, Off = Vector3.zero, Rise = 0, Floor = 0, High = 0, Clear = 0 } } }, Pose)
 	self:Measure()
+	bodies[model] = self
 	return self
 end
 
@@ -193,14 +250,41 @@ function Pose.SetStep(self: ActorPose, step: Vector3)
 	self.Step = step
 end
 
+-- The real body was moved under the drawn one (a kept step): that is no travel for the feet or the lean to answer.
+function Pose.Carry(self: ActorPose, by: Vector3)
+	if self.RootWas then
+		self.RootWas += by
+	end
+	local root = self.Joints.Root
+	local back = CFrame.new(-self.Root.CFrame:VectorToObjectSpace(by))
+	root.Shown, root.ShownPrevious = back * root.Shown, back * root.ShownPrevious
+end
+
 -- Feet follow contact states when true; follow the clip (dodge, airborne, teleport, KO) when false.
 function Pose.SetFeet(self: ActorPose, enabled: boolean)
 	self.Feet = enabled
 end
 
+-- Roblox's own run moves the legs (a player with no gait clips): nothing is written to them, but their steps are still heard.
+function Pose.SetStock(self: ActorPose, stock: boolean)
+	self.Stock = stock
+end
+
 -- Whether the current action's clip decides where the feet stand even while the body moves (a swing's authored step).
 function Pose.SetClipFeet(self: ActorPose, clip: boolean)
 	self.ClipFeet = clip
+end
+
+-- The gait cycle that moves the legs this frame, nil for footwork that steps for itself (FootStep).
+function Pose.SetStride(self: ActorPose, stride: Stride?)
+	self.Stride = stride
+end
+
+-- A landing drives the hips down and lets them rise again, whatever the legs are doing. `fall` is the speed it hit at.
+function Pose.Land(self: ActorPose, fall: number)
+	self.Placed = false
+	self.Weight = 1 -- the ground has the feet at once, or the sinking hips would push them through it
+	self.DropV = math.max(self.DropV, math.clamp(fall / 53, 0, 1.4) * LANDING_KICK * self.Upper / UPPER_AT_SCALE_1)
 end
 
 -- Stops every write once any offset has finished: a released body belongs to whatever comes next (dissolve, ragdoll).
@@ -214,6 +298,12 @@ end
 local function startTransition(self: ActorPose)
 	self.Stats.Transitions += 1
 	local span = math.max(self.LastDt, 1 / 240)
+	-- The lean, the hips' turn and the step are written on top of the offset, so they must not be counted in it too.
+	local root, waist = self.Joints.Root, self.Joints.Waist
+	local bare = (CFrame.Angles(self.LeanX, 0, self.LeanZ) * CFrame.Angles(0, self.Hips, 0)):Inverse()
+	root.Shown, root.ShownPrevious = bare * root.Shown, bare * root.ShownPrevious
+	local chest = CFrame.Angles(0, self.Hips * CHEST_BACK, 0)
+	waist.Shown, waist.ShownPrevious = chest * waist.Shown, chest * waist.ShownPrevious
 	for _, joint in self.Order do
 		-- The pose last shown against this frame's new clip pose. Its speed comes from the last two frames shown; the new
 		-- clip's own speed is in its pose from here on.
@@ -224,6 +314,7 @@ local function startTransition(self: ActorPose)
 		joint.PV = (joint.Shown.Position - joint.ShownPrevious.Position) / span
 		joint.Active = true
 	end
+	root.PX -= self.Step
 end
 
 local function groundBelow(self: ActorPose, key: string, x: number, y: number, z: number, now: number): number?
@@ -308,6 +399,41 @@ local function solveLeg(self: ActorPose, side: string, pelvis: CFrame, target: V
 	ankle.Out = transform(lowerSolved, ankle, footSolved)
 end
 
+local function plantedAt(self: ActorPose, side: string, at: Vector3)
+	for _, hook in { Pose.OnPlant or false, Pose.OnPlantFx or false } do -- the step's sound, then its dust, on the same landings
+		if hook then
+			pcall(hook :: any, self.Model, self.Root, side, at) -- a hook must never stop the pose writer: a failure here costs one footstep
+		end
+	end
+end
+
+-- The stock run's footfalls: a foot lands as it becomes the lower of the two.
+local function heardStock(self: ActorPose, rootCF: CFrame)
+	local j = self.Joints
+	local pelvis = rootCF * j.Root.C0 * j.Root.Out * j.Root.C1:Inverse()
+	local function ankle(side: string): Vector3
+		local hip, knee = j[side .. "Hip"], j[side .. "Knee"]
+		return (pelvis * hip.C0 * hip.Out * hip.C1:Inverse() * knee.C0 * knee.Out * knee.C1:Inverse() * j[side .. "Ankle"].C0).Position
+	end
+	local left, right = ankle("Left"), ankle("Right")
+	if math.abs(left.Y - right.Y) > 0.15 then
+		local low = if left.Y < right.Y then "Left" else "Right"
+		if self.Low and self.Low ~= low then
+			plantedAt(self, low, if low == "Left" then left else right)
+		end
+		self.Low = low
+	end
+end
+
+-- The body tilts toward its travel relative to its facing: forward, back and sideways read differently above the same legs.
+local function leanTo(self: ActorPose, rootCF: CFrame, dt: number, share: number)
+	local travel = if share > 0 then rootCF:VectorToObjectSpace(self.Velocity) else Vector3.zero
+	local follow, amount = math.clamp(dt * LEAN_RATE, 0, 1), LEAN_MAX * share / LEAN_SPEED
+	self.LeanX += (math.clamp(travel.Z * amount, -LEAN_MAX, LEAN_MAX) - self.LeanX) * follow
+	self.LeanZ += (math.clamp(-travel.X * amount, -LEAN_MAX, LEAN_MAX) - self.LeanZ) * follow
+	self.Joints.Root.Out = CFrame.Angles(self.LeanX, 0, self.LeanZ) * self.Joints.Root.Out
+end
+
 -- One frame. `now` is os.clock(). Everything is written once, after the Animator evaluated, before physics.
 function Pose.Apply(self: ActorPose, dt: number, now: number)
 	dt = math.max(dt, 1 / 240)
@@ -328,7 +454,7 @@ function Pose.Apply(self: ActorPose, dt: number, now: number)
 			active = true
 		end
 	end
-	if self.Released and not active and self.Weight <= 0 then
+	if self.Released and not active and self.Weight <= 0 and self.Jolt == Vector3.zero and self.JoltV == Vector3.zero then
 		self.Idle = true -- nothing of ours is left on this body
 		self.LastDt = dt
 		return
@@ -371,11 +497,33 @@ function Pose.Apply(self: ActorPose, dt: number, now: number)
 	end
 	if self.Weight > 0 then
 		self:ApplyFeet(rootCF, dt, now, not wantFeet)
+	else
+		self.Placed, self.Striding, self.Hips = false, false, 0
+		leanTo(self, rootCF, dt, if self.Stock then 1 else 0)
+	end
+	if self.Stock then
+		heardStock(self, rootCF)
+	else
+		self.Low = nil
+	end
+	local jolt: Vector3? = nil
+	if self.Jolt ~= Vector3.zero or self.JoltV ~= Vector3.zero then
+		self.Jolt, self.JoltV = decayVector(self.Jolt, self.JoltV, dt, JOLT_HALFLIFE)
+		if self.Jolt.Magnitude < REST_ANGLE and self.JoltV.Magnitude < REST_RATE then
+			self.Jolt, self.JoltV = Vector3.zero, Vector3.zero
+		elseif self.Jolt.Magnitude > JOLT_MAX then
+			self.Jolt, self.JoltV = self.Jolt.Unit * JOLT_MAX, Vector3.zero
+		end
+		jolt = self.Jolt
 	end
 	for _, joint in self.Order do
-		if joint.Out ~= joint.Input or joint.Written ~= joint.Input then
-			joint.Motor.Transform = joint.Out
-			joint.Written = joint.Out
+		local drawn = joint.Out
+		if jolt and (joint == self.Joints.Waist or joint == self.Joints.Neck) then
+			drawn = fromRotationVector(if joint == self.Joints.Neck then jolt * 0.5 else jolt) * drawn -- kept out of Shown: it is no part of the pose
+		end
+		if drawn ~= joint.Input or joint.Written ~= joint.Input then
+			joint.Motor.Transform = drawn
+			joint.Written = drawn
 		end
 		joint.ShownPrevious, joint.Shown = joint.Shown, joint.Out
 	end
@@ -391,19 +539,204 @@ local function wrapped(a: number): number
 	return (a + math.pi) % (2 * math.pi) - math.pi
 end
 
-function Pose.ApplyFeet(self: ActorPose, rootCF: CFrame, dt: number, now: number, release: boolean)
+-- Pelvis: down only as far as the feet need to stay reachable, never up, on a critically damped spring.
+function Pose.Reach(self: ActorPose, pelvis: CFrame, leftTarget: Vector3, rightTarget: Vector3, dt: number): CFrame
 	local j = self.Joints
 	local rootOut = j.Root
 	local scale = self.Upper / UPPER_AT_SCALE_1
-	local speed = math.sqrt(self.Velocity.X ^ 2 + self.Velocity.Z ^ 2)
-	-- The body tilts toward its travel relative to its facing: forward, back and sideways read differently above the
-	-- same legs. An action's clip keeps the torso it authored.
+	local longest = (self.Upper + self.Lower) * LEG_MAX
+	local function need(hipAt: Vector3, at: Vector3): number
+		local flat = (at.X - hipAt.X) ^ 2 + (at.Z - hipAt.Z) ^ 2
+		if flat >= longest * longest then
+			return 0
+		end
+		return math.max(0, hipAt.Y - (at.Y + math.sqrt(longest * longest - flat)))
+	end
+	local wanted = math.min(math.max(need((pelvis * j.LeftHip.C0).Position, leftTarget), need((pelvis * j.RightHip.C0).Position, rightTarget)) * self.Weight, MAX_PELVIS_DROP * scale)
+	local x, v = Timing.decay(self.Drop - wanted, self.DropV, 0.05, dt)
+	self.Drop, self.DropV = math.max(x + wanted, 0), v
+	if self.Drop > 1e-3 then
+		rootOut.Out = CFrame.new(0, -self.Drop, 0) * rootOut.Out
+		pelvis = rootOut.C0 * rootOut.Out * rootOut.C1:Inverse()
+	end
+	return pelvis
+end
+
+-- The legs in a gait cycle. The clip swings them; this only turns the stride toward the travel, fits it to the ground
+-- speed and pins each planted toe to the ground it landed on, so nothing slides whatever the speed or the turn.
+-- Returns the two ankle targets, their frames in root space, and the pelvis they hang from; nil over open air.
+local function stride(self: ActorPose, cycle: Stride, rootCF: CFrame, dt: number, now: number): (CFrame?, any)
+	local j = self.Joints
+	local rootOut = j.Root
+	local scale = self.Upper / UPPER_AT_SCALE_1
+	local travel = rootCF:VectorToObjectSpace(cycle.Travel)
+	local speed = math.sqrt(travel.X * travel.X + travel.Z * travel.Z)
+	-- The angle from the way the legs run (forward, or backward under a retreat) to the way the body goes, left positive.
+	local side = if cycle.Back then -1 else 1
+	local turn = if speed > 1 then math.atan2(-travel.X * side, -travel.Z * side) else 0
+	local swivel = (math.clamp(turn, -HIPS_MAX, HIPS_MAX) - self.Hips) * math.clamp(dt * HIPS_RATE, 0, 1)
+	self.Hips += math.clamp(swivel, -HIPS_SPEED * dt, HIPS_SPEED * dt)
+	local hips = CFrame.Angles(0, self.Hips, 0)
+	local rest = CFrame.Angles(0, turn - self.Hips, 0)
+	-- Lean: into the start, the stop and the turn (what the velocity has changed by lately), plus the clip's own forward
+	-- lean taken off the hips' line and laid along the travel. Backing away the body stays nearly upright.
+	self.Slow = self.Slow:Lerp(self.Velocity, math.clamp(dt * SLOW_RATE, 0, 1))
+	local push = rootCF:VectorToObjectSpace(self.Velocity - self.Slow) * PUSH_LEAN
+	push = if push.Magnitude > PUSH_MAX then push.Unit * PUSH_MAX else push
+	local along = if speed > 1 then Vector3.new(travel.X, 0, travel.Z) / speed else Vector3.zero
+	local want = push + (along * (if cycle.Back then 0.25 else 1) - hips.LookVector) * math.rad(cycle.Lean)
 	local follow = math.clamp(dt * LEAN_RATE, 0, 1)
-	local localTravel = if self.ClipFeet or release then Vector3.zero else rootCF:VectorToObjectSpace(self.Velocity)
-	local amount = LEAN_MAX * self.Weight / LEAN_SPEED
-	self.LeanX += (math.clamp(localTravel.Z * amount, -LEAN_MAX, LEAN_MAX) - self.LeanX) * follow
-	self.LeanZ += (math.clamp(-localTravel.X * amount, -LEAN_MAX, LEAN_MAX) - self.LeanZ) * follow
-	rootOut.Out = CFrame.Angles(self.LeanX, 0, self.LeanZ) * rootOut.Out
+	self.LeanX += (want.Z - self.LeanX) * follow
+	self.LeanZ += (-want.X - self.LeanZ) * follow
+	local waist = j.Waist
+	waist.Out = CFrame.Angles(0, -self.Hips * CHEST_BACK, 0) * waist.Out
+	local upright = rootOut.C0 * (hips * rootOut.Out) * rootOut.C1:Inverse()
+	rootOut.Out = CFrame.Angles(self.LeanX, 0, self.LeanZ) * hips * rootOut.Out
+	local pelvis = rootOut.C0 * rootOut.Out * rootOut.C1:Inverse()
+
+	local length = cycle.Track.Length
+	local phase = if length > 0 then (cycle.Track.TimePosition / length) % 1 else 0
+	local expected = rootCF.Position.Y + self.RestAnkleY - self.AnkleHeight -- the floor the clip was drawn on
+	-- Physics carries the client's own body on after this write: the feet are placed from where it will be drawn.
+	local exact = self.Root.AssemblyLinearVelocity
+	local drawn = if self.Owner then rootCF + Vector3.new(exact.X, 0, exact.Z) * dt else rootCF
+	local found = false
+	local feet = {}
+	-- The feet are taken over from FootStep, or the travel has turned sharply under them: they ease across, never jump.
+	local taken = self.Placed and (not self.Striding or self.WasBack ~= cycle.Back or math.abs((turn - self.WasTurn + math.pi) % (2 * math.pi) - math.pi) > 0.35)
+	self.WasBack, self.WasTurn = cycle.Back, turn
+	for name, half in { Left = 0, Right = 0.5 } do
+		local hip, knee, ankle = j[name .. "Hip"], j[name .. "Knee"], j[name .. "Ankle"]
+		local lower = upright * hip.C0 * hip.Input * hip.C1:Inverse() * knee.C0 * knee.Input * knee.C1:Inverse()
+		local frame = lower * ankle.C0 * ankle.Input
+		local middle = hips * Vector3.new((if name == "Left" then -1 else 1) * STRIDE_X * scale, 0, 0)
+		local step = rest * Vector3.new(frame.X - middle.X, 0, frame.Z - middle.Z) * cycle.Reach
+		local at = drawn:PointToWorldSpace(Vector3.new(middle.X + step.X, frame.Y, middle.Z + step.Z))
+		local floor = groundBelow(self, name, at.X, at.Y, at.Z, now)
+		found = found or floor ~= nil
+		local toe = rootCF:VectorToWorldSpace(frame.Rotation * Vector3.new(0, -self.AnkleHeight, -0.5 * scale)) + at
+		local hold = self.Holds[name]
+		local along = (phase + half) % 1
+		if cycle.Back then
+			along = (cycle.Duty - along) % 1 -- played backward, a plant ends where it began
+		end
+		local down = along < cycle.Duty or along > 1 - TOUCH
+		hold.Spent = hold.Spent and down and self.Striding
+		local planted = down and not hold.Spent
+		local foot = self.Plant[name]
+		local seeded = false
+		if taken then
+			local from = Vector3.new(foot.X - at.X, 0, foot.Z - at.Z)
+			seeded = from.Magnitude < SEED_MAX * scale
+			hold.Off = if seeded then from else Vector3.zero
+			hold.Planted = false
+		end
+		if planted then
+			if not hold.Planted or not self.Striding then
+				hold.At = toe + hold.Off
+			end
+			local off = Vector3.new(hold.At.X - toe.X, 0, hold.At.Z - toe.Z)
+			if off.Magnitude > HOLD_MAX * scale then
+				-- a start or a shove has left it behind: it steps, never drags or stretches
+				planted, hold.Spent = false, true
+			end
+			hold.Off = off
+		else
+			hold.Off *= math.exp(-HOLD_FADE * dt)
+		end
+		-- The ground under a planted foot stays where it landed while the body climbs or drops past it on a slope; a swinging
+		-- foot follows the ground passing below it, closely by the time it lands.
+		if floor and not (planted and hold.Planted) then
+			local near = if planted then 1 elseif self.Striding then math.clamp(dt * (20 + 60 * math.clamp((along - 0.6) / 0.35, 0, 1)), 0, 1) else 1
+			hold.Floor += (floor - hold.Floor) * near
+		end
+		hold.Rise = math.clamp(hold.Floor - expected, -2 * scale, 2 * scale)
+		hold.Planted = planted
+		-- The sole's lowest point as the clip has it: never under the floor, and clear of it while the foot swings, where a
+		-- fade from a stance or a fall would push it through or drag it along.
+		local tilt = frame.Rotation
+		local sole = frame.Y + math.min((tilt * Vector3.new(0, -self.AnkleHeight, -0.5 * scale)).Y, (tilt * Vector3.new(0, -self.AnkleHeight, 0.5 * scale)).Y)
+		local clear = 0
+		if planted then
+			hold.Clear = 0
+		else
+			hold.Clear = math.min(1, hold.Clear + dt * 30)
+			local before = if hold.Spent then 1 else (1 - TOUCH - along) / 0.12 -- it comes down again over the swing's last part
+			clear = SWING_CLEAR * scale * math.clamp(before, 0, hold.Clear)
+		end
+		at += Vector3.new(0, math.max(self.RestAnkleY - self.AnkleHeight + clear - sole, 0), 0)
+		at += hold.Off + Vector3.new(0, hold.Rise, 0)
+		hold.High = if seeded then foot.Y - at.Y else hold.High * math.exp(-HIGH_FADE * dt)
+		at += Vector3.new(0, hold.High, 0)
+		-- The contact state goes on describing these feet: the step sound and dust read it, and FootStep takes over from it.
+		foot.Swinging = not planted
+		foot.X, foot.Y, foot.Z, foot.ToX, foot.ToZ, foot.Lock = at.X, at.Y, at.Z, at.X, at.Z, 1
+		foot.Yaw = yawOf(rootCF)
+		if name == "Left" then
+			-- FootStep must not read the ground covered in the stride as a teleport when it takes the feet back.
+			self.Plant.LastLeftX, self.Plant.LastLeftZ, self.Plant.Seeded = at.X, at.Z, true
+		end
+		feet[name] = { At = drawn:PointToObjectSpace(at), Frame = frame }
+	end
+	return if found then pelvis else nil, feet
+end
+
+local function sounded(self: ActorPose, leftWas: boolean, rightWas: boolean)
+	for side, was in { Left = leftWas, Right = rightWas } do
+		local foot = self.Plant[side]
+		if SfxCues.landed(was, foot) then
+			plantedAt(self, side, Vector3.new(foot.X, foot.Y, foot.Z))
+		end
+	end
+end
+
+function Pose.ApplyFeet(self: ActorPose, rootCF: CFrame, dt: number, now: number, release: boolean)
+	local j = self.Joints
+	local cycle = if release then nil else self.Stride
+	if cycle and cycle.Track.IsPlaying then
+		local leftWas, rightWas = self.Plant.Left.Swinging, self.Plant.Right.Swinging
+		local pelvis, feet = stride(self, cycle, rootCF, dt, now)
+		if pelvis then
+			if self.Striding then
+				sounded(self, leftWas, rightWas)
+			end
+			self.Striding, self.Placed = true, true
+			pelvis = self:Reach(pelvis, feet.Left.At, feet.Right.At, dt)
+			solveLeg(self, "Left", pelvis, feet.Left.At, feet.Left.Frame.Rotation, self.Weight)
+			solveLeg(self, "Right", pelvis, feet.Right.At, feet.Right.Frame.Rotation, self.Weight)
+			return
+		end
+		self.Striding = false
+		return
+	end
+	if self.Striding then
+		-- FootStep takes over mid-stride: a foot in the air comes down from where it is, a planted one stays planted.
+		self.Striding, self.Plant.Released = false, false
+		for _, side in { "Left", "Right" } do
+			local foot = self.Plant[side]
+			if foot.Swinging or foot.Y > self.Holds[side].Floor + self.AnkleHeight + 0.05 then -- in the air, or up on its toe
+				foot.Swinging = true
+				foot.T, foot.Duration, foot.Lift = 0, 0.12, 0
+				foot.FromX, foot.FromY, foot.FromZ, foot.FromYaw = foot.X, foot.Y, foot.Z, foot.Yaw
+			end
+			self.Holds[side].Planted = false
+			self.Holds[side].Off = Vector3.zero
+		end
+	end
+	self.Slow = self.Velocity
+	if math.abs(self.Hips) > 1e-3 then
+		if not release then
+			self.Hips -= self.Hips * math.clamp(dt * HIPS_RATE, 0, 1)
+		end
+		local shown = if release then self.Hips * self.Weight else self.Hips -- a jump or a dodge takes the legs in 0.08 s
+		j.Root.Out = CFrame.Angles(0, shown, 0) * j.Root.Out
+		j.Waist.Out = CFrame.Angles(0, -shown * CHEST_BACK, 0) * j.Waist.Out
+	end
+	local rootOut = j.Root
+	local scale = self.Upper / UPPER_AT_SCALE_1
+	local speed = math.sqrt(self.Velocity.X ^ 2 + self.Velocity.Z ^ 2)
+	-- An action's clip keeps the torso it authored.
+	leanTo(self, rootCF, dt, if self.Stock then 1 elseif self.ClipFeet or release then 0 else self.Weight)
 	local pelvis = rootOut.C0 * rootOut.Out * rootOut.C1:Inverse()
 	-- Neutral: where the clip stands the foot while it owns the stance, a plain moving stance otherwise. A locomotion
 	-- clip's swinging foot is not a neutral: the contact state replaces its stride, which is what lets the same feet
@@ -436,24 +769,8 @@ function Pose.ApplyFeet(self: ActorPose, rootCF: CFrame, dt: number, now: number
 		RightYaw = rootYaw + wrapped(yawOf(rootCF * rightClip) - rootYaw) * clipShare,
 		VX = self.Velocity.X, VZ = self.Velocity.Z, Scale = scale, Release = release,
 	}, dt)
-	local onPlant = Pose.OnPlant
-	if onPlant and not release then
-		-- A sound hook must never stop the pose writer: a failure here costs one footstep.
-		if SfxCues.landed(leftWas, plant.Left) then
-			pcall(onPlant, self.Model, self.Root, "Left", Vector3.new(plant.Left.X, plant.Left.Y, plant.Left.Z))
-		end
-		if SfxCues.landed(rightWas, plant.Right) then
-			pcall(onPlant, self.Model, self.Root, "Right", Vector3.new(plant.Right.X, plant.Right.Y, plant.Right.Z))
-		end
-	end
-	local onPlantFx = Pose.OnPlantFx
-	if onPlantFx and not release then -- the dust twin, on the same landings
-		if SfxCues.landed(leftWas, plant.Left) then
-			pcall(onPlantFx, self.Model, self.Root, "Left", Vector3.new(plant.Left.X, plant.Left.Y, plant.Left.Z))
-		end
-		if SfxCues.landed(rightWas, plant.Right) then
-			pcall(onPlantFx, self.Model, self.Root, "Right", Vector3.new(plant.Right.X, plant.Right.Y, plant.Right.Z))
-		end
+	if not release then
+		sounded(self, leftWas, rightWas)
 	end
 	-- A contact point is world space; physics moves an owned root after this write, so it leads by this frame's motion.
 	local lead = if self.Owner then self.Velocity * dt else Vector3.zero
@@ -461,22 +778,7 @@ function Pose.ApplyFeet(self: ActorPose, rootCF: CFrame, dt: number, now: number
 		return rootCF:PointToObjectSpace(Vector3.new(foot.X, foot.Y + lift, foot.Z) - lead)
 	end
 	local leftTarget, rightTarget = target(plant.Left, leftLift), target(plant.Right, rightLift)
-	-- Pelvis: down only as far as the feet need to stay reachable, never up, on a critically damped spring.
-	local longest = (self.Upper + self.Lower) * LEG_MAX
-	local function need(hipAt: Vector3, at: Vector3): number
-		local flat = (at.X - hipAt.X) ^ 2 + (at.Z - hipAt.Z) ^ 2
-		if flat >= longest * longest then
-			return 0
-		end
-		return math.max(0, hipAt.Y - (at.Y + math.sqrt(longest * longest - flat)))
-	end
-	local wanted = math.min(math.max(need((pelvis * j.LeftHip.C0).Position, leftTarget), need((pelvis * j.RightHip.C0).Position, rightTarget)) * self.Weight, MAX_PELVIS_DROP * scale)
-	local x, v = Timing.decay(self.Drop - wanted, self.DropV, 0.05, dt)
-	self.Drop, self.DropV = math.max(x + wanted, 0), v
-	if self.Drop > 1e-3 then
-		rootOut.Out = CFrame.new(0, -self.Drop, 0) * rootOut.Out
-		pelvis = rootOut.C0 * rootOut.Out * rootOut.C1:Inverse()
-	end
+	pelvis = self:Reach(pelvis, leftTarget, rightTarget, dt)
 	local function solve(side: string, at: Vector3, foot: any, clipFrame: CFrame)
 		local lock = foot.Lock * self.Weight
 		if lock <= 0 then
@@ -489,6 +791,7 @@ function Pose.ApplyFeet(self: ActorPose, rootCF: CFrame, dt: number, now: number
 	end
 	solve("Left", leftTarget, plant.Left, leftClip)
 	solve("Right", rightTarget, plant.Right, rightClip)
+	self.Placed = true
 end
 
 function Pose.Destroy(self: ActorPose)

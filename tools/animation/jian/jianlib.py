@@ -42,6 +42,7 @@ EASE = {
     "snap": lambda t: 2 * t * t - t ** 3,          # rest to moving: explodes and arrives travelling
     "whip": lambda t: 1.5 * t * t - 0.5 * t ** 3,
     "settle": lambda t: 1 - (1 - t) ** 2,
+    "in2": lambda t: t * t,
     "step": lambda t: 1.0 if t >= 1 else 0.0,
 }
 
@@ -86,6 +87,14 @@ class Clip:
         self.slot = slot  # AnimationCatalog slot name the clip fills, e.g. "Jian.Light1"  # keyed parts; the rest are Weight-0 containers
         self.feet_free = [tuple(w) for w in feet_free]  # windows where a foot may leave the ground or slide (dodges)
         self.base = dict(READY)
+        self.natural = False  # True: elbows and grip roll are chosen by natural_arms, not taken from the poles as drawn
+        self.dual = False     # True: a blade in each hand, so the left rolls about its own blade and keeps its aim
+        self.haft = False     # True: both hands on one weapon, whose shaft runs through them
+        self.pivot = BLADE_Y  # height of the blade's line in the right hand: what a roll turns about
+        self.fist = False     # True: the right hand is empty, so a roll turns it about its knuckles
+        self.reach = (0.774 + 0.807) * 0.995, 1.55  # most a right wrist and a free left hand are asked to go from the shoulder
+        self.steel = GUARD_Z, TIP_Z  # the blade along hand Z, kept off the arm that holds it
+        self.joins = []       # (time, () -> local pose) a string hands over to or from: the arms are chosen to meet it
 
     def frames(self):
         n = int(round(self.length * FPS))
@@ -138,6 +147,17 @@ class Clip:
         local["Head"] = rig.frame(rig.mat(q) @ rig.euler(c["neck"]))
         world = rig.fk(local)
         diag = {}
+        self.arms(c, local, world, diag)
+        for side, key, pole in (("Left", "lf", "lknee"), ("Right", "rf", "rknee")):
+            x, z, lift, yaw, pitch = c[key]
+            RF, pF = rig.foot_frame(x, z, lift, yaw, pitch)
+            diag[side.lower() + "_leg_excess"] = rig.solve_limb(world, local, side + "UpperLeg", side + "LowerLeg",
+                                                                side + "Foot", RF, pF, rig.ry(yaw) @ np.asarray(c[pole], float), 1)
+        world = rig.fk(local)
+        return local, world, diag
+
+    def arms(self, c, local, world, diag):
+        """Both arms onto a body already placed: writes their joints into `local` and `world`, their shortfalls into `diag`."""
         # right arm: the hand frame carries the blade; overreach pulls the fist in along the arm, never the blade off
         d = unit(np.asarray(c["dir"], float))
         RH, _ = rig.hand_frame((0, 0, 0), d, 0, np.asarray(c["edge"], float))
@@ -145,7 +165,7 @@ class Clip:
         pH = grip - RH @ np.array([0, BLADE_Y, 0])
         S = rig.joint_world(world, "RightUpperArm")
         W = pH + RH @ HAND_UP
-        over = float(np.linalg.norm(W - S)) - (0.774 + 0.807) * 0.995
+        over = float(np.linalg.norm(W - S)) - self.reach[0]
         diag["right_pull"] = max(0.0, over)
         if over > 0:
             pH = pH - unit(W - S) * over
@@ -156,21 +176,168 @@ class Clip:
         RL = rig.align(np.array([0, -1.0, 0]), np.array([-1.0, 0, 0]), fing, np.asarray(c["lpalm"], float))
         diag["left_excess"] = rig.solve_limb(world, local, "LeftUpperArm", "LeftLowerArm", "LeftHand", RL,
                                              np.asarray(c["lh"], float), np.asarray(c["lelb"], float), -1)
-        for side, key, pole in (("Left", "lf", "lknee"), ("Right", "rf", "rknee")):
-            x, z, lift, yaw, pitch = c[key]
-            RF, pF = rig.foot_frame(x, z, lift, yaw, pitch)
-            diag[side.lower() + "_leg_excess"] = rig.solve_limb(world, local, side + "UpperLeg", side + "LowerLeg",
-                                                                side + "Foot", RF, pF, rig.ry(yaw) @ np.asarray(c[pole], float), 1)
-        world = rig.fk(local)
-        return local, world, diag
+
+    def pose_at(self, t):
+        if not hasattr(self, "_baked"):
+            self._baked = self.bake()
+        return self._baked[int(round(t * FPS))][1]
 
     def bake(self):
         out = []
-        for t in self.frames():
+        turns = natural_arms(self) if self.natural else None
+        for i, t in enumerate(self.frames()):
             c = self.controls(t)
+            if turns is not None:
+                c = turn_arms(c, *turns[i], clip=self)
+                c = c if self.dual else loose_wrists(self, c)
             local, world, diag = self.solve(c)
             out.append((t, local, world, diag, c))
         return out
+
+
+# ------------------------------------------------------------------------------------------------ natural arms
+SWIVEL = np.arange(-120, 121, 24)   # degrees the elbow may turn about the shoulder-to-hand line, from its drawn pole
+ROLL = np.arange(-180, 180, 30)     # degrees the hand may roll about the blade (right) or the knuckle line (left, fists)
+LIMITS = {"UpperArm": (130, 75), "LowerArm": (150, 75), "Hand": (65, 35)}  # comfortable (bend, twist) from the hanging arm
+
+
+def bend_twist(R):
+    """Degrees a joint bends its bone (local Y) and twists it about its own length."""
+    bend = math.degrees(math.acos(float(np.clip(R[1, 1], -1, 1))))
+    q = rig.quat(R)
+    return bend, (math.degrees(2 * math.atan2(q[2], q[0])) + 180) % 360 - 180
+
+
+def _about(axis, degrees_, v):
+    a, v, t = unit(np.asarray(axis, float)), np.asarray(v, float), math.radians(degrees_)
+    return v * math.cos(t) + np.cross(a, v) * math.sin(t) + a * np.dot(a, v) * (1 - math.cos(t))
+
+
+def turn_arms(c, right, left, clip, body=None):
+    c = dict(c)
+    body = body or rig.fk({"LowerTorso": rig.frame(rig.euler(c["pelR"]), c["pel"]), "UpperTorso": rig.frame(rig.euler(c["chest"]))})
+    c["relb"] = tuple(_about(np.asarray(c["grip"], float) - rig.joint_world(body, "RightUpperArm"), right[0], c["relb"]))
+    c["lelb"] = tuple(_about(np.asarray(c["lh"], float) - rig.joint_world(body, "LeftUpperArm"), left[0], c["lelb"]))
+    if clip.fist:                   # a fist rolls about its knuckles, so its thumb side turns and its aim does not
+        c["dir"] = tuple(_about(c["edge"], right[1], np.asarray(c["dir"], float) - np.asarray(c["edge"], float) * np.dot(c["dir"], c["edge"]) / np.dot(c["edge"], c["edge"])))
+    else:
+        old, c["edge"] = unit(np.asarray(c["edge"], float)), tuple(unit(_about(c["dir"], right[1], c["edge"])))
+        c["grip"] = tuple(np.asarray(c["grip"], float) + (clip.pivot - BLADE_Y) * (old - np.asarray(c["edge"])))
+    if clip.dual:
+        blade = np.cross(c["lfing"], c["lpalm"])
+        c["lfing"], c["lpalm"] = tuple(_about(blade, left[1], c["lfing"])), tuple(_about(blade, left[1], c["lpalm"]))
+    else:
+        c["lpalm"] = tuple(_about(c["lfing"], left[1], c["lpalm"]))
+    shoulder = rig.joint_world(body, "LeftUpperArm")  # the free hand asks for no more than the arm has
+    out = np.asarray(c["lh"], float) - shoulder
+    c["lh"] = tuple(shoulder + out * min(1.0, clip.reach[1] / float(np.linalg.norm(out))))
+    return c
+
+
+def _held(R, most=75.0):
+    angle = rig.angle_of(R)
+    return R if angle <= most else rig.mat(rig.slerp(rig.quat(np.eye(3)), rig.quat(R), most / angle))
+
+
+def loose_wrists(clip, c, most=75.0):
+    """An empty hand follows its forearm: past `most` degrees from it, the hand gives way and keeps only its place."""
+    for _ in range(6):
+        local, world, _ = clip.solve(c)
+        c, bent = dict(c), False
+        for side in ("Left", "Right") if clip.fist else ("Left",):
+            R = local[side + "Hand"][:3, :3]
+            angle = rig.angle_of(R)
+            if angle <= most + 1:
+                continue
+            bent = True
+            H = world[side + "LowerArm"][:3, :3] @ _held(R, most)
+            if side == "Left":
+                c["lfing"], c["lpalm"] = tuple(-H[:, 1]), tuple(-H[:, 0])
+            else:
+                hand = np.asarray(c["grip"], float) - BLADE_Y * unit(np.asarray(c["edge"], float))
+                c["dir"], c["edge"], c["grip"] = tuple(-H[:, 2]), tuple(H[:, 1]), tuple(hand + BLADE_Y * H[:, 1])
+        if not bent:
+            break
+    return c
+
+
+def natural_arms(clip):
+    """Per frame ((right swivel, roll), (left swivel, roll)): the turns that keep shoulder, forearm and wrist inside what an
+    arm can do. The hand's place and the blade's line never move. Neighbouring frames are chosen together by how far each joint
+    really turns between them, so an elbow travels and never flips: the game blends between frames, and a flip there throws
+    the hand and the blade off their line. A coarse search over every turn, then a fine one around what it chose."""
+    frames = [clip.controls(t) for t in clip.frames()]
+    coarse = np.array([(a, b) for a in SWIVEL for b in ROLL], float)
+    chosen = _choose(clip, frames, {side: [coarse] * len(frames) for side in ("Right", "Left")})
+    for swivel, roll in ((8, 10), (3, 4)):
+        near = np.array([(a * swivel, b * roll) for a in (-1, 0, 1) for b in (-1, 0, 1)], float)
+        chosen = _choose(clip, frames, {side: [near + c for c in turns] for side, turns in chosen.items()})
+    return list(zip(chosen["Right"], chosen["Left"]))
+
+
+def _inside(world, side):
+    """Studs the forearm sinks into the chest or the head."""
+    fore, deepest = world[side + "LowerArm"], 0.0
+    for part in ("UpperTorso", "Head"):
+        half, box = np.asarray(rig.SIZES[part], float) / 2, world[part]
+        for y in (0.4, 0.0, -0.4):
+            p = box[:3, :3].T @ (fore[:3, 3] + fore[:3, 1] * y - box[:3, 3])
+            deepest = max(deepest, float((half - np.abs(p)).min()))
+    return deepest
+
+
+def _cuts_itself(clip, world, side):
+    """Studs a blade sinks into the arm that holds it."""
+    if clip.fist or (side == "Left" and not clip.dual) or clip.haft:
+        return 0.0
+    a, b = ((world[side + "Hand"] @ np.array([0, clip.pivot, z, 1.0]))[:3] for z in clip.steel)
+    return max(0.0, *(-rig.segment_obb_distance(world, side + part, a, b, inflate=0.0) for part in ("UpperArm", "LowerArm")))
+
+
+def _turning(turn):
+    return ((turn / 45) ** 2 + (np.maximum(0, turn - 50) / 8) ** 2)
+
+
+def _choose(clip, frames, options):
+    parts = tuple(LIMITS)
+    cost, quats = {"Right": [], "Left": []}, {"Right": [], "Left": []}
+    joins = {int(round(t * FPS)): get() for t, get in clip.joins}
+    for i, c in enumerate(frames):
+        rows = {side: ([], []) for side in options}
+        still, placed, _ = clip.solve(c)  # the body under the arms is the same for every turn
+        for right, left in zip(options["Right"][i], options["Left"][i]):
+            local, world, diag = dict(still), dict(placed), {}
+            clip.arms(turn_arms(c, right, left, clip, placed), local, world, diag)
+            for side, option in (("Right", right), ("Left", left)):
+                price, qs = 0.2 * (option[0] / 60) ** 2 + (_inside(world, side) / 0.12) ** 2 + (diag[side.lower() + "_excess"] / 0.04) ** 2 + (_cuts_itself(clip, world, side) / 0.08) ** 2, []
+                for part in parts:
+                    R = local[side + part][:3, :3]
+                    if part == "Hand" and not clip.dual and (side == "Left" or clip.fist):  # what loose_wrists will leave
+                        R = _held(R)
+                    bend, twist = bend_twist(R)
+                    price += (max(0, bend - LIMITS[part][0]) / 20) ** 2 + (max(0, abs(twist) - LIMITS[part][1]) / 20) ** 2
+                    qs.append(rig.quat(R))
+                    if i in joins:
+                        price += float(_turning(rig.angle_of(joins[i][side + part][:3, :3].T @ R)))
+                rows[side][0].append(price)
+                rows[side][1].append(qs)
+        for side in rows:
+            cost[side].append(np.array(rows[side][0]))
+            quats[side].append(np.array(rows[side][1]))
+    out = {}
+    for side in options:
+        best, back = cost[side][0], []
+        for i in range(1, len(frames)):
+            dots = np.abs(np.einsum("apk,bpk->abp", quats[side][i - 1], quats[side][i]))
+            turn = np.degrees(2 * np.arccos(np.clip(dots, 0, 1)))
+            via = best[:, None] + _turning(turn).sum(2)
+            back.append(via.argmin(0))
+            best = via.min(0) + cost[side][i]
+        path = [int(best.argmin())]
+        for b in reversed(back):
+            path.append(int(b[path[-1]]))
+        out[side] = [options[side][i][k] for i, k in enumerate(reversed(path))]
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------- geometry
@@ -190,6 +357,10 @@ def validate(clip, baked):
     w = {"right_reach": 0.0, "right_pull": 0.0, "left_reach": 0.0, "leg_reach": 0.0, "sole_below_ground": 0.0,
          "planted_slide": 0.0, "blade_in_body": 0.0, "blade_below_ground": 0.0, "hand_jerk": 0.0, "loop_seam_deg": 0.0}
     hits, prev, tips, hands = [], None, [], []
+    w["arm_snap_deg"] = 0.0
+    if clip.natural:
+        arms = [side + part for side in ("Right", "Left") for part in LIMITS]
+        w["arm_snap_deg"] = max(rig.angle_of(p[1][q][:3, :3].T @ n[1][q][:3, :3]) for p, n in zip(baked, baked[1:]) for q in arms)
     for t, local, world, diag, c in baked:
         w["right_reach"] = max(w["right_reach"], diag["right_excess"])
         w["right_pull"] = max(w["right_pull"], diag["right_pull"])
@@ -249,6 +420,8 @@ def validate(clip, baked):
         problems.append("blade %.2f into the body %s" % (w["blade_in_body"], hits[:4]))
     if w["blade_below_ground"] > 0.05:
         problems.append("blade tip %.2f below ground" % w["blade_below_ground"])
+    if w["arm_snap_deg"] > 85:
+        problems.append("an arm joint turns %.0f degrees in one frame" % w["arm_snap_deg"])
     if w["hand_jerk"] > 0.3:
         problems.append("hand pops %.2f" % w["hand_jerk"])
     if clip.loop and w["loop_seam_deg"] > 1.0:

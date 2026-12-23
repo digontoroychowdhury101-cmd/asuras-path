@@ -212,6 +212,7 @@ Catalog.Enemies = {
 -------------------------------------------------------------------------------------------------
 
 export type CharacterKey = WeaponKey | "Hitstun_Light" | "Hitstun_Heavy" | "StanceBroken" | "Death" | "Signature" | "Walk" | "Run" | "HangingPalm"
+	| "LongHand" | "RaisedElbow" | "Listening" | "Reach" | "OpenBack" | "OpenOver" | "LightLead" | "RunningLead" | "WeaponArtLead"
 
 local function character(definition: string, ids: { [string]: string }): { [CharacterKey]: Slot }
 	local function c(key: string, stock: StockName, looped: boolean, priority: Priority): Slot
@@ -308,12 +309,44 @@ Catalog.Characters = {
 		WeaponArt = "rbxassetid://105743978323726",
 	}),
 } :: { [string]: { [CharacterKey]: Slot } }
+-- The new Monk's tells (FighterAnimations tell; clips in monk_clips.py). LongHand is his own HangingPalm. A key without an id plays nothing new: it is not uploaded
+-- yet, and only a Studio review id shows it.
+for key, tell in {
+	LongHand = { Priority = "Action2" }, RaisedElbow = { Priority = "Action2" }, Listening = { Priority = "Action", Looped = true }, Reach = { Priority = "Action2" },
+	OpenBack = { Priority = "Action3" }, OpenOver = { Priority = "Action3" },
+	LightLead = { Priority = "Action" }, RunningLead = { Priority = "Action" }, WeaponArtLead = { Priority = "Action" },
+} :: { [string]: { Priority: Priority, Looped: boolean?, Id: string? } } do
+	(Catalog.Characters.CorruptWanderingMonk :: any)[key] =
+		slot("CorruptWanderingMonk." .. key, tell.Id, "ToolHold", tell.Looped == true, tell.Priority)
+end
 -- Ground speed (studs/s at model scale 1) each gait cycle was authored for (monk_clips.py, swordsman_clips.py, warden_clips.py WALK_SPEED/RUN_SPEED).
+-- WalkDuty/RunDuty: the share of the cycle a foot is planted in that clip (the left lands at phase 0, the right at 0.5).
+-- WalkLean/RunLean: the forward lean the clip carries, degrees.
 Catalog.Gaits = {
-	CorruptWanderingMonk = { Walk = 6.4, Run = 11.0 },
-	CursedSwordsman = { Walk = 6.4, Run = 11.0 },
-	HollowBellWarden = { Walk = 5.6, Run = 9.5 },
-} :: { [string]: { Walk: number, Run: number? } }
+	CorruptWanderingMonk = { Walk = 6.4, Run = 11.0, WalkDuty = 0.55, RunDuty = 0.36, WalkLean = 0, RunLean = 8 },
+	CursedSwordsman = { Walk = 6.4, Run = 11.0, WalkDuty = 0.58, RunDuty = 0.36, WalkLean = 0, RunLean = 8 },
+	HollowBellWarden = { Walk = 5.6, Run = 9.5, WalkDuty = 0.62, RunDuty = 0.4, WalkLean = 0, RunLean = 8 },
+} :: { [string]: { Walk: number, Run: number?, WalkDuty: number, RunDuty: number?, WalkLean: number, RunLean: number? } }
+-- A player's own body movement, any weapon (tools/animation/locomotion/locomotion.py): Idle priority, so it covers
+-- Roblox's stock walk (Core) and sits under a weapon's stance and arms-only Move (Movement). A slot without an id plays
+-- nothing and the stock movement shows, as before.
+Catalog.Player = {
+	Walk = slot("Player.Walk", nil, "IdleLook", true, "Idle"),
+	Run = slot("Player.Run", nil, "IdleLook", true, "Idle"),
+	Sprint = slot("Player.Sprint", nil, "IdleLook", true, "Idle"),
+	Stop = slot("Player.Stop", nil, "IdleLook", false, "Idle"),
+	Jump = slot("Player.Jump", nil, "Jump", false, "Idle"),
+	Fall = slot("Player.Fall", nil, "Fall", true, "Idle"),
+	Land = slot("Player.Land", nil, "IdleLook", false, "Idle"),
+	Slide = slot("Player.Slide", nil, "Sit", true, "Idle"),
+} :: { [string]: Slot }
+-- The three cycles, slowest first: Speed is the ground speed at which a planted foot holds the ground, UpTo the speed
+-- at which the next cycle takes over.
+Catalog.Strides = {
+	{ Key = "Walk", Speed = 9, Duty = 0.47, Lean = 3, UpTo = 15 },
+	{ Key = "Run", Speed = 22.4, Duty = 0.25, Lean = 10, UpTo = 28 },
+	{ Key = "Sprint", Speed = 33.6, Duty = 0.18, Lean = 16, UpTo = math.huge },
+} :: { { Key: string, Speed: number, Duty: number, Lean: number, UpTo: number } }
 Catalog.CharacterKeys = table.freeze({ "Idle", "Move", "Light1", "Light2", "Light3", "Light4", "Heavy", "Running", "WeaponArt",
 	"Guard", "GuardImpact", "Hitstun_Light", "Hitstun_Heavy", "StanceBroken", "Death" } :: { CharacterKey })
 

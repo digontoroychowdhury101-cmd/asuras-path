@@ -72,8 +72,13 @@ local function uninjured(s: any, group: string): boolean
 	return true
 end
 
+-- As MoveSchema.canAct: endurance, armour and beads lengthen the bar past the bare player's.
+local function postureFull(s: any): boolean
+	return s.Posture >= math.max(s.PostureCapacity or 0, Settings.Posture.StanceBreakThreshold)
+end
+
 local function settled(s: any): boolean
-	return s.State == "Idle" and s.ActiveHP > 0 and not s.DeathblowLocked and s.Posture < Settings.Posture.StanceBreakThreshold
+	return s.State == "Idle" and s.ActiveHP > 0 and not s.DeathblowLocked and not postureFull(s)
 end
 
 -- States a Light or Heavy press starts an opener from (MoveSchema): standing, and the guard and parry answers.
@@ -83,7 +88,7 @@ local OPENS = { Idle = true, Blocking = true, Deflecting = true }
 -- cannot be sure (a combo follow-up, see followUp; an injured arm, too little stamina).
 function Prediction.attack(s: any, kind: string): string?
 	if (kind ~= "Light" and kind ~= "Heavy") or not OPENS[s.State] or s.ActiveHP <= 0 or s.DeathblowLocked
-		or s.Posture >= Settings.Posture.StanceBreakThreshold or not uninjured(s, "Arm") then
+		or postureFull(s) or not uninjured(s, "Arm") then
 		return nil
 	end
 	local weapon = Weapons.Weapons[s.Weapon]
@@ -112,7 +117,7 @@ local CHAINS = { Idle = true, Startup = true, Active = true, Recovery = true }
 -- does not chain, too little stamina once `spent` (the unconfirmed predictions' costs) comes off.
 function Prediction.followUp(s: any, kind: string, swing: any, now: number, spent: number): (string?, number?)
 	if kind ~= "Light" or not swing or not CHAINS[s.State] or s.ActiveHP <= 0 or s.DeathblowLocked
-		or s.Posture >= Settings.Posture.StanceBreakThreshold or not uninjured(s, "Arm") then
+		or postureFull(s) or not uninjured(s, "Arm") then
 		return nil, nil
 	end
 	local weapon = Weapons.Weapons[s.Weapon]
@@ -137,7 +142,7 @@ end
 -- answer could be either move. A sprinting press is left to the server, whose running attack starts from Idle.
 function Prediction.restart(s: any, kind: string, swing: any, now: number, spent: number): (string?, number?)
 	if kind ~= "Light" or not swing or not CHAINS[s.State] or s.Sprinting or s.ActiveHP <= 0 or s.DeathblowLocked
-		or s.Posture >= Settings.Posture.StanceBreakThreshold or not uninjured(s, "Arm") then
+		or postureFull(s) or not uninjured(s, "Arm") then
 		return nil, nil
 	end
 	local weapon = Weapons.Weapons[s.Weapon]
