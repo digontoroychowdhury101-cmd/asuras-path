@@ -166,6 +166,10 @@ python3 tools/test_underhall_shell_layout.py
 python3 tools/lune_compat.py tools/test_underhall_runtime.luau
 "$LUAU" tools/test_underhall_lights.luau # Underhall lights: oculus spot on the dais, 8 sconces, 3x3 fills over the fight, none buried, no green
 python3 tools/test_vesperhold_layout_sizes.py
+python3 tools/test_ancient_giant_spec.py
+python3 tools/test_bellwood_tree_delta.py
+python3 tools/test_registry_readback.py
+python3 tools/test_ship_check.py
 
 echo "[13/14] Syntax-compiling every source script..."
 find src -name '*.luau' -print0 | xargs -0 "$LUAU_COMPILE" --null
@@ -174,6 +178,7 @@ echo "[14/14] Compiling Roblox Place to $BUILD_OUTPUT ..."
 python3 tools/build.py --output "$BUILD_OUTPUT"
 
 echo "=========================================================="
+python3 tools/ship_check.py | grep -vE "^known" || true   # finished work that never reached the game: read the NEW lines
 echo " SUCCESS: All local checks passed; place built at $BUILD_OUTPUT"
 echo " (saved outputs/AsurasPath.rbxlx left unchanged)"
 echo "=========================================================="

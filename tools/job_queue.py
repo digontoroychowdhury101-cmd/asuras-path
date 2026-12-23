@@ -1,0 +1,454 @@
+#!/usr/bin/env python3
+"""One job queue for the PC (and the cloud lane): every full test run, render and film is a numbered ticket file.
+
+  python tools/job_queue.py add --chat NAME --kind verify --commit SHA
+  python tools/job_queue.py add --chat NAME --kind render|film --minutes N --what "..." -- COMMAND ARGS...
+  python tools/job_queue.py add --chat NAME --kind film --minutes N --what "..." --hold      (you drive Studio yourself)
+  python tools/job_queue.py wait N | wait N --until running | list | show N | cancel N | done N
+
+A ticket is work/orch_v/queue/tickets/NNNN.json in the main checkout, its output is logs/NNNN.log. Who holds what is an
+operating-system lock on a file, never a marker folder: the system frees it the moment a process dies or the PC restarts.
+The runner only starts jobs. Each job has its own keeper process (_exec) that holds the ticket's lock and writes its result, so
+killing the runner stops nothing, and killing the keeper kills its whole job and puts the ticket back once.
+Every command starts the runner when none is alive. A job that exits 75 says "this place is unavailable": an `either` ticket
+moves to the other lane. Job environment: ASURA_LANE (pc or cloud), ASURA_TICKET.
+"""
+from __future__ import annotations
+
+import argparse
+import ctypes
+import json
+import msvcrt
+import os
+import shutil
+import subprocess
+import sys
+import time
+from ctypes import wintypes
+from pathlib import Path
+
+HERE = Path(__file__).resolve()
+MAIN = Path(subprocess.run(["git", "-C", str(HERE.parent), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                           capture_output=True, text=True, check=True).stdout.strip()).parent
+Q = Path(os.environ.get("ASURA_QUEUE") or MAIN / "work" / "orch_v" / "queue")
+LOCKROOT = Path(os.environ.get("ASURA_LOCKROOT") or MAIN / "work")
+T, LOGS = Q / "tickets", Q / "logs"
+# The old marker folders are still taken while a PC job runs, so the old lane scripts and "is heavy.lock free" stay true.
+HEAVY = [LOCKROOT / "vesperhold-claude" / "heavy.lock"]
+STUDIO = [LOCKROOT / "studio.lock", LOCKROOT / "vesperhold-claude" / "studio.lock"]
+PRIORITY = {"ask": 0, "landing": 1, "film": 2, "render": 3}  # ask = the creator's direct request
+DEFAULT = {"verify": "landing", "film": "film", "render": "render"}
+OVER = ("done", "failed", "cancelled")
+UNAVAILABLE = 75
+TICK = float(os.environ.get("ASURA_QUEUE_TICK") or 3)
+STARTUP = 20 * TICK  # seconds a job's keeper may take to appear before it counts as dead
+NOWINDOW, DETACHED, BREAKAWAY = 0x08000000, 0x00000008 | 0x00000200, 0x01000000
+
+
+def stamp() -> str:
+    return time.strftime("%Y-%m-%d %H:%M:%S")
+
+
+class Lock:
+    """An exclusive lock on a file; the system releases it when this process ends, however it ends."""
+
+    def __init__(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.path, self.file = path, None
+
+    def take(self, wait: float = 0) -> bool:
+        end, f = time.time() + wait, open(self.path, "a+b")
+        while True:
+            try:
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                self.file = f
+                return True
+            except OSError:
+                if time.time() >= end:
+                    f.close()
+                    return False
+                time.sleep(0.05)
+
+    def free(self) -> None:
+        if self.file:
+            self.file.close()
+            self.file = None
+
+    def __enter__(self):
+        if not self.take(30):
+            raise SystemExit(f"{self.path} has been busy for 30 s")
+        return self
+
+    def __exit__(self, *_):
+        self.free()
+
+
+def held(path: Path) -> bool:
+    lock = Lock(path)
+    free = lock.take()
+    lock.free()
+    return not free
+
+
+def mutex() -> Lock:
+    return Lock(Q / "mutex.lock")
+
+
+def retry(action):
+    """Windows refuses a replace or read for an instant while another process has the file open."""
+    for i in range(40):
+        try:
+            return action()
+        except PermissionError:
+            if i == 39:
+                raise
+            time.sleep(0.05)
+
+
+def path_of(n: int) -> Path:
+    return T / f"{n:04d}.json"
+
+
+def load(n: int) -> dict | None:
+    try:
+        return json.loads(retry(lambda: path_of(n).read_text(encoding="utf-8")))
+    except FileNotFoundError:
+        return None
+    except ValueError as e:  # hand-edited into bad JSON: show it, skip it, never lose the others
+        return {"n": n, "state": "unreadable", "note": f"bad JSON: {e}"}
+
+
+def save(t: dict) -> None:
+    tmp = T / f"{t['n']:04d}.{os.getpid()}.tmp"
+    tmp.write_text(json.dumps(t, indent=1), encoding="utf-8")
+    retry(lambda: os.replace(tmp, path_of(t["n"])))
+
+
+def update(n: int, only_from: tuple[str, ...], **changes) -> dict | None:
+    with mutex():
+        t = load(n)
+        if t is None or t["state"] not in only_from:
+            return None
+        t.update(changes)
+        save(t)
+        return t
+
+
+def tickets() -> list[dict]:
+    found = (load(int(p.stem)) for p in sorted(T.glob("[0-9]*.json")) if p.stem.isdigit())
+    return [t for t in found if t]
+
+
+def rank(t: dict):
+    # every 2 hours of waiting lifts a ticket one step, up to a landing's, so renders are not starved
+    p = PRIORITY[t["priority"]]
+    return (max(min(p, 1), p - int((time.time() - t["added_s"]) // 7200)), t["n"])
+
+
+def next_ticket(all_: list[dict], lane: str) -> dict | None:
+    state = {t["n"]: t["state"] for t in all_}
+    ready = [t for t in all_ if t["state"] == "ready" and t["where"] in (lane, "either")
+             and state.get(t["after"], "done") in OVER]
+    return min(ready, key=rank, default=None)
+
+
+# ---------------------------------------------------------------- the job's keeper
+
+def bind_children() -> int:
+    """Put this process in a job object that dies with it, so no part of a killed job is left running."""
+    class Basic(ctypes.Structure):
+        _fields_ = [("a", ctypes.c_int64), ("b", ctypes.c_int64), ("flags", wintypes.DWORD), ("c", ctypes.c_size_t), ("d", ctypes.c_size_t),
+                    ("e", wintypes.DWORD), ("f", ctypes.c_size_t), ("g", wintypes.DWORD), ("h", wintypes.DWORD)]
+
+    class Extended(ctypes.Structure):
+        _fields_ = [("basic", Basic), ("io", ctypes.c_uint64 * 6), ("mem", ctypes.c_size_t * 4)]
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateJobObjectW.restype = k.GetCurrentProcess.restype = wintypes.HANDLE
+    k.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+    k.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    k.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    job, info = k.CreateJobObjectW(None, None), Extended()
+    info.basic.flags = 0x2000 | 0x800  # KILL_ON_JOB_CLOSE | BREAKAWAY_OK (a runner started from inside a job must outlive it)
+    if not (job and k.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info))
+            and k.AssignProcessToJobObject(job, k.GetCurrentProcess())):
+        raise OSError(ctypes.get_last_error(), "job object")
+    return job
+
+
+def folders(t: dict, lane: str) -> list[Path]:
+    return [] if lane != "pc" else HEAVY + (STUDIO if t["kind"] == "film" else [])
+
+
+def clear_folders(t: dict | None = None) -> None:
+    """Remove old-style lock folders this queue made (all of them, or one ticket's). Anybody else's stay."""
+    for d in HEAVY + STUDIO:
+        try:
+            owner = (d / "owner").read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if owner.startswith("owner=queue " if t is None else f"owner=queue {t['n']} "):
+            shutil.rmtree(d, ignore_errors=True)
+
+
+def take_folders(t: dict, lane: str) -> str | None:
+    for d in folders(t, lane):
+        try:
+            d.mkdir(parents=True)
+            (d / "owner").write_text(f"owner=queue {t['n']} {t['chat']} {t['what']}\nsince={stamp()}\n", encoding="utf-8")
+        except FileExistsError:
+            clear_folders(t)
+            return str(d)
+    return None
+
+
+def bash() -> str:
+    # never System32\bash.exe, which is WSL
+    git = Path(shutil.which("git") or "C:/Program Files/Git/cmd/git.exe").resolve()
+    for root in git.parents:
+        if (root / "bin" / "bash.exe").exists() and (root / "usr").exists():
+            return str(root / "bin" / "bash.exe")
+    raise SystemExit("Git Bash not found")
+
+
+def execute(n: int, lane: str) -> None:
+    lock = Lock(T / f"{n:04d}.lock")
+    if not lock.take(5):
+        return
+    job = bind_children()  # noqa: F841  held until this process ends
+    t = load(n)
+    if not t or t["state"] != "running":
+        return
+    limit = max(t["minutes"] * 3, t["minutes"] + 15) * 60
+    with open(LOGS / f"{n:04d}.log", "ab") as log:
+        log.write(f"--- ticket {n} on {lane}, try {t['tries']}, {stamp()}: {t['command']}\n".encode())
+        log.flush()
+        env = {**os.environ, "ASURA_LANE": lane, "ASURA_TICKET": str(n), "PYTHONUTF8": "1"}
+        start = time.time()
+        child = None if t["hold"] else subprocess.Popen([bash(), "-c", t["command"]], cwd=t["cwd"], env=env, stdin=subprocess.DEVNULL,
+                                                        stdout=log, stderr=subprocess.STDOUT, creationflags=NOWINDOW)
+        state, note, code = None, "", None
+        while state is None:
+            time.sleep(min(TICK, 1))
+            code = child.poll() if child else None
+            now = load(n)
+            if now is None or now["state"] in ("cancelled", "done"):
+                state = "gone" if now is None else now["state"]
+            elif code is not None:
+                state = "done" if code == 0 else "failed"
+            elif time.time() - start > limit:
+                state, note = "failed", f"stopped: over {limit / 60:.0f} minutes, booked for {t['minutes']:g}"
+        log.write(f"--- ticket {n} {state} exit={code} {note} {stamp()}\n".encode())
+    if code == UNAVAILABLE and t["where"] == "either" and not t.get("moved"):
+        other = "cloud" if lane == "pc" else "pc"
+        update(n, ("running",), state="ready", where=other, moved=True, note=f"{lane} was unavailable, moved to {other}")
+    else:
+        update(n, ("running", state), state=state, exit=code, note=note, ended=stamp())
+    clear_folders(t)
+    # leaving closes the job object, which ends anything the job left behind
+
+
+# ---------------------------------------------------------------- the runner
+
+def spawn(args: list[str], detach: bool) -> None:
+    with open(LOGS / "runner.log", "ab") as out:
+        for extra in (BREAKAWAY, 0):  # breakaway is refused inside some job objects
+            try:
+                subprocess.Popen([sys.executable, str(HERE), *args], cwd=str(MAIN), stdin=subprocess.DEVNULL, stdout=out, stderr=out,
+                                 creationflags=(DETACHED if detach else NOWINDOW) | extra, close_fds=True)
+                return
+            except PermissionError:
+                continue
+    raise SystemExit("could not start a process")
+
+
+def beat_age(lane: str) -> float:
+    try:
+        return time.time() - (Q / f"runner-{lane}.beat").stat().st_mtime
+    except FileNotFoundError:
+        return 1e9
+
+
+def ensure(lane: str) -> None:
+    """Start the lane's runner if none is alive; replace one whose heartbeat stopped for two minutes."""
+    lock, beat = Q / f"runner-{lane}.lock", Q / f"runner-{lane}.beat"
+    if (Q / "STOP").exists():
+        return
+    if held(lock):
+        if beat_age(lane) < 120:
+            return
+        time.sleep(4 * TICK)  # the PC may only just have woken from sleep
+        if beat_age(lane) < 120 or not held(lock):
+            return
+        subprocess.run(["taskkill", "/F", "/PID", beat.read_text().split()[0]], capture_output=True)
+    spawn(["run", "--lane", lane], True)
+
+
+def step(lane: str, blocked: str | None) -> str | None:
+    """One look at the tickets: put dead jobs back, start the next one. Returns what it is waiting on, if anything."""
+    busy = False
+    for t in tickets():
+        if t["state"] != "running" or t.get("lane") != lane:
+            continue
+        if held(T / f"{t['n']:04d}.lock") or time.time() - t["started_s"] < STARTUP and not t.get("seen"):
+            busy = True
+            if not t.get("seen") and held(T / f"{t['n']:04d}.lock"):
+                update(t["n"], ("running",), seen=True)
+        elif t["hold"] or t["tries"] >= 2:
+            update(t["n"], ("running",), state="failed", note="its process died" + ("" if t["hold"] else " twice"), ended=stamp())
+        elif update(t["n"], ("running",), state="ready", note="its process died, put back in line"):
+            print(f"{stamp()} ticket {t['n']} died, back in line", flush=True)
+    if busy:
+        return None
+    if lane == "pc":
+        clear_folders()
+    pick = next_ticket(tickets(), lane)
+    if not pick:
+        return None
+    blocker = take_folders(pick, lane)
+    if blocker:
+        if blocker != blocked:
+            print(f"{stamp()} waiting: {blocker} is held by somebody outside the queue", flush=True)
+        return blocker
+    if update(pick["n"], ("ready",), state="running", lane=lane, tries=pick["tries"] + 1, seen=False, started=stamp(), started_s=time.time(), note=""):
+        print(f"{stamp()} ticket {pick['n']} starts", flush=True)
+        spawn(["_exec", str(pick["n"]), "--lane", lane], False)
+    return None
+
+
+def nightly() -> None:
+    """Once a night, between 3 and 6: the four checks for finished work that never reached the game."""
+    report, now = Q / "ship_check.txt", time.localtime()
+    if not 3 <= now.tm_hour < 6 or report.exists() and time.time() - report.stat().st_mtime < 12 * 3600:
+        return
+    report.write_text(f"started {stamp()}\n", encoding="utf-8")
+    with open(report, "ab") as out:
+        subprocess.Popen([sys.executable, str(HERE.parent / "ship_check.py")], cwd=str(MAIN), stdin=subprocess.DEVNULL, stdout=out,
+                         stderr=out, env={**os.environ, "PYTHONUTF8": "1"}, creationflags=NOWINDOW)
+
+
+def run(lane: str) -> None:
+    lock = Lock(Q / f"runner-{lane}.lock")
+    if not lock.take(1):
+        return
+    print(f"{stamp()} runner {lane} up, pid {os.getpid()}", flush=True)
+    blocked = None
+    while not (Q / "STOP").exists():
+        (Q / f"runner-{lane}.beat").write_text(f"{os.getpid()} {stamp()}\n")
+        blocked = step(lane, blocked)
+        if lane == "pc":
+            nightly()
+        time.sleep(TICK)
+    print(f"{stamp()} runner {lane} stopped by the STOP file", flush=True)
+
+
+# ---------------------------------------------------------------- commands
+
+def lanes() -> list[str]:
+    # the cloud lane runs only once it has been opened (a file named CLOUD_OPEN in the queue folder)
+    return ["pc"] + (["cloud"] if (Q / "CLOUD_OPEN").exists() else [])
+
+
+def line(t: dict) -> str:
+    when = t.get("ended") or t.get("started") or t.get("added", "")
+    return (f"{t['n']:04d} {t['state']:<10} {t.get('kind', ''):<7} {t.get('where', ''):<6} {t.get('minutes', 0):>4g} min  {when}  "
+            f"{t.get('chat', '')}: {t.get('what', '')} {t.get('note', '')}").rstrip()
+
+
+def add(o: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
+    words = o.command[1:] if o.command[:1] == ["--"] else o.command
+    # one word is a shell line as typed; several are quoted back into one
+    command = words[0] if len(words) == 1 else " ".join("'" + w.replace("'", "'\\''") + "'" for w in words)
+    if o.kind == "verify" and o.commit:
+        sha = subprocess.run(["git", "rev-parse", "--verify", o.commit + "^{commit}"], capture_output=True, text=True)
+        if sha.returncode:
+            ap.error(f"no such commit: {o.commit}")
+        command = f"bash '{(HERE.parent / 'verify_once.sh').as_posix()}' {sha.stdout.strip()} t$ASURA_TICKET"
+        o.what, o.minutes = o.what or f"full test run of {sha.stdout.strip()[:8]}", o.minutes or 20
+    if bool(command) == o.hold:
+        ap.error("give a command after --, or --commit for a verify, or --hold")
+    if not o.minutes or o.minutes <= 0 or not o.what:
+        ap.error("--minutes and --what are needed")
+    with mutex():
+        n = max((int(p.stem) for p in T.glob("[0-9]*.json") if p.stem.isdigit()), default=0) + 1
+        save({"n": n, "chat": o.chat, "kind": o.kind, "what": o.what, "where": o.where, "priority": o.priority or DEFAULT[o.kind],
+              "minutes": o.minutes, "after": o.after, "hold": o.hold, "command": command, "cwd": os.getcwd(),
+              "state": "ready", "tries": 0, "added": stamp(), "added_s": time.time(), "note": ""})
+    print(f"ticket {n}\noutput: {LOGS / f'{n:04d}.log'}")
+
+
+def wait(n: int, until: str, minutes: float) -> int:
+    end = time.time() + minutes * 60
+    while time.time() < end:
+        t = load(n)
+        if t is None:
+            print(f"ticket {n} does not exist")
+            return 2
+        if t["state"] in OVER or (until == "running" and t["state"] == "running" and held(T / f"{n:04d}.lock")):
+            print(line(t))
+            return 0 if t["state"] in ("done", "running") else 1
+        for lane in lanes():
+            ensure(lane)
+        time.sleep(2 * TICK)
+    print(f"ticket {n} is still not over")
+    return 3
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="do", required=True)
+    a = sub.add_parser("add")
+    a.add_argument("--chat", required=True)
+    a.add_argument("--kind", required=True, choices=DEFAULT)
+    a.add_argument("--what", default="")
+    a.add_argument("--minutes", type=float)
+    a.add_argument("--where", choices=("pc", "cloud", "either"), default="pc")
+    a.add_argument("--priority", choices=PRIORITY)
+    a.add_argument("--after", type=int, help="start only once this ticket is over")
+    a.add_argument("--commit", help="verify only: the commit to test in a clean copy")
+    a.add_argument("--hold", action="store_true", help="no command: the slot is yours from `wait N --until running` to `done N`")
+    a.add_argument("command", nargs=argparse.REMAINDER)
+    for name in ("show", "cancel", "done", "wait", "_exec"):
+        s = sub.add_parser(name)
+        s.add_argument("n", type=int)
+        if name == "wait":
+            s.add_argument("--until", choices=("over", "running"), default="over")
+            s.add_argument("--minutes", type=float, default=600)
+        if name == "_exec":
+            s.add_argument("--lane", required=True)
+    sub.add_parser("list").add_argument("--all", action="store_true")
+    sub.add_parser("run").add_argument("--lane", choices=("pc", "cloud"), default="pc")
+    o = ap.parse_args()
+    T.mkdir(parents=True, exist_ok=True)
+    LOGS.mkdir(parents=True, exist_ok=True)
+    if o.do == "_exec":
+        execute(o.n, o.lane)
+        return 0
+    if o.do == "run":
+        run(o.lane)
+        return 0
+    if o.do == "wait":
+        return wait(o.n, o.until, o.minutes)
+    if o.do == "add":
+        add(o, ap)
+    elif o.do == "cancel":
+        t = update(o.n, ("ready", "running"), state="cancelled", ended=stamp())
+        print(line(t) if t else f"ticket {o.n} is not waiting or running")
+    elif o.do == "done":
+        t = update(o.n, ("running",), state="done", ended=stamp())
+        print(line(t) if t else f"ticket {o.n} is not running")
+    elif o.do == "show":
+        print(json.dumps(load(o.n), indent=1))
+    for lane in lanes():
+        ensure(lane)
+    if o.do == "list":
+        for t in tickets():
+            if o.all or t["state"] not in OVER:
+                print(line(t))
+        for lane in lanes():
+            print(f"runner {lane}: " + (f"alive, last beat {beat_age(lane):.0f} s ago" if held(Q / f"runner-{lane}.lock") else "starting"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

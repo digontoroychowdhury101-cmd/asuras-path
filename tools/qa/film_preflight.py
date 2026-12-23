@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Prove a Studio take is worth filming before anything is filmed. Any failure ends the job at once, so the slot goes back.
+
+    from film_preflight import Take
+    with Take() as take:                      # quiet PC, Play, title passed, terrain done + 60 s, Studio focused
+        take.inject("probe.server.luau")
+        take.wait_open('return workspace:GetAttribute("FightOpen") == true', 120)
+        take.in_frame("AzureWyrm")            # that enemy is on screen and its textures are loaded
+        take.film("skarn", 28)                # mp4 copied to take.out
+
+    python3 tools/qa/film_preflight.py        # dry run: every check that needs no fight, nothing recorded
+
+Play is always stopped on the way out. Exit 1 with "PREFLIGHT FAILED: <what>" is a refusal, not a crash.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE))
+import studio_mcp  # noqa: E402
+
+PLACE = 118614906972571
+MAX_CPU, MIN_FREE_GB = 70, 1.0  # Studio's own Play needs about 1 GB more than Edit on this 15 GB PC
+
+LOAD = r'''$n=0;$s=0; 1..%d | %%{ $s += (Get-Counter '\Processor(_Total)\%% Processor Time').CounterSamples[0].CookedValue; $n++ }
+"$([math]::Round($s/$n)) $([math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB,1))"'''
+FOCUS = r'''Add-Type 'using System; using System.Runtime.InteropServices; public class W {
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e); }'
+$p = Get-Process RobloxStudioBeta | ? { $_.MainWindowTitle -like '*Development*' } | select -First 1
+[W]::keybd_event(0x12,0,0,[UIntPtr]::Zero); [W]::keybd_event(0x12,0,2,[UIntPtr]::Zero)
+[void][W]::ShowWindow($p.MainWindowHandle, 9); [void][W]::SetForegroundWindow($p.MainWindowHandle); Start-Sleep -Milliseconds 300
+[W]::GetForegroundWindow() -eq $p.MainWindowHandle'''
+TERRAIN = '''local p = game:GetService("ReplicatedStorage"):FindFirstChild("AsurasPath"); p = p and p:FindFirstChild("Perf")
+local d, t = p and p:GetAttribute("TerrainDone"), p and p:GetAttribute("TerrainTotal")
+return tostring(d) .. "/" .. tostring(t) .. (if d ~= nil and d == t then " done" else "")'''
+TITLE = 'return if game:GetService("Lighting"):FindFirstChild("AsuraTitleSky") then "title up" else "title gone"'
+# Loads every map of the nearest surfaces on screen: one missing map of the four draws the whole part as clay.
+# shortcut: this proves they load, not that Studio has drawn them yet (2048 maps can lag a minute); look at a still first when texture is the subject.
+TEXTURES = '''local cam, parts, list = workspace.CurrentCamera, {}, {}
+for _, root in %s do
+	for _, sa in root:GetDescendants() do
+		local p = sa:IsA("SurfaceAppearance") and sa.ColorMap ~= "" and sa.Parent
+		if p and p:IsA("BasePart") then
+			local _, on = cam:WorldToViewportPoint(p.Position)
+			if on then table.insert(parts, { sa, (p.Position - cam.CFrame.Position).Magnitude }) end
+		end
+	end
+end
+table.sort(parts, function(a, b) return a[2] < b[2] end)
+for i = 1, math.min(#parts, 6) do
+	for _, map in { "ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap" } do
+		local id = parts[i][1][map]
+		if id ~= "" then local d = Instance.new("Decal"); d.Texture = id; table.insert(list, d) end -- PreloadAsync reports nothing for a SurfaceAppearance itself
+	end
+end
+local good, bad = 0, {}
+if #list > 0 then game:GetService("ContentProvider"):PreloadAsync(list, function(id, st)
+	if st == Enum.AssetFetchStatus.Success then good += 1 else table.insert(bad, id .. " " .. st.Name) end
+end) end
+return good .. " maps, bad " .. #bad .. " " .. table.concat(bad, " ")'''
+NAMED = '''(function() local t = {} for _, m in workspace:GetDescendants() do
+if m:IsA("Model") and (m.Name == "%s" or m:GetAttribute("AsuraEncounter") == "%s") then table.insert(t, m) end end return t end)()'''
+# An opaque window over the middle of the picture (23 Dec: an empty dialogue panel hid a whole boss film).
+COVER = '''local pg, size = game:GetService("Players").LocalPlayer.PlayerGui, workspace.CurrentCamera.ViewportSize
+for _, at in { Vector2.new(0.5, 0.5), Vector2.new(0.4, 0.4), Vector2.new(0.6, 0.6) } do
+	for _, g in pg:GetGuiObjectsAtPosition(size.X * at.X, size.Y * at.Y) do
+		if g.BackgroundTransparency < 0.5 or (g:IsA("ImageLabel") and g.Image ~= "" and g.ImageTransparency < 0.5) then return "covered by " .. g:GetFullName() end
+	end
+end
+return "clear"'''
+TARGET = '''for _, m in workspace:GetDescendants() do
+	if m:IsA("Model") and (m.Name == "%s" or m:GetAttribute("AsuraEncounter") == "%s") and m:FindFirstChildWhichIsA("BasePart", true) then
+		local cam, box, size = workspace.CurrentCamera, m:GetBoundingBox()
+		local at, on = cam:WorldToViewportPoint(box.Position)
+		if not on then return "off screen" end
+		local params = RaycastParams.new(); params.FilterDescendantsInstances = { m, game:GetService("Players").LocalPlayer.Character }
+		local hit = workspace:Raycast(cam.CFrame.Position, box.Position - cam.CFrame.Position, params)
+		if hit and hit.Instance.Transparency < 0.5 then return "hidden behind " .. hit.Instance:GetFullName() end
+		return "in frame"
+	end
+end
+return "not in the world"'''
+
+
+def powershell(script: str) -> str:
+    return subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True).stdout.strip()
+
+
+class Refused(SystemExit):
+    def __init__(self, why: str) -> None:
+        print(f"PREFLIGHT FAILED: {why}", flush=True)
+        super().__init__(1)
+
+
+class Take:
+    def __init__(self, out: str | None = None) -> None:
+        self.out = Path(out or os.environ.get("ASURA_FILM_OUT") or HERE.parents[1] / "work/films" / time.strftime("%m%d-%H%M"))
+        self.playing = False
+
+    def tool(self, name: str, **args):
+        client = studio_mcp.Client()
+        try:
+            ok, text = client.call(name, {"studio_id": self.sid, **args} if name != "list_roblox_studios" else args)
+            self.images = client.images if name == "screen_capture" else []
+            return text
+        finally:
+            client.close()
+
+    def luau(self, code: str, side: str = "Client") -> str:
+        return self.tool("execute_luau", datamodel_type=side, code=code).strip()
+
+    def note(self, what: str, value: object = "") -> None:
+        print(time.strftime("%H:%M:%S"), what, value, flush=True)
+
+    def until(self, what: str, good, seconds: float) -> str:
+        end, last = time.time() + seconds, ""
+        while time.time() < end:
+            last = good()
+            if last:
+                self.note(what, last)
+                return last
+            time.sleep(3)
+        raise Refused(f"{what} not reached in {seconds:.0f} s")
+
+    def __enter__(self) -> "Take":
+        try:
+            self.start()
+        except BaseException:
+            self.__exit__()
+            raise
+        return self
+
+    def __exit__(self, *_) -> None:
+        if self.playing:
+            self.tool("start_stop_play", is_start=False)
+            self.note("play stopped")
+
+    def start(self) -> None:
+        cpu, free = map(float, powershell(LOAD % 60).split())
+        self.note("load", f"cpu {cpu:.0f}% over a minute, {free} GB free")
+        if cpu > MAX_CPU:
+            raise Refused(f"the PC is busy: {cpu:.0f}% CPU over a minute (limit {MAX_CPU}%)")
+        if free < MIN_FREE_GB:
+            raise Refused(f"only {free} GB of memory free (need {MIN_FREE_GB})")
+        self.sid = ""
+        studios = [s for s in json.loads(self.tool("list_roblox_studios"))["studios"] if s.get("placeId") == PLACE]
+        if len(studios) != 1:
+            raise Refused(f"{len(studios)} Studio windows have the Development place open, need 1")
+        self.sid = studios[0]["id"]
+        if studios[0]["mode"] != "Edit":
+            raise Refused("a Play is already running")
+        self.focus()
+        self.tool("start_stop_play", is_start=True)
+        self.playing = True
+        title = subprocess.run([sys.executable, str(HERE / "pass_title.py"), self.sid, "300"], capture_output=True, text=True)
+        if title.returncode:
+            raise Refused("the title screen would not pass: " + (title.stdout + title.stderr)[-300:])
+        self.until("terrain", lambda: (lambda s: s if s.endswith("done") else "")(self.luau(TERRAIN, "Server")), 420)
+        time.sleep(60)  # textures stream in after the ground
+        self.until("title", lambda: (lambda s: s if "gone" in s else "")(self.luau(TITLE)), 60)
+        self.textures("{ workspace }")
+        self.focus()
+
+    def focus(self) -> None:
+        for _ in range(3):
+            if powershell(FOCUS).endswith("True"):
+                return
+            time.sleep(1)
+        raise Refused("Studio would not come to the front (someone is using the PC?)")
+
+    def textures(self, where: str) -> None:
+        got = self.luau(TEXTURES % where)
+        self.note("textures", got)
+        if got.startswith("0 maps") or "bad 0" not in got:
+            raise Refused("textures are not loading, the world would film as clay: " + got[:300])
+
+    def inject(self, path: str | Path) -> None:
+        done = subprocess.run([sys.executable, str(HERE / "qa_inject.py"), str(path), "Development"], capture_output=True, text=True)
+        if done.returncode:
+            raise Refused(f"{path} would not start: " + (done.stdout + done.stderr)[-300:])
+        self.note("inject", Path(path).name)
+
+    def wait_open(self, luau: str, seconds: float, side: str = "Server") -> None:
+        """luau returns true once the thing to film is really happening."""
+        self.until("open", lambda: self.luau(luau, side).endswith("true"), seconds)
+
+    def in_frame(self, name: str) -> None:
+        got = self.luau(TARGET % (name, name))
+        self.note("target", f"{name} {got}")
+        if got != "in frame":
+            raise Refused(f"{name} is {got}")
+        self.textures(NAMED % (name, name))
+        self.uncovered()
+
+    def uncovered(self) -> None:
+        got = self.luau(COVER)
+        self.note("view", got)
+        if got != "clear":
+            raise Refused("the picture is " + got)
+
+    def still(self, name: str) -> Path:
+        self.tool("screen_capture", capture_id=name, datamodel_type="Client")
+        if not self.images:
+            raise Refused("Studio gave no picture")
+        self.out.mkdir(parents=True, exist_ok=True)
+        path = self.out / f"{name}.png"
+        path.write_bytes(base64.b64decode(self.images[0]))
+        self.note("still", path)
+        return path
+
+    def film(self, name: str, seconds: float) -> Path:
+        """Studio keeps about the first 30 s of a recording, so a longer one is refused."""
+        if seconds > 29:
+            raise Refused("a recording keeps only its first 30 s: film in parts")
+        self.focus()
+        self.uncovered()
+        self.tool("video_capture", datamodel_type="Client", is_start=True)
+        time.sleep(seconds)
+        reply = self.tool("video_capture", datamodel_type="Client", is_start=False)
+        self.out.mkdir(parents=True, exist_ok=True)
+        (self.out / f"{name}.json").write_text(reply, encoding="utf-8")
+        video = next((v for v in strings(json.loads(reply)) if v.endswith(".mp4") and Path(v).exists()), None)
+        if not video:
+            raise Refused("no video came back: " + reply[:300])
+        path = self.out / f"{name}.mp4"
+        shutil.copyfile(video, path)
+        self.note("film", path)
+        return path
+
+
+def strings(value) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    items = value.values() if isinstance(value, dict) else value if isinstance(value, list) else []
+    return [s for item in items for s in strings(item)]
+
+
+if __name__ == "__main__":
+    with Take() as take:
+        take.still("dry_run")
+    print("PREFLIGHT PASSED")

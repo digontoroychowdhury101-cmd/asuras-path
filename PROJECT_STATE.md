@@ -1,3 +1,4 @@
+One job queue for every test run, render and film (tools/job_queue.py), a film preflight, and ship_check for finished work that never reached the game. Full verify_all passed through the queue. Development saved once as version 822. Next: other chats book through work/orch_v/queue/README.md.
 Combined landing: Drust's walk starts and lead-in brake, Skarn's 15 uploaded clips by id, Titan template tools, spell-sound timing, the slate find. Full verify_all passed. Next: Studio sync, Play check and one save, then the new job queue opens.
 21 Dec: everything stopped on the creator's word until the Wed 23 Dec reset. Master handoff CLAUDE_HANDOFF_2026-12-21.md with twelve chat notes lists unfinished tasks and resume steps. Next: resume in the listed lane order, Combat's landing first.
 20 Dec: Ringed Scale find now stands as its uploaded model (84221593438454, creator yes). Next: the slate's split loader after its still is checked.

@@ -1,0 +1,157 @@
+"""tools/job_queue.py on a throwaway queue: order, results, a killed runner, a killed job, cancel, hold and the move to the
+other lane. Real processes, a few minutes; Windows only, so it is not in verify_all. Run: python tools/test_job_queue.py"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+TOOL = str(Path(__file__).with_name("job_queue.py"))
+D = Path(tempfile.mkdtemp(prefix="asura_queue_"))
+ENV = {**os.environ, "ASURA_QUEUE": str(D / "q"), "ASURA_LOCKROOT": str(D / "work"), "ASURA_QUEUE_TICK": "0.5"}
+HEAVY = D / "work" / "vesperhold-claude" / "heavy.lock"
+checks = [0, 0]
+
+
+def check(name, ok):
+    checks[0 if ok else 1] += 1
+    print("ok  " if ok else "FAIL", name, flush=True)
+
+
+def q(*args):
+    r = subprocess.run([sys.executable, TOOL, *args], env=ENV, capture_output=True, text=True, timeout=180)
+    return r.returncode, r.stdout + r.stderr
+
+
+def add(command, kind="render", minutes="5", *more):
+    code, out = q("add", "--chat", "t", "--kind", kind, "--minutes", minutes, "--what", "x", *more, *([] if command is None else ["--", command]))
+    assert code == 0, out
+    return int(out.split()[1])
+
+
+def ticket(n):
+    return json.loads(q("show", str(n))[1])
+
+
+def until(what, seconds=60):
+    end = time.time() + seconds
+    while time.time() < end:
+        if what():
+            return True
+        time.sleep(0.3)
+    return False
+
+
+def runner_pid(lane="pc"):
+    return int((D / "q" / f"runner-{lane}.beat").read_text().split()[0])
+
+
+def kill(pid):  # this process only, as a crash would
+    subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True)
+
+
+def keeper_pid(n):
+    out = subprocess.run(["powershell", "-NoProfile", "-c", "Get-CimInstance Win32_Process -Filter \"Name like 'python%'\" | "
+                          f"Where-Object {{ $_.CommandLine -match 'job_queue.py\\W+_exec {n} ' }} | ForEach-Object ProcessId"], capture_output=True, text=True).stdout.split()
+    return [int(p) for p in out]
+
+
+def text(name):
+    p = D / name
+    return p.read_text().split() if p.exists() else []
+
+
+w = D.as_posix()
+try:
+    # order: a landing's test run goes before renders that were booked first; one at a time
+    a = add(f"echo a-in >> {w}/order; until [ -e {w}/go ]; do sleep 0.3; done; echo a-out >> {w}/order")
+    until(lambda: text("order") == ["a-in"])
+    check("a running job holds the old heavy.lock folder", (HEAVY / "owner").exists())
+    b = add(f"echo b >> {w}/order")
+    c = add(f"echo c >> {w}/order", "verify")
+    d = add(f"echo d >> {w}/order; exit 3", "render", "5", "--after", str(b))
+    (D / "go").write_text("")
+    check("wait reports success", q("wait", str(b))[0] == 0)
+    check("wait reports failure", q("wait", str(d))[0] == 1 and ticket(d)["exit"] == 3)
+    check("one at a time, landings first, --after obeyed", text("order") == ["a-in", "a-out", "c", "b", "d"])
+    check("the folder is gone after the job", until(lambda: not HEAVY.exists(), 20))
+
+    # kill the runner while a job runs: the job finishes, the next command starts a new runner, the waiting ticket still runs
+    a = add(f"echo in >> {w}/r; sleep 8; echo out >> {w}/r")
+    b = add(f"echo next >> {w}/r")
+    until(lambda: text("r") == ["in"])
+    old = runner_pid()
+    kill(old)
+    check("killed runner: both tickets finish", q("wait", str(b))[0] == 0 and ticket(a)["state"] == "done")
+    check("killed runner: a new one took over", runner_pid() != old)
+    check("killed runner: the job ran once and nothing was lost", text("r") == ["in", "out", "next"])
+
+    # kill a job's keeper: its whole process tree ends, the ticket goes back once, then fails if killed again
+    a = add(f"echo go >> {w}/k; sleep 8; echo end >> {w}/k")
+    until(lambda: text("k") == ["go"])
+    for pid in keeper_pid(a):
+        kill(pid)
+    check("killed job: it runs again and finishes", q("wait", str(a))[0] == 0 and ticket(a)["tries"] == 2)
+    time.sleep(9)
+    check("killed job: the first try's commands died with it", text("k") == ["go", "go", "end"])
+    a = add(f"echo go >> {w}/k2; sleep 90")
+    for i in (1, 2):
+        until(lambda: len(text("k2")) == i)
+        for pid in keeper_pid(a):
+            kill(pid)
+    check("killed twice: it fails and frees the slot", q("wait", str(a))[0] == 1 and "twice" in ticket(a)["note"])
+
+    # kill both at once, as a power cut would
+    a, b = add(f"echo go >> {w}/p; sleep 8; echo end >> {w}/p"), add(f"echo b >> {w}/p")
+    until(lambda: text("p") == ["go"])
+    pids = keeper_pid(a)
+    kill(runner_pid())
+    for pid in pids:
+        kill(pid)
+    check("runner and job killed together: the lock folder is stale", HEAVY.exists())
+    check("runner and job killed together: both tickets still finish", q("wait", str(a))[0] == 0 and q("wait", str(b))[0] == 0)
+
+    # cancel: waiting and running
+    a, b = add(f"echo in >> {w}/c1; sleep 90; echo no >> {w}/c"), add(f"echo no >> {w}/c")
+    until(lambda: text("c1") == ["in"])
+    q("cancel", str(b))
+    q("cancel", str(a))
+    c = add(f"echo yes >> {w}/c")
+    check("cancel ends a running job, skips a waiting one, and the next runs", q("wait", str(c))[0] == 0 and text("c") == ["yes"])
+
+    # a ticket file edited by hand into nonsense does not stop the others
+    a = add("true")
+    q("wait", str(a))
+    (D / "q" / "tickets" / f"{a:04d}.json").write_text("{oops")
+    b = add("true")
+    check("a broken ticket file stops nobody", q("wait", str(b))[0] == 0 and "unreadable" in q("list")[1])
+
+    # hold: the slot is the chat's until done; a film also takes both Studio folders
+    a, b = add(None, "film", "5", "--hold"), add("true")
+    check("hold: wait --until running", q("wait", str(a), "--until", "running")[0] == 0 and (D / "work" / "studio.lock").exists())
+    check("hold: nothing else runs", ticket(b)["state"] == "ready")
+    q("done", str(a))
+    check("hold: done frees it", q("wait", str(b))[0] == 0 and not (D / "work" / "studio.lock").exists())
+
+    # somebody outside the queue holds heavy.lock: wait for them, never remove it
+    until(lambda: not HEAVY.exists(), 20)
+    HEAVY.mkdir(parents=True)
+    (HEAVY / "owner").write_text("owner=someone else")
+    a = add("true")
+    time.sleep(3)
+    check("an outside heavy.lock is respected", ticket(a)["state"] == "ready" and HEAVY.exists())
+    (HEAVY / "owner").unlink()
+    HEAVY.rmdir()
+    check("and the ticket runs when it goes", q("wait", str(a))[0] == 0)
+
+    # either: exit 75 on one lane moves it to the other
+    a = add('[ "$ASURA_LANE" = cloud ] || exit 75', "render", "5", "--where", "either")
+    until(lambda: ticket(a)["where"] == "cloud", 30)
+    (D / "q" / "CLOUD_OPEN").write_text("")
+    check("either: moves to the other lane when the first is unavailable", q("wait", str(a))[0] == 0 and ticket(a)["lane"] == "cloud")
+finally:
+    (D / "q" / "STOP").write_text("")
+print(f"job queue: {checks[0]} passed, {checks[1]} failed  ({D})")
+sys.exit(1 if checks[1] else 0)
