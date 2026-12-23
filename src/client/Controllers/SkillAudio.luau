@@ -100,9 +100,16 @@ function Sfx.spell(spell: string, phase: string, parent: Instance, releaseIn: nu
 	local lead = LEAD[spell]
 	if lead and releaseIn then
 		led[parent] = spell
-		task.delay(math.max(0, releaseIn - lead), play, spell .. "Impact", parent)
+		task.delay(math.max(0, releaseIn - lead), function()
+			if led[parent] == spell then play(spell .. "Impact", parent) end -- not after an interrupt
+		end)
 	end
 	return play(spell .. "Cast", parent)
+end
+
+-- The cast at `parent` was interrupted: an Impact waiting on its lead never fires.
+function Sfx.quiet(parent: Instance)
+	led[parent] = nil
 end
 
 local STANCES: { [string]: string } = { Listening = "Listen", Reach = "Reach", Open = "Open" }
@@ -128,6 +135,11 @@ function Sfx.preload()
 	for cue, spec in CUES do
 		for _, name in EVERYDAY do
 			if cue:sub(1, #name) == name then table.insert(keys, master(cue) or spec[1]) end
+		end
+	end
+	for spell in OWN do
+		for _, slot in { spell .. "Cast", spell .. "Impact" } do
+			if Audio.id(slot) ~= "" and not table.find(keys, slot) then table.insert(keys, slot) end
 		end
 	end
 	Audio.preload(keys)

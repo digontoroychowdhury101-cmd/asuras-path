@@ -1,0 +1,861 @@
+{
+ "note": "Uploaded by tools/assets/upload_approved.py",
+ "audio": {
+  "Skarn_TailWhip": {
+   "cueKey": "Skarn_TailWhip",
+   "assetId": "rbxassetid://131148784830752",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_TailWhip_a.ogg",
+   "sha256": "0b64847480eee886c13cd5324bd79a743a7c89bccf660fb29af28569438745fa",
+   "uploaded": "2026-12-23 21:32",
+   "moderationState": "Approved"
+  },
+  "Skarn_Bite": {
+   "cueKey": "Skarn_Bite",
+   "assetId": "rbxassetid://115638597562219",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_Bite_a.ogg",
+   "sha256": "6d98e1bb4b560d5c9907b66c347263cf5b45f28497e120083f064845154d98d2",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_BreathInhale": {
+   "cueKey": "Skarn_BreathInhale",
+   "assetId": "rbxassetid://73081174787815",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_BreathInhale_a.ogg",
+   "sha256": "c8ea56b659082f10db3c8572d06419a1665579cb53454897a49431a2e54ffb2b",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_BreathStream": {
+   "cueKey": "Skarn_BreathStream",
+   "assetId": "rbxassetid://135243936759172",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarnfx/Skarn_BreathStream_a_edit.ogg",
+   "sha256": "a7809f48b13c272851dd03e38c3b23cc887dd477d9e3655e9ef31f450b0c6806",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_IdleBreath": {
+   "cueKey": "Skarn_IdleBreath",
+   "assetId": "rbxassetid://82803597099102",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_IdleBreath_a.ogg",
+   "sha256": "20b0174b7101fdf4b0f92e8a53d27eb6f9277ec8679a24d86558f7d0636803a8",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_LandImpact": {
+   "cueKey": "Skarn_LandImpact",
+   "assetId": "rbxassetid://127828013157137",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_LandImpact_a.ogg",
+   "sha256": "ce129d8966bc66e9c1b29f0de80822a1bb5a2a3f4e40ace0f902d99aa38c302b",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_LandFlare": {
+   "cueKey": "Skarn_LandFlare",
+   "assetId": "rbxassetid://101815552343900",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_LandFlare_b.ogg",
+   "sha256": "537b2ba81106a890a50191547f55b07f99ef624969e54096aa6dfa5de1855709",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_TakeoffCrouch": {
+   "cueKey": "Skarn_TakeoffCrouch",
+   "assetId": "rbxassetid://80859687721350",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_TakeoffCrouch_b.ogg",
+   "sha256": "777b2a6218745823e7daef604b5ecdc018c8183584db263ab3afd4bb7470e96c",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_TakeoffBeat": {
+   "cueKey": "Skarn_TakeoffBeat",
+   "assetId": "rbxassetid://136229682669923",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_TakeoffBeat_b.ogg",
+   "sha256": "500d202682a0d5fbd6a29ba2832e34496ce02ebca8345dc0ef814048c9f748ea",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_VanishWrap": {
+   "cueKey": "Skarn_VanishWrap",
+   "assetId": "rbxassetid://97306102165153",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_VanishWrap_b.ogg",
+   "sha256": "fe474bf7351949ed95fd075b42a84da011c6f0b17d3970656f5be6200f3b76bd",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_VanishArrive": {
+   "cueKey": "Skarn_VanishArrive",
+   "assetId": "rbxassetid://125518120620758",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_VanishArrive_a.ogg",
+   "sha256": "5f02dc31ad157a2a2a53ab7f20ba5949591fa126bf7194ddce60704a00a26e80",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_WingBeatB": {
+   "cueKey": "Skarn_WingBeatB",
+   "assetId": "rbxassetid://121771578274561",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_WingBeat_c_edit.ogg",
+   "sha256": "f4977770056c619e1ce2e9d3b8578687c533e98ae937b451658306c495ff7e0f",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_WingBeatCruise": {
+   "cueKey": "Skarn_WingBeatCruise",
+   "assetId": "rbxassetid://116489352434947",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_WingBeatCruise_a.ogg",
+   "sha256": "54e833267778ca7788d7d9b9b7d4e41e17893442621c0b5460e71c252931f9cc",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_StormGather": {
+   "cueKey": "Skarn_StormGather",
+   "assetId": "rbxassetid://130710587402201",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarnfx/Skarn_StormGather_short_pick.ogg",
+   "sha256": "45c89c5c23c1ff823ab2a22a0d8425e40a19bb36153edaa6ff79fe92335a2e09",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_MarkCrackle": {
+   "cueKey": "Skarn_MarkCrackle",
+   "assetId": "rbxassetid://72358513810385",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarnfx/Skarn_MarkCrackle_b_edit.ogg",
+   "sha256": "7acfd7bd2f02e6a2eaf1a09f87bd15623eb2769e8266b2e8ec265879a74d6aac",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_TailCrackle": {
+   "cueKey": "Skarn_TailCrackle",
+   "assetId": "rbxassetid://124616442441752",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarnfx/Skarn_TailCrackle_a.ogg",
+   "sha256": "74de6adaf4d3fea2da133b01caff5748defb983e3c06f356ac5180d8d47f847a",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_SweepGust": {
+   "cueKey": "Skarn_SweepGust",
+   "assetId": "rbxassetid://115263945539806",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarnfx/Skarn_SweepGust_a.ogg",
+   "sha256": "76b29c7a4cef4cfa6f3b9e3dd0a07fbc2b6f7d1982a20632a9181690f8b63daa",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_ThunderRoll": {
+   "cueKey": "Skarn_ThunderRoll",
+   "assetId": "rbxassetid://124143793189382",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn_thunder/skarn_thunderroll_b.ogg",
+   "sha256": "bcdb7cfe05293f37ed0b24d9ec2d127ed4bab464ed98087e4c82abd0bcb86be0",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_EyeDrone": {
+   "cueKey": "Skarn_EyeDrone",
+   "assetId": "rbxassetid://99772445274822",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn_eye/skarn_eyedrone_b.ogg",
+   "sha256": "aa6e17b9cb9a72b82b3541b33f35ef7e33d4df9913d179536bc995ac5cb39387",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_EyeOpen": {
+   "cueKey": "Skarn_EyeOpen",
+   "assetId": "rbxassetid://91730453725196",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn_eye/skarn_eyeopen_a.ogg",
+   "sha256": "587f075f65053a86fbefb89b51e0db80afc08cda76b1c14eb04c38c6902688c3",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_EyeFall": {
+   "cueKey": "Skarn_EyeFall",
+   "assetId": "rbxassetid://91441131946637",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn_eye/skarn_eyefall_b.ogg",
+   "sha256": "271f2aa42237f50c33af36e4bdad5a4f987a7afba9e7be434d6b2242c66a37f9",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Skarn_Roar": {
+   "cueKey": "Skarn_Roar",
+   "assetId": "rbxassetid://124882770533184",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_Roar_b_edit.ogg",
+   "sha256": "67af4bf3d501e8874e859c47bd23a888792a02428812af8944d603dc365719c0",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Death_CorruptWanderingMonk": {
+   "cueKey": "Death_CorruptWanderingMonk",
+   "assetId": "rbxassetid://114203886102196",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Death_CorruptWanderingMonk_b.ogg",
+   "sha256": "5a3c8ca208784a9e969f65b4154afdb699b0aecb29bf19382fe7578527446569",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Death_HollowBellWarden": {
+   "cueKey": "Death_HollowBellWarden",
+   "assetId": "rbxassetid://128393231997525",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Death_HollowBellWarden_a.ogg",
+   "sha256": "213f67a7cc77fe06dab63560cae2fa991aa26a284daf8a52de00ac5575f6d9b8",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Death_SparringPhantom": {
+   "cueKey": "Death_SparringPhantom",
+   "assetId": "rbxassetid://105878069107930",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Death_SparringPhantom_b.ogg",
+   "sha256": "124c311f940dc246e11a7c9358407819a372de1400ea4e44b3310e528dac8248",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Death_TollCaptain": {
+   "cueKey": "Death_TollCaptain",
+   "assetId": "rbxassetid://110060127515866",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Death_TollCaptain_b.ogg",
+   "sha256": "eafcbc3843b63a5faceaae1e7b842bf9c6becfc7712a5082a94c6b55895638a7",
+   "uploaded": "2026-12-23 21:37",
+   "moderationState": "Approved"
+  },
+  "Hit_CorruptWanderingMonk": {
+   "cueKey": "Hit_CorruptWanderingMonk",
+   "assetId": "rbxassetid://123472955507496",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hit_CorruptWanderingMonk_b.ogg",
+   "sha256": "de7631804824d53fce0b8ea447d90f5cae592eb1b106d0d103ac6c63a4e1cc95",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hit_CursedSwordsman": {
+   "cueKey": "Hit_CursedSwordsman",
+   "assetId": "rbxassetid://92972058050368",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hit_CursedSwordsman_b.ogg",
+   "sha256": "5b0bad2e35ed895aa911b753bbeb98227b48e1a2ec39b37124fb874486d436b1",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hit_DeserterQuartermaster": {
+   "cueKey": "Hit_DeserterQuartermaster",
+   "assetId": "rbxassetid://106519354606714",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hit_DeserterQuartermaster_b.ogg",
+   "sha256": "54f08de19aa7f750ac9c3fa94019684b01b0898708c648ef9fcbf113ae21e96a",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hit_GraveRobberCaptain": {
+   "cueKey": "Hit_GraveRobberCaptain",
+   "assetId": "rbxassetid://74874615128840",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hit_GraveRobberCaptain_b.ogg",
+   "sha256": "93c478664dcf5a1fc0c388ee86979b7625a7ac059fc966797ad8b95a7487ad08",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hit_HollowBellWarden": {
+   "cueKey": "Hit_HollowBellWarden",
+   "assetId": "rbxassetid://103163219151677",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hit_HollowBellWarden_a.ogg",
+   "sha256": "1cc83d588b227e19d7a4450540dcc462ece3496b4501cbda787ee9671576be96",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hit_SaltRoadBandit": {
+   "cueKey": "Hit_SaltRoadBandit",
+   "assetId": "rbxassetid://74621838101659",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hit_SaltRoadBandit_c.ogg",
+   "sha256": "eb4b0dfc4d017ce0c858aa456947e0e4e83277db34ff8ad8619ca0b12f84b005",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hit_SparringPhantom": {
+   "cueKey": "Hit_SparringPhantom",
+   "assetId": "rbxassetid://110059858435437",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hit_SparringPhantom_b.ogg",
+   "sha256": "2956cf080e1ebaa99886c46ab175678962e47b16b56bb5005be2709b7beead67",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hit_StairDeserter": {
+   "cueKey": "Hit_StairDeserter",
+   "assetId": "rbxassetid://120912286935550",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hit_StairDeserter_b.ogg",
+   "sha256": "5aa925bb76247127254f3cdfd42bfac84c139011e1580ec5476bddae8b004b85",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hurt_CorruptWanderingMonk": {
+   "cueKey": "Hurt_CorruptWanderingMonk",
+   "assetId": "rbxassetid://131610634321603",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hurt_CorruptWanderingMonk_c.ogg",
+   "sha256": "30ec23de90eef3e2da1781690dadba01f53129190d4672a164e9002f1cb77333",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hurt_CursedSwordsman": {
+   "cueKey": "Hurt_CursedSwordsman",
+   "assetId": "rbxassetid://117744295356223",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hurt_CursedSwordsman_b.ogg",
+   "sha256": "55c5d87d161ec7df75388afb88bc66f3e57e0192c2b4b0d3fc8cb3c495303262",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hurt_DeserterQuartermaster": {
+   "cueKey": "Hurt_DeserterQuartermaster",
+   "assetId": "rbxassetid://97523975944868",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hurt_DeserterQuartermaster_b.ogg",
+   "sha256": "90c765acbb27b9ee5ce7dad0d319de8db05acc918470907abdd1f3dfa0c7ff3d",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hurt_GraveRobberCaptain": {
+   "cueKey": "Hurt_GraveRobberCaptain",
+   "assetId": "rbxassetid://100539901080554",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hurt_GraveRobberCaptain_a.ogg",
+   "sha256": "1a129120b47b4ef27a874bd558722c6af48c7a5d6d0102efc4cc0a6120ba34e7",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hurt_GraveRobberDigger": {
+   "cueKey": "Hurt_GraveRobberDigger",
+   "assetId": "rbxassetid://112026017974466",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hurt_GraveRobberDigger_a.ogg",
+   "sha256": "5242f25afaa055313422d68110b860fa3b9d814971d153550c2f32ce3c13471b",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hurt_HollowBellWarden": {
+   "cueKey": "Hurt_HollowBellWarden",
+   "assetId": "rbxassetid://132758697816208",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hurt_HollowBellWarden_b.ogg",
+   "sha256": "30952f5d561bbcc24921cb84127d7250617e8add62d44e1b0a97e5ff1faed998",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hurt_SparringPhantom": {
+   "cueKey": "Hurt_SparringPhantom",
+   "assetId": "rbxassetid://119725905067309",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hurt_SparringPhantom_a.ogg",
+   "sha256": "f97b1655c53b19844a352bc6cf72fb63b592925791dadd7b210ba5ef00204827",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hurt_StairDeserter": {
+   "cueKey": "Hurt_StairDeserter",
+   "assetId": "rbxassetid://96058798761295",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hurt_StairDeserter_b.ogg",
+   "sha256": "e6636722d0d451c3d138eec1dee2985d27668dced24de7051539a1188df1f48e",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hurt_TollCaptain": {
+   "cueKey": "Hurt_TollCaptain",
+   "assetId": "rbxassetid://74565092396006",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Hurt_TollCaptain_a.ogg",
+   "sha256": "323920ee9acdb5c0816f77fc017ddf06b60ca616660fe0e7b4d40824be122fbe",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_CorruptWanderingMonk": {
+   "cueKey": "Swing_CorruptWanderingMonk",
+   "assetId": "rbxassetid://106865298334008",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Swing_CorruptWanderingMonk_c.ogg",
+   "sha256": "778555638d0541fc300ca717180511af1213da14e4638a9746200bd98ad0239c",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_CursedSwordsman": {
+   "cueKey": "Swing_CursedSwordsman",
+   "assetId": "rbxassetid://113370312880140",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Swing_CursedSwordsman_a.ogg",
+   "sha256": "20f9d104cee70a877930b7362591004c1fb8de11ba75467fb3ec68cea8496bbc",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_DeserterQuartermaster": {
+   "cueKey": "Swing_DeserterQuartermaster",
+   "assetId": "rbxassetid://71506458160025",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Swing_DeserterQuartermaster_b.ogg",
+   "sha256": "09a95cc5559b5bd79052f045ee7440133d064f2a562173e2e96e8c0fa4cbe201",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_GraveRobberCaptain": {
+   "cueKey": "Swing_GraveRobberCaptain",
+   "assetId": "rbxassetid://101016483106062",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Swing_GraveRobberCaptain_b.ogg",
+   "sha256": "0aae299edf4e398ca6da84d397da7f45e9d6aeb5bc33bc336e7350f2e4a03f2b",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_GraveRobberDigger": {
+   "cueKey": "Swing_GraveRobberDigger",
+   "assetId": "rbxassetid://102277636187684",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Swing_GraveRobberDigger_b.ogg",
+   "sha256": "0f6ed9c04d801b8070846dffba84bff2c353b63da66bd6d0370198165a11f973",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_HollowBellWarden": {
+   "cueKey": "Swing_HollowBellWarden",
+   "assetId": "rbxassetid://73752333946406",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Swing_HollowBellWarden_b.ogg",
+   "sha256": "676903cc3156cb8d3387d857f4fc484f106dff56bc0b37e7d6807b328d6fcf5a",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_SparringPhantom": {
+   "cueKey": "Swing_SparringPhantom",
+   "assetId": "rbxassetid://110947152534839",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Swing_SparringPhantom_c.ogg",
+   "sha256": "07be359e23bb6d8a5a7d69a428ae3cf41721dcae470ee3fd7ed809e2e88e02ac",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_TollCaptain": {
+   "cueKey": "Swing_TollCaptain",
+   "assetId": "rbxassetid://104514759185841",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1/Swing_TollCaptain_c.ogg",
+   "sha256": "4f1343612575505a8a67fae3a882384f6605ea3f6ee84c165d9be93f8fa5cb2e",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Death_GraveRobberCaptain": {
+   "cueKey": "Death_GraveRobberCaptain",
+   "assetId": "rbxassetid://80888425666472",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1b/Death_GraveRobberCaptain_b.ogg",
+   "sha256": "ed335cb435c2ae335ce833cfd6892d5644ea8943185e27b62ca17f8ddbd05d03",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Death_SaltRoadBandit": {
+   "cueKey": "Death_SaltRoadBandit",
+   "assetId": "rbxassetid://123452544711262",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1b/Death_SaltRoadBandit_c.ogg",
+   "sha256": "aabd3574953e3c1f24dfdc4176e73f459e76692e8bfd9389ce4d82de28347974",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Deflect_ChainScythe": {
+   "cueKey": "Deflect_ChainScythe",
+   "assetId": "rbxassetid://91886587992077",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1b/Deflect_ChainScythe_b.ogg",
+   "sha256": "778b68891cfe70b3b766e27034bd4e92655185d2231502d6501e72309c5950a6",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hit_TollCaptain": {
+   "cueKey": "Hit_TollCaptain",
+   "assetId": "rbxassetid://78696693815978",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1b/Hit_TollCaptain_b.ogg",
+   "sha256": "c56eee54c00a5b8055da20f7f3e26a3d01944a40b2ba9497c0d70c3f70f6d636",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hurt_SaltRoadBandit": {
+   "cueKey": "Hurt_SaltRoadBandit",
+   "assetId": "rbxassetid://79367311891573",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1b/Hurt_SaltRoadBandit_b.ogg",
+   "sha256": "2fe4493d721eb48d159151d4366e31d22161ef3e9dbc0ad1ca19449971933d8b",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_SaltRoadBandit": {
+   "cueKey": "Swing_SaltRoadBandit",
+   "assetId": "rbxassetid://124085392763120",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1b/Swing_SaltRoadBandit_b.ogg",
+   "sha256": "ee3a4886ffa214666e37c59449bb6fdfe55c9493d24e51dd1fa1917d102c5230",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_StairDeserter": {
+   "cueKey": "Swing_StairDeserter",
+   "assetId": "rbxassetid://96070246403560",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1b/Swing_StairDeserter_b.ogg",
+   "sha256": "230e72b9079d5b4ce5430b93b6950c34be9e832fccb3f6a4823b6db73614dfaa",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Death_GraveRobberDigger": {
+   "cueKey": "Death_GraveRobberDigger",
+   "assetId": "rbxassetid://107103545516472",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1c/Death_GraveRobberDigger_a.ogg",
+   "sha256": "b2640adc74e5ca196382e73bde2b3f639ef9562a350a85089a686691c53558ba",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Death_StairDeserter": {
+   "cueKey": "Death_StairDeserter",
+   "assetId": "rbxassetid://116514039263563",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1c/Death_StairDeserter_a.ogg",
+   "sha256": "e0a0be917b03dffe17767686018ff6844f2b1765fd2ea58e7e8732b891ad5e7e",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Hit_GraveRobberDigger": {
+   "cueKey": "Hit_GraveRobberDigger",
+   "assetId": "rbxassetid://113683072540956",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1c/Hit_GraveRobberDigger_b.ogg",
+   "sha256": "4a2caac1e2a259a3d92608495f2ed9d76821d992756c828ee8a973b5569de1e9",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Death_CursedSwordsman": {
+   "cueKey": "Death_CursedSwordsman",
+   "assetId": "rbxassetid://72206972399287",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1d/Death_CursedSwordsman_a.ogg",
+   "sha256": "60fb539361984a1afa1ee1f9daf7f30e7133fafab66083cca42bfba54d60e868",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Death_DeserterQuartermaster": {
+   "cueKey": "Death_DeserterQuartermaster",
+   "assetId": "rbxassetid://121751882157649",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap1d/Death_DeserterQuartermaster_a.ogg",
+   "sha256": "cf179d6550c597361eb42a41349ae553cf91d1ca5773608c27a9a5b0e676e4f0",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "BlackflameSurgeCast": {
+   "cueKey": "BlackflameSurgeCast",
+   "assetId": "rbxassetid://84761480642305",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/BlackflameSurgeCast_a.ogg",
+   "sha256": "d99fce6758b1888fab56d41545184a2408c1ebdd983fb35feab3a49f18965c0a",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "DragonsMawCast": {
+   "cueKey": "DragonsMawCast",
+   "assetId": "rbxassetid://127003054359890",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/DragonsMawCast_b.ogg",
+   "sha256": "8d90fb03fd64faa642ca74990c4b26c1750a46b09764a16a70d5cb65083098fe",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "EmberCataclysmCast": {
+   "cueKey": "EmberCataclysmCast",
+   "assetId": "rbxassetid://122262221779799",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/EmberCataclysmCast_b.ogg",
+   "sha256": "34cb0be4b16b0ca648628a7b1265b9c7de04e48e32a75f262e0592274a145b63",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "EmberCataclysmImpact": {
+   "cueKey": "EmberCataclysmImpact",
+   "assetId": "rbxassetid://105221669662133",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/EmberCataclysmImpact_a.ogg",
+   "sha256": "60d0b862210e9f021fc17aa68ceb994cfb9b148ea45ccb435320dfd84c386011",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "FissureSlamCast": {
+   "cueKey": "FissureSlamCast",
+   "assetId": "rbxassetid://71984164826775",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/FissureSlamCast_c.ogg",
+   "sha256": "40eb5d2b5eae09d1307ddea643059d5032d8ee7f4de55f4d41e92bcf9e957a28",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "FissureSlamImpact": {
+   "cueKey": "FissureSlamImpact",
+   "assetId": "rbxassetid://87301828357223",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/FissureSlamImpact_b.ogg",
+   "sha256": "d01be5a274affdd50aabaf10451504d6e556b933bbc84bd6a3fca2823444d279",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "GaleStepCast": {
+   "cueKey": "GaleStepCast",
+   "assetId": "rbxassetid://125496943388511",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/GaleStepCast_b.ogg",
+   "sha256": "c48d1caa61ff4efce84fded32f4dea696d366039dd1a3c3a5982074ab3b5f332",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "GaleStepImpact": {
+   "cueKey": "GaleStepImpact",
+   "assetId": "rbxassetid://101580452217060",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/GaleStepImpact_b.ogg",
+   "sha256": "2ddb685017a4b723e40b510d7e78ed4314f76802f75abd6a43b7fcdfa7868859",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "GraveTendrilsCast": {
+   "cueKey": "GraveTendrilsCast",
+   "assetId": "rbxassetid://118003041923641",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/GraveTendrilsCast_a.ogg",
+   "sha256": "cd06eaec18b27eee6e027b3ca4159d32acaa9a87caa73ecb91dd99871b282ed1",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "GraveTendrilsImpact": {
+   "cueKey": "GraveTendrilsImpact",
+   "assetId": "rbxassetid://120386167609729",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/GraveTendrilsImpact_b.ogg",
+   "sha256": "a6c227569cb26e863f6d29b159b53ca43c50f78fdc91c19e400d4e329ff4e208",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "HeavenlyLightningSpearCast": {
+   "cueKey": "HeavenlyLightningSpearCast",
+   "assetId": "rbxassetid://135081004157782",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/HeavenlyLightningSpearCast_b.ogg",
+   "sha256": "1374606fc38f70dcebebd971e4f2d9a0456d31180136eb5ca7a2315f6639a491",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "JadeAegisCast": {
+   "cueKey": "JadeAegisCast",
+   "assetId": "rbxassetid://77240659346496",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/JadeAegisCast_a.ogg",
+   "sha256": "5479d18180cdb60980bb96964c5ac0caa1670faec854a334d11f481d54bb8a6b",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "JadeAegisImpact": {
+   "cueKey": "JadeAegisImpact",
+   "assetId": "rbxassetid://127757074693694",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/JadeAegisImpact_a.ogg",
+   "sha256": "8a57dee503d60b242db34ae67a885ca1b51472d93980d048c0f2344f7e510dc0",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "MendBloom": {
+   "cueKey": "MendBloom",
+   "assetId": "rbxassetid://71726426399016",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/MendBloom_a.ogg",
+   "sha256": "43996f5237dfc705268f32a28db11bfdc2e171523c4521ebcab19bdfa57e1ca9",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "MendClick": {
+   "cueKey": "MendClick",
+   "assetId": "rbxassetid://122926750492609",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/MendClick_a.ogg",
+   "sha256": "32122a0036ac1574de5c6819747cae45b407630d2bf36b08f74dbcbf52afc07b",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "ThunderclapPalmImpact": {
+   "cueKey": "ThunderclapPalmImpact",
+   "assetId": "rbxassetid://92218099511916",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/ThunderclapPalmImpact_a.ogg",
+   "sha256": "2ca1b8464aa075dc0bb1400ec1971f1aa7e7dab7d4c43a553e4c83e51800d749",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "ThunderfallCast": {
+   "cueKey": "ThunderfallCast",
+   "assetId": "rbxassetid://95604293649597",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/ThunderfallCast_b.ogg",
+   "sha256": "a2b0f01ae13b3682a58c527ea07c6d3ff736bad8999fc6685f149a31e97cb74c",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "ThunderfallImpact": {
+   "cueKey": "ThunderfallImpact",
+   "assetId": "rbxassetid://127530639133685",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/ThunderfallImpact_b.ogg",
+   "sha256": "5d57de47042599fa4842ed6511863ed09fb682f4c09483b3d79d12c2689c4397",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "WindSlashCast": {
+   "cueKey": "WindSlashCast",
+   "assetId": "rbxassetid://80383112561173",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/WindSlashCast_b.ogg",
+   "sha256": "3f4e4e45fec8813cc626f639477e1f84ab496d9980dfb61d573642d73af3dc38",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "WindSlashImpact": {
+   "cueKey": "WindSlashImpact",
+   "assetId": "rbxassetid://91460226203198",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2/WindSlashImpact_b.ogg",
+   "sha256": "52351ef87777fe075b439d7eaa113e9784b8eeb8952d20a0492b406b469b5eac",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "AbbotDirgeImpact": {
+   "cueKey": "AbbotDirgeImpact",
+   "assetId": "rbxassetid://115888087651323",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2b/AbbotDirgeImpact_c.ogg",
+   "sha256": "79779728895dc7e0f55c12aea81faf20f63e9a1893fc59ba8b393d0cdd61b5f9",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "HeavenlyLightningSpearImpact": {
+   "cueKey": "HeavenlyLightningSpearImpact",
+   "assetId": "rbxassetid://71055406924735",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2b/HeavenlyLightningSpearImpact_y.ogg",
+   "sha256": "ef476b904456b1559dde45545d85f5232685b59a6380979ef81762f03f139480",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "MendPulse": {
+   "cueKey": "MendPulse",
+   "assetId": "rbxassetid://72807454916096",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2b/MendPulse_a.ogg",
+   "sha256": "650f7c7984d29cd2a3691d96b8f0f1c9033bd652bff19c7814bf7b676923fa5e",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "AbbotDirgeCast": {
+   "cueKey": "AbbotDirgeCast",
+   "assetId": "rbxassetid://122438620087161",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2c/AbbotDirgeCast_c.ogg",
+   "sha256": "2e51d23deb73f51047d3e13a5f492660f0e5a6435c76fe7e9a48582daf2ecb24",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "BlackflameSurgeImpact": {
+   "cueKey": "BlackflameSurgeImpact",
+   "assetId": "rbxassetid://96180018588626",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2c/BlackflameSurgeImpact_a.ogg",
+   "sha256": "f3f5d15f98ff8e46c9f140dbb920d89a66d726eadda33d186e35f99062b0e4af",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "DragonsMawImpact": {
+   "cueKey": "DragonsMawImpact",
+   "assetId": "rbxassetid://111466378348422",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2c/DragonsMawImpact_b.ogg",
+   "sha256": "75ab02317d5881af1a321005bd9e4702cbaa60bca4bf88189a3eb2c6c94d1982",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "MendHum": {
+   "cueKey": "MendHum",
+   "assetId": "rbxassetid://111547708193622",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2c/MendHum_c.ogg",
+   "sha256": "934bd1205f456eb123e523ccf3c8a4d5fee4109294205dea5cc8c5f0d6faac33",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "ThunderclapPalmCast": {
+   "cueKey": "ThunderclapPalmCast",
+   "assetId": "rbxassetid://136078818592619",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap2c/ThunderclapPalmCast_b.ogg",
+   "sha256": "44e07d1c2e5d894ddbc0e181c711d446e872ba37a3df3dfeab8760ca3cf18c6b",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "AnselmFootfall": {
+   "cueKey": "AnselmFootfall",
+   "assetId": "rbxassetid://117061506884945",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3/AnselmFootfall_a.ogg",
+   "sha256": "0c2345ef7f6be5b688837b6296094acf5ce00f6b0c11f2dd893cdfeca4aafaf6",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "SentinelFootfall": {
+   "cueKey": "SentinelFootfall",
+   "assetId": "rbxassetid://79396717035874",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3/SentinelFootfall_c.ogg",
+   "sha256": "e02938abe948be4d8a4c5300bcb7b2299884d07cdadf41a0db04a0f153e02a1a",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_GrandmasterShen_PhantomDrift": {
+   "cueKey": "Swing_GrandmasterShen_PhantomDrift",
+   "assetId": "rbxassetid://107981001112459",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3/Swing_GrandmasterShen_PhantomDrift_b.ogg",
+   "sha256": "0997b642933f61981d6479d61d28dc1186adb8a9db8789ac4edfad991734fbea",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_GrandmasterShen_RendingArc": {
+   "cueKey": "Swing_GrandmasterShen_RendingArc",
+   "assetId": "rbxassetid://138525288832383",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3/Swing_GrandmasterShen_RendingArc_b.ogg",
+   "sha256": "f9280095c856d4f266c2f0f0d79b9c0f517d57260c991754dca08c83db24d26a",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_GrandmasterShen_WheelOfHeaven": {
+   "cueKey": "Swing_GrandmasterShen_WheelOfHeaven",
+   "assetId": "rbxassetid://112116571340438",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3/Swing_GrandmasterShen_WheelOfHeaven_b.ogg",
+   "sha256": "62c7905d86add5f2e7fe831d672d98ee6fec9fc2816159f728c921c807548dcd",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_SlumberingTitan_CryptHand": {
+   "cueKey": "Swing_SlumberingTitan_CryptHand",
+   "assetId": "rbxassetid://116922567145244",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3/Swing_SlumberingTitan_CryptHand_b.ogg",
+   "sha256": "4c4c0f1dc789496119588f3c16d89fad90330012b810769f1e73598d636ad8de",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_SlumberingTitan_MagmaWake": {
+   "cueKey": "Swing_SlumberingTitan_MagmaWake",
+   "assetId": "rbxassetid://96229761124248",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3/Swing_SlumberingTitan_MagmaWake_a.ogg",
+   "sha256": "b9fe57adb50566be95e09a4cbc3dcefbc4403b023904019ee599d404941ace9a",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_SlumberingTitan_WorldTremor": {
+   "cueKey": "Swing_SlumberingTitan_WorldTremor",
+   "assetId": "rbxassetid://75745262073476",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3/Swing_SlumberingTitan_WorldTremor_b.ogg",
+   "sha256": "5d2b4d031b0b3d66e74026650bcf976ce5ab7ed72daba8febdeee1cc14e339a0",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_SovereignWu_BloodflameRitual": {
+   "cueKey": "Swing_SovereignWu_BloodflameRitual",
+   "assetId": "rbxassetid://97826792002061",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3/Swing_SovereignWu_BloodflameRitual_a.ogg",
+   "sha256": "c4afc7df466d63f86208029c5629be01e167b1e0803d43cc34ff812cf02a2134",
+   "uploaded": "2026-12-23 21:38",
+   "moderationState": "Approved"
+  },
+  "Swing_SovereignWu_SoulSpears": {
+   "cueKey": "Swing_SovereignWu_SoulSpears",
+   "assetId": "rbxassetid://91201267451189",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3/Swing_SovereignWu_SoulSpears_a.ogg",
+   "sha256": "d2b4519d01e88b1786737f3b257dadbf7b64c94a546e5d9a0946665f9af6e5f4",
+   "uploaded": "2026-12-23 21:40",
+   "moderationState": "Approved"
+  },
+  "Swing_SovereignWu_StarlessSingularity": {
+   "cueKey": "Swing_SovereignWu_StarlessSingularity",
+   "assetId": "rbxassetid://122488563986939",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3/Swing_SovereignWu_StarlessSingularity_b.ogg",
+   "sha256": "a067b10deddb6d4ec528895f571c4eb38c8536f795b51b1f4b9c801be7d3ce5b",
+   "uploaded": "2026-12-23 21:40",
+   "moderationState": "Approved"
+  },
+  "Swing_TwinSentinels_LightningSpear": {
+   "cueKey": "Swing_TwinSentinels_LightningSpear",
+   "assetId": "rbxassetid://118494698244986",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3/Swing_TwinSentinels_LightningSpear_b.ogg",
+   "sha256": "1e14dce9f4e928a83f94bf7404be8fd299b68950011c4f078cd0b0dccc5a4621",
+   "uploaded": "2026-12-23 21:40",
+   "moderationState": "Approved"
+  },
+  "Swing_GrandmasterShen_HesitantMoon": {
+   "cueKey": "Swing_GrandmasterShen_HesitantMoon",
+   "assetId": "rbxassetid://71780639688475",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3b/Swing_GrandmasterShen_HesitantMoon_a.ogg",
+   "sha256": "a612dab70d28c697f883b265d35005eaa69ed14ae0953165423c7a51056d3575",
+   "uploaded": "2026-12-23 21:40",
+   "moderationState": "Approved"
+  },
+  "Swing_TwinSentinels_ColossalHammer": {
+   "cueKey": "Swing_TwinSentinels_ColossalHammer",
+   "assetId": "rbxassetid://120730456481229",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3b/Swing_TwinSentinels_ColossalHammer_a.ogg",
+   "sha256": "9c88b7ef667d9730c52c546580eb46b5d99786e004d93ae257c03352f9bebddc",
+   "uploaded": "2026-12-23 21:40",
+   "moderationState": "Approved"
+  },
+  "Swing_TwinSentinels_IronCharge": {
+   "cueKey": "Swing_TwinSentinels_IronCharge",
+   "assetId": "rbxassetid://118966871445469",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3b/Swing_TwinSentinels_IronCharge_a.ogg",
+   "sha256": "ced6969a81d4fd8147f985a94d78ee13fb988afd93a054dac46b5ce3857ff906",
+   "uploaded": "2026-12-23 21:40",
+   "moderationState": "Approved"
+  },
+  "Swing_TwinSentinels_ThunderQuickstep": {
+   "cueKey": "Swing_TwinSentinels_ThunderQuickstep",
+   "assetId": "rbxassetid://74451209666090",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/freeze_gap3b/Swing_TwinSentinels_ThunderQuickstep_a.ogg",
+   "sha256": "84598402436ce30a0092fabe6c884722a1a3c6cf70c73e96b8418dd29de96be6",
+   "uploaded": "2026-12-23 21:40",
+   "moderationState": "Approved"
+  }
+ }
+}

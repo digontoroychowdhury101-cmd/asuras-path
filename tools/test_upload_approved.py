@@ -23,15 +23,16 @@ with tempfile.TemporaryDirectory() as t:
     (root / "Skarn_Roar.bin").write_text("changed", encoding="utf-8")
     assert len(U.problems(rows, root, root)) == 1, "a changed file is refused"
     assert len(U.problems([dict(rows[2], replaces="rbxassetid://1")], root, root)) == 1, "a stale list is refused"
-    done = {r["sha256"]: {"ok": True, "id": str(9000000 + i), "keyframes": 5, "length": 1.5} for i, r in enumerate(rows)}
+    done = {r["sha256"]: {"ok": True, "id": str(9000000 + i), "keyframes": 5, "length": 1.5, "uploaded": "x", "moderation": "Approved"} for i, r in enumerate(rows)}
     before = {d: json.loads((root / f"assets/animations/{d}/published.json").read_text(encoding="utf-8")) for d in U.CLIPS.values()}
     try:
-        U.register(rows, dict(list(done.items())[1:]), root, root)
+        U.register(rows, dict(list(done.items())[1:]), root, "T", root)
         raise AssertionError("registered a file that was never uploaded")
     except SystemExit:
         pass
-    U.register(rows, done, root, root)
+    U.register(rows, done, root, "T", root)
     assert [U.live_id(r, root) for r in rows] == [f"rbxassetid://{9000000 + i}" for i in range(5)]
+    assert set(json.loads((root / "assets/SFX_T_UPLOADED.json").read_text())["audio"]) == {"Skarn_Roar", "Test_NewSound"}
     after = json.loads((root / "assets/animations/opening_cast/shen/published.json").read_text(encoding="utf-8"))
     assert {k: v for k, v in after.items() if k != "GrandmasterShen_P1_Death"} == {k: v for k, v in before["opening_cast/shen"].items() if k != "GrandmasterShen_P1_Death"}
     old, new = (U.ROOT / U.TABLE).read_text(encoding="utf-8"), (root / U.TABLE).read_text(encoding="utf-8")

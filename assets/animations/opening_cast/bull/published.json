@@ -119,6 +119,12 @@
     "length": 2.299999952316284,
     "slot": "IronBull_P1_IronCharge"
   },
+  "IronBull_P1_IronChargeRun": {
+    "id": "rbxassetid://102860068407332",
+    "keyframes": 68,
+    "length": 2.3,
+    "slot": "IronBull_P1_IronChargeRun"
+  },
   "IronBull_P1_LightningSpear": {
     "id": "rbxassetid://126122517031956",
     "keyframes": 89,
@@ -180,9 +186,9 @@
     "slot": "IronBull_P1_Oath_LightningSpear"
   },
   "IronBull_P1_Oath_Pursuit": {
-    "id": "rbxassetid://77813030057026",
+    "id": "rbxassetid://115193294310583",
     "keyframes": 57,
-    "length": 1.899999976158142,
+    "length": 1.9,
     "slot": "IronBull_P1_Oath_Pursuit"
   },
   "IronBull_P1_Oath_RunForward": {
@@ -216,9 +222,9 @@
     "slot": "IronBull_P1_PostureBreak"
   },
   "IronBull_P1_Pursuit": {
-    "id": "rbxassetid://78440834880178",
+    "id": "rbxassetid://99433664285984",
     "keyframes": 58,
-    "length": 1.899999976158142,
+    "length": 1.9,
     "slot": "IronBull_P1_Pursuit"
   },
   "IronBull_P1_RunForward": {

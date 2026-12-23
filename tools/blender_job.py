@@ -1,0 +1,898 @@
+#!/usr/bin/env python3
+"""Run one Blender job folder on this PC or on Google Colab, unchanged.
+
+  python tools/blender_job.py blender [--send PATH ..] [--out PATH ..] -- -b SCENE.blend -P SCRIPT.py -- ARGS
+        stands where a script or ticket called blender.exe: packs the files, runs on the machine the queue gave, puts results back.
+        With --book --chat NAME --what TEXT --minutes N it books that same command for whichever machine is free.
+  python tools/blender_job.py check JOBDIR                 is the folder complete? (starts nothing)
+  python tools/blender_job.py book  JOBDIR --chat NAME     put it in the job queue (tools/job_queue.py); the usual command
+  python tools/blender_job.py run   JOBDIR --on cloud      straight to Colab, no queue ticket
+  python tools/blender_job.py sweep                        stop any Colab machine a dead run left behind
+
+JOBDIR/job.json:
+  {"what": "Wu strike stills", "blend": "scene.blend", "script": "job.py", "files": ["Strike.json"],
+   "expect": ["out/f_0001.png"], "minutes": 5, "where": "either"}
+Optional: "args" [..] (after -- for the script), "blender" "5.3.0", "memory_gb" 3 (free memory the PC must have),
+"gpu" "L4" or "T4" (T4 is asked for first when minutes is 20 or less; the other one is the fallback),
+"addons" true (use this PC's own Blender settings; never for the cloud).
+Only the files named there are used, on both machines. The script runs with the job folder as its working folder and writes to
+out/. Cycles is already set to the machine's own graphics card. Results land in JOBDIR/out, with run.json saying where they were made.
+Exit codes: 0 all expected files exist, 1 the job failed, 75 this place is unavailable (the queue then tries the other one).
+Full guide: outputs/orchestration/evidence/cloud-gpu/HOW_TO.md in the main checkout.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import threading
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve()
+UNAVAILABLE = 75
+CHUNK = 32 * 2**20          # colab sends a file as one block of text, so nothing larger than this goes in one piece
+BATCH = 128 * 2**20         # finished results are fetched in lots of about this size
+LOT_EVERY = 45               # seconds between two lots while the job runs: each costs the PC about 5 s to fetch, however small
+RESERVE = 20.0              # units never touched: a tenth of the 200
+GONE = 90                   # seconds without a sign of life from the asking process before the machine is stopped
+ORPHAN = 600                # seconds without a question from the PC before the machine gives itself up
+NOWINDOW = 0x08000000
+SECRET = re.compile(r"(^|/)\.(env|git|ssh|aws|config)|id_rsa|\.(pem|key|pfx|env)$|(credential|token|secret|password)[^/.]*(\.(json|txt|ya?ml|ini|cfg|toml|csv))?$", re.I)
+SHA256 = {"5.3.0": "dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05"}  # Linux build, from blender.org
+LIBS = "libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libgl1 libegl1 libgomp1 libvulkan1"
+
+
+class Unavailable(Exception):
+    """This place cannot take the job now; the other one may."""
+
+
+def main_checkout() -> Path:
+    out = subprocess.run(["git", "-C", str(HERE.parent), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                         capture_output=True, text=True, check=True, creationflags=NOWINDOW if os.name == "nt" else 0)
+    return Path(out.stdout.strip()).parent
+
+
+def sha(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while block := f.read(2**20):
+            h.update(block)
+    return h.hexdigest()
+
+
+def write_json(path: Path, data) -> None:
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    for i in range(40):
+        try:
+            return os.replace(tmp, path)
+        except PermissionError:   # Windows refuses for an instant while another process reads it
+            time.sleep(0.05)
+    os.replace(tmp, path)
+
+
+# ---------------------------------------------------------------- the job folder
+
+def load_job(d: Path) -> dict:
+    """Read job.json and refuse a folder that could not run somewhere else."""
+    try:
+        job = json.loads((d / "job.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise SystemExit(f"no job.json in {d}")
+    except ValueError as e:
+        raise SystemExit(f"{d / 'job.json'} is not valid JSON: {e}")
+    wrong = [f'"{k}" is missing' for k in ("what", "script", "expect", "minutes") if not job.get(k)]
+    if wrong:
+        raise SystemExit("job.json: " + "; ".join(wrong))
+    job = {"files": [], "args": [], "dirs": [], "fill": [], "blender": "5.3.0", "memory_gb": 3, "gpu": "", "where": "either", "blend": None, "addons": False, **job}
+    for k in ("script", "blend"):
+        job[k] = job[k] and str(job[k]).replace("\\", "/")
+    for k in ("files", "expect"):
+        job[k] = [str(n).replace("\\", "/") for n in job[k]]
+    job["gpu"] = job["gpu"] or ("T4" if job["minutes"] <= 20 else "L4")   # an L4 was refused twice on 23 Dec, after 2.5 and 3.5 minutes; a T4 came in 15 s
+    if job["where"] not in ("pc", "cloud", "either"):
+        wrong.append('"where" is pc, cloud or either')
+    if job["addons"] and job["where"] != "pc":
+        wrong.append('"addons" needs "where": "pc", since the cloud Blender has no add-ons')
+    job["send"] = sorted({"job.json", job["script"], *([job["blend"]] if job["blend"] else []), *job["files"]})
+    for name in job["send"] + job["expect"]:
+        p = Path(name)
+        if p.is_absolute() or ".." in p.parts or ":" in name:
+            wrong.append(f"{name} must sit inside the job folder")
+        elif name in job["send"] and SECRET.search(name):
+            wrong.append(f"{name} looks like a key or password, so it is never sent")
+        elif name in job["send"] and not (d / name).is_file():
+            wrong.append(f"{name} is not a file in the folder")
+        elif name in job["expect"] and p.parts[0] != "out":
+            wrong.append(f"{name} must be written to out/")
+    if wrong:
+        raise SystemExit("job.json: " + "; ".join(wrong))
+    return job
+
+
+def pack(d: Path, job: dict, tar: Path) -> None:
+    with tarfile.open(tar, "w") as t:
+        for name in job["send"]:
+            t.add(d / name, arcname=Path(name).as_posix(), recursive=False)
+
+
+def unpack(tar: Path, to: Path) -> None:
+    to.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(tar) as t:
+        t.extractall(to, filter="data")
+
+
+def make_folder(d: Path, words: list[str], send: list[str], outs: list[str], what: str, minutes: float, memory: float) -> dict[str, Path]:
+    """Turn a blender command line into a job folder that looks like the repository from inside. Returns {out/N: the real folder}."""
+    main = main_checkout().resolve()
+
+    def real(text: str) -> Path:
+        return Path(os.path.abspath(text))
+
+    def inside(p: Path) -> str:
+        """The path as the job folder has it: a worktree and the main checkout both count as the repository."""
+        if not p.is_relative_to(main):
+            raise SystemExit(f"{p} is outside the project")
+        parts = p.relative_to(main).parts
+        return "/".join(parts[3:] if parts[:2] == (".claude", "worktrees") else parts) or "."
+    files, back, words = {}, {}, list(words)
+
+    def add(p: Path, name: str = "") -> str:
+        name = name or inside(p)
+        if files.setdefault(name, p) != p and sha(files[name]) != sha(p):
+            raise SystemExit(f"two different files would both be {name}: {files[name]} and {p}")
+        return name
+
+    def result(p: Path) -> str:
+        inside(p)
+        slot = next((k for k, v in back.items() if v == p.parent), None) or f"out/{len(back)}"
+        back[slot] = p.parent
+        return f"{slot}/{p.name}"
+    blend = script = None
+    before, args = (words[:words.index("--")], words[words.index("--") + 1:]) if "--" in words else (words, [])
+    while before:
+        w = before.pop(0)
+        if w in ("-P", "--python") and before and not script:
+            script = add(real(before.pop(0)))
+        elif w == "--python-exit-code" and before:
+            before.pop(0)
+        elif w.endswith(".blend") and not blend:
+            blend = add(real(w))
+        elif w not in ("-b", "--background", "--factory-startup") and not w.lower().endswith(("blender", "blender.exe")):
+            raise SystemExit(f"cannot carry {w!r} over: only -b, a .blend, -P SCRIPT and what follows -- are understood")
+    if not script:
+        raise SystemExit("no -P SCRIPT.py")
+    results, dirs = {real(o): result(real(o)) for o in outs}, []
+    for p, name in results.items():
+        if p.is_dir():
+            dirs.append(name)
+    for x in map(real, send):
+        found = [q for q in x.rglob("*") if q.is_file() and "__pycache__" not in q.parts] if x.is_dir() else [x]
+        if inside(x) in (".", "work", "assets", "tools", "outputs", "src"):
+            raise SystemExit(f"{x} is too much to send; name the files or folders the script reads")
+        for q in found:         # a folder that is both sent and written to keeps one place
+            home = next((o for o in results if q == o or q.is_relative_to(o)), None)
+            add(q, "" if home is None else "/".join([results[home], *q.relative_to(home).parts]))
+
+    def place(text: str, sure: bool) -> str:
+        """An argument, or a string in a JSON argument. sure: it is an argument, so a path nobody has made yet is a result."""
+        if not re.search(r"[\\/]", text) and not real(text).is_file():
+            return text
+        p = real(text)
+        if p in results:
+            return "@JOB@/" + results[p]
+        if p.is_file():
+            return "@JOB@/" + add(p)
+        if p.is_dir():
+            if p.is_relative_to(main) and (inside(p) == "." or any(n.startswith(inside(p) + "/") for n in files)):
+                return "@JOB@/" + inside(p)
+            if sure:
+                raise SystemExit(f"{p} is a folder: add --send if the script reads it, --out if it writes there")
+        elif sure and re.fullmatch(r"([A-Za-z]:)?[^:;|=]+", text) and (os.path.isabs(text) or p.parent.is_dir()):
+            results[p] = result(p)
+            return "@JOB@/" + results[p]
+        elif sure and re.search(r"[A-Za-z]:[\\/]", text):
+            raise SystemExit(f"{text!r} holds a path of this PC that cannot be carried over")
+        elif not sure and os.path.isabs(text):
+            print(f"note: {text} does not exist yet. If the Blender script writes it, say --out for it.", flush=True)
+        return text
+
+    def walk(x):
+        return {k: walk(v) for k, v in x.items()} if isinstance(x, dict) else [walk(v) for v in x] if isinstance(x, list) else \
+            place(x, False) if isinstance(x, str) and "\n" not in x else x
+    sent, fill = [], {}
+    for a in args:
+        sent.append(place(a, True))
+        if a.lower().endswith(".json") and real(a).is_file() and real(a) not in results:
+            fill[inside(real(a))] = walk(json.loads(real(a).read_text(encoding="utf-8")))
+    size = sum(p.stat().st_size for p in files.values())
+    if size > 600 * 2**20:
+        raise SystemExit(f"{size / 2**20:.0f} MB is too much to send; the limit is 600 MB")
+    if not results:
+        raise SystemExit("say where the results go: --out PATH")
+    for name, p in files.items():
+        (d / name).parent.mkdir(parents=True, exist_ok=True)
+        if name in fill:
+            write_json(d / name, fill[name])
+            continue
+        try:
+            os.link(p, d / name)
+        except OSError:
+            shutil.copy2(p, d / name)
+    write_json(d / "job.json", {"what": what, "script": script, "blend": blend, "files": sorted(set(files) - {script, blend}), "args": sent, "fill": sorted(fill),
+                                "dirs": sorted({*dirs, *back}), "expect": [Path(n).with_suffix("").as_posix() + "*" + Path(n).suffix for n in sorted(set(results.values()))], "minutes": minutes, "memory_gb": memory})
+    return back
+
+
+def as_blender(o) -> int:
+    """The blender command: what a chat's script or ticket uses in place of blender.exe."""
+    if o.book:
+        if not (o.chat and o.what and o.minutes):
+            raise SystemExit("--book needs --chat, --what and --minutes")
+        again = [w for k in ("send", "out") for v in getattr(o, k) for w in ("--" + k, v)] + ["--what", o.what, "--minutes", f"{o.minutes:g}", "--memory", f"{o.memory:g}"]
+    d = main_checkout() / "work" / "cloud-gpu" / "made" / f"{time.strftime('%m%d-%H%M%S')}-{os.getpid()}"
+    d.mkdir(parents=True)
+    back = make_folder(d, o.words, o.send, o.out, o.what or "a Blender command", o.minutes or 10, o.memory)
+    load_job(d)
+    if o.book:                  # the folder was only made to find mistakes now and not in an hour
+        shutil.rmtree(d)
+        return subprocess.run([sys.executable, str(HERE.parent / "job_queue.py"), "add", "--chat", o.chat, "--kind", "render", "--minutes", f"{o.minutes:g}", "--where", o.where,
+                               "--what", o.what, "--", "python", HERE.as_posix(), "blender", *again, "--", *o.words]).returncode
+    code = run_job(d, lane(o.on))
+    if (d / "out" / "blender.log").exists():
+        print((d / "out" / "blender.log").read_text(encoding="utf-8", errors="replace"))
+    if code == 0:
+        made = json.loads((d / "out" / "run.json").read_text(encoding="utf-8"))["files"]
+        for slot, home in back.items():
+            for name in [n for n in made if n.startswith(slot + "/")]:
+                to = home / name[len(slot) + 1:]
+                to.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(d / name, to)
+                if sha(to) != made[name]:
+                    raise SystemExit(f"{to} was not written whole; the good copy is {d / name}")
+        print(f"{len(made)} file(s) put back in " + ", ".join(sorted({str(h) for h in back.values()})))
+        shutil.rmtree(d, ignore_errors=True)
+    return code
+
+
+def lane(on: str | None) -> str:
+    place = on or os.environ.get("ASURA_LANE")
+    if not place:
+        raise SystemExit("say --on cloud, or book it: a PC job needs a queue ticket")
+    if place == "pc" and not os.environ.get("ASURA_TICKET"):
+        raise SystemExit("a PC job needs a queue ticket: use --book, or book JOBDIR --chat NAME")
+    return place
+
+
+# ---------------------------------------------------------------- inside Blender
+
+def in_blender() -> None:
+    """Runs before the job's own script: same checks and the machine's own graphics card on both sides."""
+    import bpy
+    here = os.path.realpath(os.getcwd())
+    lost = []
+    for kind in ("images", "libraries", "fonts", "sounds", "movieclips"):
+        for x in getattr(bpy.data, kind):
+            path = getattr(x, "filepath", "")
+            if not path or path == "<builtin>" or getattr(x, "packed_file", None) or getattr(x, "source", "FILE") in ("GENERATED", "VIEWER"):
+                continue
+            real = os.path.realpath(bpy.path.abspath(path, library=getattr(x, "library", None)))
+            if x.users and (not os.path.exists(real) or os.path.commonprefix([real, here + os.sep]) != here + os.sep):
+                lost.append(f"{kind}: {x.name} -> {path}")
+    if lost:
+        raise SystemExit("NOT PACKED, so the other machine would not have it (File > External Data > Pack Resources):\n" + "\n".join(lost))
+    prefs, found = bpy.context.preferences.addons["cycles"].preferences, None
+    for kind in ("OPTIX", "HIP", "CUDA", "ONEAPI", "METAL"):
+        try:
+            prefs.compute_device_type = kind
+        except TypeError:
+            continue
+        prefs.refresh_devices()
+        cards = [x for x in prefs.devices if x.type == kind]
+        if cards:
+            best = [x for x in cards if "(TM) Graphics" not in x.name] or cards   # not the chip's built-in one
+            for x in prefs.devices:
+                x.use = x in best
+            found = f"{kind} {', '.join(x.name for x in best)}"
+            break
+    for scene in bpy.data.scenes:
+        scene.cycles.device = "GPU" if found else "CPU"
+    print(f"@@DEVICE {found or 'CPU only'}", flush=True)
+
+
+def blender_step(d: Path, blender: str, place: str) -> dict:
+    """The one way a job is run, on the PC and on Colab. d is an unpacked copy of the job."""
+    job = load_job(d)
+    out = d / "out"
+    out.mkdir(exist_ok=True)
+    for n in job["dirs"]:
+        (d / n).mkdir(parents=True, exist_ok=True)
+    here = d.resolve().as_posix()
+    for n in job["fill"]:
+        (d / n).write_text((d / n).read_text(encoding="utf-8").replace("@JOB@", here), encoding="utf-8")
+    cmd = [blender, "-b"] + ([] if job["addons"] else ["--factory-startup"]) + ([job["blend"]] if job["blend"] else [])
+    cmd += ["--python-exit-code", "1", "--python", str(HERE), "--python", job["script"], "--", *(str(a).replace("@JOB@", here) for a in job["args"])]
+
+    def outside() -> dict:
+        return {p.relative_to(d).as_posix(): (p.stat().st_size, p.stat().st_mtime_ns) for p in d.rglob("*") if p.is_file() and out not in p.parents and "__pycache__" not in p.parts}
+    given = {n: sha(d / n) for n in job["send"] if n.startswith("out/")}      # read and written in one folder: only what changed is a result
+    before, start = outside(), time.time()
+    with open(out / "blender.log", "wb") as log:
+        code = subprocess.run(cmd, cwd=d, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                              env={**os.environ, "ASURA_JOB_START": "1", "PYTHONUTF8": "1"}, creationflags=NOWINDOW if os.name == "nt" else 0).returncode
+    text = (out / "blender.log").read_text(encoding="utf-8", errors="replace")
+    device = re.search(r"@@DEVICE (.*)", text)
+    version = re.search(r"^Blender (\d+\.\d+\.\d+)", text, re.M)
+    files = {p.relative_to(d).as_posix(): sha(p) for p in sorted(out.rglob("*")) if p.is_file() and p.name not in ("run.json", "blender.log")}
+    files = {n: h for n, h in files.items() if given.get(n) != h}
+    made = [n for n in files if (d / n).stat().st_size]
+    missing = [n for n in job["expect"] if not any(m == n or "*" in n and m.startswith(n.split("*")[0]) and m.endswith(n.split("*")[1]) for m in made)]
+    stray = sorted(n for n, mark in outside().items() if before.get(n) != mark)
+    note = ""
+    if version and version[1] != job["blender"]:
+        note = f"Blender {version[1]} ran, the job asks for {job['blender']}"
+    elif code:
+        note = f"Blender ended with code {code}"
+    elif missing:
+        note = "not made: " + ", ".join(missing[:6])
+    elif stray:                 # it would be lost: only out/ goes back
+        note = "written outside the results folder (add --out for it): " + ", ".join(stray[:6])
+    result = {"ok": not note, "note": note, "place": place, "device": device[1].strip() if device else "?", "blender": version[1] if version else "?",
+              "blender_seconds": round(time.time() - start, 1), "made": time.strftime("%Y-%m-%d %H:%M:%S"),
+              "files": files}
+    write_json(out / "run.json", result)
+    return result
+
+
+# ---------------------------------------------------------------- on the Colab machine
+
+def hand_over(state: dict, top: Path) -> None:
+    """Runs beside the job on the Colab machine. Packs finished results into numbered lots and lists them in index.json. The PC only downloads:
+    a question put to colab's notebook kernel hung for minutes, a download did not."""
+    have, before, lots, tick, packed = {}, {}, [], 0, time.time()
+    while True:
+        done, ready, size, tick = state["done"], [], 0, tick + 1     # "done" is read before looking, so nothing is missed
+        try:
+            seen = {p.relative_to(top / "job").as_posix(): [p.stat().st_size, p.stat().st_mtime] for p in (top / "job" / "out").rglob("*") if p.is_file()}
+            for k, mark in seen.items():
+                if have.get(k) != mark and size < BATCH and (done or before.get(k) == mark and k != "out/blender.log"):
+                    ready.append(k)
+                    size += mark[0]
+            before, parts = seen, []
+            if not done and size < BATCH and time.time() - packed < LOT_EVERY:
+                ready = []
+            if ready:
+                packed = time.time()
+                with tarfile.open(top / "lot.tar", "w") as t:
+                    for k in ready:
+                        t.add(top / "job" / k, arcname=k)
+                with open(top / "lot.tar", "rb") as f:
+                    while block := f.read(CHUNK):
+                        parts.append(f"lot{len(lots):04d}.{len(parts):03d}")
+                        (top / parts[-1]).write_bytes(block)
+                lots.append({"parts": parts, "files": len(ready)})
+                have.update({k: seen[k] for k in ready})
+            complete = done and all(have.get(k) == mark for k, mark in seen.items())
+            write_json(top / "index.json", {"state": dict(state), "lots": lots, "complete": complete, "tick": tick})
+        except OSError as e:        # a scratch file that came and went
+            print(e, flush=True)
+            complete = False
+        if complete:
+            return
+        time.sleep(0.2 if ready else 3)
+
+
+def remote() -> None:
+    """The Colab side, started once in the background: fetch Blender, run the job, then wait to be stopped."""
+    os.chdir("/content")
+    state = {"stage": "starting", "done": False}
+
+    say = state.update
+    posting = threading.Thread(target=hand_over, args=(state, Path("/content")))
+    posting.start()
+    marks, ready = {}, False
+    try:
+        t = time.time()
+        say(stage="unpacking")
+        with open("in.tar", "wb") as whole:
+            for part in sorted(Path(".").glob("in.tar.*")):
+                whole.write(part.read_bytes())
+        if sha(Path("in.tar")) != Path("in.sha").read_text().strip():
+            raise RuntimeError("the job arrived damaged")
+        unpack(Path("in.tar"), Path("job"))
+        job = load_job(Path("job"))
+        v = job["blender"]
+        say(stage=f"fetching Blender {v}")
+        name = f"blender-{v}-linux-x64"
+        base = f"https://download.blender.org/release/Blender{'.'.join(v.split('.')[:2])}/"
+        libs = subprocess.Popen(f"apt-get install -y -qq {LIBS} > apt.log 2>&1", shell=True)
+        subprocess.run(["curl", "-fsS", "--retry", "3", "-o", "b.tar.xz", base + name + ".tar.xz"], check=True)
+        want = SHA256.get(v) or next(l.split()[0] for l in subprocess.run(
+            ["curl", "-fsS", base + f"blender-{v}.sha256"], check=True, capture_output=True, text=True).stdout.splitlines() if l.endswith(name + ".tar.xz"))
+        if sha(Path("b.tar.xz")) != want:
+            raise RuntimeError("the Blender download does not match blender.org's checksum")
+        subprocess.run(["tar", "-xf", "b.tar.xz"], check=True)
+        if libs.wait():
+            raise RuntimeError("apt-get failed: " + Path("apt.log").read_text()[-400:])
+        # EEVEE draws through the screen driver. Colab has NVIDIA's, but no file that points to it, so Blender would draw on the processor.
+        for where, lib in (("/usr/share/glvnd/egl_vendor.d/10_nvidia.json", "libEGL_nvidia.so.0"), ("/etc/vulkan/icd.d/nvidia_icd.json", "libGLX_nvidia.so.0")):
+            Path(where).parent.mkdir(parents=True, exist_ok=True)
+            Path(where).write_text(json.dumps({"file_format_version": "1.0.0", "ICD": {"library_path": lib, "api_version": "1.3.0"}}))
+        marks["setup_seconds"] = round(time.time() - t, 1)
+        ready = True
+        say(stage="blender", **marks)
+        r = blender_step(Path("job"), f"/content/{name}/blender", "cloud")
+        say(stage="done", ok=r["ok"], note=r["note"], done=True)
+    except (Exception, SystemExit) as e:
+        say(stage="failed", ok=False, place_failed=not ready, note=f"{type(e).__name__}: {e}", done=True)
+
+
+# A machine nobody asks about for ORPHAN seconds gives itself back, in case the PC was switched off. Started before anything is sent.
+WATCH = r'''
+import glob, os, threading, time
+open("/content/polled", "w").close()
+def watch():
+    while time.time() - max(os.path.getmtime(f) for f in ["/content/polled", *glob.glob("/content/in.tar.*")]) < __ORPHAN__:
+        time.sleep(15)
+    from google.colab import runtime
+    runtime.unassign()
+threading.Thread(target=watch, daemon=True).start()
+print("@@WATCHING")
+'''
+# Asked twice when the first answer is lost, so it starts the job only once.
+START = r'''
+import os, subprocess
+if not os.path.exists("/content/remote.log"): subprocess.Popen(["python3", "/content/blender_job.py", "_remote"], cwd="/content", stdin=subprocess.DEVNULL,
+    stdout=open("/content/remote.log", "wb"), stderr=subprocess.STDOUT, start_new_session=True)
+print("@@STARTED")
+'''
+
+
+def fill(code: str, **values) -> str:
+    return re.sub("__([A-Z]+)__", lambda m: str(values[m[1]]), code)
+
+
+# ---------------------------------------------------------------- the PC process that looks after the Colab machine
+
+class Colab:
+    """The colab command line. It must run in a process Explorer started: Norton re-signs the web traffic of anything the
+    Claude app starts, and colab rightly refuses that. No certificate or Norton setting is changed here."""
+
+    def __init__(self, run: Path):
+        self.run, self.told, self.book = run, 0.0, run.parent.parent / "machines.txt"   # every machine this tool ever started
+
+    def say(self, text: str) -> None:
+        with open(self.run / "log.txt", "a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%H:%M:%S')} {text}\n")
+
+    def __call__(self, *args: str, timeout: float = 120) -> tuple[int, str]:
+        exe = shutil.which("colab") or str(Path.home() / ".local" / "bin" / "colab.exe")
+        try:
+            r = subprocess.run([exe, *args], stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, creationflags=NOWINDOW)
+            text = (r.stdout + r.stderr).decode("utf-8", "replace")
+            code = r.returncode
+        except subprocess.TimeoutExpired:
+            code, text = 124, f"no answer in {timeout:.0f} s"
+        if "authorization code" in text:
+            raise Unavailable("colab asks for a Google sign-in, which only the creator does")
+        if code:
+            self.say(f"colab {args[0]} -> {code}: {re.sub(r'https?://[^ ]+', '<link>', text).strip()[-500:]}")
+        return code, text
+
+    def ask(self, name: str, *args: str, timeout: float) -> str:
+        """One question to the machine, asked again for a few minutes: an outage does not lose a long job."""
+        end = time.time() + max(300, 2 * timeout)
+        while True:
+            rc, text = self(*args, timeout=timeout)
+            if rc == 0:
+                return text
+            on = self.sessions()
+            if on is not None and name not in on.values():
+                raise Unavailable("Colab took the machine away")
+            if time.time() > end:
+                raise Unavailable("the Colab machine stopped answering")
+            time.sleep(10)
+
+    def python(self, name: str, code: str) -> str:
+        f = self.run / "send.py"
+        f.write_text(code, encoding="utf-8")
+        return self.ask(name, "exec", "-s", name, "-f", str(f), "--timeout", "70", timeout=90)
+
+    def send(self, name: str, local: Path, there: str) -> None:
+        self.ask(name, "upload", "-s", name, str(local), "/content/" + there, timeout=300)
+
+    def fetch(self, name: str, there: str, local: Path, timeout: float = 300) -> None:
+        self.ask(name, "download", "-s", name, "/content/" + there, str(local), timeout=timeout)
+
+    def touch(self, name: str) -> None:
+        """Now and then, tell the machine that somebody is still waiting for it."""
+        if time.time() - self.told > ORPHAN / 5:
+            self.send(name, self.run / "request.json", "polled")
+            self.told = time.time()
+
+    def units(self) -> float:
+        rc, text = self("usage")
+        m = re.search(r"balance:\s*([\d.,]+)", text)
+        if rc or not m:
+            raise Unavailable("colab did not answer")
+        return float(m[1].replace(",", ""))
+
+    def sessions(self) -> dict[str, str] | None:
+        """{endpoint: name} of every machine that is on, or None when colab gave no clear answer."""
+        rc, text = self("sessions")
+        rows = list(re.finditer(r"^\[([^\]]+)\] (\S+) \| Hardware: (\S+)", text, re.M))
+        found, self.cards = {m[2]: m[1] for m in rows}, {m[2]: m[3] for m in rows}
+        new = [e for e, n in found.items() if n.startswith("asura-") and not self.ours(e, "")]
+        if new:
+            with open(self.book, "a", encoding="utf-8") as f:
+                f.write("".join(e + "\n" for e in new))
+        return found if rc == 0 and (found or "No active sessions" in text) else None
+
+    def ours(self, endpoint: str, name: str) -> bool:
+        """By name, or by the address noted when it started: colab forgets the name after some errors."""
+        return name.startswith("asura-") or self.book.exists() and endpoint in self.book.read_text(encoding="utf-8").split()
+
+    def stop(self, lost_card: str = "") -> bool:
+        """Stop every machine of ours and prove it. lost_card: our own request for that card just ended without a clear answer, when no
+        machine was on before, so a nameless machine with that card is the one we asked for."""
+        def mine(e: str, n: str) -> bool:
+            return self.ours(e, n) or bool(lost_card) and n == "?" and self.cards[e] == lost_card
+        for i in range(8):
+            try:
+                on = self.sessions()
+            except Unavailable as e:
+                self.say(str(e))
+                on = None
+            left = None if on is None else [(e, n) for e, n in on.items() if mine(e, n)]
+            if left == []:
+                self.say("colab sessions: " + ("none" if not on else f"none of ours ({len(on)} other)"))
+                return True
+            for e, n in left or []:
+                self.say(f"stopping {n}")
+                try:
+                    self("stop", "-s", n if n != "?" else e)
+                except Unavailable as x:
+                    self.say(str(x))
+            time.sleep(min(3 * i, 15))
+        return False
+
+
+def cloud_worker(run: Path) -> None:
+    """Owns the machine from start to stop, whatever happens to the chat or queue job that asked for it."""
+    sys.path.insert(0, str(HERE.parent))
+    from job_queue import Lock  # the queue's own file lock: the system frees it if this process dies
+    alive = Lock(run / "worker.lock")
+    alive.take(1)
+    ask = json.loads((run / "request.json").read_text(encoding="utf-8"))
+    d, job, colab = Path(ask["dir"]), ask["job"], Colab(run)
+    log, name = colab.say, "asura-" + run.name[:15]
+    result, t0 = {"ok": False, "code": UNAVAILABLE, "note": ""}, time.time()
+    lock = Lock(run.parent.parent / "cloud.lock")
+    beat, limit = run / "beat", max(job["minutes"] * 3, job["minutes"] + 15) * 60
+    changed = [beat.stat().st_mtime, time.time()]
+
+    def still_wanted() -> None:
+        now = beat.stat().st_mtime
+        if now != changed[0]:
+            changed[:] = [now, time.time()]
+        elif time.time() - changed[1] > GONE:
+            raise RuntimeError("whoever asked for this job is gone")
+        if time.time() - t0 > limit:
+            raise RuntimeError(f"stopped: over {limit / 60:.0f} minutes, booked for {job['minutes']:g}")
+    before = after = on_since = None
+    tried = False
+    try:
+        log("waiting for the turn on Colab")      # a first line at once: the asking side gives up on a silent helper after a minute
+        # a ticket can go to the PC instead; 240 s is enough for a dead run's machine to be stopped
+        if not lock.take(240 if ask["ticket"] else 3600):
+            raise Unavailable("another job is using the Colab machine")
+        t0 = time.time()
+        if time.time() - beat.stat().st_mtime > GONE:
+            raise RuntimeError("whoever asked for this job is gone")
+        log("asking colab")
+        before = colab.units()
+        if before <= RESERVE:
+            raise Unavailable(f"only {before:g} units left; the last {RESERVE:g} are kept")
+        if not colab.stop():
+            raise Unavailable("colab does not say which machines are on")
+        already = colab.sessions()
+        if already is None or already:
+            raise Unavailable("a Colab machine that is not ours is on; it was left alone")
+        for gpu in dict.fromkeys([job["gpu"], "T4", "L4"]):
+            still_wanted()
+            tried = True
+            on_since = time.time()
+            rc, text = colab("new", "-s", name, "--gpu", gpu, timeout=240)
+            if rc == 0:
+                rc, text = colab("status", "-s", name)
+                if rc == 0 and re.search(rf"Hardware: {gpu}\b", text):
+                    result["gpu"] = gpu
+                    break
+                log(f"asked for {gpu}, got: {text.strip()[:200]}")
+            unclear = rc and not re.search(r"HTTP \d+|rejected|refused", text)
+            if not colab.stop(gpu if unclear else ""):
+                raise RuntimeError("could not prove the machine is off")
+        else:
+            raise Unavailable("no L4 or T4 is free")
+        log(f"{result['gpu']} is on")
+        colab.sessions()            # notes the machine's address, so it can be stopped even if colab forgets its name
+        colab.python(name, fill(WATCH, ORPHAN=ORPHAN))
+        t = time.time()
+        pack(d, job, run / "in.tar")
+        (run / "in.sha").write_text(sha(run / "in.tar"))
+        sends = [(HERE, "blender_job.py"), (run / "in.sha", "in.sha")]
+        with open(run / "in.tar", "rb") as f:
+            while block := f.read(CHUNK):
+                p = run / f"in.tar.{len(sends) - 2:03d}"
+                p.write_bytes(block)
+                sends.append((p, p.name))
+        for local, there in sends:
+            still_wanted()
+            colab.send(name, local, there)
+        result["upload_seconds"] = round(time.time() - t, 1)
+        log(f"sent {(run / 'in.tar').stat().st_size / 2**20:.0f} MB in {result['upload_seconds']:.0f} s")
+        if "@@STARTED" not in colab.python(name, START):
+            raise RuntimeError("the job did not start")
+        got, stage, tick, moved = 0, "", -1, time.time()
+        while True:
+            still_wanted()
+            colab.touch(name)
+            colab.fetch(name, "index.json", run / "index.json", timeout=45)
+            index = json.loads((run / "index.json").read_text(encoding="utf-8"))
+            state = index["state"]
+            if index["tick"] != tick:
+                tick, moved = index["tick"], time.time()
+            elif time.time() - moved > 180:
+                raise RuntimeError("the job on the Colab machine died without a word")
+            if state["stage"] != stage:
+                stage = state["stage"]
+                log(f"{stage} {state.get('note', '')}".strip())
+            for lot in index["lots"][got:]:
+                with open(run / "lot.tar", "wb") as whole:
+                    for part in lot["parts"]:
+                        still_wanted()
+                        colab.touch(name)
+                        colab.fetch(name, part, run / "piece")
+                        whole.write((run / "piece").read_bytes())
+                unpack(run / "lot.tar", run / "got")
+                got += 1
+                log(f"fetched {lot['files']} file(s)")
+            if index["complete"]:
+                break
+            time.sleep(4)
+        if state.get("place_failed"):
+            raise Unavailable("on the Colab machine: " + state["note"])
+        result.update(ok=state["ok"], note=state.get("note", ""), setup_seconds=state.get("setup_seconds"), code=0 if state["ok"] else 1)
+        if state["ok"]:
+            made = json.loads((run / "got" / "out" / "run.json").read_text(encoding="utf-8"))
+            bad = [k for k, h in made["files"].items() if not (run / "got" / k).is_file() or sha(run / "got" / k) != h]
+            if bad:
+                result.update(ok=False, code=UNAVAILABLE, note="arrived damaged: " + ", ".join(bad[:4]))
+    except Unavailable as e:
+        result.update(code=UNAVAILABLE, note=str(e))
+    except BaseException as e:  # noqa: BLE001  the machine must be stopped whatever went wrong
+        result.update(code=1, note=f"{type(e).__name__}: {e}")
+    finally:
+        if tried:
+            result["off"] = colab.stop()
+            result["on_seconds"] = round(time.time() - on_since, 1)
+            try:
+                after = colab.units()
+            except Unavailable:
+                pass
+            if not result["off"]:
+                result["note"] += "  WARNING: a Colab machine may still be on. Run: python tools/blender_job.py sweep"
+        result.update(units_before=before, units_after=after, seconds=round(time.time() - t0, 1))
+        lock.free()
+        write_json(run / "result.json", result)
+        log(json.dumps(result))
+        for p in [*run.glob("in.tar*"), run / "lot.tar", run / "piece", run / "send.py"]:
+            try:
+                p.unlink(missing_ok=True)
+            except OSError:
+                pass
+        alive.free()
+
+
+def from_explorer(run: Path, *words: str) -> None:
+    """Start this file as if it had been double-clicked. Explorer passes no arguments, so a two-line starter carries them."""
+    starter = run / "start.pyw"
+    starter.write_text(f"import runpy, sys\nsys.argv = {[str(HERE), *words]!r}\nrunpy.run_path(sys.argv[0], run_name='__main__')\n", encoding="utf-8")
+    subprocess.run(["explorer.exe", str(starter)], creationflags=NOWINDOW)
+
+
+# ---------------------------------------------------------------- the two places
+
+def on_cloud(d: Path, job: dict, run: Path) -> dict:
+    if job["addons"]:
+        raise Unavailable("this job needs the PC's add-ons")
+    write_json(run / "request.json", {"dir": str(d), "job": job, "ticket": os.environ.get("ASURA_TICKET", "")})
+    sys.path.insert(0, str(HERE.parent))
+    from job_queue import held
+    beat, shown, asked = run / "beat", 0, time.time()
+    beat.touch()
+    from_explorer(run, "_cloud", str(run))
+    while not (run / "result.json").exists():
+        os.utime(beat)
+        if (run / "log.txt").exists():
+            text = (run / "log.txt").read_text(encoding="utf-8", errors="replace")
+            print(text[shown:], end="", flush=True)
+            shown = len(text)
+            if not held(run / "worker.lock") and not (run / "result.json").exists():
+                time.sleep(2)
+                if not (run / "result.json").exists():
+                    sweep()
+                    raise Unavailable("the Colab helper was cut off; its machine was swept up")
+        elif time.time() - asked > 60:
+            raise Unavailable("the Colab helper did not start (is anybody signed in to Windows?)")
+        time.sleep(1)
+    return json.loads((run / "result.json").read_text(encoding="utf-8"))
+
+
+def free_gb() -> float:
+    import ctypes
+
+    class Mem(ctypes.Structure):
+        _fields_ = [("len", ctypes.c_uint32), ("load", ctypes.c_uint32), *((k, ctypes.c_uint64) for k in "total free c d e f g".split())]
+    m = Mem(len=ctypes.sizeof(Mem))
+    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+    return m.free / 2**30
+
+
+def on_pc(d: Path, job: dict, run: Path) -> dict:
+    exe = Path(f"C:/Program Files/Blender Foundation/Blender {'.'.join(job['blender'].split('.')[:2])}/blender.exe")
+    if not exe.exists():
+        raise Unavailable(f"Blender {job['blender']} is not on this PC")
+    end = time.time() + 60          # memory can be short for a moment while another job closes
+    while free_gb() < job["memory_gb"]:
+        if time.time() > end:
+            raise Unavailable(f"{free_gb():.1f} GB of memory is free, the job needs {job['memory_gb']:g}")
+        time.sleep(5)
+    t = time.time()
+    pack(d, job, run / "in.tar")
+    unpack(run / "in.tar", run / "got")   # a fresh copy, so a file missing from job.json fails here too, not only in the cloud
+    (run / "in.tar").unlink()
+    r = blender_step(run / "got", str(exe), "pc")
+    return {"ok": r["ok"], "code": 0 if r["ok"] else 1, "note": r["note"], "gpu": r["device"], "seconds": round(time.time() - t, 1)}
+
+
+def run_job(d: Path, place: str) -> int:
+    job = load_job(d)
+    home = main_checkout() / "work" / "cloud-gpu"
+    run = home / "runs" / f"{time.strftime('%m%d-%H%M%S')}-{os.getpid()}-{re.sub(r'[^A-Za-z0-9]+', '-', d.name)[:30]}"
+    run.mkdir(parents=True)
+    print(f"{job['what']}: {place}, notes in {run}", flush=True)
+    try:
+        r = on_cloud(d, job, run) if place == "cloud" else on_pc(d, job, run)
+    except Unavailable as e:
+        r = {"ok": False, "code": UNAVAILABLE, "note": str(e)}
+    got, out = run / "got" / "out", d / "out"
+    made = {}
+    if got.exists() and any(got.iterdir()):
+        if (got / "run.json").exists():
+            made = json.loads((got / "run.json").read_text(encoding="utf-8"))
+        if out.exists() and any(out.iterdir()):   # earlier results are kept, never mixed in
+            shutil.move(str(out), str(d / f"out_before_{time.strftime('%m%d-%H%M%S')}"))
+        shutil.copytree(got, out, dirs_exist_ok=True)
+        shutil.rmtree(run / "got")
+    book, new = home / "runs.csv", not (home / "runs.csv").exists()
+    spent = round(r["units_before"] - r["units_after"], 2) if r.get("units_before") and r.get("units_after") is not None else ""
+    try:
+        with open(book, "a", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            if new:
+                w.writerow("when job place ok seconds blender_seconds upload_seconds setup_seconds machine_on_seconds device units_spent units_left machine_off note".split())
+            w.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), job["what"], place, r["ok"], r.get("seconds", ""), made.get("blender_seconds", ""), r.get("upload_seconds", ""),
+                        r.get("setup_seconds", ""), r.get("on_seconds", ""), made.get("device", r.get("gpu", "")), spent, r.get("units_after", ""), r.get("off", ""), r["note"]])
+    except OSError as e:   # open in Excel, say
+        print(f"not written to runs.csv: {e}")
+    left = r.get("units_after") if r.get("units_after") is not None else r.get("units_before")
+    told = home / "UNITS_ALERT.txt"
+    for mark in (50, 100, 150):     # of the 200 included units; told once each
+        if left is not None and 200 - left >= mark and f" {mark} of the 200" not in (told.read_text(encoding="utf-8") if told.exists() else ""):
+            alert = f"{mark} of the 200 Colab units are used ({left:g} left). TELL THE ORCHESTRATOR CHAT."
+            print(alert)
+            with open(told, "a", encoding="utf-8") as f:
+                f.write(f"{time.strftime('%Y-%m-%d %H:%M')} {alert}\n")
+    if r["ok"]:
+        print(f"DONE on {place} in {r['seconds']:.0f} s ({made.get('device', '?')}), units spent {spent or 0}: {out}")
+    else:
+        print(f"{'UNAVAILABLE' if r['code'] == UNAVAILABLE else 'FAILED'} on {place}: {r['note']}")
+        if (out / "blender.log").exists() and made and not made["ok"]:
+            print((out / "blender.log").read_text(encoding="utf-8", errors="replace")[-1500:])
+    return r["code"]
+
+
+def sweep() -> int:
+    run = main_checkout() / "work" / "cloud-gpu" / "runs" / f"{time.strftime('%m%d-%H%M%S')}-{os.getpid()}-sweep"
+    run.mkdir(parents=True)
+    from_explorer(run, "_sweep", str(run))
+    for _ in range(180):
+        if (run / "result.json").exists():
+            r = json.loads((run / "result.json").read_text(encoding="utf-8"))
+            print(r["note"], r["sessions"])
+            return 0 if r["ok"] else 1
+        time.sleep(1)
+    print("no answer")
+    return 1
+
+
+def sweep_worker(run: Path) -> None:
+    sys.path.insert(0, str(HERE.parent))
+    from job_queue import Lock
+    colab, lock = Colab(run), Lock(run.parent.parent / "cloud.lock")
+    if lock.take(1):
+        off = colab.stop()
+        note = "no machine of ours is on" if off else "colab gave no clear answer; look at https://colab.research.google.com > Manage sessions"
+        lock.free()
+    else:
+        off, note = True, "a job is running and stops its own machine"
+    write_json(run / "result.json", {"ok": off, "note": note, "sessions": colab.sessions()})
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="do", required=True)
+    for name in ("check", "book", "run"):
+        s = sub.add_parser(name)
+        s.add_argument("dir", type=Path)
+        if name == "run":
+            s.add_argument("--on", choices=("pc", "cloud"), help="default: the queue lane this runs in")
+        if name == "book":
+            s.add_argument("--chat", required=True)
+    s = sub.add_parser("blender")
+    s.add_argument("--send", action="append", default=[], help="a file or folder the script reads and that is not an argument")
+    s.add_argument("--out", action="append", default=[], help="a result that is already there from an earlier run, or a folder the script writes to")
+    s.add_argument("--what", default="")
+    s.add_argument("--minutes", type=float, default=0)
+    s.add_argument("--memory", type=float, default=2.5, help="GB of free memory the PC must have")
+    s.add_argument("--on", choices=("pc", "cloud"))
+    s.add_argument("--book", action="store_true")
+    s.add_argument("--chat")
+    s.add_argument("--where", choices=("pc", "cloud", "either"), default="either")
+    sub.add_parser("sweep")
+    sub.add_parser("_remote")
+    for name in ("_cloud", "_sweep"):
+        sub.add_parser(name).add_argument("run", type=Path)
+    argv, words = sys.argv[1:], []
+    if argv[:1] == ["blender"] and "--" in argv:    # everything after the first -- is Blender's
+        argv, words = argv[:argv.index("--")], argv[argv.index("--") + 1:]
+    o = ap.parse_args(argv)
+    if o.do == "blender":
+        o.words = words
+        return as_blender(o)
+    if o.do == "_remote":
+        remote()
+        return 0
+    if o.do == "_cloud":
+        cloud_worker(o.run)
+        return 0
+    if o.do == "_sweep":
+        sweep_worker(o.run)
+        return 0
+    if o.do == "sweep":
+        return sweep()
+    d = o.dir.resolve()
+    job = load_job(d)
+    if o.do == "check":
+        print(f"ok: {job['what']}, {sum((d / n).stat().st_size for n in job['send']) / 2**20:.1f} MB in {len(job['send'])} files, runs on {job['where']}")
+        return 0
+    if o.do == "book":
+        return subprocess.run([sys.executable, str(HERE.parent / "job_queue.py"), "add", "--chat", o.chat, "--kind", "render", "--minutes", str(job["minutes"]),
+                               "--where", job["where"], "--what", job["what"], "--", "python", HERE.as_posix(), "run", d.as_posix()]).returncode
+    return run_job(d, lane(o.on))
+
+
+if __name__ == "__main__":
+    if os.environ.get("ASURA_JOB_START"):
+        in_blender()
+    else:
+        sys.exit(main())

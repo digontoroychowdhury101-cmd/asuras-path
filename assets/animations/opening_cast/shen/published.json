@@ -1,92 +1,92 @@
 {
   "GrandmasterShen_P1_AbbotSweep": {
-    "id": "rbxassetid://92596874836521",
+    "id": "rbxassetid://70657343495480",
     "keyframes": 59,
-    "length": 1.9333300590515137,
+    "length": 1.933333,
     "slot": "GrandmasterShen_P1_AbbotSweep"
   },
   "GrandmasterShen_P1_Death": {
-    "id": "rbxassetid://83730032711777",
-    "keyframes": 67,
-    "length": 3,
+    "id": "rbxassetid://116857448285868",
+    "keyframes": 66,
+    "length": 3.0,
     "slot": "GrandmasterShen_P1_Death"
   },
   "GrandmasterShen_P1_DeathblowVictim": {
-    "id": "rbxassetid://91707916705453",
-    "keyframes": 52,
-    "length": 2.200000047683716,
+    "id": "rbxassetid://85017512173893",
+    "keyframes": 63,
+    "length": 2.2,
     "slot": "GrandmasterShen_P1_DeathblowVictim"
   },
   "GrandmasterShen_P1_Feint": {
-    "id": "rbxassetid://100399666723723",
+    "id": "rbxassetid://136249183369261",
     "keyframes": 33,
-    "length": 1.0666699409484863,
+    "length": 1.066667,
     "slot": "GrandmasterShen_P1_Feint"
   },
   "GrandmasterShen_P1_Flourish": {
-    "id": "rbxassetid://114739891320979",
+    "id": "rbxassetid://129584678767030",
     "keyframes": 49,
-    "length": 1.600000023841858,
+    "length": 1.6,
     "slot": "GrandmasterShen_P1_Flourish"
   },
   "GrandmasterShen_P1_FlowingJian": {
-    "id": "rbxassetid://72976402098829",
+    "id": "rbxassetid://86332991369299",
     "keyframes": 105,
     "length": 3.5,
     "slot": "GrandmasterShen_P1_FlowingJian"
   },
   "GrandmasterShen_P1_Guandao_Art": {
-    "id": "rbxassetid://134931097839752",
+    "id": "rbxassetid://136314210749409",
     "keyframes": 28,
-    "length": 0.8999999761581421,
+    "length": 0.9,
     "slot": "GrandmasterShen_P1_Guandao_Art"
   },
   "GrandmasterShen_P1_Guandao_Heavy": {
-    "id": "rbxassetid://130823759176871",
+    "id": "rbxassetid://127280901915427",
     "keyframes": 26,
-    "length": 0.833329975605011,
+    "length": 0.833333,
     "slot": "GrandmasterShen_P1_Guandao_Heavy"
   },
   "GrandmasterShen_P1_Guandao_L1": {
-    "id": "rbxassetid://105483092935380",
+    "id": "rbxassetid://82452802384684",
     "keyframes": 13,
-    "length": 0.4000000059604645,
+    "length": 0.4,
     "slot": "GrandmasterShen_P1_Guandao_L1"
   },
   "GrandmasterShen_P1_Guandao_L2": {
-    "id": "rbxassetid://111985109265437",
+    "id": "rbxassetid://116197073418586",
     "keyframes": 14,
-    "length": 0.4333299994468689,
+    "length": 0.433333,
     "slot": "GrandmasterShen_P1_Guandao_L2"
   },
   "GrandmasterShen_P1_Guandao_L3": {
-    "id": "rbxassetid://102937924493621",
+    "id": "rbxassetid://72740295896401",
     "keyframes": 17,
-    "length": 0.5333300232887268,
+    "length": 0.533333,
     "slot": "GrandmasterShen_P1_Guandao_L3"
   },
   "GrandmasterShen_P1_Guandao_Running": {
-    "id": "rbxassetid://139031427049472",
+    "id": "rbxassetid://106899674011534",
     "keyframes": 19,
-    "length": 0.6000000238418579,
+    "length": 0.6,
     "slot": "GrandmasterShen_P1_Guandao_Running"
   },
   "GrandmasterShen_P1_GuardHit": {
-    "id": "rbxassetid://76094066426540",
-    "keyframes": 14,
-    "length": 0.4666700065135956,
+    "id": "rbxassetid://75601951676765",
+    "keyframes": 15,
+    "length": 0.466667,
     "slot": "GrandmasterShen_P1_GuardHit"
   },
   "GrandmasterShen_P1_GuardLoop": {
-    "id": "rbxassetid://110645618849890",
-    "keyframes": 5,
-    "length": 1.7999999523162842,
+    "id": "rbxassetid://112320359502213",
+    "keyframes": 23,
+    "length": 1.8,
     "slot": "GrandmasterShen_P1_GuardLoop"
   },
   "GrandmasterShen_P1_HesitantMoon": {
-    "id": "rbxassetid://128170890087140",
+    "id": "rbxassetid://132534477971439",
     "keyframes": 65,
-    "length": 2.1333301067352295,
+    "length": 2.133333,
     "slot": "GrandmasterShen_P1_HesitantMoon"
   },
   "GrandmasterShen_P1_HitLightBack": {
@@ -96,9 +96,9 @@
     "slot": "GrandmasterShen_P1_HitLightBack"
   },
   "GrandmasterShen_P1_HitLightFront": {
-    "id": "rbxassetid://139517599246690",
-    "keyframes": 13,
-    "length": 0.4666700065135956,
+    "id": "rbxassetid://76531115092392",
+    "keyframes": 14,
+    "length": 0.466667,
     "slot": "GrandmasterShen_P1_HitLightFront"
   },
   "GrandmasterShen_P1_HitLightLeft": {
@@ -108,9 +108,9 @@
     "slot": "GrandmasterShen_P1_HitLightLeft"
   },
   "GrandmasterShen_P1_HitLightRight": {
-    "id": "rbxassetid://103703740202612",
-    "keyframes": 15,
-    "length": 0.4666700065135956,
+    "id": "rbxassetid://99868456746077",
+    "keyframes": 13,
+    "length": 0.466667,
     "slot": "GrandmasterShen_P1_HitLightRight"
   },
   "GrandmasterShen_P1_Idle": {
@@ -120,15 +120,15 @@
     "slot": "GrandmasterShen_P1_Idle"
   },
   "GrandmasterShen_P1_PostureBreak": {
-    "id": "rbxassetid://124019658372081",
+    "id": "rbxassetid://96557802605991",
     "keyframes": 31,
-    "length": 1,
+    "length": 1.0,
     "slot": "GrandmasterShen_P1_PostureBreak"
   },
   "GrandmasterShen_P1_PrayerBeads": {
-    "id": "rbxassetid://138061832441389",
-    "keyframes": 63,
-    "length": 2.0999999046325684,
+    "id": "rbxassetid://87296380899276",
+    "keyframes": 64,
+    "length": 2.1,
     "slot": "GrandmasterShen_P1_PrayerBeads"
   },
   "GrandmasterShen_P1_RunForward": {
@@ -138,33 +138,33 @@
     "slot": "GrandmasterShen_P1_RunForward"
   },
   "GrandmasterShen_P1_StrafeLeft": {
-    "id": "rbxassetid://107945915622300",
+    "id": "rbxassetid://140481699601165",
     "keyframes": 40,
-    "length": 1.2999999523162842,
+    "length": 1.3,
     "slot": "GrandmasterShen_P1_StrafeLeft"
   },
   "GrandmasterShen_P1_StrafeRight": {
-    "id": "rbxassetid://138556775768819",
-    "keyframes": 40,
-    "length": 1.2999999523162842,
+    "id": "rbxassetid://117139437432146",
+    "keyframes": 39,
+    "length": 1.3,
     "slot": "GrandmasterShen_P1_StrafeRight"
   },
   "GrandmasterShen_P1_Strike": {
-    "id": "rbxassetid://109665329571122",
+    "id": "rbxassetid://91611761119674",
     "keyframes": 34,
-    "length": 1.100000023841858,
+    "length": 1.1,
     "slot": "GrandmasterShen_P1_Strike"
   },
   "GrandmasterShen_P1_Transform": {
-    "id": "rbxassetid://96688152220617",
+    "id": "rbxassetid://97069614071417",
     "keyframes": 34,
-    "length": 1.7000000476837158,
+    "length": 1.7,
     "slot": "GrandmasterShen_P1_Transform"
   },
   "GrandmasterShen_P1_TurnLeft": {
-    "id": "rbxassetid://101911790945276",
+    "id": "rbxassetid://111247598220560",
     "keyframes": 27,
-    "length": 0.8999999761581421,
+    "length": 0.9,
     "slot": "GrandmasterShen_P1_TurnLeft"
   },
   "GrandmasterShen_P1_TurnRight": {
@@ -174,33 +174,33 @@
     "slot": "GrandmasterShen_P1_TurnRight"
   },
   "GrandmasterShen_P1_WalkBackward": {
-    "id": "rbxassetid://97086048000909",
+    "id": "rbxassetid://78851948006761",
     "keyframes": 46,
     "length": 1.5,
     "slot": "GrandmasterShen_P1_WalkBackward"
   },
   "GrandmasterShen_P1_WalkForward": {
-    "id": "rbxassetid://139488102975648",
-    "keyframes": 42,
-    "length": 1.399999976158142,
+    "id": "rbxassetid://72992135357465",
+    "keyframes": 43,
+    "length": 1.4,
     "slot": "GrandmasterShen_P1_WalkForward"
   },
   "GrandmasterShen_P1_WheelOfHeaven": {
-    "id": "rbxassetid://83715179991665",
+    "id": "rbxassetid://125441677550470",
     "keyframes": 79,
-    "length": 2.5999999046325684,
+    "length": 2.6,
     "slot": "GrandmasterShen_P1_WheelOfHeaven"
   },
   "GrandmasterShen_P2_BloodWave": {
-    "id": "rbxassetid://100183756423597",
+    "id": "rbxassetid://129578066047409",
     "keyframes": 65,
-    "length": 2.1333301067352295,
+    "length": 2.133333,
     "slot": "GrandmasterShen_P2_BloodWave"
   },
   "GrandmasterShen_P2_CrimsonEmbrace": {
-    "id": "rbxassetid://79355010587058",
+    "id": "rbxassetid://94064214080818",
     "keyframes": 72,
-    "length": 2.4000000953674316,
+    "length": 2.4,
     "slot": "GrandmasterShen_P2_CrimsonEmbrace"
   },
   "GrandmasterShen_P2_Death": {
@@ -216,57 +216,57 @@
     "slot": "GrandmasterShen_P2_DeathblowVictim"
   },
   "GrandmasterShen_P2_Feint": {
-    "id": "rbxassetid://71942686585924",
+    "id": "rbxassetid://98483547854158",
     "keyframes": 33,
-    "length": 1.0666699409484863,
+    "length": 1.066667,
     "slot": "GrandmasterShen_P2_Feint"
   },
   "GrandmasterShen_P2_Flourish": {
-    "id": "rbxassetid://82619737327788",
+    "id": "rbxassetid://83911088759142",
     "keyframes": 49,
-    "length": 1.600000023841858,
+    "length": 1.6,
     "slot": "GrandmasterShen_P2_Flourish"
   },
   "GrandmasterShen_P2_GuandaoSkyfall": {
-    "id": "rbxassetid://119895449042023",
-    "keyframes": 77,
-    "length": 2.5999999046325684,
+    "id": "rbxassetid://85289377570428",
+    "keyframes": 78,
+    "length": 2.6,
     "slot": "GrandmasterShen_P2_GuandaoSkyfall"
   },
   "GrandmasterShen_P2_Guandao_Art": {
-    "id": "rbxassetid://83307328775080",
+    "id": "rbxassetid://106429939294736",
     "keyframes": 28,
-    "length": 0.8999999761581421,
+    "length": 0.9,
     "slot": "GrandmasterShen_P2_Guandao_Art"
   },
   "GrandmasterShen_P2_Guandao_Heavy": {
-    "id": "rbxassetid://80801804388775",
+    "id": "rbxassetid://132589526865935",
     "keyframes": 26,
-    "length": 0.833329975605011,
+    "length": 0.833333,
     "slot": "GrandmasterShen_P2_Guandao_Heavy"
   },
   "GrandmasterShen_P2_Guandao_L1": {
-    "id": "rbxassetid://108934758896437",
+    "id": "rbxassetid://76963503173184",
     "keyframes": 13,
-    "length": 0.4000000059604645,
+    "length": 0.4,
     "slot": "GrandmasterShen_P2_Guandao_L1"
   },
   "GrandmasterShen_P2_Guandao_L2": {
-    "id": "rbxassetid://95279598974480",
+    "id": "rbxassetid://134978213577467",
     "keyframes": 14,
-    "length": 0.4333299994468689,
+    "length": 0.433333,
     "slot": "GrandmasterShen_P2_Guandao_L2"
   },
   "GrandmasterShen_P2_Guandao_L3": {
-    "id": "rbxassetid://98655716187664",
+    "id": "rbxassetid://84613249395114",
     "keyframes": 17,
-    "length": 0.5333300232887268,
+    "length": 0.533333,
     "slot": "GrandmasterShen_P2_Guandao_L3"
   },
   "GrandmasterShen_P2_Guandao_Running": {
-    "id": "rbxassetid://132411812943883",
+    "id": "rbxassetid://133788792861428",
     "keyframes": 19,
-    "length": 0.6000000238418579,
+    "length": 0.6,
     "slot": "GrandmasterShen_P2_Guandao_Running"
   },
   "GrandmasterShen_P2_GuardHit": {
@@ -288,9 +288,9 @@
     "slot": "GrandmasterShen_P2_HitLightBack"
   },
   "GrandmasterShen_P2_HitLightFront": {
-    "id": "rbxassetid://89523689660299",
+    "id": "rbxassetid://130966612764891",
     "keyframes": 15,
-    "length": 0.4666700065135956,
+    "length": 0.466667,
     "slot": "GrandmasterShen_P2_HitLightFront"
   },
   "GrandmasterShen_P2_HitLightLeft": {
@@ -300,9 +300,9 @@
     "slot": "GrandmasterShen_P2_HitLightLeft"
   },
   "GrandmasterShen_P2_HitLightRight": {
-    "id": "rbxassetid://88739368241695",
+    "id": "rbxassetid://112703960191871",
     "keyframes": 15,
-    "length": 0.4666700065135956,
+    "length": 0.466667,
     "slot": "GrandmasterShen_P2_HitLightRight"
   },
   "GrandmasterShen_P2_Idle": {
@@ -312,21 +312,21 @@
     "slot": "GrandmasterShen_P2_Idle"
   },
   "GrandmasterShen_P2_PhantomDrift": {
-    "id": "rbxassetid://137557077088948",
-    "keyframes": 61,
-    "length": 2,
+    "id": "rbxassetid://71642365879793",
+    "keyframes": 60,
+    "length": 2.0,
     "slot": "GrandmasterShen_P2_PhantomDrift"
   },
   "GrandmasterShen_P2_PostureBreak": {
-    "id": "rbxassetid://102916289095542",
+    "id": "rbxassetid://101579886386173",
     "keyframes": 31,
-    "length": 1,
+    "length": 1.0,
     "slot": "GrandmasterShen_P2_PostureBreak"
   },
   "GrandmasterShen_P2_RendingArc": {
-    "id": "rbxassetid://91031994161391",
+    "id": "rbxassetid://136726817649029",
     "keyframes": 79,
-    "length": 2.5999999046325684,
+    "length": 2.6,
     "slot": "GrandmasterShen_P2_RendingArc"
   },
   "GrandmasterShen_P2_RunForward": {
@@ -348,13 +348,13 @@
     "slot": "GrandmasterShen_P2_StrafeRight"
   },
   "GrandmasterShen_P2_Strike": {
-    "id": "rbxassetid://91591764655271",
+    "id": "rbxassetid://135388646273814",
     "keyframes": 34,
-    "length": 1.100000023841858,
+    "length": 1.1,
     "slot": "GrandmasterShen_P2_Strike"
   },
   "GrandmasterShen_P2_Transform": {
-    "id": "rbxassetid://124009345917339",
+    "id": "rbxassetid://134001631431533",
     "keyframes": 45,
     "length": 1.5,
     "slot": "GrandmasterShen_P2_Transform"

@@ -3,6 +3,7 @@
 -- and every hit; this module only renders. One live cinematic cast per source; an interrupt, KO or a newer
 -- cast tears the old one down through its trove. Returns true when it handled the cue so the
 -- generic SpellVfx ring/seal does not stack on top.
+local SoundService = game:GetService("SoundService")
 local Kit = require(script.Parent.SkillKit)
 local Cinema = require(script.Parent.SkillCinema)
 local Supernova = require(script.Parent.SupernovaShow)
@@ -14,7 +15,7 @@ local Sfx = require(script.Parent.SkillAudio)
 local Showcase = {}
 
 export type Cast = { Trove: Kit.Trove, Entity: any, Own: boolean, Cinema: Cinema.Director, Windup: number, Pulses: number, Bag: { [string]: any } }
-export type Showcase = { State: any, Cinema: Cinema.Director, Casts: { [number]: Cast }, Everyday: { [string]: Cast }, Disconnect: (() -> ())?, Watch: thread? }
+export type Showcase = { State: any, Cinema: Cinema.Director, Casts: { [number]: Cast }, Everyday: { [string]: Cast }, Voices: { [number]: Sound? }, Disconnect: (() -> ())?, Watch: thread? }
 
 local SHOWS: { [string]: any } = { CelestialSupernova = Supernova, BlazingSunAwakening = BlazingSun, SutraOfMending = Sutra }
 local RANGE = 220 -- the pillar reads from far away; past this nothing is built
@@ -49,13 +50,14 @@ local function stopEveryday(self: Showcase, source: number, spell: string?, held
 end
 
 function Showcase.new(state: any, camera: any): Showcase
-	local self: Showcase = { State = state, Cinema = Cinema.new(camera), Casts = {}, Everyday = {}, Disconnect = nil, Watch = nil }
-	-- twice a second: a ward raised out of sight is drawn, and the first look at the switch fetches the pictures and sounds
+	local self: Showcase = { State = state, Cinema = Cinema.new(camera), Casts = {}, Everyday = {}, Voices = {}, Disconnect = nil, Watch = nil }
+	task.spawn(Sfx.preload) -- under either look, a cold sound would come 0.8 s late
+	-- twice a second: a ward raised out of sight is drawn, and the first look at the switch fetches the pictures
 	local loaded = false
 	self.Watch = task.spawn(function()
 		while true do
 			if fresh() then
-				if not loaded then loaded = true; Fx.preload(); Sfx.preload() end
+				if not loaded then loaded = true; Fx.preload() end
 				if state then SpellShows.wards(state, state:Own(), RANGE) end
 			end
 			task.wait(0.5)
@@ -99,6 +101,26 @@ local function finish(self: Showcase, source: number, spell: string)
 	if SHOWS[spell] then stop(self, source) else stopEveryday(self, source, spell) end
 end
 
+-- A spell SpellVfx draws (every everyday spell under the old looks, the two with no new look always) still has its own
+-- two sounds. The caster hears them flat, everyone else from the caster; an interrupted cast falls silent.
+local function voice(self: Showcase, cue: any, d: any)
+	local entity = self.State:Get(cue.Source)
+	local own = self.State:Own()
+	local parent = if own and own.Id == cue.Source then SoundService else entity and entity.Root
+	if not parent or type(d.spell) ~= "string" then return end
+	if cue.Kind == "SpellStartup" then
+		self.Voices[cue.Source] = Sfx.spell(d.spell, "Startup", parent, (tonumber(d.release) or cue.Time) - cue.Time)
+	elseif cue.Kind == "SpellRelease" then
+		self.Voices[cue.Source] = nil
+		Sfx.spell(d.spell, "Release", parent)
+	elseif cue.Kind == "SpellInterrupted" then
+		local cast = self.Voices[cue.Source]
+		self.Voices[cue.Source] = nil
+		if cast then cast:Destroy() end
+		Sfx.quiet(parent)
+	end
+end
+
 function Showcase.cue(self: Showcase, cue: any): boolean
 	local d = cue.Data
 	if type(d) ~= "table" then return false end
@@ -108,11 +130,11 @@ function Showcase.cue(self: Showcase, cue: any): boolean
 		return true
 	end
 	if cue.Kind == "SpellInterrupted" then
-		if not Showcase.handles(d.spell) then return false end
+		if not Showcase.handles(d.spell) then voice(self, cue, d); return false end
 		finish(self, cue.Source, d.spell)
 		return true
 	end
-	if not Showcase.handles(d.spell) then return false end
+	if not Showcase.handles(d.spell) then voice(self, cue, d); return false end
 	local show = find(d.spell)
 	local entity = self.State:Get(cue.Source)
 	local own = self.State:Own()

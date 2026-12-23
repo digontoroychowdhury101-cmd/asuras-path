@@ -30,7 +30,7 @@ end
 check("the ledger lists the five uploads", rows == 5)
 
 -- Boss footfalls: each BossStep key carries its own ledger id, and only once Approved.
-local steps = fs.readFile("assets/BOSS_STEP_SFX_UPLOADED.json")
+local steps = fs.readFile("assets/BOSS_STEP_SFX_UPLOADED.json") .. fs.readFile("assets/SFX_APPROVED_155_UPLOADED.json")
 for _, cue in SfxCues.BossStep do
 	local id, state = string.match(steps, '"cueKey": "' .. cue.Key .. '",%s*"assetId": "([^"]*)".-"moderationState": "(%a*)"')
 	check(cue.Key .. " is in the boss-step ledger", id ~= nil)
@@ -201,6 +201,30 @@ local v1, p1 = SfxCues.bossStepMix(titan, 3)
 local v2, p2 = SfxCues.bossStepMix(titan, 6)
 check("the Titan at roster scale plays its take as cut", v1 == titan.Volume and p1 == 1)
 check("a doubled Titan plays louder and lower", v2 > v1 and v2 <= 1.4 and p2 < p1)
+-- Anselm and the Twins have no markers: a step is read from the foot. This foot lifts 0.3 studs, hangs, and comes down once a second.
+do
+	local foot, hits = {}, {}
+	for frame = 0, 60 * 4 - 1 do
+		local t = (frame / 60) % 1
+		local height = if t < 0.2 then t / 0.2 * 0.3 elseif t < 0.3 then 0.3 elseif t < 0.4 then 0.3 - (t - 0.3) * 1.5
+			elseif t < 0.45 then 0.15 elseif t < 0.55 then 0.15 - (t - 0.45) * 1.5 else 0
+		if SfxCues.footLanded(foot, height, 1 / 60) then table.insert(hits, t) end
+	end
+	check("a walking foot lands once a stride, when it is down and not where it hangs", #hits == 4 and hits[1] > 0.45 and hits[1] < 0.6)
+	local still, count = {}, 0
+	for frame = 1, 600 do if SfxCues.footLanded(still, 0.02 * math.sin(frame / 20), 1 / 60) then count += 1 end end
+	check("a standing boss makes no steps", count == 0)
+end
+check("Anselm steps only while he walks: his second form floats", SfxCues.BossStep.GrandmasterShen.Phase == 1)
+-- A boss special's sound comes from its warning mark, early enough for its peak to meet the hit.
+local swingKey, swingAt = SfxCues.bossSwing("TwinSentinels", "Perilous|ThunderQuickstep|100.527")
+check("ThunderQuickstep's sound starts 0.527 s before its impact", swingKey == "Swing_TwinSentinels_ThunderQuickstep"
+	and math.abs((swingAt or 0) - 100) < 1e-6)
+check("no mark, no sound", SfxCues.bossSwing("TwinSentinels", nil) == nil and SfxCues.bossSwing(nil, "Heavy|X|1.000") == nil)
+for key in SfxCues.SwingLead do check(key .. " is a sound the game holds", (Audio[key] or "") ~= "") end
+check("GameFeel plays boss specials from the mark and drops one called off",
+	has("src/client/Controllers/GameFeelController.luau", "\n watchBossSwings(self)")
+		and has("src/client/Controllers/GameFeelController.luau", 'if root and model:GetAttribute("AsuraTelegraph")==mark then'))
 check("bosses never get an ActorPose plant, so a marker is their only step",
 	has("src/client/Controllers/FighterAnimations.luau", "entity.Boss or not entity.Snapshot"))
 check("Footsteps plays a clip's Sfx marker sound at a boss's range",

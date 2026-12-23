@@ -26,8 +26,9 @@ local function look(id)
 		release = function(cast) cast.Bag.Released = true end, pulse = function(cast) cast.Bag.Pulsed = true end }
 end
 local cinema = { new = function() return {} end, release = function() end, destroy = function() end }
-local heard, asked = {}, 0
-local silent = { preload = function() end, stance = function(foe, stance) table.insert(heard, foe.Id .. stance) end }
+local heard, asked, said, hushed = {}, 0, {}, 0
+local silent = { preload = function() end, stance = function(foe, stance) table.insert(heard, foe.Id .. stance) end,
+	spell = function(spell, phase) table.insert(said, spell .. phase); return { Destroy = function() hushed += 1 end } end, quiet = function() end }
 local Showcase = load("SkillShowcase", { SkillKit = Kit, SkillCinema = cinema, SupernovaShow = look("Nova"), BlazingSunShow = look("Sun"), SutraShow = look("Sutra"),
 	SpellShows = { Looks = { ThunderclapPalm = look("Palm"), EmberCataclysm = look("Ember") }, clear = function() end, wards = function() asked += 1 end }, SpellFx = silent, SkillAudio = silent })
 local V3 = Scene.V3
@@ -51,10 +52,17 @@ check("the same spell again replaces itself", ended.Ember == 1)
 Showcase.cue(show, { Kind = "FoeStance", Source = 1, Time = 0, Data = { stance = "Listening" } })
 Showcase.cue(show, { Kind = "FoeStance", Source = 99, Time = 0, Data = { stance = "Reach" } })
 check("a foe's stance is heard from the foe, and a gone foe is quiet", #heard == 1 and heard[1] == "1Listening")
+check("a new look keeps its own sounds, with no second set under it", #said == 0)
+cue("SpellStartup", "Thunderfall"); cue("SpellRelease", "Thunderfall")
+check("a spell with no new look is still heard", table.concat(said, ",") == "ThunderfallStartup,ThunderfallRelease")
 Showcase.destroy(show)
 check("nothing outlives the showcase", next(show.Everyday) == nil and ended.Ember == 2)
 attributes.AsuraNewSpellLooks = nil
 check("with no switch set every spell stays with SpellVfx", not cue("SpellStartup", "EmberCataclysm"))
+cue("SpellRelease", "EmberCataclysm")
+check("the old looks are heard, at the cast and at the release", said[3] == "EmberCataclysmStartup" and said[4] == "EmberCataclysmRelease")
+cue("SpellStartup", "WindSlash"); cue("SpellInterrupted", "WindSlash")
+check("an interrupted cast falls silent", hushed == 1 and #said == 5)
 check("the switch leaves the signature spells", Showcase.handles("CelestialSupernova"))
 attributes.AsuraNewSpellLooks = true
 

@@ -6,7 +6,7 @@
 
 LIST is a .json list (key, kind, file, sha256, replaces) or a .sha256 list of sounds. FILE holds the creator's own yes, word
 for word; it stays in work/. Every request says expectedPrice 0, so Roblox refuses any file that would cost Robux.
-A failure or a moderation hold stops the run. Running again carries on: a file with an id is never sent twice.
+A failure or a refusal stops the run; files still in Roblox's review do not hold up the rest. Running again carries on: a file with an id is never sent twice.
 """
 import argparse, functools, hashlib, json, re, subprocess, sys, time
 from pathlib import Path
@@ -104,6 +104,28 @@ def upload(rows, files, studio, yes, done, save, limit):
     try:
         user = re.search(r"\d+", client.call("execute_luau", {"studio_id": studio, "datamodel_type": "Edit",
                          "code": 'return game:GetService("StudioService"):GetUserId()'})[1])[0]
+
+        def settle(r):  # False while Roblox reviews it; anything but Approved stops the run
+            e = done[r["sha256"]]
+            state = (cloud("GET", f"/assets/v1/assets/{e['id']}?readMask=moderationResult").get("moderationResult") or {}).get("moderationState")
+            e["moderation"] = state
+            save()
+            if state in (None, "Reviewing"):
+                return False
+            if state != "Approved":
+                raise SystemExit(f"STOP: {r['key']} is {state}")
+            if r["kind"] != "sound":
+                back = re.search(r"KEYS (\d+) ([\d.]+)", client.call("execute_luau", {"studio_id": studio, "datamodel_type": "Edit", "code": BACK % e["id"]})[1])
+                sent = find(files, r).read_bytes().count(b'class="Keyframe"')
+                if not back or int(back[1]) != sent:
+                    raise SystemExit(f"STOP: {r['key']} read back {back and back[1]} keyframes, sent {sent}")
+                e.update(keyframes=sent, length=float(back[2]))
+            e["ok"] = True
+            save()
+            print("OK", r["key"], e["id"], flush=True)
+            return True
+
+        waiting = []
         for r in [r for r in rows if not done.get(r["sha256"], {}).get("ok")][:limit]:
             f, e = find(files, r), done.setdefault(r["sha256"], {"key": r["key"], "yes": yes})
             data = f.read_bytes()
@@ -128,29 +150,19 @@ def upload(rows, files, studio, yes, done, save, limit):
                 raise SystemExit(f"STOP: {r['key']}: {e['error']}")
             e["id"] = b["response"]["assetId"]
             save()
-            for _ in range(60):
-                state = (cloud("GET", f"/assets/v1/assets/{e['id']}?readMask=moderationResult").get("moderationResult") or {}).get("moderationState")
-                if state not in (None, "Reviewing"):
-                    break
-                time.sleep(5)
-            e["moderation"] = state
-            save()
-            if state != "Approved":
-                raise SystemExit(f"STOP: {r['key']} is {state}; run again later to read it back")
-            if r["kind"] != "sound":
-                back = re.search(r"KEYS (\d+) ([\d.]+)", client.call("execute_luau", {"studio_id": studio, "datamodel_type": "Edit", "code": BACK % e["id"]})[1])
-                sent = data.count(b'class="Keyframe"')
-                if not back or int(back[1]) != sent:
-                    raise SystemExit(f"STOP: {r['key']} read back {back and back[1]} keyframes, sent {sent}")
-                e.update(keyframes=sent, length=float(back[2]))
-            e["ok"] = True
-            save()
-            print("OK", r["key"], e["id"], flush=True)
+            if not settle(r):
+                waiting.append(r)
+        for _ in range(60):  # Roblox reviews a sound for about three minutes, so the rest are sent meanwhile
+            waiting = [r for r in waiting if not settle(r)]
+            if not waiting:
+                return
+            time.sleep(10)
+        raise SystemExit(f"STOP: {', '.join(r['key'] for r in waiting)} is Reviewing; run again later")
     finally:
         client.close()
 
 
-def register(rows, done, files, root=ROOT):
+def register(rows, done, files, name, root=ROOT):
     missing = [r["key"] for r in rows if not done.get(r["sha256"], {}).get("ok")]
     if missing:
         raise SystemExit("not uploaded and read back: " + ", ".join(missing))
@@ -177,6 +189,10 @@ def register(rows, done, files, root=ROOT):
         table = table.replace("\n}\nAssets.Textures", "\n\t-- Uploaded " + time.strftime("%d %b %Y") + " on the creator's yes (tools/assets/upload_approved.py).\n"
                               + "\n".join(fresh) + "\n}\nAssets.Textures", 1)
     (root / TABLE).write_text(table, encoding="utf-8", newline="\n")
+    audio = {r["key"]: {"cueKey": r["key"], "assetId": "rbxassetid://" + done[r["sha256"]]["id"], "source": r["file"], "sha256": r["sha256"],
+                        "uploaded": done[r["sha256"]]["uploaded"], "moderationState": done[r["sha256"]]["moderation"]} for r in rows if r["kind"] == "sound"}
+    if audio:
+        (root / f"assets/SFX_{name}_UPLOADED.json").write_text(json.dumps({"note": "Uploaded by tools/assets/upload_approved.py", "audio": audio}, indent=1) + "\n", encoding="utf-8", newline="\n")
     wrong = [r["key"] for r in rows if live_id(r, root) != "rbxassetid://" + done[r["sha256"]]["id"]]
     if wrong:
         raise SystemExit("did not register: " + ", ".join(wrong))
@@ -197,7 +213,7 @@ def main():
     done = json.loads(book.read_text(encoding="utf-8")) if book.exists() else {}
     rows = read_list(a.list, a.boss)
     if a.register:
-        return register(rows, done, files)
+        return register(rows, done, files, Path(a.list).stem)
     bad = problems(rows, files)
     if bad:
         raise SystemExit("REFUSED:\n" + "\n".join(bad))

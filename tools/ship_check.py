@@ -101,6 +101,9 @@ def sound_gaps(table, src):
     starts = {s for s in re.findall(r'"([A-Za-z]\w*_)"\s*\.\.', text)} - {a + "_" for a in table["action"]}   # "Voice_" .. npc, "Opening_" .. beat
     combat = re.compile(rf"({'|'.join(table['action'])})_({'|'.join(sorted(table['actor'], key=len, reverse=True))})(_[A-Z]\w*)?")
     words |= set(re.findall(r"\bAudio\.([A-Z]\w*)", text))
+    if "Sfx.spell(" in code.get("src/client/Controllers/SkillShowcase.luau", ""):  # it plays <spell>Cast and <spell>Impact
+        own = re.search(r"local OWN = table\.freeze\(\{(.*?)\}\)", code["src/client/Controllers/SkillAudio.luau"], re.S)
+        words |= {spell + end for spell in re.findall(r"(\w+) = true", own[1]) for end in ("Cast", "Impact")}
     for key, value in sorted(audio.items()):
         if value == "blank":
             yield f"sound {key}: listed with no id"

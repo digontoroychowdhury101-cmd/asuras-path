@@ -2,6 +2,7 @@
 -- Authoritative events drive presentation; damage and timing stay on the server.
 local Players = game:GetService("Players")
 local SoundService = game:GetService("SoundService")
+local ContentProvider = game:GetService("ContentProvider")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 local Strike = require(Shared.Simulation.StrikeGeometry)
 local Weapons = require(Shared.Simulation.WeaponSchema)
@@ -16,6 +17,7 @@ local Comfort = require(Shared.Shared.EffectsPreference) :: any
 local Quest = require(Shared.Shared.QuestRules) :: any
 local BossVoiceCues = require(Shared.Shared.BossVoiceCues) :: any
 local Names = require(Shared.Shared.CombatCueNames) :: any
+local SfxCues = require(Shared.Shared.SfxCues)
 local Controller = {}
 Controller.__index = Controller
 export type GameFeel = any
@@ -201,6 +203,31 @@ local function watchGuard(self: GameFeel, dt: number)
   end
  end
 end
+-- A boss special is never a weapon strike, so it publishes no AsuraStrike: its sound (Swing_<Actor>_<Move>) starts from its
+-- warning mark instead, early by its own lead, and not at all if the move is called off first.
+local function watchBossSwings(self: GameFeel)
+ for _,entity in self.State.Entities or {} do
+  local model=entity.Model
+  if entity.Boss and model then
+   local mark=model:GetAttribute("AsuraTelegraph")
+   if mark~=self.Marks[model] then
+    self.Marks[model]=mark
+    local key,start=SfxCues.bossSwing(actorOf(entity),mark)
+    local wait=if start then start-workspace:GetServerTimeNow() else -1
+    if key and Audio.id(key)~="" and wait>-0.1 then
+     task.spawn(function() -- a fresh Sound takes 0.3 to 0.5 s to load
+      local sound=Instance.new("Sound"); sound.SoundId=Audio.id(key)
+      pcall(ContentProvider.PreloadAsync,ContentProvider,{sound}); sound:Destroy()
+     end)
+     task.delay(math.max(0,wait),function()
+      local root=entity.Root
+      if root and model:GetAttribute("AsuraTelegraph")==mark then playSlice(self,key,0.6,root.Position) end
+     end)
+    end
+   end
+  end
+ end
+end
 -- A named swing cue (Swing_<Actor>_<Move>) sounds as each nearby strike's active window opens. Stock swings make no
 -- sound here, so with no named id nothing changes; the Jian heavy keeps its own authored release whoosh.
 local function watchSwings(self: GameFeel)
@@ -234,7 +261,7 @@ function Controller.new(state: any, camera: any): GameFeel
  local folder = Instance.new("Folder"); folder.Name, folder.Parent = "AsuraFeel", workspace
  local self = setmetatable({State=state, Camera=camera, Folder=folder, Vfx=Vfx.new(folder),
   Feedback=Feedback.new(state,camera), Trails=Trails.new(state), SkinFx=SkinFx.new(state), Dissolve=Dissolve.new(state), Animations=FighterAnimations.new(state), Disconnects={}, SlicePlayedAt={}, Presented={}, Releases={}, Sighted={}, GuardClock=0,
-  Strikes=setmetatable({},{__mode="k"}), Swung=setmetatable({},{__mode="k"})}, Controller)
+  Strikes=setmetatable({},{__mode="k"}), Marks=setmetatable({},{__mode="k"}), Swung=setmetatable({},{__mode="k"})}, Controller)
  self.Trails.Animations = self.Animations
  self.Animations.OnRelease = function(model: Model, move: string, key: string, at: Vector3) released(self, model, move, key, at) end
  table.insert(self.Disconnects,state:OnEvent(function(event: any) self:OnEvent(event) end))
@@ -395,6 +422,7 @@ function Controller.Update(self: GameFeel,dt: number)
  watchHealth(self)
  watchGuard(self,dt)
  watchSwings(self)
+ watchBossSwings(self)
 end
 function Controller.Destroy(self: GameFeel)
  for _,disconnect in self.Disconnects do disconnect() end

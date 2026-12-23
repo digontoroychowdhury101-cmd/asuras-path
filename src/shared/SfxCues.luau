@@ -84,8 +84,14 @@ end
 SfxCues.BossStep = table.freeze({
 	SlumberingTitan = table.freeze({ Key = "CairnFootfall", Volume = 0.9, BaseScale = 3, RollOffMax = 160, Shake = 0.2, ShakeReach = 60 }),
 	VenerableBaize = table.freeze({ Key = "DrustPaw", Volume = 0.6, BaseScale = 1.5, RollOffMax = 80 }),
+	-- Feet: these clips carry no Footfall markers, so a step is read from the moving foot itself (footLanded).
+	-- Anselm's second form floats, so only his first walks.
+	GrandmasterShen = table.freeze({ Key = "AnselmFootfall", Volume = 0.5, BaseScale = 1.3, RollOffMax = 80, Feet = true, Phase = 1 }),
+	GeneralZhao = table.freeze({ Key = "SentinelFootfall", Volume = 0.6, BaseScale = 1.2, RollOffMax = 90, Feet = true }),
+	IronBull = table.freeze({ Key = "SentinelFootfall", Volume = 0.7, BaseScale = 1.2, RollOffMax = 100, Feet = true }),
 } :: { [string]: any })
 SfxCues.FootBone = table.freeze({ L = "L_Foot", R = "R_Foot", LF = "L_ForePaw", RF = "R_ForePaw", LH = "L_HindPaw", RH = "R_HindPaw" })
+SfxCues.FootPart = table.freeze({ L = "LeftFoot", R = "RightFoot" }) -- the same feet on a jointed R15 body
 SfxCues.FootfallGap = 0.15 -- one foot steps at most once in this time, so two gait clips crossfading never double a step
 
 -- The cue a Footfall marker plays, or nil. `last` is when that foot last stepped (os.clock), `now` the time now.
@@ -93,6 +99,40 @@ function SfxCues.bossFootfall(look: any, boss: boolean, side: any, last: number?
 	if not boss or type(look) ~= "string" or SfxCues.FootBone[side] == nil then return nil end
 	if last and now - last < SfxCues.FootfallGap then return nil end
 	return SfxCues.BossStep[look]
+end
+
+-- True on the frame a foot comes to rest: it has dropped LIFT from its last peak, stopped falling, and is NEAR its lowest.
+-- `height` is the foot's height over the root in rig studs (studs / scale); `foot` is that foot's own state.
+local LIFT, FALLING, NEAR = 0.1, 0.24, 0.08 -- studs, studs per second, studs (tools/animation: every Twin and Anselm gait)
+function SfxCues.footLanded(foot: { Peak: number?, Last: number?, Low: number? }, height: number, dt: number): boolean
+	local last = foot.Last or height
+	local low = math.min((foot.Low or height) + 0.02 * dt, height) -- forgets an old crouch in a few seconds
+	local peak = math.max(foot.Peak or height, height)
+	foot.Last, foot.Low, foot.Peak = height, low, peak
+	if peak - height > LIFT and height > last - FALLING * dt and height < low + NEAR then
+		foot.Peak = height
+		return true
+	end
+	return false
+end
+
+-- Seconds each boss move's sound starts before its impact, so its loudest point lands on the hit (measured, 20 Dec 2026,
+-- SFX_AUDITIONS.md). A move not listed starts at the impact.
+SfxCues.SwingLead = table.freeze({
+	Swing_GrandmasterShen_PhantomDrift = 0.296, Swing_GrandmasterShen_RendingArc = 0.330,
+	Swing_GrandmasterShen_WheelOfHeaven = 0.276, Swing_GrandmasterShen_HesitantMoon = 0.389,
+	Swing_SlumberingTitan_CryptHand = 0.109, Swing_SlumberingTitan_MagmaWake = 0.126, Swing_SlumberingTitan_WorldTremor = 0.108,
+	Swing_SovereignWu_BloodflameRitual = 0.111, Swing_SovereignWu_SoulSpears = 0.310, Swing_SovereignWu_StarlessSingularity = 0.166,
+	Swing_TwinSentinels_LightningSpear = 0.003, Swing_TwinSentinels_ThunderQuickstep = 0.527,
+	Swing_TwinSentinels_ColossalHammer = 0.098, Swing_TwinSentinels_IronCharge = 0.179,
+} :: { [string]: number })
+
+-- The sound a boss's warning mark (AsuraTelegraph, "class|move|impact") calls for, and when to start it. Pure.
+function SfxCues.bossSwing(actor: string?, mark: any): (string?, number?)
+	local move, impact = string.match(if type(mark) == "string" then mark else "", "^%a+|([%w_]+)|([%d%.]+)$")
+	if not actor or not move then return nil, nil end
+	local key = "Swing_" .. actor .. "_" .. move
+	return key, (tonumber(impact) :: number) - (SfxCues.SwingLead[key] or 0)
 end
 
 -- Volume and playback speed for a body at `scale`, relative to the cue's roster scale.

@@ -116,6 +116,7 @@ end
 local services: {[string]: any} = {
 	CollectionService = tags,
 	SoundService = soundService,
+	ContentProvider = { PreloadAsync = function() end },
 	Players = { LocalPlayer = new("Player") },
 	ReplicatedStorage = { WaitForChild = function() return shared end },
 	TweenService = { Create = function(_, sound, _, goal)
@@ -615,6 +616,25 @@ do
 	check(live("Swing_GraveRobber_MeteorPounce") ~= nil, "a move with its own Swing_<Actor>_<Move> id plays that id")
 	bossSwing("FeralClaws")
 	check(live("Swing_GraveRobber") ~= nil, "a move without one falls back to Swing_<Actor>");
+	-- A boss special publishes only its warning mark: its sound starts from that, early by its lead, unless it is called off.
+	Audio.destroy()
+	ids.Swing_TwinSentinels_ThunderQuickstep = upload
+	enemy.Boss, enemy.Model.AsuraDefinition, enemy.Model.AsuraStrike = true, "TwinSentinels", nil
+	local function mark(text: string?)
+		enemy.Model.AsuraTelegraph = text
+		cues:Update(0)
+	end
+	mark(string.format("Perilous|ThunderQuickstep|%.3f", elapsed + 0.527 + 0.2))
+	task.wait(0.1)
+	check(live("Swing_TwinSentinels_ThunderQuickstep") == nil, "a boss special is quiet while it winds up")
+	task.wait(0.15)
+	check(live("Swing_TwinSentinels_ThunderQuickstep") ~= nil, "a boss special's sound starts its lead before the impact")
+	Audio.destroy(); elapsed += 1
+	mark(string.format("Perilous|ThunderQuickstep|%.3f", elapsed + 0.527 + 0.2))
+	mark(nil)
+	task.wait(0.3)
+	check(live("Swing_TwinSentinels_ThunderQuickstep") == nil, "a boss special called off first makes no sound")
+	enemy.Boss, enemy.Model.AsuraTelegraph, ids.Swing_TwinSentinels_ThunderQuickstep = nil, nil, nil;
 	(state :: any).Entities = nil
 	for _, key in { "Hit_GraveRobber", "Hit_GraveRobber_Heavy", "Death_GraveRobber", "Hurt_GraveRobber", "Swing_GraveRobber_Heavy", "Swing_GraveRobber", "Swing_GraveRobber_MeteorPounce" } do ids[key] = nil end
 	enemy.Model.AsuraDefinition, enemy.Model.AsuraStrike, enemy.Root.CFrame, workspace.GetServerTimeNow = nil, nil, nil, nil

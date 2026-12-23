@@ -1,4 +1,4 @@
-"""Back up work that exists only on this PC. Usage: python tools/backup_local.py <dest folder>
+"""Back up work that exists only on this PC. Usage: python tools/backup_local.py <dest folder> [only trees starting with, e.g. outputs]
 
 Never deletes or changes a source file. Small files and sounds are copied; renders, exports and anything over
 1 MB are hard-linked, which costs no space (Blender and git save to a new file, so an old link keeps the old version).
@@ -16,6 +16,10 @@ TREES = [
     (REPO + r"\work", "work"),
     (REPO + r"\outputs\research\sfx-auditions-2026-12", r"outputs\sfx-auditions"),
     (REPO + r"\outputs\research\score-2026-12", r"outputs\score"),
+    # .git/info/exclude hides these three from the loose-file step below, so they must be named here.
+    (REPO + r"\outputs\concepts", r"outputs\concepts"),
+    (REPO + r"\outputs\orchestration", r"outputs\orchestration"),
+    (REPO + r"\outputs\world-2026-12", r"outputs\world-2026-12"),
     (REPO + r"\assets\source", r"assets\source"),
     (REPO + r"\assets\build", r"assets\build"),
     (HOME + r"\AsurasPath-world", "AsurasPath-world"),
@@ -36,7 +40,7 @@ def put(job):
     try:
         size = os.path.getsize(L(src))
         if os.path.exists(L(dst)):
-            if os.path.getsize(L(dst)) == size:
+            if os.path.getsize(L(dst)) == size and abs(os.path.getmtime(L(dst)) - os.path.getmtime(L(src))) < 2:
                 return "kept", 0
             os.remove(L(dst))  # half-written by an interrupted run, or an older copy
         os.makedirs(os.path.dirname(L(dst)), exist_ok=True)
@@ -65,7 +69,7 @@ def walk(root, out):
             yield p, os.path.join(out, os.path.relpath(p, root))
 
 
-def main(dest):
+def main(dest, only=""):
     os.makedirs(dest, exist_ok=True)
     git = lambda *a: subprocess.run(["git", "-C", REPO, *a], check=True, capture_output=True)
     tally = {}
@@ -82,7 +86,7 @@ def main(dest):
 
     # Loose files first: they are the smallest and the only copy of unfinished work.
     trees = git("worktree", "list", "--porcelain").stdout.decode().splitlines()
-    for wt in [t[9:] for t in trees if t.startswith("worktree ")]:
+    for wt in [t[9:] for t in trees if t.startswith("worktree ") and not only]:
         main_tree = os.path.normcase(os.path.abspath(wt)) == os.path.normcase(REPO)
         lists = [["ls-files", "-z", "-m"], ["ls-files", "-z", "-o"] + (["--exclude-standard"] if main_tree else [])]
         names = {n for a in lists for n in subprocess.run(["git", "-C", wt, *a], check=True, capture_output=True)
@@ -90,7 +94,7 @@ def main(dest):
         save((p, os.path.join(dest, "uncommitted", os.path.basename(wt), n)) for n in sorted(names)
              if os.path.isfile(L(p := os.path.join(wt, n))))
         print("loose files done:", wt, len(names), flush=True)
-    for src, name in TREES:
+    for src, name in [t for t in TREES if t[1].startswith(only)]:
         if os.path.isdir(src):
             save(walk(src, os.path.join(dest, name)))
             print("done:", name, flush=True)
@@ -98,6 +102,8 @@ def main(dest):
             print("MISSING", src, flush=True)
     for k, (n, s) in tally.items():
         print(k, n, "files", s >> 20, "MB", flush=True)
+    if only:
+        return 1 if "problem" in tally else 0
     bundle = os.path.join(dest, "all-branches.bundle")
     git("bundle", "create", bundle, "--all")
     git("bundle", "verify", bundle)
@@ -106,4 +112,4 @@ def main(dest):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1]))
+    sys.exit(main(*sys.argv[1:3]))

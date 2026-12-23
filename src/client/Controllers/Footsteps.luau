@@ -7,6 +7,7 @@
 local Players = game:GetService("Players")
 local ContentProvider = game:GetService("ContentProvider")
 local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 local SfxCues = require(Shared.Shared.SfxCues)
 local Audio = require(script.Parent.SpatialAudio)
@@ -83,7 +84,7 @@ local unsubscribe: { () -> () } = {}
 local cameraController: any = nil
 
 local function footAt(model: Model, side: string): Vector3?
-	local foot = model:FindFirstChild(SfxCues.FootBone[side], true)
+	local foot = model:FindFirstChild(SfxCues.FootBone[side], true) or model:FindFirstChild(SfxCues.FootPart[side] or "", true)
 	if foot and foot:IsA("Bone") then return foot.WorldPosition end
 	if foot and foot:IsA("BasePart") then return foot.Position end
 	local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
@@ -118,6 +119,29 @@ function Footsteps.footfall(model: Model, side: any)
 	if cue.Shake and own and own.Root and distance <= cue.ShakeReach then
 		cameraController:Impulse(Vector3.yAxis,
 			cue.Shake * (1 - distance / cue.ShakeReach) * math.clamp(scale / cue.BaseScale, 0.5, 3))
+	end
+end
+
+-- A walking boss whose clips carry no markers (cue.Feet): each frame, does either foot come to rest?
+local gaits: { [Model]: { L: any, R: any } } = setmetatable({}, { __mode = "k" }) :: any
+local function readFeet(dt: number)
+	for model in watched do
+		local cue = SfxCues.BossStep[model:GetAttribute("AsuraLookKey") :: any]
+		local root = model.PrimaryPart
+		if not cue or not cue.Feet or not root or model:GetAttribute("AsuraBoss") ~= true
+			or (cue.Phase and (model:GetAttribute("AsuraBossPhase") or 1) ~= cue.Phase) then continue end
+		local gait = gaits[model]
+		if not gait then
+			gait = { L = {}, R = {} }
+			gaits[model] = gait
+		end
+		for side, name in SfxCues.FootPart do
+			local foot = model:FindFirstChild(name)
+			if foot and foot:IsA("BasePart") then
+				local height = root.CFrame:PointToObjectSpace(foot.Position).Y / model:GetScale()
+				if SfxCues.footLanded(gait[side], height, dt) then Footsteps.footfall(model, side) end
+			end
+		end
 	end
 end
 
@@ -234,6 +258,8 @@ function Footsteps.start(state: any?, camera: any?)
 		table.insert(unsubscribe, state:OnEntityAdded(attach))
 		table.insert(unsubscribe, state:OnEntityRemoved(function(entity: any) detach(entity.Model) end))
 	end
+	local stepped = RunService.PreRender:Connect(readFeet)
+	table.insert(unsubscribe, function() stepped:Disconnect() end)
 	ActorPose.OnPlant = Footsteps.plant
 	-- A fresh Sound takes 0.3 to 0.5 s to load; load both takes now so the first steps are not late.
 	-- Preload Sound instances: a bare id string is fetched untyped and fails "Asset type does not match requested type".

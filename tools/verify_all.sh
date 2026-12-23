@@ -171,6 +171,8 @@ python3 tools/test_bellwood_tree_delta.py
 python3 tools/test_registry_readback.py
 python3 tools/test_ship_check.py
 python3 tools/test_upload_approved.py
+python3 tools/test_animation_rigidity.py # every exported clip: joints turn, they never slide or stretch (CLAUDE.md, animation rules)
+python3 tools/test_blender_job.py # the runner that takes a Blender job to this PC or to Colab
 
 echo "[13/14] Syntax-compiling every source script..."
 find src -name '*.luau' -print0 | xargs -0 "$LUAU_COMPILE" --null
