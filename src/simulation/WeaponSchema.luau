@@ -677,6 +677,15 @@ function Schema.nextLight(weapon: Weapon, current: Move?): Move
 	return weapon.Light[current.ComboIndex + 1]
 end
 
+-- Seconds into `current`'s recovery before the next light starts, so that it lands one beat after this one
+-- (CombatSettings.Flow). Never so late that the recovery ends and the string starts over.
+function Schema.beatWait(weapon: Weapon, current: Move): number
+	local timing = current.Timing
+	local beat = Settings.Flow.Beat[weapon.Id] or Settings.Flow.Beat[weapon.WeightClass]
+	local wait = beat - timing.ActiveSeconds - Schema.nextLight(weapon, current).Timing.StartupSeconds
+	return math.max(0, math.min(wait, timing.RecoverySeconds - 2 * Tempo.TickSeconds))
+end
+
 function Schema.moveForKind(weapon: Weapon, kind: MoveKind, current: Move?): Move
 	if kind == "Light" then
 		return Schema.nextLight(weapon, current)

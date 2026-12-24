@@ -102,14 +102,18 @@ function Sim.fight(opts)
 	local fight = { Sim = Sim, Entities = entities, Agents = agents, Record = record, Rng = rng(opts.Seed * 7919 + 17), Now = now }
 	local Characters = {}
 	fight.Characters = Characters
+	local function calm(e, before) if e.Fighter.Flow then Buffer.discard(e.Buffer, "Light", before) end end -- CharacterService.calmLights
 	function Characters.Now() return now end
 	function Characters.GetEntity(id) return entities[id] end
 	function Characters.Entities() return entities end
 	function Characters.PushIntent(id, action, variant, dx, dz) return Buffer.push(entities[id].Buffer, action, now, variant, dx, dz) end
 	function Characters.SetGuard(id, held)
 		if not held then Buffer.discard(entities[id].Buffer, "Block") end
-		return (Combat.setGuard(entities[id].Fighter, held, now))
+		local ok = Combat.setGuard(entities[id].Fighter, held, now)
+		if ok and held then calm(entities[id], now) end
+		return ok
 	end
+	function Characters.BreakStance(id, by) local f = entities[id].Fighter; Combat.addPosture(f, Combat.maxPosture(f), now, events, by) end
 	function Characters.SetSprint(id, on) return Combat.setSprint(entities[id].Fighter, on, now) end
 	function Characters.MoveTo(id, point) entities[id].Goal = point end
 	function Characters.StopMoving(id) entities[id].Goal = nil end
@@ -151,6 +155,7 @@ function Sim.fight(opts)
 
 	local player = body(1, opts.Weapon or "Jian", 0, 0, opts.PlayerStats)
 	player.Fighter.DeflectScale = opts.DeflectScale
+	if opts.Flow then player.Fighter.Flow, player.Buffer.LightWindow = true, Settings.Flow.LightWait end
 	entities[1] = player
 	local mob = World.Mobs[opts.Mob or "CorruptWanderingMonk"]
 	for n = 1, opts.Count or 1 do
@@ -162,7 +167,7 @@ function Sim.fight(opts)
 		agents[id] = { Id = id, Kind = "Mob", Definition = mob.Id, Profile = profile, Rng = rng(opts.Seed * 104729 + n * 31), Mode = "Engage", ModeSince = now, Target = 1,
 			Home = { Position = e.Root.Position }, Patrol = {}, LastSeen = now, Suspicion = 1, NextThink = now, PlannedFor = -math.huge, DeflectAt = math.huge,
 			GuardUntil = -math.huge, RecomposeUntil = -math.huge, StrafeSign = 1, StrafeUntil = -math.huge, NextSpecial = math.huge, HoldUntil = -math.huge }
-		agents[id].Mind = mind.mindFor(agents[id], opts.New == true)
+		agents[id].Mind = if opts.New then mind.mindFor(agents[id], true) else nil -- without it, the dice every foe without a list rolls
 	end
 	for _, e in entities do table.insert(order, e) end
 	table.sort(order, function(a, b) return a.Id > b.Id end)
@@ -198,8 +203,10 @@ function Sim.fight(opts)
 			end
 		elseif action == "Dash" or action == "Roll" then
 			Combat.tryDash(f, action, now, dx or 0, dz or 0, events, press)
+			calm(e, press)
 		elseif action == "Deflect" then
 			Combat.tryDeflect(f, now, press)
+			calm(e, press)
 		end
 	end
 	for _, e in entities do
@@ -210,7 +217,7 @@ function Sim.fight(opts)
 			local kind = if action == "Light" and f.Sprinting and f.State == "Idle" then "RunningAttack" else action
 			-- As the server asks (CharacterService): by the move's own cost, not the action's usual one.
 			local move = if kind == "Light" or kind == "Heavy" or kind == "WeaponArt" or kind == "RunningAttack" then Combat.selectMove(f, kind, now) else nil
-			return (Schema.canAct(f.State, kind, f.Stamina, f.Posture, Combat.context(f, now, if move then { StaminaCost = move.StaminaCost } else nil)))
+			return (Schema.canAct(f.State, kind, f.Stamina, f.Posture, Combat.context(f, now, if move then { StaminaCost = move.StaminaCost, ComboWindowOpen = Combat.comboWindowOpen(f, now, kind) } else nil)))
 		end
 	end
 
@@ -267,9 +274,10 @@ function Sim.fight(opts)
 		for _, c in contacts do
 			local attacker, defender, move, bearing = c[1], c[2], c[3], c[4]
 			local facing = math.cos(Strike.delta(defender.Root.Yaw, bearing + math.pi)) >= 0.15
-			local before = defender.Fighter.ActiveHP
+			local before, first = defender.Fighter.ActiveHP, #events
 			if opts.OnContact then opts.OnContact(fight, attacker, defender, move) end
 			local outcome = Combat.resolveHit(attacker.Fighter, defender.Fighter, now, { Facing = facing, NoRearBonus = attacker.Id < 0, Region = "Torso" }, events)
+			for index = first + 1, #events do events[index].Move = move end
 			local list = if attacker.Id > 0 then record.Outcomes else record.FoeOutcomes
 			list[outcome] = (list[outcome] or 0) + 1
 			if opts.Trace then table.insert(record.Log, { now - 100, attacker.Id, move.Id, outcome, before - defender.Fighter.ActiveHP, defender.Fighter.Posture }) end
@@ -284,6 +292,10 @@ function Sim.fight(opts)
 		for _, event in events do
 			mind.tacticsEvent(event)
 			if opts.OnEvent then opts.OnEvent(fight, event) end
+			if opts.Flow and event.Source == 1 and (event.Kind == "Hit" or event.Kind == "CounterHit") and event.Move and event.Move.Kind == "Heavy" and entities[event.Target].Ordinary then
+				local foe = entities[event.Target] -- WeaponEffects.shove, all at once
+				foe.Root.Position += (foe.Root.Position - player.Root.Position).Unit * Settings.Flow.Shove
+			end
 			if opts.Trace and event.Kind ~= "Whiff" then table.insert(record.Log, { now - 100, "Event", event.Kind, event.Source, event.Target, event.Value }) end
 		end
 		for _, e in order do

@@ -44,7 +44,7 @@ local TEMPLATES: { { Name: string, Meshes: number, Bones: number, OwnsWeapon: bo
 		{ Match = "Regalia_", Color = WU_REGALIA }, { Match = "Mask_", Color = WU_MASK }, { Match = "Beads", Color = WU_MASK }, { Match = "", Color = WU_BODY },
 	} },
 	{ Name = "AsuraBoss_SovereignWu_P2", Meshes = 15, Bones = 47, OwnsWeapon = true }, -- rig 71798617834221; the re-cut rig 80222861200875 (8 Dec) replaces it when 24b rebuilds the template
-	{ Name = "AsuraBoss_AzureWyrm_P1", Meshes = 16, Bones = 46, OwnsWeapon = false }, -- rig 105400497517891
+	{ Name = "AsuraBoss_AzureWyrm_P1", Meshes = 16, Bones = 108, OwnsWeapon = false }, -- rig 72410109820175 (24 Dec; was 105400497517891 with 46; tools/qa/skarn_swap.py)
 }
 local MIN_BOSS_ANIMATIONS = 168 -- assets/animations/general_zhao/AsuraBossAnimations.model.json
 

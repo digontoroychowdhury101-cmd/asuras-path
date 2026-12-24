@@ -485,6 +485,25 @@ if breathRun then
 else
 	check("the breath sends its sweep", false)
 end
+-- 24 Dec: his first landing's burn and scar were bare boards, because the engine drops a picture nothing on screen uses. Each is held in use on him.
+do
+	local body = Scene.Instance.new("Part")
+	Wyrm.ready(body); Wyrm.ready(body)
+	local kept, clear = {}, true
+	for _, b in body:GetChildren() do
+		if b:IsA("Beam") then
+			table.insert(kept, b.Texture)
+			for _, k in b.Transparency.Keypoints do if (if type(k) == "number" then k else k.Value) < 0.97 then clear = false end end
+			if b.Width0 > 0.05 then clear = false end
+		end
+	end
+	local source = require("@lune/fs").readFile("src/client/Controllers/WyrmEffects.luau")
+	local missing = {}
+	for id in string.gmatch(source, "rbxassetid://%d+") do if not table.find(kept, id) then table.insert(missing, id) end end
+	check("every uploaded picture of his effects is kept in use on his body, once", #missing == 0 and #kept == 11, #kept .. " kept, missing " .. table.concat(missing, " "))
+	check("and nobody can see them", clear)
+	for key in string.gmatch(source, 'ound%("(Skarn_%w+)"') do check("its sound " .. key .. " is fetched ahead", string.find(string.match(source, "local SOUNDS = (%b{})") or "", '"' .. key .. '"', 1, true) ~= nil) end
+end
 local warn
 for _, c in wyrmCues do if c.Data.stage == "warn" then warn = c end end
 if warn then

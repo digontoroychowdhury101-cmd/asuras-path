@@ -415,7 +415,7 @@ function Controller.EvadeDirection(self: InputController): Vector3
 		local direction = humanoid.MoveDirection
 		return Vector3.new(direction.X, 0, direction.Z).Unit
 	end
-	local look = Workspace.CurrentCamera.CFrame.LookVector
+	local look = self.Camera:Heading().LookVector -- as walking goes: locked on, by the line to the foe and not by the picture
 	local back = -Vector3.new(look.X, 0, look.Z)
 	return if back.Magnitude > 1e-3 then back.Unit else Vector3.new(0, 0, 1)
 end
@@ -522,7 +522,9 @@ function Controller.Press(self: InputController, command: Command)
 		InputBuffer.push(self.Buffer, command, stamp, nil, direction.X, direction.Z)
 	elseif command == "Sprint" then
 		if self.Device == "Gamepad" or self.Device == "Keyboard" then
-			self.SprintHeld = not self.SprintHeld
+			-- A hit, a dodge or an empty bar ends the sprint on the server: the next press starts it again, not a second one.
+			local snapshot = self.State:OwnSnapshot()
+			self.SprintHeld = not (self.SprintHeld and snapshot ~= nil and snapshot.Sprinting)
 		else
 			self.SprintHeld = true
 		end

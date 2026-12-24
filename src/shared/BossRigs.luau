@@ -7,7 +7,9 @@
 -- Positions are clip space: HumanoidRootPart space at scale 1. Source: tools/blender/bull_import/rigdef.py (export checks them equal).
 export type Joint = { Bone: string, Parent: string, Motor: string, At: Vector3 }
 export type Helper = { Bone: string, Parent: string, At: Vector3 }
-export type Def = { Joints: { Joint }, Helpers: { Helper } }
+-- FreeTurn: a skinned body that keeps its own turning in a fight (BossSkin gives the others Rigs.TurnRate)
+-- Clips: the AnimationCatalog.Characters set made for these joints (BossSkin puts it on the model as AsuraClipSet); without it, the definition's own
+export type Def = { Joints: { Joint }, Helpers: { Helper }, FreeTurn: boolean?, Clips: string? }
 
 local V = Vector3.new
 local Rigs = {}
@@ -84,6 +86,31 @@ Rigs.ByTemplate = {
 		Helpers = {
 			{ Bone = "Glaive", Parent = "LowerTorso", At = V(1.09, -0.39, -0.35) },
 		},
+	} :: Def,
+	-- The Oath-Bound Monk's new body (the Listener), from tools/blender/opening_cast/listener_rig.py. The stock shoulders are 39% of his
+	-- height apart, a man's are 23%, and the stock hips and knees sit too low, so the pivots move to him instead of his body being
+	-- stretched to them. He plays his own clips (listener_clips.py). Today's Monk (no _V1) keeps the stock joints.
+	AsuraBoss_CorruptWanderingMonk_V1 = {
+		Joints = { -- parents first
+			{ Bone = "LowerTorso", Parent = "HumanoidRootPart", Motor = "Root", At = V(0.000, -0.492, -0.031) },
+			{ Bone = "UpperTorso", Parent = "LowerTorso", Motor = "Waist", At = V(0.000, 0.006, 0.000) },
+			{ Bone = "Head", Parent = "UpperTorso", Motor = "Neck", At = V(0.000, 1.169, 0.021) },
+			{ Bone = "RightUpperArm", Parent = "UpperTorso", Motor = "RightShoulder", At = V(0.561, 0.910, 0.052) },
+			{ Bone = "RightLowerArm", Parent = "RightUpperArm", Motor = "RightElbow", At = V(0.711, 0.048, 0.119) },
+			{ Bone = "RightHand", Parent = "RightLowerArm", Motor = "RightWrist", At = V(0.883, -0.659, 0.021) },
+			{ Bone = "LeftUpperArm", Parent = "UpperTorso", Motor = "LeftShoulder", At = V(-0.561, 0.910, 0.052) },
+			{ Bone = "LeftLowerArm", Parent = "LeftUpperArm", Motor = "LeftElbow", At = V(-0.711, 0.048, 0.119) },
+			{ Bone = "LeftHand", Parent = "LeftLowerArm", Motor = "LeftWrist", At = V(-0.883, -0.659, 0.021) },
+			{ Bone = "RightUpperLeg", Parent = "LowerTorso", Motor = "RightHip", At = V(0.374, -0.492, -0.031) },
+			{ Bone = "RightLowerLeg", Parent = "RightUpperLeg", Motor = "RightKnee", At = V(0.550, -1.759, 0.021) },
+			{ Bone = "RightFoot", Parent = "RightLowerLeg", Motor = "RightAnkle", At = V(0.587, -2.922, 0.042) },
+			{ Bone = "LeftUpperLeg", Parent = "LowerTorso", Motor = "LeftHip", At = V(-0.374, -0.492, -0.031) },
+			{ Bone = "LeftLowerLeg", Parent = "LeftUpperLeg", Motor = "LeftKnee", At = V(-0.550, -1.759, 0.021) },
+			{ Bone = "LeftFoot", Parent = "LeftLowerLeg", Motor = "LeftAnkle", At = V(-0.587, -2.922, 0.042) },
+		},
+		Helpers = {},
+		FreeTurn = true,
+		Clips = "CorruptWanderingMonk_V1",
 	} :: Def,
 }
 

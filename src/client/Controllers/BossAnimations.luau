@@ -299,6 +299,11 @@ local function prewarm(model: Model)
 	local Encounter = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossEncounterRules)
 	local nextPhase = if model:GetAttribute("AsuraBossPhases") == 2 then Encounter.nextPhaseToWarm(look, phase) else nil
 	warmedModels[model] = true
+	-- Skarn's and Hester's effects wake with them, not with the first attack: their pictures and sounds came too late for it (24 Dec)
+	local own = if look == "AzureWyrm" then "WyrmEffects" elseif look == "SovereignWu" then "WuEffects" else nil
+	local effects = if own and script.Parent.FindFirstChild then script.Parent:FindFirstChild(own) else nil
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if effects and effects:IsA("ModuleScript") and root then (require(effects) :: any).ready(root) end
 	local rig = rigOf(model, model:FindFirstChildOfClass("Humanoid"))
 	local clips, ids = {}, {}
 	local function queue(index: number, action: string)

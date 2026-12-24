@@ -94,6 +94,7 @@ local function dress(id: number?)
 	local e = id and Characters.GetEntity(id)
 	local model = e and e.Model
 	if not model then return end
+	model:SetAttribute("AsuraStockBody", true) -- he holds a sword; the Monk's new body has bare-handed moves and other wrists
 	EnemyAppearance.Apply(model, Rules.StandIn)
 	model:SetAttribute("AsuraLookKey", Rules.StandIn)
 	pcall(Skin.attach, model)

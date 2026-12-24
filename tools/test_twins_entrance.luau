@@ -597,7 +597,7 @@ do
 
 	local function telegraph(source, move, impactIn, first)
 		local d = { move = move, kind = "PerilousThrust", impact = server + impactIn }
-		if first then d.ox, d.oz = 0, 0 end
+		d.ox, d.oz, d.pulse = 0, 0, if first then 1 else 2 -- as the server sends them: every beat names its place and its number
 		cueListener({ Kind = "Telegraph", Source = source, Time = server, Data = d })
 	end
 	local function keysFrom(list)

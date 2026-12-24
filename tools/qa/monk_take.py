@@ -1,21 +1,21 @@
-"""Films of the Oath-Bound Monk, old against new (Combat, 23 Dec 2026).
+"""Films of the Oath-Bound Monk (Combat, 23 Dec 2026).
     PYTHONUTF8=1 python3 tools/qa/monk_take.py [--dry] [--own-camera] [--at COMMIT] [clip ...]
 Run only through the job queue (work/orch_v/queue/README.md), once the branch is landed and synced: the trial Monks need its
 scripts in the open place, and it stops if they are not the ones of COMMIT (the shared branch as last fetched). Nothing is saved: everything here is made in Play. About 10 minutes for every clip.
-Each clip is under 29 s: old_lights (one button beats the old Monk), new_lights, deflect, dodge, heavy (into the long hand, and
+Each clip is under 29 s: new_lights (one button, mashed), deflect, dodge, heavy (into the long hand, and
 through the listening hand), under (a light under the reaching hand), hands (the deflect clip with the marker and the words on
 the plate hidden: can a watcher still name each blow before it lands?), pair (two, mixed answers, with the client's frame
 times), behind (two swordsmen strike a player whose back is turned: do the marks at the screen's edge show?). --dry does all of it but the recording.
 The clips are shot from further off through a long lens, 55 to 85 degrees off the line between the two, wherever the low
 sun lights him, with nothing on screen but his damage bar. "behind" and "own" (the deflect fight again) are seen
-through the game's own camera; --own-camera shoots every clip that way. A clip where less than 60% of him shows within 6 studs is marked void, and if it is the first one the take ends. take.json, beside the clips, holds each clip's tally, whether the Monk was in
+through the game's own camera; --own-camera shoots every clip that way. A clip where less than 60% of him shows within 6 studs is marked void and the next one is shot. take.json, beside the clips, holds each clip's tally, whether the Monk was in
 frame, and the load. Player feel's clips show before their upload if its tools/qa/tell_clips.py is in the checkout."""
 import json, os, re, subprocess, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from film_preflight import TARGET, Take
 
 CLIPS = {  # name: (what rises, the pilot's answer, seconds)
-    "old_lights": ("old", "LightsOnly", 14), "deflect": ("new", "Deflect", 22), "dodge": ("new", "Dodge", 22),
+    "deflect": ("new", "Deflect", 22), "dodge": ("new", "Dodge", 22),
     "heavy": ("new", "Heavy", 22), "under": ("new", "Under", 24),
     "hands": ("new", "Deflect", 22), "pair": ("two", "Mixed", 24), "behind": ("rear", "", 16), "own": ("new", "Deflect", 22),
     "new_lights": ("new", "LightsOnly", 20),  # last: here the player may fall
@@ -88,7 +88,7 @@ workspace:GetAttributeChangedSignal("RearLook"):Connect(function() -- the player
 	local from = C.GetEntity(me).Root.Position
 	C.Teleport(me, CFrame.lookAlong(from, look))
 	for _, side in { -5, 5 } do
-		AI.SpawnTrial("CursedSwordsman", CFrame.lookAlong(from - look * 15 + look:Cross(Vector3.yAxis) * side, look), false, "Rear Foe")
+		AI.SpawnTrial("CursedSwordsman", CFrame.lookAlong(from - look * 15 + look:Cross(Vector3.yAxis) * side, look), REAR"Rear Foe")
 	end
 	while workspace:GetAttribute("RearLook") do
 		if C.GetEntity(me).Fighter.ActiveHP < 50 then C.RestoreFighter(me) end -- he stands there and takes it
@@ -98,7 +98,7 @@ end)
 while true do
 	for id, e in C.Entities() do
 		local name = e.Model.Name
-		local trial = (name == "Old Monk" or name == "New Monk") and workspace:GetAttribute("AsuraFoeTrial") ~= "" or name == "Rear Foe" and workspace:GetAttribute("RearLook") ~= nil
+		local trial = (name == "Monk" or name == "New Monk") and workspace:GetAttribute("AsuraFoeTrial") ~= "" or name == "Rear Foe" and workspace:GetAttribute("RearLook") ~= nil
 		if e.Kind == "Enemy" and not trial and (e.Root.Position - at).Magnitude < 120 then C.DespawnEnemy(id) end -- between clips the last trial Monk goes too
 	end
 	task.wait(1)
@@ -131,7 +131,10 @@ local LENS = 30 -- a long lens from further off, so he is as large as the player
 local thread = workspace:FindFirstChild("AsuraFateThread", true) -- the line that shows the road
 if thread then thread.Parent = nil end
 local gui = game:GetService("Players").LocalPlayer.PlayerGui
-local function bare() -- no words: only his damage bar stays
+local world = workspace:FindFirstChild("AsurasPath")
+local function bare() -- no words: only his damage bar stays, and no old stain of the player's own
+	local stains = world and world:FindFirstChild("Bloodstains")
+	if stains then stains:ClearAllChildren() end
 	for _, g in gui:GetChildren() do
 		if g.Name == "AsuraHUD" then
 			for _, c in g:GetChildren() do if c:IsA("GuiObject") and c.Name ~= "TargetPlate" then c.Visible = false end end
@@ -147,7 +150,7 @@ run:BindToRenderStep("MonkFilm", Enum.RenderPriority.Last.Value, function(dt)
 	if not folder and look <= 0 then
 		look = 0.25
 		for _, m in workspace:GetDescendants() do
-			if m:IsA("Model") and (m.Name == "New Monk" or m.Name == "Old Monk") and m.PrimaryPart then folder = m.Parent; break end
+			if m:IsA("Model") and (m.Name == "New Monk" or m.Name == "Monk") and m.PrimaryPart then folder = m.Parent; break end
 		end
 	end
 	if not folder then return end
@@ -159,7 +162,7 @@ run:BindToRenderStep("MonkFilm", Enum.RenderPriority.Last.Value, function(dt)
 	local at, near = own.PrimaryPart.Position, 40
 	foe = nil
 	for _, m in folder:GetChildren() do
-		if (m.Name == "New Monk" or m.Name == "Old Monk") and m.PrimaryPart and m:GetAttribute("AsuraDissolve") == nil and (m.PrimaryPart.Position - at).Magnitude < near then foe, near = m, (m.PrimaryPart.Position - at).Magnitude end
+		if (m.Name == "New Monk" or m.Name == "Monk") and m.PrimaryPart and m:GetAttribute("AsuraDissolve") == nil and (m.PrimaryPart.Position - at).Magnitude < near then foe, near = m, (m.PrimaryPart.Position - at).Magnitude end
 	end
 	if not foe then if shot then workspace.CurrentCamera.CFrame, workspace.CurrentCamera.FieldOfView = shot, LENS end return end -- he has fallen: the picture holds
 	local line = (foe.PrimaryPart.Position - at) * Vector3.new(1, 0, 1)
@@ -189,7 +192,7 @@ task.spawn(function()
 	while os.clock() < stop do
 		local foe, gap = nil, 40
 		for _, m in bodies:GetChildren() do
-			if (m.Name == "New Monk" or m.Name == "Old Monk") and m.PrimaryPart and m:GetAttribute("AsuraDissolve") == nil then -- standing ones only
+			if (m.Name == "New Monk" or m.Name == "Monk") and m.PrimaryPart and m:GetAttribute("AsuraDissolve") == nil then -- standing ones only
 				local d = (m.PrimaryPart.Position - own.PrimaryPart.Position).Magnitude
 				if d < gap then foe, gap = m, d end
 			end
@@ -241,10 +244,10 @@ def fight(take, name, row):
         return
     take.luau(SEEN % seconds)  # before he rises: a short fight can end before a later call starts looking
     attr(take, "MonkPilot", answer)  # first, so the opening blow is answered too
-    attr(take, "AsuraFoeTrial", rises)
+    attr(take, "AsuraFoeTrial", "one" if rises == "new" and not BOTH else rises)
     time.sleep(1)
     take.tool("user_keyboard_input", datamodel_type="Client", actions=[{"action": "keyPress", "key_code": "X"}])  # lock on
-    who = "Old Monk" if rises == "old" else "New Monk"
+    who = "New Monk" if BOTH else "Monk"
     row["target"] = take.luau(TARGET % (who, who))
     if name == "pair":
         row["frames"] = take.luau(FRAMES)
@@ -258,7 +261,9 @@ with Take() as take:
     take.note("scripts", have)
     if want not in have:
         raise SystemExit(f"the place holds another version of the trial than {AT}: {have}, not {want}")
-    staged = take.luau(STAGE, "Server")
+    # Places before landing 3 still hold the old Monk too, and another word and another name for this one.
+    BOTH = "yes" in take.luau('return string.find(game:GetService("ServerScriptService"):FindFirstChild("FoeTrial", true).Source, "/monk new", 1, true) and "yes" or "no"', "Server")
+    staged = take.luau(STAGE.replace("REAR", "false, " if BOTH else ""), "Server")
     take.note("stage", staged)
     if staged != "staged":
         raise SystemExit("no stage: every clip would be shot in the wrong place")
@@ -272,29 +277,37 @@ with Take() as take:
     time.sleep(20)  # the yard streams in round the player
     for name in WANTED:
         seconds, row = CLIPS[name][2] + RISE, {}
-        attr(take, "MonkPilot", "")
-        attr(take, "AsuraFoeTrial", "")
-        take.luau('workspace:SetAttribute("AsuraWorldEpoch", workspace:GetServerTimeNow() - 172) return "ok"', "Server")  # a game day is 30 minutes: every clip starts at 16:48, the sun low and the sky clear
-        row["camera"] = take.luau(CAMERA % ("false" if OWN_CAMERA or name in GAME_CAMERA else "true"))
-        take.luau('workspace:SetAttribute("RearLook", nil) return "ok"', "Server")
-        # back to the stage, facing where the game's camera looks, or the lock in "own" may find nobody
-        take.luau(f'workspace:SetAttribute("MonkFrom", -Vector3.new({take.luau(LOOK)}).Unit) workspace:SetAttribute("MonkClip", "{name}") return "ok"', "Server")
-        act = threading.Thread(target=fight, args=(take, name, row))
-        act.start()
-        if DRY:
-            time.sleep(seconds)
-        else:
-            row["video"] = str(take.film(name, seconds))
-        act.join()
-        row["seen"] = take.luau('local t = os.clock() while workspace:GetAttribute("MonkSeen") == nil and os.clock() - t < %d do task.wait(0.1) end return tostring(workspace:GetAttribute("MonkSeen"))' % (0 if name == "behind" else 15))
-        row["tally"] = take.luau('return tostring(workspace:GetAttribute("MonkTally"))', "Server")
-        near = re.search(r"within 6 studs: (\d+)%", row["seen"])
-        if name != "behind" and not (near and int(near[1]) >= CLEAR):
-            row["void"] = "he is covered, or was never near"
-        row["log"] = take.luau('return tostring(workspace:GetAttribute("MonkLog"))', "Server").splitlines()
+        act = None
+        try:
+            attr(take, "MonkPilot", "")
+            attr(take, "AsuraFoeTrial", "")
+            take.luau('workspace:SetAttribute("AsuraWorldEpoch", workspace:GetServerTimeNow() - 172) return "ok"', "Server")  # a game day is 30 minutes: every clip starts at 16:48, the sun low and the sky clear
+            row["camera"] = take.luau(CAMERA % ("false" if OWN_CAMERA or name in GAME_CAMERA else "true"))
+            take.luau('workspace:SetAttribute("RearLook", nil) return "ok"', "Server")
+            # back to the stage, facing where the game's camera looks, or the lock in "own" may find nobody
+            take.luau(f'workspace:SetAttribute("MonkFrom", -Vector3.new({take.luau(LOOK)}).Unit) workspace:SetAttribute("MonkClip", "{name}") return "ok"', "Server")
+            act = threading.Thread(target=fight, args=(take, name, row))
+            act.start()
+            if DRY:
+                time.sleep(seconds)
+            else:
+                row["video"] = str(take.film(name, seconds))
+            act.join()
+            row["seen"] = take.luau('local t = os.clock() while workspace:GetAttribute("MonkSeen") == nil and os.clock() - t < %d do task.wait(0.1) end return tostring(workspace:GetAttribute("MonkSeen"))' % (0 if name == "behind" else 15))
+            row["tally"] = take.luau('return tostring(workspace:GetAttribute("MonkTally"))', "Server")
+            near = re.search(r"within 6 studs: (\d+)%", row["seen"])
+            if name != "behind" and not (near and int(near[1]) >= CLEAR):
+                row["void"] = "he is covered, or was never near"
+            row["log"] = take.luau('return tostring(workspace:GetAttribute("MonkLog"))', "Server").splitlines()
+        except (Exception, SystemExit) as why:  # a bad clip costs only itself
+            row["void"] = f"{type(why).__name__}: {why}"[:300]
+            if act:
+                act.join(60)
         log[name] = row
         take.note(name, {k: v for k, v in row.items() if k != "log"})
         take.out.mkdir(parents=True, exist_ok=True)
         (take.out / "take.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
-        if "void" in row and name == WANTED[0]:
-            raise SystemExit(f"{name}: {row['void']} ({row['seen']}); no use shooting the rest")
+    bad = [f"{name} ({row['void']})" for name, row in log.items() if "void" in row]
+    print(f"{len(log) - len(bad)} of {len(log)} clips are good" + ("; not good: " + "; ".join(bad) if bad else ""))
+    if len(bad) == len(log):
+        raise SystemExit("no clip is good")

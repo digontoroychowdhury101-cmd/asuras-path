@@ -278,6 +278,9 @@
           "ShenClothData": {
             "$path": "src/shared/ShenClothData.luau"
           },
+          "ListenerClothData": {
+            "$path": "src/shared/ListenerClothData.luau"
+          },
           "ShenPresentationData": {
             "$path": "src/shared/ShenPresentationData.luau"
           },

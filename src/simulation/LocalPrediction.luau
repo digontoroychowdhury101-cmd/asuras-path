@@ -114,8 +114,10 @@ local CHAINS = { Idle = true, Startup = true, Active = true, Recovery = true }
 -- The next light the server will start if this press reaches it during `swing` ({Move = id, Started = clock}), and
 -- the local clock it starts at (the swing's Recovery at the earliest: a press up to the buffer window early waits
 -- for it, as the server's receipt buffer does). nil when the press would not link: outside the window, a move that
--- does not chain, too little stamina once `spent` (the unconfirmed predictions' costs) comes off.
-function Prediction.followUp(s: any, kind: string, swing: any, now: number, spent: number): (string?, number?)
+-- does not chain, too little stamina once `spent` (the unconfirmed predictions' costs) comes off. `flow`: this player's
+-- lights keep a beat (CombatSettings.Flow), so the link opens later and an early press waits longer for it. `trip`: what the
+-- press still has to travel, when the swing is on the server's clock and not the owner's own.
+function Prediction.followUp(s: any, kind: string, swing: any, now: number, spent: number, flow: boolean?, trip: number?): (string?, number?)
 	if kind ~= "Light" or not swing or not CHAINS[s.State] or s.ActiveHP <= 0 or s.DeathblowLocked
 		or postureFull(s) or not uninjured(s, "Arm") then
 		return nil, nil
@@ -127,20 +129,22 @@ function Prediction.followUp(s: any, kind: string, swing: any, now: number, spen
 	end
 	local timing = current.Timing
 	local recovery = swing.Started + timing.StartupSeconds + timing.ActiveSeconds
-	if timing.ComboWindowSeconds <= 0 or recovery - now > Settings.Input.BufferWindow - LINK_MARGIN or now > recovery + timing.ComboWindowSeconds - LINK_MARGIN then
+	local opens = recovery + (if flow then Weapons.beatWait(weapon, current) else 0)
+	local shuts = math.min(opens + timing.ComboWindowSeconds, recovery + timing.RecoverySeconds)
+	if timing.ComboWindowSeconds <= 0 or opens - now > (if flow then Settings.Flow.LightWait else Settings.Input.BufferWindow) - LINK_MARGIN or now + (trip or 0) > shuts - LINK_MARGIN then
 		return nil, nil
 	end
 	local following = Weapons.nextLight(weapon, current)
 	if following.QiCost > 0 or s.Stamina - spent < following.StaminaCost + STAMINA_MARGIN then
 		return nil, nil
 	end
-	return following.Id, math.max(now, recovery)
+	return following.Id, math.max(now, opens)
 end
 
 -- A light pressed after a swing's link has closed, soon enough that the server's receipt buffer holds it until the swing
 -- ends: the opener it will start, at the swing's end. Never within LINK_MARGIN of the link closing, where the server's
 -- answer could be either move. A sprinting press is left to the server, whose running attack starts from Idle.
-function Prediction.restart(s: any, kind: string, swing: any, now: number, spent: number): (string?, number?)
+function Prediction.restart(s: any, kind: string, swing: any, now: number, spent: number, flow: boolean?): (string?, number?)
 	if kind ~= "Light" or not swing or not CHAINS[s.State] or s.Sprinting or s.ActiveHP <= 0 or s.DeathblowLocked
 		or postureFull(s) or not uninjured(s, "Arm") then
 		return nil, nil
@@ -154,7 +158,10 @@ function Prediction.restart(s: any, kind: string, swing: any, now: number, spent
 	local recovery = swing.Started + timing.StartupSeconds + timing.ActiveSeconds
 	local finish = recovery + timing.RecoverySeconds
 	local linkClosed = recovery + timing.ComboWindowSeconds + (if timing.ComboWindowSeconds > 0 then LINK_MARGIN else 0)
-	if now < linkClosed or finish - now > Settings.Input.BufferWindow - LINK_MARGIN then
+	if flow and timing.ComboWindowSeconds > 0 then
+		linkClosed += Weapons.beatWait(weapon, current)
+	end
+	if now < linkClosed or finish - now > (if flow then Settings.Flow.LightWait else Settings.Input.BufferWindow) - LINK_MARGIN then
 		return nil, nil
 	end
 	local opener = weapon.Light[1]

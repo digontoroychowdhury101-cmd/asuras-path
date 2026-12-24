@@ -8,7 +8,7 @@ local Weapons = require(game:GetService("ReplicatedStorage").AsurasPath.Simulati
 local Motion = {}
 type Orbit = { Center: Vector3, Radius: number, Angle: number, Radians: number, Launch: number, Hold: number, Face: Vector3 }
 type Flight = { From: Vector3, To: Vector3, Start: number, Impact: number, Height: number, Kind: string,
-	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Orbit: Orbit?, Depart: number?, BrakeFrom: Vector3?, BrakeStart: number?,
+	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Planted: Vector3?, Orbit: Orbit?, Depart: number?, BrakeFrom: Vector3?, BrakeStart: number?,
 	RunTo: Vector3?, RunStart: number?, -- a running charge's take-off point, and when the run to it starts
 	Fall: number?, -- a pillar pounce: when it leaves the column's top
 	Turn: number?, Facing: Vector3?, -- Motion.turn: seconds it takes to come round, and the facing it began with
@@ -226,6 +226,12 @@ function Motion.carry(id: number, velocity: Vector3)
 	local flight = flights[id]
 	if flight then flight.Carry = velocity * (flight.Impact - (flight.Depart or flight.Start)) end
 end
+-- A lunge just begun looks along `look`, at its mark, while it is planted, and comes round to where it strikes during the bound. Looking at once
+-- the way he would face on landing, a Twin whose brother stood in the way stared past the player he warned.
+function Motion.plant(id: number, look: Vector3)
+	local flight = flights[id]
+	if flight then flight.Planted = Vector3.new(look.X, 0, look.Z) end
+end
 -- The body of the flight just begun comes round to its heading over a time that grows with the angle (180 degrees in 0.9 s), not in
 -- its first frame. Skarn's ground moves and climbs (23 Dec 2026): he snapped up to 180 degrees on planted paws.
 function Motion.turn(id: number)
@@ -289,6 +295,10 @@ function Motion.step(id: number, now: number)
 	end
 	local direction = flight.To - flight.From
 	local look = flight.Face or Vector3.new(direction.X, 0, direction.Z)
+	if flight.Planted then
+		local before = if flight.RunTo then Vector3.new(direction.X, 0, direction.Z) else flight.Planted -- he runs the way he goes
+		look = if now < leave then before else comeRound(before, look, t)
+	end
 	local carry = flight.Carry
 	if carry then -- a cubic Hermite: leaves at the carried velocity, comes to rest on the mark, faces along its path
 		local u2, u3 = t * t, t * t * t

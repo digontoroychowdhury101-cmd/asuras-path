@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SOUNDS = "outputs/research/sfx-auditions-2026-12/auditions/"
 CLIPS = {"GeneralZhao": "general_zhao", "IronBull": "opening_cast/bull", "GrandmasterShen": "opening_cast/shen",
          "SovereignWu": "sovereign_wu", "SlumberingTitan": "slumbering_titan", "AzureWyrm": "azure_wyrm",
-         "VenerableBaize": "venerable_baize"}
+         "VenerableBaize": "venerable_baize", "CorruptWanderingMonk_V1": "opening_cast/listener"}
 TABLE = "src/shared/PresentationAssets.luau"
 MIME = {".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".rbxmx": "model/x-rbxm", ".glb": "model/gltf-binary", ".png": "image/png"}
 TYPES = {"sound": "Audio", "animation": "Animation", "model": "Model", "image": "Image"}
@@ -65,7 +65,7 @@ def read_list(path, bosses=None):
 
 
 def ledger(key, root=ROOT):
-    path = root / "assets/animations" / CLIPS[key.split("_P")[0]] / "published.json"
+    path = root / "assets/animations" / CLIPS[re.split(r"_P|\.", key)[0]] / "published.json"
     return path, json.loads(path.read_text(encoding="utf-8"))
 
 

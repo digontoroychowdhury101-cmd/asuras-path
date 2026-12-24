@@ -50,6 +50,7 @@ export type Buffer = {
 	Slots: { Slot },
 	Capacity: number,
 	Window: number,
+	LightWindow: number?, -- a light's own wait, when it is longer (CombatSettings.Flow)
 	ExecuteBy: number,
 	Head: number,
 	Count: number,
@@ -130,9 +131,10 @@ end
 
 -- Why a live entry may no longer execute at `now`, or nil while it may.
 local function lapsed(buffer: Buffer, slot: Slot, now: number): DropStatus?
-	if now - slot.Time > buffer.ExecuteBy then
+	local window = if slot.Action == "Light" then buffer.LightWindow or buffer.Window else buffer.Window
+	if now - slot.Time > buffer.ExecuteBy + (window - buffer.Window) then -- a longer wait is on top of the time it travelled
 		return "Stale"
-	elseif now - slot.Enqueued > buffer.Window then
+	elseif now - slot.Enqueued > window then
 		return if slot.Outranked then "Superseded" else "Expired"
 	end
 	return nil
@@ -163,12 +165,12 @@ function InputBuffer.clear(buffer: Buffer, status: DropStatus?)
 	buffer.Count = 0
 end
 
--- Removes every live entry for an action (e.g. a released Block or a cancelled Heal).
-function InputBuffer.discard(buffer: Buffer, action: BufferedAction): number
+-- Removes every live entry for an action (e.g. a released Block or a cancelled Heal), or only those pressed before `before`.
+function InputBuffer.discard(buffer: Buffer, action: BufferedAction, before: number?): number
 	local removed = 0
 	for offset = 0, buffer.Count - 1 do
 		local slot = buffer.Slots[slotIndex(buffer, offset)]
-		if slot.Live and slot.Action == action then
+		if slot.Live and slot.Action == action and (before == nil or slot.Time < before) then
 			drop(buffer, slot, "Cancelled")
 			removed += 1
 		end

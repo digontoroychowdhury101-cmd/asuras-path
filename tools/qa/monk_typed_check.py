@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from film_preflight import Take
 
 HERE = """local names = {}
-for _, m in workspace.AsurasPath.Entities:GetChildren() do if m.Name == "Old Monk" or m.Name == "New Monk" then table.insert(names, m.Name) end end
+for _, m in workspace.AsurasPath.Entities:GetChildren() do if m.Name == "Monk" or m.Name == "New Monk" or m.Name == "Old Monk" then table.insert(names, m.Name) end end
 table.sort(names)
 return table.concat(names, ", ")"""
 
@@ -15,7 +15,7 @@ EARLY = """local C = require(game:GetService("ServerScriptService"):FindFirstChi
 local player = game:GetService("Players"):GetPlayers()[1]
 local me = C.GetEntity(C.GetEntityByModel(player.Character))
 for _, e in C.Entities() do
-	if e.Model.Name == "Old Monk" or e.Model.Name == "New Monk" then
+	if e.Model.Name == "Monk" or e.Model.Name == "New Monk" or e.Model.Name == "Old Monk" then
 		local gap, f = (e.Root.Position - me.Root.Position).Magnitude, me.Fighter
 		return string.format("%s %.0f studs away, health %.0f of %.0f, flask %s", if gap > 10 and f.ActiveHP >= f.MaxHP - 0.5 then "ready," else "NOT ready,", gap, f.ActiveHP, f.MaxHP, tostring(player:GetAttribute("AsuraElixirs")))
 	end
@@ -24,7 +24,8 @@ return "nobody" """
 
 with Take() as take:
     failed = []
-    for typed, wanted in (("/monk old", "Old Monk"), ("/monk new", "New Monk"), ("/monk", "Old Monk")):
+    # Until the old Monk is gone from the place, /monk alone takes turns between the two; after that there is one name.
+    for typed, wanted in (("/monk", 1), ("/monk two", 2), ("/monk", 1)):
         take.focus()
         take.tool("user_keyboard_input", datamodel_type="Client", actions=[
             {"action": "keyPress", "key_code": "Slash"}, {"action": "wait", "wait_time_ms": 700},
@@ -37,7 +38,7 @@ with Take() as take:
         take.still("typed_" + typed.replace("/", "").replace(" ", "_"))
         if "ready" not in early:
             failed.append(f"{typed} did not start fair: {early}")
-        if got != wanted:
+        if len(got.split(", ")) != wanted or not got:
             failed.append(f"{typed} gave {got or 'nobody'}, not {wanted}")
     take.note("who may use it", take.luau('return "Studio: " .. tostring(game:GetService("RunService"):IsStudio())', "Server"))
     if failed:

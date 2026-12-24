@@ -196,7 +196,7 @@ function Twins.cue(self: any, cue: any)
 	local source = cue.Source
 	local now = workspace:GetServerTimeNow()
 	local layers = table.clone(set.Impact)
-	if data.ox ~= nil then -- the move's first warning; repeat beats carry no origin
+	if (tonumber(data.pulse) or 1) == 1 then -- the move's first warning
 		for _, layer in set.Windup do table.insert(layers, layer) end
 	end
 	for _, layer in layers do

@@ -57,7 +57,7 @@ local game = { GetService = function()
 	return { AsurasPath = { Shared = { BossTypes = {}, BossEncounterRules = Rules, WorldDefinitions = WorldStub,
 		BossAttackCatalog = Catalog }, Simulation = { CombatRules = {} } } }
 end }
-local Motion = { cancel = function() end, clamp = function(_, v) return v end, begin = function() end, approach = function() end,
+local Motion = { cancel = function() end, clamp = function(_, v) return v end, begin = function() end, approach = function(_, _, aim) return aim end, plant = function() end,
 	orbit = function(_, _, radius, laps, speed, t) return t + 2 * math.pi * radius * laps / speed end,
 	step = function() end, turn = function() end, partner = function() return nil end, standing = function(e) return e.Root.Position end }
 local Hazards = Scene.load("src/server/Services/BossHazards.luau", { game = game, script = { Parent = { CharacterService = Characters } } })
@@ -359,8 +359,10 @@ do
 				local d = warned[index].Data
 				local tag = label .. " pulse " .. index
 				check(tag .. ": numbered", d.pulse == index, d.pulse)
+				-- a later thrust leaves his own feet, not the lane he flew (test_hit_areas)
+				local lunge = attack.Motion == "Lunge" and (attack.Kind == "PerilousThrust" or attack.Kind == "ShieldCharge")
 				check(tag .. ": the same shape as the first (radius, origin, aim, ground, element)", first ~= nil and near(d.radius, first.radius)
-					and near(d.ox, first.ox) and near(d.oz, first.oz) and near(d.x, first.x) and near(d.y, first.y) and near(d.z, first.z)
+					and (lunge or near(d.ox, first.ox) and near(d.oz, first.oz)) and near(d.x, first.x) and near(d.y, first.y) and near(d.z, first.z)
 					and d.element == attack.Element)
 				check(tag .. ": for its own later moment", finite(d.impact) and d.impact > warned[index - 1].Data.impact)
 			end
@@ -760,7 +762,8 @@ do
 	-- the warning sits where the server hits: a boss Shockwave's hazard is centred on the Origin its Telegraph sends as ox/oz
 	local attacks, hazards = fs.readFile("src/server/Services/BossAttackService.luau"), fs.readFile("src/server/Services/BossHazards.luau")
 	check("a boss shockwave hits round the origin its warning is centred on (server: ox = origin, Hazards.new from current.Origin)",
-		attacks:find("ox = origin.X, oz = origin.Z", 1, true) ~= nil
+		attacks:find("ox = (active[id].From or origin).X, oz = (active[id].From or origin).Z", 1, true) ~= nil -- From: a lunging thrust's or charge's, never a wave's
+		and attacks:find('if lunge and (attack.Kind == "PerilousThrust" or attack.Kind == "ShieldCharge") then active[id].From = from(land, aim) end', 1, true) ~= nil
 		and attacks:find('local origin = if kind == "Leap" then Vector3.new(current.Aim.X, rootY, current.Aim.Z) else current.Origin', 1, true) ~= nil
 		and attacks:find("Hazards.new(a, origin, current.Aim", 1, true) ~= nil and hazards:find("local delta = p - h.Origin", 1, true) ~= nil)
 end

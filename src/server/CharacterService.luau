@@ -505,7 +505,7 @@ local function eligibleFor(e: Entity): InputBuffer.Filter
 		if action == "Light" then
 			local kind: Combat.MoveKind = if f.Sprinting and f.State == "Idle" then "RunningAttack" else "Light"
 			local move = Combat.selectMove(f, kind, now)
-			return (Schema.canAct(f.State, kind, f.Stamina, f.Posture, Combat.context(f, now, { StaminaCost = move.StaminaCost })))
+			return (Schema.canAct(f.State, kind, f.Stamina, f.Posture, Combat.context(f, now, { StaminaCost = move.StaminaCost, ComboWindowOpen = Combat.comboWindowOpen(f, now, kind) })))
 		elseif action == "Heavy" or action == "WeaponArt" then
 			local move = Combat.selectMove(f, action :: Combat.MoveKind, now)
 			local extra = { StaminaCost = move.StaminaCost, QiCost = if move.QiCost > 0 then move.QiCost else nil, TargetDeathblowable = true }
@@ -516,6 +516,13 @@ local function eligibleFor(e: Entity): InputBuffer.Filter
 			return false -- held until the recoil or the dodged recovery ends, as the rules would refuse it now
 		end
 		return (Schema.canAct(f.State, action, f.Stamina, f.Posture, Combat.context(f, now)))
+	end
+end
+
+-- With Flow a light may wait a whole beat. One pressed before a guard or a dodge must not then swing the player out of it.
+local function calmLights(e: Entity, pressedBefore: number)
+	if e.Fighter.Flow then
+		InputBuffer.discard(e.Buffer, "Light", pressedBefore)
 	end
 end
 
@@ -825,6 +832,7 @@ local function onCharacter(player: Player, model: Model)
 	Lag.clear(e.History)
 	InputBuffer.clear(e.Buffer)
 	bindModel(e)
+	Service.SetFlow(id, Settings.Flow.Enabled)
 	model:SetAttribute("AsuraDuel", e.Duel)
 	local target = Recovery.standing(spawnCFrameFor(e), Config.Movement.RootHeight, groundProbe(model))
 	placeBody(e, target)
@@ -1210,7 +1218,9 @@ local function immediate(e: Entity, packet: any): (boolean, string)
 	local now = simTime
 	local action: string = packet.action
 	if action == "Block" then
-		return Combat.setGuard(f, packet.held == true, now)
+		local ok, reason = Combat.setGuard(f, packet.held == true, now)
+		if ok and packet.held == true then calmLights(e, math.min(Tempo.reconcile(packet.time, now, Lag.MAX_REWIND), now)) end
+		return ok, reason
 	elseif action == "Sprint" then
 		local ok = Combat.setSprint(f, packet.held == true, now)
 		return ok, if ok then "Sprint" else "SprintRefused"
@@ -1302,6 +1312,9 @@ local function drainBuffer(e: Entity)
 		Combat.markIntent(e.Fighter, seq or 0) -- the snapshot of this action names its intent (prediction confirm)
 		-- One action start per tick; lower-priority presses still waiting may run later, else leave Superseded.
 		InputBuffer.outrank(e.Buffer, InputBuffer.priority(action))
+		if action == "Deflect" or action == "Dash" or action == "Roll" then
+			calmLights(e, pressTime or simTime)
+		end
 	end
 end
 
@@ -1412,6 +1425,7 @@ local function resolveContact(c: Contact, now: number)
 		Snapshot = c.Snapshot,
 	}, frameEvents)
 	for index = before + 1, #frameEvents do
+		frameEvents[index].Move = c.Move
 		eventPoints[frameEvents[index]] = c.Point
 		eventPresentation[frameEvents[index]] = c.Presentation
 	end
@@ -1691,6 +1705,11 @@ local function applyLocomotion(e: Entity)
 		if e.StopRamp and (free or braking) and from > 0 and far < (from * e.StopRamp) ^ 2 then
 			speed = math.min(if braking then from else speed, math.sqrt(2 * math.sqrt(far) * from / e.StopRamp))
 		end
+	end
+	-- One cut takes a player through four speeds (22.4, 7.8, 5.6, 11.2): he eases between them, a full walk in 0.1 s. A stand is still at once.
+	if e.Kind == "Player" and speed > 0 and e.WalkSpeed > 0 then
+		local step = Settings.Movement.WalkSpeed * TICK / 0.1
+		speed = math.clamp(speed, e.WalkSpeed - step, e.WalkSpeed + step)
 	end
 	if math.abs(speed - e.WalkSpeed) > 0.01 then
 		e.WalkSpeed = speed
@@ -2273,6 +2292,16 @@ function Service.Tint(id: number, rgb: { number })
 	end
 end
 
+-- Turns the rhythm (CombatSettings.Flow) on or off for one player. Their own client reads the attribute.
+function Service.SetFlow(id: number, on: boolean)
+	local e = entities[id]
+	if e and e.Kind == "Player" then
+		e.Fighter.Flow = if on then true else nil
+		e.Buffer.LightWindow = if on then Settings.Flow.LightWait else nil
+		e.Model:SetAttribute("AsuraFlow", e.Fighter.Flow)
+	end
+end
+
 -- Full restore outside the shrine flow (leash reset, encounter reset).
 function Service.RestoreFighter(id: number)
 	local e = entities[id]
@@ -2283,6 +2312,7 @@ function Service.RestoreFighter(id: number)
 	e.Fighter.State = "Idle"
 	e.Fighter.StateStart = simTime
 	e.Fighter.StateEnd = math.huge
+	e.Model:SetAttribute("AsuraFoeHurt", nil)
 	InputBuffer.clear(e.Buffer)
 end
 
@@ -2342,6 +2372,17 @@ function Service.ApplyArea(sourceId: number, targetId: number, damage: number, p
 		eventPoints[frameEvents[index]] = target.Root.Position
 	end
 	return outcome
+end
+
+-- A foe's own rule ends its stance (FoeTactics, the last exchange).
+function Service.BreakStance(id: number, by: number)
+	local e = entities[id]
+	if not e or not alive(e) then return end
+	local before = #frameEvents
+	Combat.addPosture(e.Fighter, Combat.maxPosture(e.Fighter), simTime, frameEvents, by)
+	for index = before + 1, #frameEvents do
+		eventPoints[frameEvents[index]] = e.Root.Position
+	end
 end
 
 -- Geometry is evaluated by the boss scheduler; combat remains authoritative here.

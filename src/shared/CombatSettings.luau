@@ -184,9 +184,14 @@ local Settings = {
 		PostureMultiplier = 1.25,
 	},
 
-	-- THE SWITCH for foes that fight by a Tactics list (WorldDefinitions Tactics, FoeTactics). Off: every foe fights exactly as
-	-- before. It goes on only after the creator has fought old and new back to back. Read as each foe rises.
-	FoeTactics = { Enabled = false },
+	-- THE SWITCH for the player's rhythm: each light lands one beat after the last, an unlocked guard turns to face a foe, and
+	-- a heavy shoves the foe it strikes. Players only. In Studio `/monk flow` turns it on for one fight.
+	Flow = {
+		Enabled = false,
+		Beat = { Light = 0.20, Medium = 0.25, Heavy = 0.45, Colossal = 0.45, Unarmed = 0.20 }, -- s from one contact to the next, by WeightClass, or by the weapon's own Id
+		LightWait = 0.25, -- s an early light waits, so a steady hand still finds a slow weapon's beat (every other press: Input.BufferWindow)
+		Shove = 2, -- studs
+	},
 
 	Feint = {
 		-- Seconds after Startup begins during which a Heavy or Weapon Art may be feinted.

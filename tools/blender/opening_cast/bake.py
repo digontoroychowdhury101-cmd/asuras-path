@@ -14,16 +14,19 @@ import time
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from build import CHARS, PIVOT, paths  # noqa: E402
+from charts import charts, resplit  # noqa: E402
 
 ROOT = HERE.parents[2]
 REL = lambda p: Path(p).relative_to(ROOT).as_posix()
 CHANNELS = ("Color", "Rough", "Metal", "Normal")
 PIECE_CAP = 18000  # triangles per MeshPart (the importer's 20k limit, with headroom)
+EXTRUSION, MAX_RAY = 0.06, 0.16  # studs a bake ray starts above the game mesh, and how far it looks
 
 
 def tris(o):
@@ -41,18 +44,76 @@ def select(objs, active=None):
     bpy.context.view_layer.objects.active = active or objs[0]
 
 
-def unwrap(objs, boost):
+def triangles(o):
+    me = o.data
+    V, F = np.empty((len(me.vertices), 3)), np.empty((len(me.polygons), 3), "i4")
+    me.vertices.foreach_get("co", V.ravel())
+    me.polygons.foreach_get("vertices", F.ravel())
+    return V, F
+
+
+def mark_seams(o, patch):
+    me = o.data
+    e, lab = np.empty(len(me.loops), "i4"), np.repeat(patch, 3)
+    me.loops.foreach_get("edge_index", e)
+    lo, hi = np.full(len(me.edges), len(patch)), np.full(len(me.edges), -1)
+    np.minimum.at(lo, e, lab)
+    np.maximum.at(hi, e, lab)
+    me.edges.foreach_set("use_seam", lo != hi)
+
+
+def squeezed(o, V, F):
+    """Triangles the unwrap pressed under half their share of the texture, or turned over: they bake as a dark smear."""
+    uv = np.empty((len(F) * 3, 2))
+    o.data.uv_layers["UVMap"].data.foreach_get("uv", uv.ravel())
+    a, b = V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]
+    area = np.linalg.norm(np.cross(a, b), axis=1)
+    q = uv.reshape(-1, 3, 2)
+    a, b = q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]
+    flat = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
+    return (area > 2e-4) & (flat < 0.25 * area * flat.sum() / area.sum())  # half the size is a quarter of the area
+
+
+def unwrap_patches(objs, turns=12):
+    """A few large patches instead of a chip per fold (charts.py); a patch that will not lie flat is halved. Triangles only."""
+    mesh = {o: triangles(o) for o in objs}
+    patch = {o: charts(*mesh[o]) for o in objs}
+    todo = objs
+    for turn in range(turns):
+        for o in todo:
+            mark_seams(o, patch[o])
+        select(objs)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.unwrap(method="ANGLE_BASED", fill_holes=False, margin=0.0)
+        bpy.ops.uv.select_all(action="SELECT")
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.object.mode_set(mode="OBJECT")
+        bad = {o: squeezed(o, *mesh[o]) for o in objs}
+        todo = [o for o in objs if bad[o].any()]
+        print(f"  unwrap {turn}: {sum(patch[o].max() + 1 for o in objs)} patches, {sum(b.sum() for b in bad.values())} squeezed triangles", flush=True)
+        if not todo:
+            return
+        for o in todo:
+            patch[o] = resplit(*mesh[o], patch[o], bad[o])
+    raise RuntimeError("the unwrap still squeezes " + ", ".join(o.name for o in todo))
+
+
+def unwrap(objs, boost, patches=False):
     for o in objs:
         while o.data.uv_layers:
             o.data.uv_layers.remove(o.data.uv_layers[0])
         o.data.uv_layers.new(name="UVMap")
-    select(objs)
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.004, area_weight=0.0, scale_to_bounds=False)
-    bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.average_islands_scale()
-    bpy.ops.object.mode_set(mode="OBJECT")
+    if patches:
+        unwrap_patches(objs)
+    else:
+        select(objs)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.004, area_weight=0.0, scale_to_bounds=False)
+        bpy.ops.uv.select_all(action="SELECT")
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.object.mode_set(mode="OBJECT")
     for o in objs:  # spend texels where the eye goes
         k = boost.get(o.name, 1.0)
         if k != 1.0:
@@ -125,7 +186,7 @@ def bake_set(out_dir, prefix, size, game_size, objs):
     src_mats = {m for mo in masters for m in mo.data.materials}
     sc = bpy.context.scene
     bk = sc.render.bake
-    bk.use_selected_to_active, bk.use_cage, bk.cage_extrusion, bk.max_ray_distance = True, False, 0.06, 0.16
+    bk.use_selected_to_active, bk.use_cage, bk.cage_extrusion, bk.max_ray_distance = True, False, EXTRUSION, MAX_RAY
     bk.margin, bk.use_clear = 6, False
     for ch in CHANNELS:
         for n in mat.node_tree.nodes:

@@ -42,7 +42,7 @@ local game = { GetService = function()
 	return { AsurasPath = { Shared = { BossTypes = {}, BossEncounterRules = Rules, WorldDefinitions = WorldStub },
 		Simulation = { CombatRules = {} } } }
 end }
-local Motion = { cancel = function() end, clamp = function(_, v) return v end, begin = function() end, approach = function() end,
+local Motion = { cancel = function() end, clamp = function(_, v) return v end, begin = function() end, plant = function() end, approach = function(_, _, aim) return aim end,
 	step = function() end, partner = function() return nil end }
 local Hazards = Scene.load("src/server/Services/BossHazards.luau", { game = game, script = { Parent = { CharacterService = Characters } } })
 local Attacks = Scene.load("src/server/Services/BossAttackService.luau", { game = game, script = { Parent = { CharacterService = Characters,
@@ -199,9 +199,14 @@ do
 	check("with his running clip he runs the full 43.2 studs", cue and cue.run == true and near(cue.x, 43, 0.01))
 	check("he strikes the player he lands on, not the one he ran past", struck[1] and not struck[2])
 	cue, struck = cast(true, 25)
-	check("a player under the leap itself is struck", struck[1] and struck[2])
+	-- 24 Dec 2026: he used to strike the whole lane as he landed, half a second after he had gone over them (evidence/bosses/HIT_AREAS.md)
+	check("a player he leapt over is not struck when he lands beyond", struck[1] and not struck[2])
+	cue, struck = cast(true, 40)
+	check("one beside the mark is", struck[1] and struck[2])
 	cue, struck = cast(false, 8)
-	check("without the clip he makes the planted 28-stud charge, struck from his feet", cue and cue.run == nil and near(cue.x, 28, 0.01) and struck[2] and not struck[1])
+	check("without the clip he makes the planted 28-stud charge, and strikes nobody he passed at the start", cue and cue.run == nil and near(cue.x, 28, 0.01) and not struck[2] and not struck[1])
+	cue, struck = cast(false, 26)
+	check("but whoever stands where he lands", struck[2] and not struck[1])
 	Motion.begin, Motion.approach = begin, approach
 end
 
@@ -380,6 +385,26 @@ do -- speed cap
 	check("nil clears the limits", titan.MoveCap == nil and titan.TurnLimit == nil)
 	SetMotionLimits(-1, 0, -3)
 	check("zero or negative is no limit", titan.MoveCap == nil and titan.TurnLimit == nil)
+end
+do -- a player eases between the speeds of a cut; a stand, and the first step out of one, are at once; a foe never eases
+	local player, mob = body(5, "Player"), body(-2, "Enemy")
+	local function step(scale) speedScale = scale; env.simTime += env.TICK; applyLocomotion(player); applyLocomotion(mob); return player.Humanoid.WalkSpeed end
+	check("ease: from a stand he walks at once", near(step(1), 22.4, 1e-3))
+	local last, most, ticks = 22.4, 0, 0
+	for _, scale in { 0.35, 0.25, 0.5, 1 } do -- windup, cut, recovery, free
+		for _ = 1, 8 do
+			local speed = step(scale)
+			most = math.max(most, math.abs(speed - last))
+			last = speed
+			if scale == 1 and speed < 22.39 then ticks += 1 end
+			if scale == 0.35 then check("ease: a foe's speed is not eased", near(mob.Humanoid.WalkSpeed, 22.4 * 0.35, 1e-3)) end
+		end
+		check("ease: he reaches each speed", near(last, 22.4 * scale, 1e-3))
+	end
+	check("ease: no tick jumps more than a sixth of a walk", most > 1 and most <= 22.4 / 6 + 1e-3)
+	check("ease: half speed to a full walk takes 0.05 s", ticks <= 3)
+	check("ease: a stand is at once", step(0) == 0 and near(step(1), 22.4, 1e-3))
+	speedScale = 1
 end
 do -- turn limit: he starts facing -Z; the target is straight to his left, a 90 degree turn; the last Face was 0.1 s ago
 	-- A turn-limited body turns tick by tick after Face names the target; `ticks` sim ticks are run for it.
@@ -834,6 +859,30 @@ do
 		return { Id = 8, Root = { Position = position }, Model = { GetScale = function() return 1.2 end, GetAttribute = function() return "Twins" end } }
 	end
 	local target = { Root = { Position = V3.new(0, 3, 8) } }
+
+	-- A swing whose clip carries its own warning: the body stands until it is thrown.
+	do
+		local rule = assert(string.find(ai, "local function stands(agent: Agent, self: Entity): boolean", 1, true), "which swing he stands for")
+		local at = assert(string.find(ai, "\tif stands(agent, self) then", 1, true), "warned swing stands")
+		local walked, stood = false, false
+		local stand = luau.load("return function(agent, self, target, distance, reach, AnimationRules, Characters, closeIn)\n"
+			.. string.gsub(string.sub(ai, rule, select(2, string.find(ai, "\nend", rule, true)) :: number), "%(agent: Agent, self: Entity%): boolean", "(agent, self)") .. "\n"
+			.. string.sub(ai, at, assert(string.find(ai, "\t-- An ordinary foe left on top", at, true), "warned swing end") - 1)
+			.. "\nend", { debugName = "AIService warned swing" })()
+		local function far(look, pending)
+			walked, stood = false, false
+			stand({ Boss = {}, Pending = pending, Id = 8 }, { Model = { GetAttribute = function() return look end } }, {}, 30, 10,
+				{ MeleeLead = { Slow = 1.47 } }, { StopMoving = function() stood = true end }, function() walked = true end)
+		end
+		far("Slow", {})
+		check("a boss whose clip is already swinging stands when the player steps out of reach", stood and not walked)
+		far("Slow", nil)
+		check("with no swing under way he closes in", walked and not stood)
+		far("Quick", {})
+		check("a boss warned in the usual way still follows", walked and not stood)
+		local chase = assert(string.find(ai, "\tif agent.Mode == \"Engage\" then", 1, true), "the chase")
+		check("and he stands so too when the player has run out of the fight", string.find(ai, "if stands(agent, self) then", chase, true) < string.find(ai, "closeIn(agent, self, target, reach)", chase, true))
+	end
 
 	-- The idle check.
 	local from = assert(string.find(ai, "\tlocal partner = if agent.Boss and f.State == \"Idle\"", 1, true), "idle re-spacing")

@@ -128,7 +128,8 @@ do
 		for _, move in moves do
 			if type(move) ~= "table" or not kinds[move.Kind] or move.Front then continue end
 			seen += 1
-			for where, target in { ["before him"] = { 11, 6 }, ["behind him"] = { -9, -5 }, ["pressed against him"] = { 1.6, 0.8 } } do
+			-- He starts a move only at a foe inside its MaxRange (BossTactics), so the foe before him stands there: Abbot's Sweep reaches 10 studs.
+			for where, target in { ["before him"] = if (move.MaxRange or 99) < 12.6 then { 8, 4 } else { 11, 6 }, ["behind him"] = if (move.MaxRange or 99) < 12.6 then { -8, -4 } else { -9, -5 }, ["pressed against him"] = { 1.6, 0.8 } } do
 				landing = nil
 				local places = { target }
 				local way = V3.new(target[2], 0, -target[1])

@@ -78,7 +78,7 @@ Bodies.Shapes = table.freeze({
 		c("LeftLeg", { -0.95, -1.3, 1.2 }, { -1.0, -2.55, 1.35 }, 0.45),
 		c("RightLeg", { 0.95, -1.3, 1.2 }, { 1.0, -2.55, 1.35 }, 0.45),
 	}, Box = { -0.6, 2.1, 2.4, 4.9 }, Reach = 5.8 },
-	-- The Azure Wyrm's sculpt (rig model 105400497517891, template scale 5): a long, low dragon crouched with its head down
+	-- The Azure Wyrm's sculpt (rig model 72410109820175, the same sculpt and size as 105400497517891 before it, template scale 5): a long, low dragon crouched with its head down
 	-- and forward, wings half-folded over the back. Capsules follow the skeleton's joints (fit_dragon.py); fitted 5 Dec 2026
 	-- to the rig's 347,050 rest vertices in the root's frame at scale 1: 78% lie inside and 99% within 0.3 studs. Paws at
 	-- y = -3, muzzle at z -3.55, tail tip at z 5.96. The wings are thin Torso capsules (shoulder to wrist, then the finger).

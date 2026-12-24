@@ -54,11 +54,14 @@ end
 -- 1. Pull and Launch: the connect cue, on the real WeaponEffects
 -------------------------------------------------------------------------------------------------
 local wCues, wEntities, wArts, wMade, steps = {}, {}, {}, {}, {}
+local wNow = 0 -- the server clock (Characters.Now): the time of the step that is running
 local outcomes: { [number]: string } = {}
 local wCombat = { isInvulnerable = function(f: any) return f.Invulnerable == true end }
 local wChars = {
 	OnEntityRemoved = function() return function() end end,
 	OnStep = function(fn) table.insert(steps, fn); return function() end end,
+	Subscribe = function() return function() end end,
+	Now = function() return wNow end,
 	Entities = function() return wEntities end,
 	Cue = function(kind, id, data) table.insert(wCues, { Kind = kind, Source = id, Data = data }) end,
 	ResolveWeaponHit = function(_, targetId) return outcomes[targetId] or "Hit" end,
@@ -76,7 +79,7 @@ local wGeometry = {
 	end,
 }
 local wGame = { GetService = function()
-	return { AddItem = function() end, WaitForChild = function() return { Simulation = { CombatRules = wCombat } } end }
+	return { AddItem = function() end, WaitForChild = function() return { Shared = { CombatSettings = Settings }, Simulation = { CombatRules = wCombat } } end }
 end }
 local WeaponEffects = Scene.load("src/server/Services/WeaponEffects.luau", {
 	game = wGame, task = { delay = function() end },
@@ -85,7 +88,7 @@ local WeaponEffects = Scene.load("src/server/Services/WeaponEffects.luau", {
 	script = { Parent = { CharacterService = wChars, MagicService = wMagic, SpellGeometry = wGeometry } },
 })
 WeaponEffects.Start()
-local tick = steps[1]
+local function tick(now: number, dt: number) wNow = now; steps[1](now, dt) end
 
 local PULL = { Id = "ChainScytheHeavy", Effect = "Pull", Reach = 10, Timing = { StartupSeconds = 0.3, TotalSeconds = 1.1 } }
 local LAUNCH = { Id = "TwinDaggersHeavy", Effect = "Launch", Reach = 10, Timing = { StartupSeconds = 0.3, TotalSeconds = 1.1 } }

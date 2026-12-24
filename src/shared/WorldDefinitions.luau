@@ -90,7 +90,7 @@ export type MobDef = {
 	Weapon: WeaponType,
 	Stats: Stats,
 	AI: AIProfile,
-	Tactics: any?, -- FoeTactics.Spec: how it fights when CombatSettings.FoeTactics is on; nil or off, AIService's own dice
+	Tactics: any?, -- FoeTactics.Spec: how it fights; nil, AIService's own dice
 	Essence: number,
 	BodyColor: { number },
 	-- Optional foes (the Monastery's Hollow-Bell Warden): a telegraphed signature shockwave thrown
@@ -434,8 +434,9 @@ World.Mobs = {
 			Steps = {
 				Bead = { Action = "Light", Lead = 0.5, From = 5 },
 				ShortHand = { Action = "Heavy", Move = "Unarmed_RaisedElbow", From = 5.6, Hold = 0.25 },
-				QuickHand = { Action = "Heavy", Move = "Unarmed_RaisedElbow", From = 7.5 },
+				QuickHand = { Action = "Heavy", Move = "Unarmed_RaisedElbow", From = 7.5, Poise = 0.95 },
 				LongHand = { Action = "Heavy", Move = "Unarmed_HangingPalm", From = 9 },
+				LastHand = { Action = "Heavy", Move = "Unarmed_HangingPalm", From = 9, Lead = 1.7 }, -- 0.6 s with his chest bare, then the long hand
 				Sunder = { Action = "WeaponArt", Lead = 0.6, From = 6 },
 				Knee = { Action = "Running", Lead = 0.45, From = 10 },
 			},
@@ -447,14 +448,16 @@ World.Mobs = {
 				{ Id = "Sunder", Steps = { "Sunder" }, Weight = 0.5, Lean = { Guard = 1 } },
 				{ Id = "Knee", Steps = { "Knee" }, Weight = 0.5, Lean = { Away = 5 } },
 				{ Id = "Answer", Steps = { "QuickHand" }, Weight = 0 }, -- only ever played after a turned blow
+				{ Id = "LastHand", Steps = { "LastHand" }, Weight = 0 }, -- and only once a life
 			},
 			Opener = "LongHand",
 			Answer = "Answer",
 			Chase = "Knee",
 			Cover = "LongHand",
 			CoverAfter = 3,
-			Hand = { Chance = 0.3, LeanLight = 0.08, LeanHeavy = 0.25, Hold = { 0.6, 1.1 }, Keep = { 1.4, 2.2 }, OpenAfter = 0.45, After = 2, Tell = 0.3, Reach = 0.8, Show = 0.3, Steady = 80 },
-			Open = { Dodged = 0.9, Broken = 0.5, Countered = 0.6 },
+			Hand = { Chance = 0.3, LeanLight = 0.08, LeanHeavy = 0.25, Hold = { 0.6, 1.1 }, Keep = { 1.4, 2.2 }, OpenAfter = 0.45, After = 1, Tell = 0.3, Reach = 0.8, Show = 0.3, Steady = 80 },
+			Open = { Dodged = 0.9, Broken = 0.5, Countered = 0.6, Enough = 0.33 },
+			Last = { Health = 0.3, Phrase = "LastHand" },
 		},
 		Essence = 45,
 		BodyColor = { 112, 84, 60 },

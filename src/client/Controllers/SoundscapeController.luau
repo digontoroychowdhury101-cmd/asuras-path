@@ -55,6 +55,10 @@ local BED_GAIN = { FrostmereBlizzard = 0.26 }
 local overworld = { Forest = true, GoldenRavine = true, AridBasin = true, Snowfields = true, MountainAscent = true }
 local MUSIC_GAIN = 0.32 -- over the stacked night beds once the Music and Ambience bus levels apply
 local SCORE_GAIN = { VesperChoir = 0.24 } -- inside the keep the choir takes the theme's place, a little under it
+-- The blades are the music: while a foe with the new fight (FoeTactics) is on somebody near you the theme falls away, leaving
+-- feet, breath and steel. It returns once he has been down or gone for DUEL_HOLD seconds. Bosses keep their score.
+local DUEL_RANGE, DUEL_HOLD = 40, 4
+local FIGHTING = { Engage = true, Combat = true, StanceBroken = true }
 local Controller = {}
 Controller.__index = Controller
 local function stop(s: Sound?, immediate: boolean?)
@@ -177,6 +181,17 @@ local function crownWind(self: any, position: Vector3)
 	end
 end
 
+local function duel(self: any, position: Vector3): boolean
+	for _, e in self.State.Entities do
+		if e.Root and e.Model:GetAttribute("AsuraFoeTactics") and FIGHTING[e.Model:GetAttribute("AsuraAIMode")]
+			and (e.Root.Position - position).Magnitude < DUEL_RANGE then
+			self.DuelUntil = self.Time + DUEL_HOLD
+			return true
+		end
+	end
+	return self.Time < self.DuelUntil
+end
+
 local function updateEnvironment(self: any, position: Vector3, region: string, insideKeep: boolean, ridgeWeight: number)
 	local rain = Players.LocalPlayer:GetAttribute("AsuraWeather") == "Rain"
 	local ellipse = LandmarkLayout.basinEllipse(bellwood, position.X, position.Z)
@@ -213,7 +228,7 @@ local function updateEnvironment(self: any, position: Vector3, region: string, i
 	setLoop(self, "ForestNight", region == "Forest" and not atBasin and dark, 0.22)
 	setLoop(self, "SnowNight", region == "Snowfields" and ridgeWeight <= 0.3 and dark, 0.20)
 	-- One score at a time: the keep's choir replaces the theme there, so it never plays against it or a boss score.
-	local theme = if not overworld[region] or SoundService:GetAttribute("AsuraBossMusic") ~= nil then nil
+	local theme = if not overworld[region] or SoundService:GetAttribute("AsuraBossMusic") ~= nil or duel(self, position) then nil
 		elseif insideKeep and ridgeWeight > 0 and Audio.id("VesperChoir") ~= "" then "VesperChoir"
 		elseif ridgeWeight > 0.3 then "ThemeVesperhold" elseif dark then "ThemeNight" else "ThemeDay"
 	score(self, theme)
@@ -266,7 +281,7 @@ end
 function Controller.new(state: any, movement: any, weather: any?, camera: any?): any
 	local self = setmetatable({ State = state, Movement = movement, Weather = weather, LastMovement = "", Loop = nil,
 		Ambient = nil, AmbientKey = nil, EnvironmentLoops = {}, Water = nil, Tick = 0,
-		BellAt = 9, IceAt = 17, RidgeAt = { 9, 23, 5, 7, 13 }, Time = 0, Links = {} }, Controller)
+		BellAt = 9, IceAt = 17, RidgeAt = { 9, 23, 5, 7, 13 }, Time = 0, DuelUntil = 0, Links = {} }, Controller)
 	for _, item in Tags:GetTagged(AMBIENCE_BED) do fileBed(item) end
 	table.insert(self.Links, Tags:GetInstanceAddedSignal(AMBIENCE_BED):Connect(fileBed))
 	Footsteps.start(state, camera) -- the camera shakes a little under Cairn's steps

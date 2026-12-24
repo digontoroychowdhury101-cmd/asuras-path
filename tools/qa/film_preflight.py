@@ -150,7 +150,13 @@ class Take:
     def start(self) -> None:
         end = time.time() + 300  # a full test run just before this one leaves the PC busy for a while
         while True:
-            cpu, free = map(float, powershell(LOAD % 60).split())
+            reading = powershell(LOAD % 60).split()
+            if len(reading) != 2:  # Windows gave no answer: ask again, for as long as a busy PC is waited for
+                if time.time() > end:
+                    raise Refused("Windows gives no load reading")
+                time.sleep(3)
+                continue
+            cpu, free = map(float, reading)
             self.note("load", f"cpu {cpu:.0f}% over a minute, {free} GB free")
             if cpu <= MAX_CPU or time.time() > end:
                 break

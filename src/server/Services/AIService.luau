@@ -517,6 +517,7 @@ end
 local function publishTelegraph(agent: Agent, move: Combat.MoveData, class: TelegraphClass, impactAt: number)
 	local e = Characters.GetEntity(agent.Id)
 	if e then
+		e.Model:SetAttribute("AsuraTelegraphTarget", agent.Target) -- whose back the warning's sound is for (EdgeMarks)
 		e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", class, move.Id, impactAt))
 	end
 	if class ~= "Light" then
@@ -538,16 +539,16 @@ local function publishTelegraph(agent: Agent, move: Combat.MoveData, class: Tele
 	end
 end
 
--- The Oath-Bound Monk as he was before FoeTactics: he keeps his old faults until the creator has compared the two.
-local function oldMonk(agent: Agent): boolean
-	local mob = if agent.Boss then nil else World.Mobs[agent.Definition]
-	return mob ~= nil and mob.Tactics ~= nil and agent.Mind == nil
+-- A boss whose own swing clip carries the warning (BossAnimationRules.MeleeLead) stands while it runs, though the player steps out of
+-- reach: walking on would slide him along on planted legs.
+local function stands(agent: Agent, self: Entity): boolean
+	return agent.Boss ~= nil and agent.Pending ~= nil and AnimationRules.MeleeLead[self.Model:GetAttribute("AsuraLookKey")] ~= nil
 end
 
 -- True when the target's back is turned on this foe.
 local function unseen(agent: Agent): boolean
 	local self, target = Characters.GetEntity(agent.Id), Characters.GetEntity(agent.Target)
-	if not self or not target or oldMonk(agent) then return false end
+	if not self or not target then return false end
 	return flatUnit(target.Root.CFrame.LookVector):Dot(flatUnit(self.Root.Position - target.Root.Position)) < 0.3
 end
 
@@ -707,9 +708,7 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 
 	if tf.State == "StanceBroken" and distance <= Settings.Deathblow.Range then
 		-- Only a finish that will take, and only one foe a tick: refused, the same press is a heavy nobody was warned of.
-		if oldMonk(agent) then
-			Characters.PushIntent(agent.Id, "Heavy")
-		elseif finishes[target.Id] ~= now and Characters.DeathblowTarget(agent.Id) then
+		if finishes[target.Id] ~= now and Characters.DeathblowTarget(agent.Id) then
 			finishes[target.Id] = now
 			Characters.PushIntent(agent.Id, "Heavy")
 		end
@@ -733,6 +732,10 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 		return
 	end
 
+	if stands(agent, self) then
+		Characters.StopMoving(agent.Id)
+		return
+	end
 	-- 5% of a colossus's reach is more than the stud his standoff leaves inside it (BossBodies.bodyFight).
 	if distance > (if agent.Boss and (agent.Boss :: any).Colossal then reach - 0.5 else reach * 0.95) then
 		closeIn(agent, self, target, reach)
@@ -874,6 +877,12 @@ local function tacticsAct(agent: Agent): Tactics.Act
 			local back = if self and target then flatUnit(self.Root.Position - target.Root.Position) else Vector3.zero
 			Characters.PushIntent(agent.Id, "Dash", nil, back.X, back.Z)
 		end,
+		Break = function() Characters.BreakStance(agent.Id, agent.Target) end,
+		Hurt = function(hurt)
+			local self = bodies()
+			local shown = if hurt then true else nil
+			if self and self.Model:GetAttribute("AsuraFoeHurt") ~= shown then self.Model:SetAttribute("AsuraFoeHurt", shown) end
+		end,
 		Approach = function()
 			local self, target = bodies()
 			if self and target then closeIn(agent, self, target, reachOf(agent, self.Fighter)) end
@@ -959,7 +968,7 @@ local function tacticsEvent(event: Combat.Event)
 			-- A deflect or a dodge names the defender as its Source; every other blow names the striker.
 			local defended = event.Kind == "DeflectSpark" or event.Kind == "Evade"
 			local dealt = (id == event.Source) ~= defended
-			local move = if dealt then self.Fighter.Move else other.Fighter.Move
+			local move = event.Move or (if dealt then self.Fighter.Move else other.Fighter.Move) -- the striker may have begun another since
 			local now = Characters.Now()
 			Tactics.event(mind, self.Fighter, event.Kind, if dealt then "Dealt" else "Took", if move then move.Kind else nil, now)
 			if event.Kind == "DeflectSpark" and not dealt and other.Id ~= agent.Target then -- the answer is for the one who struck
@@ -969,13 +978,11 @@ local function tacticsEvent(event: Combat.Event)
 	end
 end
 
--- The switch (CombatSettings.FoeTactics.Enabled) is read once, as the foe rises. `forced` is the Studio trial's own choice.
-local function mindFor(agent: Agent, forced: boolean?): Tactics.Mind?
+local function mindFor(agent: Agent): Tactics.Mind?
 	local mob = World.Mobs[agent.Definition]
-	local on = if forced ~= nil then forced else Settings.FoeTactics.Enabled
 	local e = Characters.GetEntity(agent.Id)
-	if not on or not mob or not mob.Tactics or not e then return nil end
-	e.Model:SetAttribute("AsuraFoeTactics", true) -- the client shows this foe's new tells, and an old one's never
+	if not mob or not mob.Tactics or not e then return nil end
+	e.Model:SetAttribute("AsuraFoeTactics", true) -- the client lets the music fall away while this one fights
 	return Tactics.new(mob.Tactics, tacticsAct(agent), e.Fighter.PoiseArmor, function() return agent.Rng:NextNumber() end, Characters.Now())
 end
 
@@ -1670,6 +1677,7 @@ local function update(agent: Agent, now: number)
 	if not target then
 		target = seen
 		agent.Target = if seen then seen.Id else 0
+		if seen and agent.Pending then self.Model:SetAttribute("AsuraTelegraphTarget", seen.Id) end -- the blow under way is for them now
 	end
 	if not target then
 		if now - agent.LastSeen > profile.SearchTime then
@@ -1686,6 +1694,10 @@ local function update(agent: Agent, now: number)
 	local reach = reachOf(agent, f)
 	if agent.Mode == "Engage" then
 		Characters.Face(agent.Id, target.Root.Position)
+		if stands(agent, self) then
+			Characters.StopMoving(agent.Id)
+			return
+		end
 		closeIn(agent, self, target, reach)
 		Characters.SetSprint(agent.Id, distance > reach * 3 and f.Stamina > profile.RetreatStamina * 2)
 		if distance <= (if agent.Mind then agent.Mind.Spec.Hover + 1 else reach * 1.1) then
@@ -1704,7 +1716,7 @@ local function update(agent: Agent, now: number)
 		if agent.Mind then
 			tacticsThink(agent, agent.Mind, self, target, now, fired)
 		elseif not (fired and agent.Boss) then -- a boss never warns a second swing on the tick its warned one goes in
-			decide(agent, self, target, now) -- ordinary foes still can: the old fight stays exact until the creator has compared
+			decide(agent, self, target, now) -- ordinary foes still can, until each has a list of its own
 		end
 	end
 end
@@ -1872,18 +1884,27 @@ function AIService.SpawnMob(spawnId: string): number?
 	return id
 end
 
--- Studio only (FoeTrial): one foe at `home`, by its old dice or its Tactics list whatever the switch says. It pays nothing.
-local TRIAL_WAIT = 2 -- seconds
-function AIService.SpawnTrial(mobId: string, home: CFrame, new: boolean, name: string): number?
+-- Studio only (FoeTrial): one foe at `home`. It pays nothing.
+local TRIAL_WAIT, TRIAL_NEAR = 2, 12 -- seconds, studs
+function AIService.SpawnTrial(mobId: string, home: CFrame, name: string): number?
 	local mob = World.Mobs[mobId]
 	if not game:GetService("RunService"):IsStudio() or not mob then return nil end
 	local id = Characters.SpawnEnemy({ Name = name, Weapon = mob.Weapon, CFrame = home, Stats = mob.Stats, Definition = mob.Id, BodyColor = mob.BodyColor,
 		Ordinary = (mob :: any).Reward == nil })
 	if not id then return nil end
 	local agent = newAgent(id, "Mob", mob.Id, mob.AI, "", 0, home, {})
-	agent.Mind = mindFor(agent, new)
 	agent.AwaitingEntry = true -- he stands for a breath: whoever typed the command has their hands on the keys again
-	task.delay(TRIAL_WAIT, function() agent.AwaitingEntry = false end)
+	task.spawn(function()
+		local till, near = os.clock() + TRIAL_WAIT, false
+		while os.clock() < till and agent.AwaitingEntry and not near do -- walked up to, he does not stand there to be struck
+			task.wait(0.1)
+			for _, e in Characters.Entities() do
+				near = near or e.Kind == "Player" and flat(e.Root.Position - home.Position).Magnitude < TRIAL_NEAR
+			end
+		end
+		agent.AwaitingEntry = false
+		table.clear(sheltered) -- typed beside the altar after a death, its shelter would keep him standing there
+	end)
 	return id
 end
 
@@ -2201,6 +2222,7 @@ local function onEvent(event: Combat.Event, point: Vector3?)
 		end
 	end
 	local victim = agents[event.Target]
+	if victim and victim.AwaitingEntry and not victim.Boss then victim.AwaitingEntry = false end -- a trial foe struck from afar wakes
 	if not victim or victim.AwaitingEntry then
 		return
 	end

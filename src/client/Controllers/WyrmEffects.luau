@@ -38,14 +38,15 @@ local TEX = {
 	Smoke = "rbxasset://textures/particles/smoke_main.dds",
 	Ring = "rbxasset://textures/particles/explosion01_shockwave_main.dds",
 }
--- Fetched ahead: a strip whose picture has not arrived draws as a flat square. In Skarn's film (23 Dec) the first dive's burn
--- and scar were bare squares for 0.65 s; the second dive, with the pictures loaded, was clean from its first frame.
+-- Fetched ahead: a strip whose picture has not arrived draws as a flat square. In Skarn's films (23 and 24 Dec) the first dive's burn
+-- and scar were bare boards for half a second; the second dive, with the pictures loaded, was clean from its first frame.
+local PICTURES: { string } = {}
+for _, id in TEX :: any do if type(id) == "table" then for _, one in id do table.insert(PICTURES, one) end else table.insert(PICTURES, id) end end
+local SOUNDS = { "Skarn_BoltStrike", "Skarn_BreathStream", "Skarn_EyeDrone", "Skarn_EyeFall", "Skarn_EyeOpen", "Skarn_GroundImpact", "Skarn_MarkCrackle",
+	"Skarn_StormGather", "Skarn_SweepGust", "Skarn_TailCrackle", "Skarn_ThunderRoll" }
 if task then -- absent in the offline suites
-	task.spawn(function()
-		local list: { any } = {}
-		for _, id in TEX :: any do if type(id) == "table" then for _, one in id do table.insert(list, one) end else table.insert(list, id) end end
-		pcall(function() game:GetService("ContentProvider"):PreloadAsync(list) end)
-	end)
+	task.spawn(function() pcall(function() game:GetService("ContentProvider"):PreloadAsync(PICTURES :: any) end) end)
+	if Audio then Audio.preload(SOUNDS) end
 end
 
 local FLOOR_LIFT = Vector3.new(0, 1.18, 0)
@@ -1452,7 +1453,20 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 	end
 end
 
+-- As soon as he stands in this client's world: every picture stays in use as a hair-thin, all but clear strip on his body. Fetching alone is
+-- not enough, since the engine may drop a picture again while nothing on screen uses it (Roblox's page on ContentProvider.PreloadAsync).
+function WyrmEffects.ready(root: BasePart)
+	if root:FindFirstChild("WyrmPicture") then return end
+	for _, id in PICTURES do
+		local s = strip(root :: any, "WyrmPicture", id, IRON)
+		s.B.Position = Vector3.new(0, 0.2, 0)
+		s.Beam.Width0, s.Beam.Width1 = 0.02, 0.02
+		opacity(s, 0.02)
+	end
+end
+
 function WyrmEffects.cue(cue: Cue, origin: Vector3, entity: Actor?, _targetRoot: BasePart?, trackArea: Track, hazardAreas: Areas)
+	if entity and entity.Root then WyrmEffects.ready(entity.Root) end -- his body may have streamed out and back
 	if cue.Kind == "BossTeleport" then
 		WyrmEffects.teleport(cue, origin, entity, trackArea, hazardAreas)
 		return

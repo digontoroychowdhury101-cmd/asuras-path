@@ -28,19 +28,21 @@ local Catalog = {
 	-- Recovery, both forms: from the last blow to the end of the clip's follow-through, so he is open while he is seen to recover.
 	Shen = {
 		-- The id FlowingJian stays stable for clips, tests and saves; four curved cuts of the guandao, each one deflected.
-		move("FlowingJian", "PerilousCut", 18, 15, 0.8, { Repeats = 4, Interval = 0.65, Arc = 150, Recovery = 0.75, Motion = "Lunge", DisplayName = "Flowing Glaive" }),
+		-- 17 studs, as far as its light runs: at 14 a player who only walked backwards was out of all four (measured, 24 Dec 2026).
+		move("FlowingJian", "PerilousCut", 17, 15, 0.8, { Repeats = 4, Interval = 0.65, Arc = 130, Recovery = 0.75, Motion = "Lunge", DisplayName = "Flowing Glaive" }),
 		-- Parry timing is the point of these two: the blade hangs too long, and the second cut comes early.
 		move("HesitantMoon", "PerilousCut", 14, 20, 1.3, { Arc = 140, Motion = "Lunge", Recovery = 0.85, DisplayName = "Hesitant Moon" }),
-		move("WheelOfHeaven", "PerilousCut", 14, 16, 1.35, { Pulses = { 0, 0.38 }, Arc = 170, Recovery = 0.85, DisplayName = "Wheel of Heaven" }),
+		move("WheelOfHeaven", "PerilousCut", 14, 16, 1.35, { Pulses = { 0, 0.38 }, Arc = 170, MaxRange = 14, Recovery = 0.85, DisplayName = "Wheel of Heaven" }),
 		move("PrayerBeads", "Barrage", 90, 12, 1.1, { Count = 7, Speed = 34, Fan = true, Rise = 5, DisplayName = "Prayer Beads" }),
-		move("AbbotSweep", "PerilousSweep", 16, 24, 1, { Recovery = 0.95, DisplayName = "Abbot's Sweep" }),
+		move("AbbotSweep", "PerilousSweep", 10, 24, 1, { Arc = 180, MaxRange = 10, Recovery = 0.95, DisplayName = "Abbot's Sweep" }),
 	},
 	Chimera = {
-		move("BloodWave", "Shockwave", 90, 30, 1.1, { Speed = 38, Height = 7, Element = "Blood", DisplayName = "Blood Wave" }),
-		move("GuandaoSkyfall", "Leap", 28, 35, 1.5, { Motion = "Aerial", Speed = 45, Recovery = 1.1, DisplayName = "Guandao Skyfall" }),
-		-- The lunge brings the visible claw to the server's 12 stud reach; nothing ever attaches to a player.
-		move("CrimsonEmbrace", "PerilousGrab", 12, 40, 1.2, { Motion = "Lunge", Recovery = 1.2, DisplayName = "Crimson Embrace" }),
-		move("RendingArc", "PerilousCut", 14, 20, 0.9, { Pulses = { 0, 0.42, 1.05 }, Arc = 160, Recovery = 0.65, DisplayName = "Rending Arc" }),
+		move("BloodWave", "Shockwave", 90, 30, 1.1, { Speed = 38, Height = 4, Element = "Blood", DisplayName = "Blood Wave" }),
+		move("GuandaoSkyfall", "Leap", 28, 35, 1.5, { Motion = "Aerial", Speed = 45, Height = 4, Recovery = 1.1, DisplayName = "Guandao Skyfall" }),
+		-- His claw reaches 4.3 studs ahead (measured, 24 Dec 2026), and only ahead: 12 all round him seized players behind his back. Nothing ever
+		-- attaches to a player.
+		move("CrimsonEmbrace", "PerilousGrab", 7, 40, 1.2, { Arc = 140, Motion = "Lunge", Recovery = 1.2, DisplayName = "Crimson Embrace" }),
+		move("RendingArc", "PerilousCut", 14, 20, 0.9, { Pulses = { 0, 0.42, 1.05 }, Arc = 160, MaxRange = 14, Recovery = 0.65, DisplayName = "Rending Arc" }),
 		move("PhantomDrift", "PerilousCut", 15, 26, 1, { Arc = 150, Motion = "Lunge", Recovery = 1.0, DisplayName = "Phantom Drift" }),
 	},
 	Baize = {
@@ -107,7 +109,7 @@ local Catalog = {
 			Element = "Thunder", Recovery = 2.5, Crouch = 0.35 }),
 		-- radius 34: at scale 5.8 the tail tip lies about 35 studs behind the root, so the swipe hurts where it is seen
 		move("AzureTail", "Tail", 34, 32, 1.15, { Arc = 360, Height = 7, Element = "Thunder" }),
-		move("WingSweep", "PerilousSweep", 45, 24, 1.15, { Arc = 120, Height = 8, Gust = 40, Element = "Thunder" }),
+		move("WingSweep", "PerilousSweep", 45, 24, 1.15, { Arc = 210, Height = 8, Gust = 40, Element = "Thunder" }),
 		move("DescendingThunder", "Leap", 10, 16, 1.2, { Count = 7, Interval = 0.24, Height = 10, Element = "Thunder" }),
 		move("StormVanish", "Leap", 180, 0, 1.5, { Duration = 1.2, OrbitHeight = 52, Element = "Thunder", Crouch = 0.35 }),
 		move("HeavenlyBreathRun", "Breath", 180, 36, 2, { Motion = "Aerial", AerialHeight = 0, OrbitHeight = 30,

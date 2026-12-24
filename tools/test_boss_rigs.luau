@@ -115,5 +115,54 @@ end
 shen(1)
 shen(1.5)
 
+-- The new Monk's skirt (BossCloth) hangs from the same joints his limbs turn about, and his turning stays today's.
+local Monk = Rigs.ByTemplate.AsuraBoss_CorruptWanderingMonk_V1
+local Skirt = Scene.load("src/shared/ListenerClothData.luau", {})
+local jointAt = {}
+for _, joint in Monk.Joints do jointAt[joint.Bone] = joint.At end
+check("Monk: his skin does not slow his turning", Monk.FreeTurn == true and P1.FreeTurn == nil)
+check("Monk: his body names its own set of moves, Shen's does not", Monk.Clips == "CorruptWanderingMonk_V1" and P1.Clips == nil)
+check("Monk's skirt: the skeleton starts at Root", Skirt.bones[1].name == "Root")
+for _, name in Skirt.limbs do
+	local found = nil
+	for _, bone in Skirt.bones do if bone.limb == name then found = bone end end
+	check("Monk's skirt: " .. name .. " sits on his own joint", found ~= nil and found.name == "Sk_" .. name and jointAt[name] ~= nil
+		and math.abs(found.at[1] - jointAt[name].X) + math.abs(found.at[2] - jointAt[name].Y) + math.abs(found.at[3] - jointAt[name].Z) < 0.003)
+end
+for i, p in Skirt.particles do
+	if not p.pin then check("Monk's skirt: point " .. i .. " moves a bone of its own", Skirt.bones[p.bone + 1] ~= nil and string.sub(Skirt.bones[p.bone + 1].name, 1, 3) == "Cl_") end
+end
+
+-- A group of them shares one budget (BossCloth.share): three full, three at half rate, the rest and the far ones at rest; two side by side never take turns.
+check("Monk's skirt: marked as a crowd's, Shen's is not", Skirt.crowd == true)
+local Cloth = Scene.load("src/client/Controllers/BossCloth.luau", { game = { GetService = function() return { WaitForChild = function() return { Shared = {} } end } end },
+script = { Parent = {} } })
+local function group(aways, shares)
+	local list = {}
+	for i, away in aways do list[i] = { Id = i, Away = away, Share = if shares then shares[i] else 0 } end
+	Cloth.share(list)
+	table.sort(list, function(x, y) return x.Id < y.Id end)
+	local out = {}
+	for i, s in list do out[i] = s.Share end
+	return table.concat(out, "")
+end
+check("one near Monk moves fully", group({ 12 }) == "2")
+check("twelve: three full, three half, six at rest", group({ 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 }) == "222111000000")
+check("order comes from distance, not from the list", group({ 40, 5, 30, 8, 20, 50, 45 }) == "1212201")
+check("past 60 studs he rests, however few they are", group({ 61, 200 }) == "00")
+check("one already moving keeps its place against one a step nearer", group({ 20, 21, 22, 23, 24, 25, 24.5 }, { 2, 2, 2, 1, 1, 1, 0 }) == "2221110")
+check("and loses it to one clearly nearer", group({ 20, 21, 22, 23, 24, 25, 10 }, { 2, 2, 2, 1, 1, 1, 0 }) == "2211102")
+
+-- At rest his skirt goes where the hips go (24 Dec: it hung in the air over a Monk who knelt or fell far away).
+do
+	local from, hips, waistAt = CF.new(0.1, -0.2, 0) * CF.Angles(0.1, 0, 0.05), CF.new(0, -2, 0.4) * CF.Angles(-0.6, 0.2, 0), CF.new(0, -0.4924, -0.0312)
+	local fold = CF.new(0.4, -1.9, 0.3) * CF.Angles(0.2, 1, 0) -- a cloth bone as it hung when he fell asleep
+	local root, waist = Cloth.rest(hips, from, waistAt)
+	local function same(a, b) return near(a.Position, b.Position) and near(a.XVector, b.XVector) and near(a.YVector, b.YVector) end
+	check("resting skirt: a fold keeps its place on the hips", same(root * fold, hips * (from:Inverse() * fold)))
+	check("resting skirt: the waist is still on the hips", same(root * waistAt * waist, hips * waistAt))
+	check("the first limb of his cloth is the hips", Skirt.limbs[1] == "LowerTorso")
+end
+
 print(string.format("boss rigs: %d passed, %d failed (emulated attachments; the engine's solver and Studio playback are separate)", passed, failed))
 if failed > 0 then error("boss rigs regression failed") end

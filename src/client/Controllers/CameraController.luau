@@ -47,8 +47,19 @@ local BIG_NEAR, BIG_FAR = 9, 13 -- all of it within the first, none past the sec
 local BIG_ABOVE = 4 -- studs per 1 of scale: higher than this he is flying over, not standing beside the player
 local LOCK_RANGE = 60
 local LOCK_BREAK_RANGE = 80
+-- shortcut: a raised guard ignores a foe whose middle is further above or below than this, as on another floor (studs).
+-- A giant's middle is higher; measure from his feet before Flow reaches the bosses.
+local GUARD_HEIGHT = 6
 local LOCK_PITCH_NEAR = 6 -- half-separation floor for the lock pitch (studs)
 local PITCH_MIN, PITCH_MAX = math.rad(-70), math.rad(55)
+-- Locked on a foe overhead, the lens stays behind him at about head height and only looks up: swinging the whole boom up put it
+-- on the ground. No further up than keeps the player in the picture, over the bars.
+local LOCK_STAND, LOCK_LOOK = math.rad(4), math.rad(18)
+-- Nearly over his head a foe would still leave the top of the picture. Then the lens comes in close and tilts on, as far as keeps
+-- it off the ground: LOCK_CLOSE studs behind him, LOCK_STEEP up, the foe no more than LOCK_TOP over the middle.
+local LOCK_CLOSE, LOCK_STEEP, LOCK_TOP = 9, math.rad(36), math.rad(29)
+-- A foe who runs past you is suddenly behind you: the view comes round to him in half a second, not in a tenth.
+local LOCK_TURN = math.rad(400) -- per second
 local DEFAULT_PITCH = math.rad(-12)
 local PROBE_RADIUS = 0.6
 local PROBE_GROUP = "CameraProbe"
@@ -72,6 +83,7 @@ type Fields = {
 	Yaw: Spring,
 	Pitch: Spring,
 	Distance: Spring,
+	Level: Spring, -- 1 while locked on: the boom stays level however high the view looks
 	Room: Spring, -- further back for a big boss at the player's side; the wall tilt is judged without it
 	TargetYaw: number,
 	TargetPitch: number,
@@ -81,6 +93,7 @@ type Fields = {
 	Locked: number?,
 	StrikeAim: number?, -- yaw of a strike sent at a foe other than the locked one (Strike.heldAim)
 	StrikeAimAt: number,
+	GuardFoe: number?, -- the foe an unlocked guard is facing (Strike.guardFoe)
 	FollowRoot: BasePart?, -- the body being framed; a new one (respawn) recentres the view
 	LastSwitch: number,
 	SwitchAccumulator: number,
@@ -180,7 +193,7 @@ function Controller.new(state: WorldState): CameraController
 		Camera = camera,
 		Yaw = spring(0),
 		Pitch = spring(DEFAULT_PITCH),
-		Distance = spring(BASE_OFFSET.Z), Room = spring(0),
+		Distance = spring(BASE_OFFSET.Z), Level = spring(0), Room = spring(0),
 		TargetYaw = 0,
 		TargetPitch = DEFAULT_PITCH,
 		Occluded = BASE_OFFSET.Z,
@@ -550,18 +563,24 @@ function Controller.Update(self: CameraController, dt: number)
 		local midpoint = pivot:Lerp(point, 0.5)
 		local flat = Vector3.new(midpoint.X - pivot.X, 0, midpoint.Z - pivot.Z)
 		if flat.Magnitude > 0.1 then
-			self.TargetYaw = yawOf(flat)
+			self.TargetYaw += math.clamp(wrap(yawOf(flat) - self.TargetYaw), -LOCK_TURN * dt, LOCK_TURN * dt)
 		end
 		local separation = (point - pivot).Magnitude
 		local elevation = point.Y - pivot.Y
 		-- Pitch toward a tall target as if it stood at least 2 x LOCK_PITCH_NEAR away: a 1.7x Bull at
 		-- 7 studs pitched the lens up 16 degrees from floor height and filled the frame (post-F26 Step 4).
-		self.TargetPitch = math.clamp(math.atan2(elevation * 0.5, math.max(flat.Magnitude, LOCK_PITCH_NEAR)) - math.rad(10), PITCH_MIN, PITCH_MAX)
+		self.TargetPitch = math.clamp(math.atan2(elevation * 0.5, math.max(flat.Magnitude, LOCK_PITCH_NEAR)) - math.rad(10), PITCH_MIN, LOCK_LOOK)
 		desiredDistance = math.clamp(MIN_DISTANCE + separation * 0.28 + math.max(elevation, 0) * 0.6, MIN_DISTANCE, MAX_DISTANCE)
+		local steep = math.min(math.atan2(elevation, flat.Magnitude * 2 + LOCK_CLOSE) - LOCK_TOP, LOCK_STEEP)
+		if steep > LOCK_LOOK then
+			self.TargetPitch = steep
+			desiredDistance += (LOCK_CLOSE - desiredDistance) * math.min((steep - LOCK_LOOK) / (LOCK_STEEP - LOCK_LOOK) * 2, 1)
+		end
 		omega = CORRECTION_SPEED * TRAUMA_DRAG[self.HeadTier]
 		if humanoid then
 			humanoid.AutoRotate = false
 		end
+		self.GuardFoe = target.Id -- let go of the lock with the guard up and it stays on him
 		-- StrikeGeometry: face the target freely in neutral, at the shared rate while winding up or
 		-- recovering, and not at all once a swing commits (the server sweeps the committed yaw).
 		-- A strike sent at another foe keeps the body on that foe until it is over (Strike.heldAim).
@@ -581,12 +600,31 @@ function Controller.Update(self: CameraController, dt: number)
 		-- Unlocked, walking turns the body only in neutral; a committed swing keeps its facing.
 		local snapshot = own.Snapshot
 		humanoid.AutoRotate = snapshot == nil or Strike.turnStep(snapshot.State, 0, 0, 1) == math.huge
+		-- With Flow on, a raised guard turns to face a foe, at the guard's own rate.
+		local facing: number? = nil
+		if snapshot and (snapshot.State == "Blocking" or snapshot.State == "Blockstun" or snapshot.State == "Deflecting") and own.Model:GetAttribute("AsuraFlow") == true then
+			local foes, move = {}, humanoid.MoveDirection
+			for _, entity in self.State.Entities do
+				if entity.Root and entity ~= own and self.State:IsHostile(entity) and self.State:IsAlive(entity) then
+					local offset = Controller.drawnPosition(entity) - root.Position
+					if math.abs(offset.Y) < GUARD_HEIGHT then table.insert(foes, { entity.Id, offset.X, offset.Z }) end
+				end
+			end
+			self.GuardFoe, facing = Strike.guardFoe(move.X, move.Z, foes, self.GuardFoe)
+			local current = Strike.yaw(root.CFrame.LookVector.X, root.CFrame.LookVector.Z)
+			if facing and current then
+				root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, Strike.turn(current, facing, Strike.turnStep(snapshot.State, 0, 0, dt)), 0)
+			end
+		else
+			self.GuardFoe = nil
+		end
 	end
 
 	self.Yaw.Value = self.TargetYaw + wrap(self.Yaw.Value - self.TargetYaw)
 	stepSpring(self.Yaw, self.TargetYaw, omega, dt)
 	stepSpring(self.Pitch, self.TargetPitch, omega, dt)
 	stepSpring(self.Distance, desiredDistance, 8, dt)
+	stepSpring(self.Level, if target then 1 else 0, 8, dt)
 	local bodies = hostileBodies(self, own)
 	stepSpring(self.Room, math.max(bigDistance(bodies, root.Position) - desiredDistance, 0), 8, dt)
 	stepSpring(self.ShoulderSpring, self.Shoulder, 10, dt)
@@ -607,7 +645,11 @@ function Controller.Update(self: CameraController, dt: number)
 	-- swings up and looks down over the player (Studio: the sealed fog gate held it 4.5 studs off the head).
 	local shoulder = (BASE_OFFSET.X + (DUEL_SIDE - BASE_OFFSET.X) * self.Duel.Value) * self.ShoulderSpring.Value
 	local heading = self.Yaw.Value + self.SideYaw.Value
-	local plain = CFrame.fromEulerAnglesYXZ(self.Pitch.Value, heading, 0)
+	local function stand(pitch: number): number
+		local level = math.min(pitch, LOCK_STAND) + math.max(pitch - LOCK_LOOK, 0)
+		return pitch + (level - pitch) * self.Level.Value
+	end
+	local plain = CFrame.fromEulerAnglesYXZ(stand(self.Pitch.Value), heading, 0)
 	local plainOrigin = plain:VectorToWorldSpace(Vector3.new(shoulder * 0.35, 0, 0))
 	local plainBoom = plain:VectorToWorldSpace(Vector3.new(shoulder, 0, self.Distance.Value)) - plainOrigin
 	local plainHit = Workspace:Spherecast(pivot + plainOrigin, PROBE_RADIUS, plainBoom, params)
@@ -615,8 +657,9 @@ function Controller.Update(self: CameraController, dt: number)
 	stepSpring(self.Crane, Clearance.crane(self.BoomRatio), 6, dt)
 	local pitch = math.max(self.Pitch.Value - self.Crane.Value, PITCH_MIN)
 	local rotation = CFrame.fromEulerAnglesYXZ(pitch + swayPitch, heading, self.Roll + swayRoll + self.MovementTilt.Value)
-	local origin = pivot + rotation:VectorToWorldSpace(Vector3.new(shoulder * 0.35, 0, 0))
-	local desired = pivot + rotation:VectorToWorldSpace(Vector3.new(shoulder, 0, self.Distance.Value + self.Room.Value))
+	local boom = CFrame.fromEulerAnglesYXZ(stand(pitch) + swayPitch, heading, self.Roll + swayRoll + self.MovementTilt.Value)
+	local origin = pivot + boom:VectorToWorldSpace(Vector3.new(shoulder * 0.35, 0, 0))
+	local desired = pivot + boom:VectorToWorldSpace(Vector3.new(shoulder, 0, self.Distance.Value + self.Room.Value))
 
 	local offset = desired - origin
 	local length = offset.Magnitude

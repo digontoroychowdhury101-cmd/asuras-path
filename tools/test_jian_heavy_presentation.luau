@@ -549,6 +549,26 @@ do
 	check("T-02 every other swing is one soft stroke in its weapon's own colour, its pieces meeting at one width", stock, #plain)
 	check("T-02 it is thin where it starts, broad past its middle and pointed at its end", #plain >= 2 and plain[1].Width0 < 0.05 and plain[#plain].Width1 < 0.05 and widest > 0.3 and widest < 0.5, widest)
 
+	-- A cut is baked as three or four places some 40 degrees apart: laid straight it was a wire hoop with corners, and a stab, whose tip
+	-- moves less than a stud, was a solid wedge (the Monk's film, 24 Dec).
+	for _, move in { "Jian_L2", "Jian_L3", "Dao_L1", "Guandao_L1" } do
+		local pieces = beams(move)
+		local round = #pieces >= 3
+		for i, b in pieces do
+			local long = (b.Attachment1.Position - b.Attachment0.Position).Magnitude
+			round = round and b.Segments >= 6 and b.CurveSize0 > long * 0.3 and b.CurveSize0 < long * 0.4 and b.CurveSize1 == b.CurveSize0 and (i == 1 or b.Attachment0 == pieces[i - 1].Attachment1)
+			-- it leaves and arrives leaning at most half a turn's angle off the straight line between its ends
+			for _, a in { b.Attachment0, b.Attachment1 } do round = round and a.CFrame.RightVector:Dot((b.Attachment1.Position - b.Attachment0.Position).Unit) > math.cos(math.rad(30)) end
+		end
+		check("T-02 " .. move .. " bends through its places with no corner", round, #pieces)
+	end
+	for _, move in { "Jian_L1", "Jian_L4" } do
+		local slim = true
+		local pieces = beams(move)
+		for _, b in pieces do slim = slim and (b.Attachment1.Position - b.Attachment0.Position).Magnitude > 2 * math.max(b.Width0, b.Width1) end
+		check("T-02 the stab " .. move .. " is one slim streak, not a wedge", slim and #pieces == 2, #pieces)
+	end
+
 	-- A hit freeze holds the arc at full width; the fade resumes on the clip clock once it ends (creator video 09).
 	do
 		local data = Trajectories.forMove("Jian_L1")

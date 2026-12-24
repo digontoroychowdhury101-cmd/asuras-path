@@ -1,6 +1,7 @@
 --!strict
 local Debris=game:GetService("Debris")
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
+local Settings=require(Shared.Shared.CombatSettings)
 local Combat=require(Shared.Simulation.CombatRules)
 local Characters=require(script.Parent.CharacterService)
 local Magic=require(script.Parent.MagicService)
@@ -10,6 +11,8 @@ local seen: {[number]: number}={}
 local telegraphs: {[number]: number}={}
 local waiting: {[number]: string}={} -- an effect telegraphed and not yet released
 local disconnect: (() -> ())?=nil
+local landed: {[number]: number}={} -- the swing whose pull or launch has taken hold: one foe a swing
+local unheard: (() -> ())?=nil
 local removed: (() -> ())?=nil
 local function pull(e: any,point: Vector3)
  local delta=point-e.Root.Position;if delta.Magnitude<0.1 then return end
@@ -23,9 +26,40 @@ local function pull(e: any,point: Vector3)
   if root.Parent and e.Root==root then local v=root.AssemblyLinearVelocity;root.AssemblyLinearVelocity=Vector3.new(0,v.Y,0) end
  end)
 end
+local function throws(move: any): boolean return move.Effect=="Pull" or move.Effect=="Launch" end
+-- The chain's pull and the daggers' launch, on a foe their blow has hurt.
+local function throw(e: any,target: any,move: any)
+ local delta=target.Root.Position-e.Root.Position
+ if landed[e.Id]==e.Fighter.MoveStart or target.Fighter.State=="KO" or delta.Magnitude<=0.1 then return end
+ landed[e.Id]=e.Fighter.MoveStart
+ -- Read before the pull moves anyone; pulledSelf is true when the attacker travels to the target (the boss branch).
+ local from=target.Root.Position
+ Characters.Cue("WeaponEffect",e.Id,{effect=move.Effect,move=move.Id,target=target.Id,x=from.X,y=from.Y,z=from.Z,
+  pulledSelf=move.Effect=="Pull" and (target.Boss and true or false),at=Characters.Now()})
+ if move.Effect=="Launch" then target.Root.AssemblyLinearVelocity+=Vector3.new(0,40,0)
+ elseif target.Boss then pull(e,from-delta.Unit*4)
+ else pull(target,e.Root.Position+e.Root.CFrame.LookVector*4) end
+end
+-- A heavy shoves the ordinary foe it hurt (CombatSettings.Flow), never through a wall and never off an edge. Asked of the blow
+-- itself: a burn that ticks while a heavy is only winding up shoves nobody. Up close the blade lands before the step below
+-- looks for a foe, so a pull or a launch follows from that blow too.
+local function struck(event: any)
+ if event.Kind~="Hit" and event.Kind~="CounterHit" and event.Kind~="Armored" then return end
+ local e,foe,move=Characters.GetEntity(event.Source),Characters.GetEntity(event.Target),event.Move
+ if not e or not foe or not move then return end
+ if throws(move) then -- as the step below: only what stands before the attacker, within the blow's own reach (a colossus is neither)
+  local to=foe.Root.Position-e.Root.Position
+  if to.Magnitude<=move.Reach+e.Fighter.ReachBonus and to.Magnitude>0.1 and to.Unit:Dot(e.Root.CFrame.LookVector)>0.5 then throw(e,foe,move) end
+  return
+ end
+ if event.Kind=="Armored" or not e.Fighter.Flow or move.Kind~="Heavy" or move.Effect or foe.Kind~="Enemy" or not foe.Ordinary then return end
+ local away=(foe.Root.Position-e.Root.Position)*Vector3.new(1,0,1)
+ if away.Magnitude>0.1 then pull(foe,Geometry.footing(foe,away.Unit,Settings.Flow.Shove)) end
+end
 function Effects.Start()
  assert(not disconnect,"WeaponEffects already started")
- removed=Characters.OnEntityRemoved(function(id: number) seen[id]=nil;telegraphs[id]=nil;waiting[id]=nil end)
+ removed=Characters.OnEntityRemoved(function(id: number) seen[id]=nil;telegraphs[id]=nil;waiting[id]=nil;landed[id]=nil end)
+ unheard=Characters.Subscribe(struck)
  disconnect=Characters.OnStep(function(now: number,_dt: number)
   for id,e in Characters.Entities() do
    local f=e.Fighter;local move=f.Move
@@ -39,21 +73,13 @@ function Effects.Start()
    end
    if not move or f.State~="Active" or not move.Effect or seen[id]==f.MoveStart then continue end
    seen[id]=f.MoveStart;waiting[id]=nil
-   if move.Effect=="Pull" or move.Effect=="Launch" then
+   if throws(move) then
+    if landed[id]==f.MoveStart then continue end
     for _,target in Geometry.targets(e,e.Root.Position,move.Reach+f.ReachBonus) do
      local delta=target.Root.Position-e.Root.Position
      if delta.Magnitude>0.1 and delta.Unit:Dot(e.Root.CFrame.LookVector)>0.5 and not Combat.isInvulnerable(target.Fighter,now) then
       local outcome=Characters.ResolveWeaponHit(e.Id,target.Id)
-      if outcome~="Hit" and outcome~="CounterHit" and outcome~="Armored" then break end
-      -- Read before the pull moves anyone; pulledSelf is true when the attacker travels to the target (the boss branch).
-      local struck=target.Root.Position
-      Characters.Cue("WeaponEffect",e.Id,{effect=move.Effect,move=move.Id,target=target.Id,x=struck.X,y=struck.Y,z=struck.Z,
-       pulledSelf=move.Effect=="Pull" and (target.Boss and true or false),at=now})
-      if move.Effect=="Pull" and not target.Boss then
-       pull(target,e.Root.Position+e.Root.CFrame.LookVector*4)
-      elseif move.Effect=="Pull" then
-       pull(e,target.Root.Position-delta.Unit*4)
-      else target.Root.AssemblyLinearVelocity+=Vector3.new(0,40,0) end
+      if outcome=="Hit" or outcome=="CounterHit" or outcome=="Armored" then throw(e,target,move) end
       break
      end
     end
@@ -65,7 +91,8 @@ function Effects.Start()
 end
 function Effects.Destroy()
  if disconnect then disconnect();disconnect=nil end
+ if unheard then unheard();unheard=nil end
  if removed then removed();removed=nil end
- table.clear(seen);table.clear(telegraphs);table.clear(waiting)
+ table.clear(seen);table.clear(telegraphs);table.clear(waiting);table.clear(landed)
 end
 return Effects

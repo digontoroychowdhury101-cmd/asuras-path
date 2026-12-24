@@ -330,15 +330,16 @@ def long_hand(T):
 
 # --------------------------------------------------------------------------------------------- stances (AsuraFoeStance)
 def listening():
-    # The listening hand: he comes up tall out of the guard, turns an ear to the player and opens both arms, front hand
-    # long and palm up, rear hand low behind him. The guard is a narrow shut shape; this is the widest one he has.
-    b = pose(pel=(0.08, -0.16, 0.24), pelR=(0, -30, 0), chest=(5, -4, -7), neck=(-2, -16, 24), lookW=0.75,
-             lh=(-1.72, 1.02, -1.3), lelb=(-0.5, -1, 0.2), lflex=-30, rh=(1.98, -0.02, 0.42), relb=(0.6, -0.5, 1), rflex=-35,
+    # The listening hand: he comes up tall out of the guard, turns his left ear to the player and cups a hand behind it, the other
+    # arm long and level behind him. Never both arms wide: that is his open chest (OpenBack, Last), which says the opposite.
+    # He is following a sound, so the head goes on turning a little after it.
+    b = pose(pel=(0.08, -0.12, 0.22), pelR=(0, -34, 0), chest=(4, -6, -8), neck=(-2, -20, 26), lookW=0.75,
+             lh=(-0.82, 1.47, -0.40), lelb=(-1, -0.95, 0.35), lflex=15, rh=(1.98, 0.5, 0.3), relb=(0.6, -0.5, 1), rflex=-35,
              lf=(-0.5, -0.72, 0, -18, 0), rf=(0.55, 0.52, 0, 40, 0))
     k = [(0.0, b, "inout"),
-         (0.8, dict(b, pel=(0.09, -0.21, 0.25), neck=(-2, -13, 27), lh=(-1.74, 0.95, -1.27), rh=(1.96, -0.07, 0.43)), "inout")]
+         (0.8, dict(b, pel=(0.10, -0.18, 0.18), chest=(1, -4, -9), neck=(-2, -9, 30), lh=(-0.80, 1.42, -0.46), rh=(1.96, 0.42, 0.33)), "inout")]
     return Clip("Monk_Listening", 1.6, k, loop=True, priority="Action", slot="CorruptWanderingMonk.Listening",
-                notes="Listening hand: tall, side-on, head cocked, arms opened wide. Lights are turned aside.")
+                notes="Listening hand: tall, side-on, an ear turned to the player and a hand cupped behind it, the other arm long. Lights are turned aside.")
 
 
 def reach():

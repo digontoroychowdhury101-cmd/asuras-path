@@ -1006,7 +1006,8 @@ do
 		end },
 		TweenInfo = { new = function() return {} end }, require = function(module) return module end,
 	})
-	local space = Soundscape.new({ Own = function()
+	local foes = {}
+	local space = Soundscape.new({ Entities = foes, Own = function()
 		return if listening then { Root = { Position = position } } else nil
 	end }, { State = "" }, weather)
 	local function live(key)
@@ -1047,6 +1048,28 @@ do
 	space:Update(0.2)
 	check("moving above the basin restores Bellwood wind and releases the gate loop",
 		live("Wind") and not live("BasinBirdsInsects") and not live("BasinRibbons"))
+	do -- a duel with the new fight has no music; an old foe, one far off and one that has not seen you leave it alone
+		local attributes = { AsuraFoeTactics = true, AsuraAIMode = "Combat" }
+		local foe = { Root = { Position = position + roblox.Vector3.new(8, 0, 0) }, Model = { GetAttribute = function(_, key) return attributes[key] end } }
+		check("the theme plays before the duel", scored())
+		foes[-1] = foe
+		space:Update(0.2)
+		check("it falls away when the new Monk is on you, and the wind stays", not scored() and live("Wind"))
+		attributes.AsuraAIMode = "Dead"
+		for _ = 1, 19 do space:Update(0.2) end
+		check("it waits after the kill", not scored())
+		for _ = 1, 3 do space:Update(0.2) end
+		check("and comes back", scored())
+		for name, change in { ["an old foe"] = { "AsuraFoeTactics", nil, "Combat" }, ["one that has not seen you"] = { "AsuraFoeTactics", true, "Idle" } } do
+			attributes[change[1]], attributes.AsuraAIMode = change[2], change[3]
+			space:Update(0.2)
+			check(name .. " leaves the theme alone", scored())
+		end
+		attributes.AsuraFoeTactics, attributes.AsuraAIMode, foe.Root.Position = true, "Combat", position + roblox.Vector3.new(60, 0, 0)
+		space:Update(0.2)
+		check("so does one far off", scored())
+		foes[-1] = nil
+	end
 	-- win-87 (ElevenLabs): one overworld score by time of day, and a forest bed under the wind.
 	check("Bellwood by day: the day theme and the forest day bed", live("ThemeDay") and live("ForestDay") and not live("ThemeNight"))
 	weather.Rates.Lanterns = 1

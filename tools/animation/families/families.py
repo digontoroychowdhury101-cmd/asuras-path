@@ -28,6 +28,7 @@ import arts  # noqa: E402
 import fists  # noqa: E402
 import rig  # noqa: E402
 import sais  # noqa: E402
+import scythe  # noqa: E402
 from jianlib import Clip, EASE  # noqa: E402,F401
 from rig import unit  # noqa: E402
 
@@ -305,9 +306,13 @@ FAMILIES = [
                     ("WeaponArt", B(sais.nightfall, "Nightfall Flurry: left, right, left, right, and one full spin.", True))]),
     Family("ChainScythe", [(0, 0, 0.0), (0, 0, -1.0), (1.9, 0, -1.8)], ready=one_handed_ready(grip=(0.65, -0.5, -0.75), dir=(0.15, 0.5, -1), edge=(0, 1, 0.4), lh=(-0.55, -0.55, -0.7)),
            guard={"grip": (0.42, -0.1, -0.9), "dir": yawed(-16, 50), "edge": (0.2, 0.4, -1)}, carry={"grip": (0.85, -0.65, -0.55), "dir": (0.1, 0.1, -1)},
-           notes="Sickle in the right fist, chain hanging from it. The hand motion only: the chain's 15-stud reach is not animated by a body clip.",
-           strikes=[("Light1", S(slash, "Reaping arc.", check=False, radius=1.45, drive=1.2)), ("Light2", S(slash, "Weighted crescent.", check=False, rise=0.5, radius=1.45, drive=1.2)), ("Light3", S(slash, "Chain reversal.", check=False, rise=-0.5, radius=1.45, drive=1.3)),
-                    ("Heavy", S(slash, "Distant snare cast.", check=False, rise=0.4, radius=1.32, step=1.2)), ("Running", S(slash, "Pursuing cut.", check=False, radius=1.36, step=1.3)), ("WeaponArt", S(slash, "Reaper's orbit.", check=False, radius=1.5, drive=1.5, step=1.1))]),
+           notes="Sickle in the right fist; the left hand throws the chain, which the client draws along the server's sweep (HeavyFx.luau).",
+           strikes=[("Light1", B(scythe.reaping_arc, "Reaping Arc: flung flat from behind the left hip.")),
+                    ("Light2", B(scythe.weighted_crescent, "Weighted Crescent: carried overhead, slammed down on a deep knee.")),
+                    ("Light3", B(scythe.chain_reversal, "Chain Reversal: both fists on it, a hammer throw, hanging back off the weight.")),
+                    ("Heavy", B(scythe.distant_snare, "Distant Snare: whirled, cast, and hauled in with the whole back.")),
+                    ("Running", B(scythe.pursuing_reap, "Pursuing Cut: two strides, a low skid, the chain thrown through it.")),
+                    ("WeaponArt", B(scythe.reapers_orbit, "Reaper's Orbit: one full turn, tipped away from the weight."))]),
     Family("WarFan", [(0, 0, 0), (0, 0, -0.4), (0, 0, -2.4)], ready=one_handed_ready(grip=(0.5, -0.4, -0.95), dir=(0.1, 0.25, -1), edge=(0, 1, 0.3), lh=(-0.7, -0.5, -0.3)),
            guard={"grip": (0.15, 0.0, -1.0), "dir": yawed(-30, 24), "edge": (0.3, 1, 0.3)}, carry={"grip": (0.8, -0.55, -0.55), "dir": (0.1, 0.1, -1)},
            notes="Open iron fan in one hand: short, turning cuts with the wrist; the free arm counterbalances.",
@@ -353,14 +358,25 @@ def dash(direction):
 
 
 def deathblow_attacker():
+    """The blade is through at 0.46 s: the game holds its sound, blood and longest stop for that (WorldState.DeathblowLands), so
+    everything after it plays 0.16 s late and the way out has to be done by 0.8."""
     f = UNIVERSAL_FAMILY
+    low = {"rf": (0.45, -1.6, 0, -6, 0), "lf": (-0.7, 0.45, 0, 55, 0)}
+    hold = lambda x, y, z: fists.left((x, y, z), (0.1, 0.35, -1), (-0.3, 1, 0.3), (-1, -0.6, 0.2))
     keys = [(0, pose(f), "linear"),
-            (0.3, {"grip": (0.62, 0.05, -0.85), "dir": yawed(4, 62), "edge": (0, 0.45, 1), "pel": (0.05, -0.5, 0.1), "chest": (-4, -4, 0), "lh": (-0.45, -0.28, -0.52)}, "inout"),
-            (0.55, {"lh": (-0.62, -0.75, -0.72), "grip": (0.3, -0.72, -1.2), "dir": yawed(0, -32), "edge": (0, 1, 0), "pel": (0.05, -0.85, -0.4), "pelR": (0, 26, 0), "chest": (26, -2, 0), "rf": (0.42, -1.1, 0, -6, 0)}, "snap"),
-            (0.8, {"grip": (0.3, -0.76, -1.18), "chest": (28, -2, 0)}, "linear"),
-            (0.95, {"grip": (0.35, -0.68, -1.1), "chest": (14, -6, 0), "pel": (0.05, -0.55, -0.1), "lh": (-0.42, -0.52, -0.62)}, "inout"),
+            # The left hand takes hold of him; the blade goes back beside the ear, level, and waits a moment.
+            (0.15, {**sais.right((0.95, 0.35, -0.2), yawed(4, 22), (0, 1, 0.3), (1, -0.1, 0.9)), **hold(-0.5, 0.65, -1.9), **fists.body(-26, -4, 0.5, 0.1), "rf": (0.45, -0.8, 0, -8, 0), "lf": (-0.7, 0.6, 0, 50, 0)}, "inout"),
+            (0.33, {**sais.right((1.1, 0.7, 0.3), yawed(2, 8), (0, 1, 0.3), (1, 0.1, 0.9)), **hold(-0.45, 0.6, -1.95), **fists.body(-44, -8, 0.42, -0.1, 0.05), "rf": (0.45, -1.0, 0.18, -8, 6)}, "inout"),
+            # Hauled onto it as the whole body goes in behind the hilt.
+            (0.46, {**sais.right((0.4, 0.1, -2.05), yawed(-3, -13), (0, 1, 0.2), (1, -0.6, 0.4)), **hold(-0.75, 0.35, -1.5), **fists.body(40, 20, 0.85, 0.65, -0.05), **low}, "in2"),
+            (0.56, {**sais.right((0.38, -0.02, -2.3), yawed(-3, -14), (0, 1, 0.2), (1, -0.6, 0.4)), **hold(-0.8, 0.25, -1.4), **fists.body(46, 26, 0.95, 0.75, -0.05), **low}, "out"),
+            # The palm shoves him off as the hips tear the blade out and past.
+            (0.67, {**sais.right((1.35, 0.2, -0.45), yawed(18, -4), (0, 1, 0.2), (1, -0.2, 0.9)), **fists.left_palm((-0.35, 0.45, -2.35)), **fists.body(-34, 4, 0.75, 0.35, 0.0), **low}, "in2"),
+            (0.75, {**sais.right((1.75, -0.35, 0.35), yawed(75, -22), (0.3, 0.9, 0.2), (1, -0.2, 0.7)), **fists.left_palm((-0.4, 0.4, -2.1)), **fists.body(-54, 0, 0.78, 0.3, 0.0), **low}, "out"),
+            (0.88, {**sais.right((1.65, -0.6, 0.3), yawed(68, -24), (0.3, 0.9, 0.2), (1, -0.2, 0.7)), **fists.left((-0.75, -0.2, -1.2), (0.1, 0.2, -1)), **fists.body(-46, 0, 0.74, 0.3, 0.0), **low}, "linear"),
             (1.1, pose(f), "inout")]
-    return FamilyClip(f, "Fighter_DeathblowAttacker", 1.1, keys, priority="Action4", slot="Deathblow_Attacker", notes="Raised, driven finishing strike; state length 1.1 s (CombatSettings).")
+    return FamilyClip(f, "Fighter_DeathblowAttacker", 1.1, keys, priority="Action4", slot="Deathblow_Attacker", feet_free=[(0.0, 1.1)],
+                      notes="Takes hold, drives the blade through at 0.46 s, leans on it, shoves him off and tears it out; state length 1.1 s (CombatSettings).")
 
 
 def deathblow_victim():
@@ -368,9 +384,13 @@ def deathblow_victim():
     knees = {"pel": (0.0, -1.3, 0.25), "pelR": (0, 0, 0), "chest": (24, 0, 0), "neck": (14, 0, 0), "lookW": 0.1, "grip": (0.75, -1.25, -0.35), "dir": yawed(10, -20), "lh": (-0.75, -1.25, -0.35), "lfing": (0, -1, 0), "lpalm": (1, 0, 0),
              "lf": (-0.5, 0.35, 0, 8, 0), "rf": (0.5, -0.3, 0, -8, 0)}
     keys = [(0, pose(f), "linear"), (0.3, knees, "out"),
-            (0.62, {"chest": (-22, 0, 0), "neck": (-18, 0, 0), "pel": (0.0, -1.2, 0.35)}, "snap"),
-            (1.6, {"chest": (6, 0, 0), "neck": (20, 0, 0), "pel": (0.0, -1.36, 0.3)}, "inout")]
-    return FamilyClip(f, "Fighter_DeathblowVictim", 1.6, keys, priority="Action4", slot="Deathblow_Victim", feet_free=[(0.0, 0.3)], notes="Forced to the knees, jolts at the blow, sinks; state length 1.6 s.")
+            (0.45, {"chest": (4, 0, 0), "neck": (-8, 0, 0), "pel": (0.0, -1.22, 0.1)}, "inout"),  # hauled up by the collar
+            # Folds over the blade, hangs on it, and is thrown back off it.
+            (0.53, {"chest": (34, 6, 0), "neck": (26, 0, 6), "pel": (0.0, -1.24, 0.5), "grip": (0.8, -1.0, -0.12), "lh": (-0.75, -1.0, -0.12)}, "snap"),
+            (0.66, {"chest": (36, 6, 0), "neck": (30, 0, 8), "pel": (0.0, -1.26, 0.46)}, "linear"),
+            (0.76, {"chest": (-26, -8, 0), "neck": (-26, 0, 0), "pel": (0.0, -1.16, 0.62), "grip": (1.1, -0.95, 0.35), "lh": (-1.1, -0.95, 0.35)}, "snap"),
+            (1.6, {"chest": (6, 0, 0), "neck": (20, 0, 0), "pel": (0.0, -1.36, 0.3), "grip": knees["grip"], "lh": knees["lh"]}, "inout")]
+    return FamilyClip(f, "Fighter_DeathblowVictim", 1.6, keys, priority="Action4", slot="Deathblow_Victim", feet_free=[(0.0, 0.3)], notes="Forced to the knees, hauled onto the blade at 0.46 s, folds over it, thrown off it, sinks; state length 1.6 s.")
 
 
 def altar_rest():

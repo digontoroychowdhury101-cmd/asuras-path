@@ -719,6 +719,32 @@ print(string.format("steady %.1f-%.1f s (%d frames): fade writes %d on %d frames
 	busy(before, "Fade", STEADY_FROM, STEADY_TO), steady.Filter + steady.Group, sum(before, "Filter", STEADY_FROM, STEADY_TO) + sum(before, "Group", STEADY_FROM, STEADY_TO),
 	steady.Tagged, sum(before, "Tagged", STEADY_FROM, STEADY_TO), steady.Scans, sum(before, "Scans", STEADY_FROM, STEADY_TO), #now.Detached, #before.Detached))
 
+-- The guard that turns (CombatSettings.Flow): not locked on, a raised guard comes round to a foe; nothing turns it without Flow.
+local function guard(flow, seconds, move, setup)
+	local w = newWorld(NOW)
+	local hero = w.rig("Hero", 1, "Player", V3.new(0, 3, 0))
+	w.rig("Bandit", 2, "Enemy", V3.new(8 * math.sin(math.rad(120)), 3, -8 * math.cos(math.rad(120))))
+	hero.Humanoid.MoveDirection = move or V3.new(0, 0, 0)
+	hero.Model:SetAttribute("AsuraFlow", flow)
+	hero.Snapshot = { State = "Blocking", StateElapsed = 0, StateDuration = 0 }
+	w.View = w.Controller.new(w.State)
+	if setup then setup(w) end
+	w.run(seconds, function() end)
+	local look = prop(hero.Root, "CFrame").LookVector
+	ACTIVE = nil
+	return math.deg(math.atan2(look.X, -look.Z)), prop(hero.Humanoid, "AutoRotate")
+end
+local turned, free = guard(true, 0.2)
+check(string.format("a guard is 48 degrees round after 0.2 s (%.1f)", turned), math.abs(turned - 48) < 4.1 and free == false)
+check("and faces him in the end", math.abs(guard(true, 1) - 120) < 0.1)
+check("backing away from him changes nothing", math.abs(guard(true, 1, V3.new(-1, 0, 0)) - 120) < 0.1)
+check("a nearer foe on the floor below is left alone", math.abs(guard(true, 1, nil, function(w) w.rig("Below", 3, "Enemy", V3.new(-2, -9, 0)) end) - 120) < 0.1)
+check("let go of a lock with the guard up, and it stays on him", math.abs(guard(true, 2.5, nil, function(w)
+	w.rig("Other", 3, "Enemy", V3.new(-7, 3, 0))
+	w.at(0.05, function() w.camera(function() w.View:SetLock(2) end) end)
+	w.at(1.5, function() w.camera(function() w.View:SetLock(nil) end) end)
+end) - 120) < 0.6)
+check("without Flow it stays where it was", math.abs(guard(nil, 1)) < 0.1)
 -- The Bulwark (1.7 scale) at the player's side with the lock on nobody: the lens stands back, the wall tilt is judged from
 -- where it always was, his chest fades where it hides the player and his hammer stays solid.
 do
@@ -816,6 +842,36 @@ do
 	end
 	local sway = swing(0.6)
 	check("a dodge out and a step back in barely turns the view", sway < 9, sway)
+	do -- he runs past, from 5 studs before you to 5 behind (Pipeline's film of 24 Dec)
+		stand(-5)
+		w.run(w.Now + 1, function() end)
+		local was, fastest, settled = view.Camera.CFrame.LookVector, 0, nil
+		local began = w.Now
+		for i = 1, 90 do
+			w.place(bull, V3.new(0.4, 3, -5 + math.min(i / 9, 1) * 10))
+			w.run(w.Now + DT, function() end)
+			local look = view.Camera.CFrame.LookVector
+			fastest = math.max(fastest, math.deg(math.acos(math.clamp(look:Dot(was), -1, 1))))
+			was = look
+			local him = view.Camera.CFrame:PointToObjectSpace(bull.Root.Position)
+			if not settled and him.Z < 0 and math.deg(math.atan2(math.abs(him.X), -him.Z)) < 20 then settled = w.Now - began end
+		end
+		check("a foe running past does not flip the picture", fastest < 9, fastest)
+		check("and he is in it again soon after", settled and settled < 0.75, settled)
+		stand(-6)
+	end
+	-- Skarn over the arena: near and far, low and high. The lens stays off the ground (0; the player's root is at 3) and the
+	-- player stays in the picture above the bars, whose top is 24 degrees under its middle.
+	for _, at in { V3.new(0, 18, -40), V3.new(0, 33, -30), V3.new(0, 33, -12), V3.new(0, 45, -60), V3.new(0, 55, -18), V3.new(0, 55, -26), V3.new(0, 55, -40) } do
+		w.place(bull, at)
+		w.run(w.Now + 3, function() end)
+		local lens = view.Camera.CFrame
+		local me, him = lens:PointToObjectSpace(hero.Root.Position), lens:PointToObjectSpace(bull.Root.Position)
+		local below, above = math.deg(math.atan2(-me.Y, -me.Z)), math.deg(math.atan2(him.Y, -him.Z))
+		local said = string.format("(%d up, %d off): lens %.1f over the floor, he stands %.0f under the middle, the foe %.0f over it", at.Y - 3, -at.Z, lens.Position.Y, below, above)
+		check("a foe overhead leaves the lens off the ground " .. said, lens.Position.Y > 1.2)
+		check("and both of them in the picture " .. said, below < 24 and above < 35)
+	end
 	do
 		stand(-6)
 		w.place(bull, V3.new(0, 40, -6))

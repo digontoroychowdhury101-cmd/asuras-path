@@ -118,6 +118,12 @@ run(impact + 2.3)
 local whooshes = {}
 for _, s in played do if s.Key == "GithubWhooshLight" then table.insert(whooshes, s.Pitch) end end
 check("four whooshes escalate", #whooshes == 4 and whooshes[4] > whooshes[3] and whooshes[3] > whooshes[2] and whooshes[2] > whooshes[1])
+-- 24 Dec: each of the four cuts draws its light as far as it hurts, as his other cuts do. Debris is a stand-in here, so the parts are cleared by hand.
+check("the four cuts draw their light", fxCount() >= 4, fxCount())
+do
+	local folder = camera:FindFirstChild("ShenFx")
+	for _, p in if folder then folder:GetChildren() else {} do p:Destroy() end
+end
 
 -- 2. a posture break during the bead windup ends everything still in his hand
 table.clear(played)

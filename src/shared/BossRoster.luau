@@ -116,7 +116,8 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	world.Bosses.VenerableBaize.StopRamp = 0.35
 	-- The Bull fights with his own boss-only maul and tower shield (post-F26 step 6, D1).
 	-- Shown as the Horned Bulwark. The id, weapon id and "Bull" clip prefix still refer to the Bull.
-	duo.Partner = { Name = "The Horned Bulwark", Weapon = "IronBullMaul", Stats = { MaxHP = 1600, MaxStamina = 320, PostureCapacity = 460, PoiseArmor = 0.9 },
+	duo.Partner = { Name = "The Horned Bulwark", Weapon = "IronBullMaul", Stats = { MaxHP = 1600, MaxStamina = 320, PostureCapacity = 460, PoiseArmor = 0.9,
+		ReachBonus = -1 }, -- his blows are swept at the chest now (AIService) and end where the maul does (measured, 24 Dec 2026)
 		Attacks = Attacks.Bull, Affinity = "Iron", Scale = 1.7 }
 	duo.Affinity = "Lightning"
 	-- Their Pursuit clips plant the feet until 0.6 s and bound onto the 1 s contact; other gap closers keep the glide until

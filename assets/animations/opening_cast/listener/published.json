@@ -1,0 +1,188 @@
+{
+  "CorruptWanderingMonk_V1.Death": {
+    "id": "rbxassetid://103554756029654",
+    "keyframes": 53,
+    "length": 0.9,
+    "slot": "CorruptWanderingMonk_V1.Death"
+  },
+  "CorruptWanderingMonk_V1.Deathblow_Victim": {
+    "id": "rbxassetid://135587562408769",
+    "keyframes": 61,
+    "length": 1.6,
+    "slot": "CorruptWanderingMonk_V1.Deathblow_Victim"
+  },
+  "CorruptWanderingMonk_V1.Guard": {
+    "id": "rbxassetid://133598450754051",
+    "keyframes": 6,
+    "length": 1.6,
+    "slot": "CorruptWanderingMonk_V1.Guard"
+  },
+  "CorruptWanderingMonk_V1.GuardImpact": {
+    "id": "rbxassetid://126094652570448",
+    "keyframes": 16,
+    "length": 0.316667,
+    "slot": "CorruptWanderingMonk_V1.GuardImpact"
+  },
+  "CorruptWanderingMonk_V1.HangingPalm": {
+    "id": "rbxassetid://117350610351674",
+    "keyframes": 63,
+    "length": 1.55,
+    "slot": "CorruptWanderingMonk_V1.HangingPalm"
+  },
+  "CorruptWanderingMonk_V1.Heavy": {
+    "id": "rbxassetid://137388357102330",
+    "keyframes": 38,
+    "length": 0.616667,
+    "slot": "CorruptWanderingMonk_V1.Heavy"
+  },
+  "CorruptWanderingMonk_V1.Hitstun_Heavy": {
+    "id": "rbxassetid://85117474524364",
+    "keyframes": 42,
+    "length": 0.7,
+    "slot": "CorruptWanderingMonk_V1.Hitstun_Heavy"
+  },
+  "CorruptWanderingMonk_V1.Hitstun_Light": {
+    "id": "rbxassetid://79601975097324",
+    "keyframes": 22,
+    "length": 0.366667,
+    "slot": "CorruptWanderingMonk_V1.Hitstun_Light"
+  },
+  "CorruptWanderingMonk_V1.HurtStance": {
+    "id": "rbxassetid://129737711529090",
+    "keyframes": 13,
+    "length": 2.1,
+    "slot": "CorruptWanderingMonk_V1.HurtStance"
+  },
+  "CorruptWanderingMonk_V1.HurtWalk": {
+    "id": "rbxassetid://92297154916259",
+    "keyframes": 37,
+    "length": 0.6,
+    "slot": "CorruptWanderingMonk_V1.HurtWalk"
+  },
+  "CorruptWanderingMonk_V1.Idle": {
+    "id": "rbxassetid://120895158518090",
+    "keyframes": 14,
+    "length": 2.4,
+    "slot": "CorruptWanderingMonk_V1.Idle"
+  },
+  "CorruptWanderingMonk_V1.Last": {
+    "id": "rbxassetid://138220783327541",
+    "keyframes": 12,
+    "length": 1.6,
+    "slot": "CorruptWanderingMonk_V1.Last"
+  },
+  "CorruptWanderingMonk_V1.Light1": {
+    "id": "rbxassetid://115399804958001",
+    "keyframes": 15,
+    "length": 0.233333,
+    "slot": "CorruptWanderingMonk_V1.Light1"
+  },
+  "CorruptWanderingMonk_V1.Light2": {
+    "id": "rbxassetid://106923101198303",
+    "keyframes": 16,
+    "length": 0.25,
+    "slot": "CorruptWanderingMonk_V1.Light2"
+  },
+  "CorruptWanderingMonk_V1.Light3": {
+    "id": "rbxassetid://86927632841256",
+    "keyframes": 18,
+    "length": 0.283333,
+    "slot": "CorruptWanderingMonk_V1.Light3"
+  },
+  "CorruptWanderingMonk_V1.Light4": {
+    "id": "rbxassetid://134052215080921",
+    "keyframes": 21,
+    "length": 0.333333,
+    "slot": "CorruptWanderingMonk_V1.Light4"
+  },
+  "CorruptWanderingMonk_V1.LightLead": {
+    "id": "rbxassetid://84493900985203",
+    "keyframes": 26,
+    "length": 0.416667,
+    "slot": "CorruptWanderingMonk_V1.LightLead"
+  },
+  "CorruptWanderingMonk_V1.Listening": {
+    "id": "rbxassetid://86371714815884",
+    "keyframes": 15,
+    "length": 1.6,
+    "slot": "CorruptWanderingMonk_V1.Listening"
+  },
+  "CorruptWanderingMonk_V1.LongHand": {
+    "id": "rbxassetid://81670123048323",
+    "keyframes": 66,
+    "length": 1.55,
+    "slot": "CorruptWanderingMonk_V1.LongHand"
+  },
+  "CorruptWanderingMonk_V1.Move": {
+    "id": "rbxassetid://130253725934131",
+    "keyframes": 10,
+    "length": 0.7,
+    "slot": "CorruptWanderingMonk_V1.Move"
+  },
+  "CorruptWanderingMonk_V1.OpenBack": {
+    "id": "rbxassetid://101883007437429",
+    "keyframes": 43,
+    "length": 0.7,
+    "slot": "CorruptWanderingMonk_V1.OpenBack"
+  },
+  "CorruptWanderingMonk_V1.OpenOver": {
+    "id": "rbxassetid://133018361707026",
+    "keyframes": 43,
+    "length": 0.7,
+    "slot": "CorruptWanderingMonk_V1.OpenOver"
+  },
+  "CorruptWanderingMonk_V1.RaisedElbow": {
+    "id": "rbxassetid://99014360138007",
+    "keyframes": 69,
+    "length": 1.2,
+    "slot": "CorruptWanderingMonk_V1.RaisedElbow"
+  },
+  "CorruptWanderingMonk_V1.Reach": {
+    "id": "rbxassetid://129054164356348",
+    "keyframes": 18,
+    "length": 0.5,
+    "slot": "CorruptWanderingMonk_V1.Reach"
+  },
+  "CorruptWanderingMonk_V1.Run": {
+    "id": "rbxassetid://137105680500717",
+    "keyframes": 37,
+    "length": 0.6,
+    "slot": "CorruptWanderingMonk_V1.Run"
+  },
+  "CorruptWanderingMonk_V1.Running": {
+    "id": "rbxassetid://76510711348085",
+    "keyframes": 29,
+    "length": 0.466667,
+    "slot": "CorruptWanderingMonk_V1.Running"
+  },
+  "CorruptWanderingMonk_V1.RunningLead": {
+    "id": "rbxassetid://70713710666173",
+    "keyframes": 18,
+    "length": 0.283333,
+    "slot": "CorruptWanderingMonk_V1.RunningLead"
+  },
+  "CorruptWanderingMonk_V1.StanceBroken": {
+    "id": "rbxassetid://76524578798251",
+    "keyframes": 14,
+    "length": 1.6,
+    "slot": "CorruptWanderingMonk_V1.StanceBroken"
+  },
+  "CorruptWanderingMonk_V1.Walk": {
+    "id": "rbxassetid://124592355896992",
+    "keyframes": 43,
+    "length": 0.7,
+    "slot": "CorruptWanderingMonk_V1.Walk"
+  },
+  "CorruptWanderingMonk_V1.WeaponArt": {
+    "id": "rbxassetid://134777878517266",
+    "keyframes": 37,
+    "length": 0.6,
+    "slot": "CorruptWanderingMonk_V1.WeaponArt"
+  },
+  "CorruptWanderingMonk_V1.WeaponArtLead": {
+    "id": "rbxassetid://97937782220818",
+    "keyframes": 21,
+    "length": 0.366667,
+    "slot": "CorruptWanderingMonk_V1.WeaponArtLead"
+  }
+}

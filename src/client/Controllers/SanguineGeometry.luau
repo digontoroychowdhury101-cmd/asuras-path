@@ -4,6 +4,7 @@ local Geometry = {}
 local rng = Random.new()
 -- A thread of light: soft across its width, even along its length (the swing ribbon's picture). It was a hard neon bar, which showed
 -- beside the soft stroke as soon as that landed (Studio, version 829). `last`: its width at `b`, if not the same.
+local GLOW = "rbxassetid://86438915917473"
 local BAND, SOFT = "rbxassetid://139546609674187", 2.4 -- the picture fades toward its sides, so it is laid this much wider
 function Geometry.line(ctx: any, group: Folder, a: Vector3, b: Vector3, width: number, color: Color3, duration: number, last: number?)
 	if (b - a).Magnitude < 0.03 then return end
@@ -19,9 +20,15 @@ function Geometry.line(ctx: any, group: Folder, a: Vector3, b: Vector3, width: n
 	ctx:Tween(thread, duration, { Width0 = 0, Width1 = 0 })
 end
 function Geometry.pulse(ctx: any, group: Folder, position: Vector3, radius: number, color: Color3, duration: number)
-	local p = ctx:Part(group, "SanguinePulse", Vector3.one * 0.25, CFrame.new(position), color, 0.8)
-	if p then p.Shape = Enum.PartType.Ball end
-	ctx:Tween(p, duration, { Transparency = 1, Size = Vector3.one * math.clamp(radius * 2, 0.5, 12) })
+	-- a soft swell of light, a little lopsided. It was a clean white ball, a disc in front of whoever was struck (the Monk's film, 24 Dec).
+	local p = ctx:Part(group, "SanguinePulse", Vector3.one * 0.25, CFrame.new(position), color, 0.55)
+	if not p then return end
+	local e, size = Instance.new("ParticleEmitter"), math.clamp(radius * 2.6, 0.5, 14)
+	e.Texture, e.Rate, e.Speed, e.Lifetime = GLOW, 0, NumberRange.new(0), NumberRange.new(duration)
+	e.Color, e.LightEmission, e.LightInfluence, e.Rotation = ColorSequence.new(color), 0.8, 0, NumberRange.new(0, 360)
+	e.Size, e.Squash = NumberSequence.new(size * 0.3, size), NumberSequence.new(rng:NextNumber(-0.5, 0.5))
+	e.Transparency, p.Transparency, e.Parent = NumberSequence.new(p.Transparency, 1), 1, p -- the player's reduced-flashes setting is already in it
+	e:Emit(1)
 end
 function Geometry.ring(ctx: any, group: Folder, cf: CFrame, radius: number, color: Color3, duration: number)
 	-- Segmented rings preserve the demo's broken-energy silhouette without large opaque floors.

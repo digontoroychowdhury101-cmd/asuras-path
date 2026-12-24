@@ -1,0 +1,4 @@
+{"sex": "man", "joints": "AsuraBoss_CorruptWanderingMonk_V1", "model": "work/characters/monk_b/fit2/split.npz",
+ "picture": {"file": "outputs/concepts/characters/round3/views.jpg", "front": [0, 0, 800, 1200],
+  "marks": {"shoulders": [[283, 262], [511, 262]], "elbow": [203, 420], "wrist": [138, 550], "fingertip": [100, 678], "chin": [400, 180],
+            "upper arm": [[222, 330], [290, 350]], "knee": [270, 840], "foot": [[1075, 1148], [1246, 1148]]}}}

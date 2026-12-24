@@ -156,7 +156,7 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 	if closer and not partnerBusy and now >= schedule.NextClose and Rules.shouldClose(distance, schedule.FarSince, now, closer.Range, closer.Delay) then
 		schedule.NextClose = now + closer.Cooldown
 		schedule.Next, schedule.WalkFrom = now + 2, nil
-		Attacks.start(id, { Id = "Pursuit", Kind = "Leap", Motion = closer.Motion, Windup = PURSUIT, Radius = 18, Damage = 22, Posture = 30,
+		Attacks.start(id, { Id = "Pursuit", Kind = "Leap", Motion = closer.Motion, Windup = PURSUIT, Radius = 18, Damage = 22, Posture = 30, Height = 4,
 			-- A gap closer with Depart flies only from Depart to the impact; at most 50 studs/s keeps the bound heavy
 			-- (orchestrator 9 Dec). It lands short of a far target and walks the rest; its trigger (closer.Range) is unchanged.
 			-- Depart is authored on the 1 s clip, so it stretches with the windup as the client stretches the clip.

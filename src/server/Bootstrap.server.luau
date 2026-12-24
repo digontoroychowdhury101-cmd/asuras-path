@@ -405,7 +405,7 @@ local ok, problem = xpcall(function(): boolean
 	started.Characters = true
 	mark("Characters")
 	AI.Start()
-	if RunService:IsStudio() then require(Services:WaitForChild("FoeTrial") :: ModuleScript).Start() end -- /monk old, new, two
+	if RunService:IsStudio() then require(Services:WaitForChild("FoeTrial") :: ModuleScript).Start() end -- /monk
 	started.AI = true
 	mark("AI")
 	Sanctuary.Start()

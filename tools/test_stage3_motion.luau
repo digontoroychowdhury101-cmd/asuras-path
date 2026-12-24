@@ -1998,6 +1998,20 @@ do
 		end
 		check("T-TR-06 with no local clip the server's selected blade still draws, on the strike's clock", onBake, #drawn)
 		trails:Destroy()
+
+		-- A blow the server sweeps lower than the root (the Bulwark, Cairn) is drawn as much lower.
+		trails, root, model, swing = fixture(1)
+		swing.Off = true
+		model:SetAttribute("AsuraStrikeDrop", 2.4)
+		model:SetAttribute("AsuraStrike", record(0, 0, 1, "Jian_Heavy", clock - 0.06))
+		trails:Update(1 / 30)
+		local lowered = points(trails.Folder, "StrikeArc")
+		local even = #lowered == #drawn and #drawn > 0
+		for i, at in lowered do
+			even = even and (at + V3.new(0, 2.4, 0) - drawn[i]).Magnitude <= 0.01
+		end
+		check("T-TR-07 a lowered blow is drawn as low as it is swept", even, #lowered)
+		trails:Destroy()
 	end
 
 	-- Debug describes the selected trajectory.

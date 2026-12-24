@@ -53,7 +53,8 @@ local function report(actor: Model, status: string)
 	end
 end
 
--- The candidate names for this actor and the first one present in the library.
+-- The candidate names for this actor and the first one present in the library. A foe's newer body (the same name with _V1) takes the old one's place
+-- wherever he stands, from the moment it is in the library. AsuraStockBody keeps the old one: an actor who borrows the look but fights with a held weapon.
 function Skin.resolve(library: Instance?, actor: Model): (Model?, { string })
 	local encounter = actor:GetAttribute("AsuraEncounter")
 	local key = actor:GetAttribute("AsuraLookKey")
@@ -63,7 +64,8 @@ function Skin.resolve(library: Instance?, actor: Model): (Model?, { string })
 	local names = Schema.templates(lookKey, if type(phase) == "number" then phase else 1,
 		if type(encounter) == "string" then encounter else nil, if type(set) == "string" then set else nil)
 	for _, name in names do
-		local found = library and library:FindFirstChild(name)
+		local newer = if library and not actor:GetAttribute("AsuraStockBody") then library:FindFirstChild(name .. "_V1") else nil
+		local found = newer or (library and library:FindFirstChild(name))
 		if found and found:IsA("Model") then return found, names end
 	end
 	return nil, names
@@ -226,7 +228,7 @@ function Skin.attach(actor: Model): boolean
 	-- A template that carries its own weapon meshes (AsuraRole=Weapon) replaces the costume weapon too;
 	-- otherwise the costume weapon stays visible, so the drawn blade never doubles or vanishes.
 	model:SetAttribute("OwnsWeapon", ownsWeapon)
-	if anySkinned then actor:SetAttribute("AsuraTurnRate", Rigs.TurnRate) end
+	if anySkinned and not (rigDef and rigDef.FreeTurn) then actor:SetAttribute("AsuraTurnRate", Rigs.TurnRate) end
 	-- the swap is one step: the old form goes and the new one shows together, so no client draws a half-built body
 	if old then old:Destroy() end
 	if model == staged then
@@ -252,6 +254,7 @@ function Skin.attach(actor: Model): boolean
 			if tag == nil or tag == (phase or 1) then part.Transparency = if type(base) == "number" then base else 0 end
 		end
 	end
+	actor:SetAttribute("AsuraClipSet", if rigDef then rigDef.Clips else nil)
 	applyBody(actor, template.Name)
 	report(actor, "Template:" .. template.Name)
 	return true

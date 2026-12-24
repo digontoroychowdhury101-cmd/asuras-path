@@ -1,6 +1,7 @@
 --!nonstrict
 -- Boss hazard waves stop with the attack: the real BossAttackService, BossHazards and BossTactics send one BossHazardCancel
--- only while a later ring is still due, and the real BossEffects then drops only that boss's queued rings. Server
+-- for an attack cut short (24 Dec 2026: any attack, since a lane or a burning floor stays to be seen too; before, only one with a ring still
+-- due), and the real BossEffects then drops only what is that boss's. Server
 -- collaborators and the client clock are stubs, and cues arrive with no latency; this is not a Studio view of the rings.
 -- Run from the project root: lune run tools/test_boss_hazard_cancel.luau
 local fs = require("@lune/fs")
@@ -34,8 +35,10 @@ local function actor(id: number, kind: string, position, encounter: string?)
 		Root = { Position = position, CFrame = CF.new(position), AssemblyLinearVelocity = V3.new(0, 0, 0) } }
 	return entities[id]
 end
+-- Hester alone has a body in the world here: her spells read her own poise from it (Firm).
+local Bosses = { SovereignWu = { Id = "SovereignWu", Spawn = V3.new(0, 3, 0), Arena = { Center = V3.new(0, 0, 0), Size = V3.new(200, 40, 200), Radius = 100 }, Phases = { { Stats = { PoiseArmor = 0.5 } }, { Stats = { PoiseArmor = 0.6 } } } } }
 local game = { GetService = function()
-	return { AsurasPath = { Shared = { BossTypes = {}, BossEncounterRules = Rules, WorldDefinitions = { Bosses = {}, FogGates = {} } },
+	return { AsurasPath = { Shared = { BossTypes = {}, BossEncounterRules = Rules, WorldDefinitions = { Bosses = Bosses, FogGates = {} } },
 		Simulation = { CombatRules = {} } } }
 end }
 local Motion = { cancel = function() end, clamp = function(_, v) return v end, begin = function() end, approach = function() end,
@@ -88,7 +91,7 @@ local function advance(to: number)
 	end
 	clock = math.max(clock, to)
 end
-local drawn = {}
+local drawn, screen = {}, Scene.Instance.new("Folder")
 local Effects = Scene.load("src/client/Controllers/BossEffects.luau", {
 	game = { GetService = function(_, name)
 		if name == "TweenService" then return { Create = function() return { Play = function() end } end } end
@@ -99,7 +102,7 @@ local Effects = Scene.load("src/client/Controllers/BossEffects.luau", {
 		return { AsurasPath = { Shared = { EffectsPreference = { flash = function(v) return v end } } } }
 	end },
 	script = { Parent = { WorldStateController = {} } },
-	workspace = { CurrentCamera = Scene.Instance.new("Folder"), GetServerTimeNow = function() return clock end },
+	workspace = { CurrentCamera = screen, GetServerTimeNow = function() return clock end },
 	task = clientTask,
 	TweenInfo = { new = function() return {} end },
 })
@@ -186,9 +189,9 @@ end
 local hammer, bloodWave = Catalog.Bull[2], Catalog.Chimera[1]
 check("the Iron Bull's Colossal Hammer and Shen's Blood Wave are single rings", hammer.Id == "ColossalHammer" and hammer.Repeats == nil
 	and bloodWave.Id == "BloodWave" and bloodWave.Repeats == nil)
-check("a single-ring hazard staggered mid-ring sends no cancel", staggered(hammer, 0.6) == 0 and staggered(bloodWave, 0.6) == 0)
-check("a stagger during the windup sends no cancel", staggered(tremor, -0.5) == 0)
-check("a stagger after the last ring started sends no cancel", staggered(tremor, tremor.Interval + 0.1) == 0)
+check("a single-ring hazard staggered mid-ring sends one cancel", staggered(hammer, 0.6) == 1 and staggered(bloodWave, 0.6) == 1)
+check("a stagger during the windup sends one cancel: its mark goes", staggered(tremor, -0.5) == 1)
+check("and so does a stagger after the last ring started", staggered(tremor, tremor.Interval + 0.1) == 1)
 do
 	local mark = #cues + 1
 	local hit = launch(TITAN, tremor)
@@ -215,6 +218,19 @@ do
 	check("the staggered boss draws one ring and its partner both", rings(0) == 1 and rings(200) == 2)
 end
 
+-- 5b. Broken off, a warning's bars leave the screen, and only his own (24 Dec 2026).
+do
+	fresh()
+	screen:ClearAllChildren()
+	for source, x in { [TITAN] = 0, [PARTNER] = 200 } do
+		Effects.cue({ Kind = "Telegraph", Source = source, Time = clock, Data = { kind = "PerilousSweep", move = "Probe", radius = 20, impact = clock + 2, x = x, y = 0, z = 0 } }, state)
+	end
+	Effects.cue({ Kind = "BossHazardCancel", Source = TITAN, Time = clock, Data = {} }, state)
+	local left = { 0, 0 }
+	for _, p in screen:GetChildren() do left[if p.Position.X < 100 then 1 else 2] += 1 end
+	check("a warning broken off leaves no bar of its own, and his brother's ring stays", left[1] == 0 and left[2] == 32, left[1] .. " " .. left[2])
+end
+
 -- 6. Fight-wide endings still clear every boss's rings; another participant leaving keeps them.
 local function wave(source: number, x: number)
 	return { Kind = "BossHazard", Source = source, Time = clock,
@@ -229,7 +245,7 @@ for _, ending in { { "BossReset", TITAN, 1 }, { "BossDefeated", TITAN, 1 }, { "B
 	check(string.format("%s from %d leaves %d ring(s) for each boss", ending[1], ending[2], ending[3]), rings(0) == ending[3] and rings(200) == ending[3])
 end
 
--- 7. Every attack kind: the server cancels exactly when the client still holds a later ring for it.
+-- 7. Every attack kind, cut short: one cancel takes back all the client shows of it, a ring still queued, a lane or a burning floor (24 Dec 2026).
 local probes = { { Kind = "Leap", Element = "Frost" } }
 for kind in Rules.AttackKinds do table.insert(probes, { Kind = kind }) end
 table.sort(probes, function(a, b) return a.Kind .. (a.Element or "") < b.Kind .. (b.Element or "") end)
@@ -244,19 +260,17 @@ for i, probe in probes do
 	local hit = launch(id, attack)
 	stepAt(id, hit); stepAt(id, hit + 0.5)
 	replay(slice(mark), hit + 0.5)
-	local queued = #jobs > 0
 	boss.Fighter.State = "Hitstun"
 	local after = #cues + 1
 	stepAt(id, hit + 0.6)
 	local sent = count("BossHazardCancel", after)
-	check(label .. ": a cancel is sent exactly when a later ring is queued", sent <= 1 and (sent == 1) == queued)
+	check(label .. ": cut short, one cancel takes its marks back", sent == 1, sent)
 	replay(slice(after), hit + 0.6)
 	check(label .. ": nothing stays queued once the attack stops", #jobs == 0)
 	if sent == 1 then table.insert(retracted, label) end
 	entities[id] = nil
 end
-table.sort(retracted)
-check("exactly the ring-drawing kinds retract (" .. table.concat(retracted, ", ") .. ")", table.concat(retracted, ",") == "Barrage,Leap,Shockwave")
+check("every kind of attack takes its marks back", #retracted == #probes, #retracted)
 
 -- 8. The cue reaches BossEffects through the existing boss-cue routing.
 local interface = fs.readFile("src/client/Controllers/InterfaceController.luau")

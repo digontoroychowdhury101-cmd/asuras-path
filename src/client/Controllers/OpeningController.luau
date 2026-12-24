@@ -141,7 +141,8 @@ function Controller.Start(ui: any, camera: any?)
 	local held: { AnimationTrack } = {}
 	local holding: RBXScriptConnection? = nil
 	local function slump(model: Model?, who: string)
-		local set = Catalog.Characters[Rules.FallClips[who]]
+		local own = model and model:GetAttribute("AsuraClipSet") -- a body with joints of its own falls by its own clip
+		local set = (type(own) == "string" and Catalog.Characters[own]) or Catalog.Characters[Rules.FallClips[who]]
 		local id = set and set.Death and set.Death.Custom
 		if who == "Player" and Rules.PlayerClips.Fall ~= "" then id = Rules.PlayerClips.Fall end
 		local humanoid = model and model:FindFirstChildOfClass("Humanoid")

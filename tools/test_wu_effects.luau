@@ -127,14 +127,30 @@ end
 
 cue("Telegraph", { move = "BloodflameRitual", kind = "Ritual", impact = 2.5, x = 70, y = 5, z = -84, ox = 61, oz = -82 })
 local warning = named("WuRitualWarning")
-check("the ritual warning is at the arena center and owns its five floor edges",
-	warning ~= nil and warning.Position.X == arena.X and warning.Position.Z == arena.Z and tally("BasePart") == 6)
+check("the ritual warning is at the arena center and owns its five floor edges and four beds of embers",
+	warning ~= nil and warning.Position.X == arena.X and warning.Position.Z == arena.Z and tally("BasePart") == 10 and tally("ParticleEmitter") == 5)
 now = 2.5
 cue("BossHazard", { move = "BloodflameRitual", kind = "Ritual", x = arena.X, y = 5.3, z = arena.Z, duration = Catalog.Wu[3].Duration })
 check("ritual impact replaces its warning with five emitters",
 	named("WuRitualWarning") == nil and named("WuRitual") ~= nil and tally("ParticleEmitter") == 5)
 cue("BossHazard", { move = "StarlessSingularity", kind = "Gravity", x = 61, y = 5.3, z = -82, ax = 75, az = -88, duration = 4 })
 local lens = named("WuGravityLens")
+do -- 24 Dec: the floor that burns is shown where the player looks, and never outside the circle that hurts
+	local radius, near60, out = Catalog.Wu[3].Radius, 0, 0
+	local eye = camera.CFrame.Position + camera.CFrame.LookVector * 12
+	for _, bed in camera:GetDescendants() do
+		if bed.Name == "WuRitualFloor" then
+			local from = V3.new(bed.Position.X - arena.X, 0, bed.Position.Z - arena.Z).Magnitude
+			for _, corner in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
+				local at = V3.new(bed.Position.X + corner[1] * bed.Size.X / 2 - arena.X, 0, bed.Position.Z + corner[2] * bed.Size.Z / 2 - arena.Z)
+				if at.Magnitude > radius + 0.01 then out += 1 end
+			end
+			local gap = V3.new(bed.Position.X - eye.X, 0, bed.Position.Z - eye.Z).Magnitude
+			if gap < 60 or from > radius - bed.Size.X * 1.5 then near60 += 1 end
+		end
+	end
+	check("her fire burns round the player, inside the circle that hurts", near60 == 4 and out == 0, near60 .. " near, " .. out .. " outside")
+end
 check("the lens uses the aim, the hazard floor height, and the collapse deadline", lens ~= nil and lens.Position.X == 75
 	and lens.Position.Z == -88 and near(lens.Position.Y, 5.43) and near(lifetimes[lens], 4.3))
 check("overlapping rituals and lenses use eight emitters", tally("ParticleEmitter") == 8)

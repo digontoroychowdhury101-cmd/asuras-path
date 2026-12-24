@@ -247,8 +247,40 @@ local function character(definition: string, ids: { [string]: string }): { [Char
 end
 
 -- The Monk's new body (AsuraClipSet on the model): the same moves solved for its own joints, and four more. Every id of his
--- goes here by its key, as Idle = "rbxassetid://..."; none is uploaded yet.
-local NEW_MONK: { [string]: string } = {}
+-- is here by its key, written from opening_cast/listener/published.json (listener_template.py ids).
+local NEW_MONK: { [string]: string } = {
+	Death = "rbxassetid://103554756029654",
+	Deathblow_Victim = "rbxassetid://135587562408769",
+	Guard = "rbxassetid://133598450754051",
+	GuardImpact = "rbxassetid://126094652570448",
+	HangingPalm = "rbxassetid://117350610351674",
+	Heavy = "rbxassetid://137388357102330",
+	Hitstun_Heavy = "rbxassetid://85117474524364",
+	Hitstun_Light = "rbxassetid://79601975097324",
+	HurtStance = "rbxassetid://129737711529090",
+	HurtWalk = "rbxassetid://92297154916259",
+	Idle = "rbxassetid://120895158518090",
+	Last = "rbxassetid://138220783327541",
+	Light1 = "rbxassetid://115399804958001",
+	Light2 = "rbxassetid://106923101198303",
+	Light3 = "rbxassetid://86927632841256",
+	Light4 = "rbxassetid://134052215080921",
+	LightLead = "rbxassetid://84493900985203",
+	Listening = "rbxassetid://86371714815884",
+	LongHand = "rbxassetid://81670123048323",
+	Move = "rbxassetid://130253725934131",
+	OpenBack = "rbxassetid://101883007437429",
+	OpenOver = "rbxassetid://133018361707026",
+	RaisedElbow = "rbxassetid://99014360138007",
+	Reach = "rbxassetid://129054164356348",
+	Run = "rbxassetid://137105680500717",
+	Running = "rbxassetid://76510711348085",
+	RunningLead = "rbxassetid://70713710666173",
+	StanceBroken = "rbxassetid://76524578798251",
+	Walk = "rbxassetid://124592355896992",
+	WeaponArt = "rbxassetid://134777878517266",
+	WeaponArtLead = "rbxassetid://97937782220818",
+}
 -- Published ids per character (tools/animation/opening_cast/<key>/published.json mirrors these).
 Catalog.Characters = {
 	CorruptWanderingMonk = character("CorruptWanderingMonk", {

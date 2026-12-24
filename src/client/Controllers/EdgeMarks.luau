@@ -9,21 +9,25 @@ local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
 local Plate = require(script.Parent:WaitForChild("EnemyPlate") :: ModuleScript)
 local Shapes = require(script.Parent:WaitForChild("IconShapes") :: ModuleScript)
 local Sakura = require(script.Parent:WaitForChild("SakuraKit") :: ModuleScript)
+local Audio = require(script.Parent:WaitForChild("SpatialAudio") :: ModuleScript)
+local ThreatCode = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath"):WaitForChild("Shared"):WaitForChild("ThreatCode") :: ModuleScript)
 
 local Edge = {}
 
 -- Customization ------------------------------------------------------------------------------
 Edge.Range, Edge.BossRange = 25, 70 -- studs
 Edge.Most = 3 -- marks at once; more would hide the fight
+Edge.Volume = 0.6 -- of the warning's sound; a first guess, not yet heard in play
 -- Where they stand, as shares of the screen: an oval clear of the minimap, the side columns and, below, the warning line.
 Edge.CentreY, Edge.HalfWidth, Edge.HalfUp, Edge.HalfDown = 0.46, 0.285, 0.3, 0.145
 local NARROW, WIDE = math.rad(50), math.rad(135) -- a foe dead behind stands low on one side, never under the player's feet
+local STUNNED = { Hitstun = true, GuardBroken = true, StaminaBroken = true, StanceBroken = true, DeathblowVictim = true }
 local KEEP = math.sin(math.rad(15)) -- this near the line dead behind or dead ahead a mark keeps its side
 Edge.Beyond, Edge.BossBeyond = 4, 20 -- studs past a red blow's reach that it is still marked, for the ground covered before it lands
 local SIZE = 1.4 -- against the overhead warning: the corner of the eye needs it larger
 
 type Mark = { Holder: Frame, Pointer: Frame, Warning: any, Side: number?, Unscale: () -> () }
-type Told = { Raw: string, Class: string, Move: string, Start: number, Impact: number }
+type Told = { Raw: string, Class: string, Move: string, Start: number, Impact: number, Heard: number?, Struck: boolean? }
 export type View = { Gui: ScreenGui, State: any, Marks: { [any]: Mark }, Free: { Mark }, Cues: { [any]: any }, Told: { [any]: Told } }
 
 -- Pure. The foe's direction on the ground, clockwise from where the camera looks: 0 ahead, a half turn behind.
@@ -44,6 +48,7 @@ local function weak(): any
 end
 
 function Edge.new(gui: ScreenGui, state: any): View
+	Audio.preload({ ThreatCode.Marks.Deflect.SoundKey }) -- fetched when first played, it would come after the blow
 	return { Gui = gui, State = state, Marks = {}, Free = {}, Cues = weak(), Told = weak() }
 end
 
@@ -93,8 +98,8 @@ local function release(view: View, entity: any)
 	table.insert(view.Free, mark)
 end
 
--- True while this foe is about to strike this player from outside the view.
-local function unseen(view: View, entity: any, own: any, camera: Camera, now: number): boolean
+-- True while this foe is about to strike this player.
+local function coming(view: View, entity: any, own: any, now: number): boolean
 	local told, cue = read(view, entity, now)
 	if not told or told.Impact < now or told.Impact > now + 3 then return false end
 	local boss = entity.Boss
@@ -110,6 +115,18 @@ local function unseen(view: View, entity: any, own: any, camera: Camera, now: nu
 		if type(cue.x) == "number" and type(cue.z) == "number" then near = math.min(near, math.sqrt((to.X - cue.x) ^ 2 + (to.Z - cue.z) ^ 2)) end
 		if near > cue.radius + (if boss then Edge.BossBeyond else Edge.Beyond) then return false end
 	end
+	return true
+end
+
+-- As the server's guard arc: a blow from there cannot be guarded until the player turns.
+local function behind(own: any, entity: any): boolean
+	local to = entity.Root.Position - own.Root.Position
+	return own.Root.CFrame.LookVector:Dot(to) < Vector3.new(to.X, 0, to.Z).Magnitude * 0.15
+end
+
+-- True while the camera does not show him.
+local function unseen(entity: any, camera: Camera): boolean
+	local boss, from = entity.Boss, entity.Root.Position
 	-- Seen is where the warning is read: over an ordinary foe's head, on any part of a boss's height.
 	local half = if boss then entity.Model:GetExtentsSize().Y * 0.5 else 0
 	local middle = from + Vector3.new(0, if boss then 0 else Plate.Height, 0)
@@ -127,11 +144,23 @@ function Edge.step(view: View)
 	if not own or not own.Root or not camera then return Edge.clear(view) end
 	local shown = 0
 	for entity in view.Marks do
-		if state:Get(entity.Id) == entity and entity.Root and state:IsAlive(entity) and unseen(view, entity, own, camera, now) then shown += 1 else release(view, entity) end
+		if state:Get(entity.Id) == entity and entity.Root and state:IsAlive(entity) and coming(view, entity, own, now) and unseen(entity, camera) then shown += 1 else release(view, entity) end
 	end
 	for _, entity in state.Entities do
-		if entity ~= own and not view.Marks[entity] and entity.Root and entity.Snapshot and state:IsAlive(entity) and state:IsHostile(entity)
-			and unseen(view, entity, own, camera, now) and shown < Edge.Most then
+		if entity == own or not entity.Root or not entity.Snapshot or not state:IsAlive(entity) or not state:IsHostile(entity) or not coming(view, entity, own, now) then continue end
+		local hidden = unseen(entity, camera)
+		-- At the player's back it is heard as well, from where he stands, once a blow. The camera stands behind the player, so he is
+		-- mostly in the picture there. A boss's red blows and every unblockable already have a sound (StingerCues, ThreatMarks).
+		local told = view.Told[entity]
+		-- Knocked out of it, he is heard only if the blow comes after all; a blow for someone else says nothing here.
+		if STUNNED[entity.Snapshot.State] then told.Struck = true end
+		local victim = entity.Model:GetAttribute("AsuraTelegraphTarget")
+		if (hidden or behind(own, entity)) and not entity.Boss and told.Class ~= "Perilous" and told.Heard ~= told.Impact
+			and (victim == nil or victim == own.Id) and (not told.Struck or entity.Snapshot.State == "Startup") then
+			told.Heard = told.Impact
+			Audio.play(ThreatCode.Marks.Deflect.SoundKey, entity.Root, Edge.Volume, false, 1, 2)
+		end
+		if hidden and not view.Marks[entity] and shown < Edge.Most then
 			view.Marks[entity] = table.remove(view.Free) or build(view.Gui)
 			shown += 1
 		end
@@ -150,7 +179,7 @@ function Edge.step(view: View)
 		warning.Class, warning.Start, warning.Impact = told.Class, told.Start, told.Impact
 		warning.Counter = if cue and type(cue.counter) == "string" then cue.counter else nil
 		warning.Thrown = cue ~= nil and (cue.kind == "Barrage" or cue.kind == "Hurl")
-		warning.Turn = own.Root.CFrame.LookVector:Dot(to) < Vector3.new(to.X, 0, to.Z).Magnitude * 0.15 -- as the server's guard arc
+		warning.Turn = behind(own, entity)
 		Plate.draw(warning, now)
 		mark.Holder.Visible = true
 	end

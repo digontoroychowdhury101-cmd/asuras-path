@@ -28,7 +28,7 @@ export type Plate = {
 	Thrown: boolean?, -- EdgeMarks: the warned moment is the release; it lands later, so no press is called for then
 	Gui: BillboardGui, Name: TextLabel, Fill: Frame, Trail: Frame, Posture: Frame, Track: Frame, PostureTrack: Frame, Warn: Frame, Ring: Frame, RingStroke: UIStroke,
 	Cue: TextLabel, Icon: CanvasGroup?, IconKind: string, Trailing: number, Raw: string, Class: string, Start: number, Impact: number, Counter: string?,
-	Adornee: BasePart?, Mode: string, Lift: number, Knots: KnotPips.Row, OpenMark: TextLabel, MarkShown: string,
+	Adornee: BasePart?, Mode: string, Lift: number, Knots: KnotPips.Row, OpenMark: TextLabel, Hand: TextLabel, MarkShown: string,
 	FillRatio: number, TrailRatio: number, PostureRatio: number, PostureColor: Color3, NameColor: Color3,
 	DeferredTelegraphTime: number?, WarningShown: boolean, RingScale: number, RingColor: Color3, RingThickness: number, CueText: string, CueColor: Color3,
 }
@@ -86,11 +86,17 @@ function Plate.build(gui: ScreenGui, entity: any, range: number): Plate
 		Name = "Open", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.5, WIDTH * 0.375 + 4, 0, 67), Size = UDim2.fromOffset(70, 12),
 		TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.2, Visible = false,
 	})
+	-- What a thinking foe is doing (FoeTactics: its open hand, its last offer, an opening), over its head and left of the warning ring,
+	-- as the word for its blow stands right of it. Larger than that word: until its poses are in the game nothing else shows it.
+	local hand = HudKit.label(billboard, "", 16, Enum.Font.GothamBold, C.Gold, {
+		Name = "Hand", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(0.5, -20, 0, 17), Size = UDim2.fromOffset(110, 18),
+		TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.1, Visible = false,
+	})
 	-- A guard's knots sit under the posture bar, where the eye already is when the stance breaks.
 	local knots = KnotPips.build(billboard, UDim2.new(0.5, 0, 0, 72), Vector2.new(0.5, 0), 10, C.Crimson, C.Gold)
 	for key, value in {
 		Gui = billboard, Name = name, Fill = fill, Trail = trail, Posture = posture, Track = track, PostureTrack = postureTrack,
-		Trailing = 1, Adornee = entity.Root, Mode = "Hidden", Lift = 0, Knots = knots, OpenMark = openMark, MarkShown = "",
+		Trailing = 1, Adornee = entity.Root, Mode = "Hidden", Lift = 0, Knots = knots, OpenMark = openMark, Hand = hand, MarkShown = "",
 		FillRatio = 1, TrailRatio = 1, PostureRatio = 0, PostureColor = C.Gold, NameColor = C.Ivory,
 	} :: { [string]: any } do
 		mark[key] = value

@@ -431,6 +431,16 @@ local function actor(key, encounter, phase)
 end
 local zhao, bull = actor("GeneralZhao", "TwinSentinels", 1), actor("IronBull", "TwinSentinels", 1)
 check("each Twin resolves its own template", Skin.resolve(library, zhao).Name == "AsuraBoss_GeneralZhao" and Skin.resolve(library, bull).Name == "AsuraBoss_IronBull_P1")
+do -- the new Monk takes the old one's place as soon as his body is there, and only his
+	local monk = actor("CorruptWanderingMonk", nil, nil)
+	template("AsuraBoss_CorruptWanderingMonk", full)
+	check("today's Monk while the new body is not there", Skin.resolve(library, monk).Name == "AsuraBoss_CorruptWanderingMonk")
+	template("AsuraBoss_CorruptWanderingMonk_V1", full)
+	check("the new body takes his place wherever he stands", Skin.resolve(library, monk).Name == "AsuraBoss_CorruptWanderingMonk_V1")
+	monk:SetAttribute("AsuraStockBody", true)
+	check("one who only borrows the look keeps the old body", Skin.resolve(library, monk).Name == "AsuraBoss_CorruptWanderingMonk")
+	check("and nobody else's", Skin.resolve(library, zhao).Name == "AsuraBoss_GeneralZhao")
+end
 Kit.build(zhao, LOOKS.GeneralZhao, 1)
 check("a valid template binds, hides the rig and the costume but keeps the weapon", Skin.attach(zhao) and zhao:FindFirstChild("AsuraBossSkin")
 	and zhao.UpperTorso.Transparency == 1 and zhao.AsuraAttire.Lamellar0.Transparency == 1 and zhao.AsuraAttire.GuandaoHaft.Transparency == 0

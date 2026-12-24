@@ -16,14 +16,16 @@ local FAR, VERY_FAR, TELEPORT = 160, 320, 60
 Cloth.Rates = table.freeze({ Low = { Step = 1 / 30, Passes = 1 }, Mid = { Step = 1 / 60, Passes = 2 }, High = { Step = 1 / 60, Passes = 3 } })
 
 type Session = { Skin: Model, Actor: Model, Root: BasePart, Bone: Bone, State: any, Limbs: { BasePart }, RestInverse: { CFrame }, LimbBones: { Bone }, LimbAt: { CFrame }, LimbAtInverse: { CFrame },
-	ClothBones: { Bone }, ClothAtInverse: { CFrame }, M: { number }, Clock: number, Last: Vector3?, HitMark: any, Dropped: boolean? }
+	ClothBones: { Bone }, ClothAtInverse: { CFrame }, M: { number }, Clock: number, Last: Vector3?, HitMark: any, Dropped: boolean?, Crowd: boolean, Share: number, Away: number, Dressed: boolean, From: CFrame? }
 local sessions: { [Model]: Session } = {}
 local waiting: { [Model]: boolean } = {}
+local crowd: { Session } = {}
 local beat: RBXScriptConnection? = nil
 
 local function clothData(template: string): any
 	local look, phase = string.match(template, "^AsuraBoss_(.+)_P(%d)$")
 	if look == "GrandmasterShen" then return require(Shared.ShenClothData)[tonumber(phase) :: number] end
+	if template == "AsuraBoss_CorruptWanderingMonk_V1" then return require(Shared.ListenerClothData) end
 	return nil
 end
 
@@ -45,7 +47,7 @@ local function build(skin: Model): Session?
 	local scale = actor:GetScale()
 	local rest = Rigs.rest(actor, def)
 	local s: Session = { Skin = skin, Actor = actor, Root = root, Bone = rootBone, State = Sim.new(data, scale), Limbs = {}, RestInverse = {}, LimbBones = {}, LimbAt = {}, LimbAtInverse = {},
-		ClothBones = {}, ClothAtInverse = {}, M = table.create(#data.limbs * 12, 0), Clock = 0, Last = nil }
+		ClothBones = {}, ClothAtInverse = {}, M = table.create(#data.limbs * 12, 0), Clock = 0, Last = nil, Crowd = data.crowd == true, Share = 2, Away = 0, Dressed = false, From = nil }
 	for i, name in data.limbs do
 		local limb = actor:FindFirstChild(name)
 		local bone = found["Sk_" .. name]
@@ -84,7 +86,24 @@ function Cloth.strain(was: number, dt: number): number
 	return if dt > 1 / 48 then math.min(was + math.min(dt, 0.25), STRAIN + 1) else math.max(was - dt, 0)
 end
 
-local function run(s: Session, dt: number, rate: any, eye: Vector3)
+-- Ordinary foes come in groups (cloth data with `crowd`), so their skirts share one budget: the nearest three move as a boss's does, the next three at the Low
+-- rate, and the others, or any past NEAR studs, keep their last folds and ride the hips (Cloth.rest). One already moving counts as KEEP studs nearer, so two foes
+-- side by side do not take turns. Sets each one's Share: 2, 1 or 0. Pure.
+local FULL, HALF, NEAR, KEEP = 3, 3, 60, 6
+function Cloth.share(crowd: { any })
+	table.sort(crowd, function(a, b) return a.Away - (if a.Share > 0 then KEEP else 0) < b.Away - (if b.Share > 0 then KEEP else 0) end)
+	for i, s in crowd do
+		s.Share = if s.Away > NEAR + (if s.Share > 0 then KEEP else 0) or i > FULL + HALF then 0 elseif i > FULL then 1 else 2
+	end
+end
+
+-- A skirt at rest. Its folds hang from the skeleton's Root, which stands with HumanoidRootPart and not with the hips, so Root itself is carried by what the hips
+-- (their motion in its frame) have done since `from`, and the waist bone, which already follows the hips, gives that back. Returns both Transforms. Pure.
+function Cloth.rest(hips: CFrame, from: CFrame, waistAt: CFrame): (CFrame, CFrame)
+	return hips * from:Inverse(), waistAt:Inverse() * from * waistAt
+end
+
+local function run(s: Session, dt: number, rate: any, eye: Vector3, asleep: boolean?)
 	local M, limbs, inverse = s.M, s.Limbs, s.RestInverse
 	-- the importer's skeleton sits turned from the rig's authored space (180 degrees about Y); a bone's rest is in the skeleton's frame, the limbs and the cloth are in the rig's
 	local rootBone = s.Bone.WorldCFrame
@@ -101,7 +120,7 @@ local function run(s: Session, dt: number, rate: any, eye: Vector3)
 		if limbBone then limbBone.Transform = s.LimbAtInverse[i] * rootInverse * d * rootAt * s.LimbAt[i] end
 	end
 	-- a teleport is not motion: the cloth arrives with him rather than streaming across the map
-	if s.Last and (position - s.Last).Magnitude > TELEPORT then Sim.reset(s.State, M) end
+	if (s.Last and (position - s.Last).Magnitude > TELEPORT) or (s.Clock < 0 and not asleep) then Sim.reset(s.State, M); s.Clock = 0 end
 	s.Last = position
 	local step = rate.Step
 	-- a blow lands: the robe takes it the way the body does (AIService: AsuraHitFrom, AsuraHitMark)
@@ -121,6 +140,15 @@ local function run(s: Session, dt: number, rate: any, eye: Vector3)
 		local humanoid = s.Actor:FindFirstChildOfClass("Humanoid")
 		Sim.drop(s.State, position.Y - (if humanoid then humanoid.HipHeight + s.Root.Size.Y * 0.5 else 3))
 	end
+	if asleep then -- waking, it starts from the sculpt on the body as it stands then
+		local hips = rootInverse * limbs[1].CFrame * inverse[1] * rootAt -- data.limbs[1] is LowerTorso
+		s.From = s.From or (if s.Dressed then hips else CFrame.identity)
+		s.Bone.Transform, s.LimbBones[1].Transform = Cloth.rest(hips, s.From :: CFrame, s.LimbAt[1])
+		s.Clock = -1
+		return
+	elseif s.From then
+		s.Bone.Transform, s.From = CFrame.identity, nil
+	end
 	if away > VERY_FAR then return end -- too far to read: the body still follows, the cloth rests on its last pose
 	if away > FAR then step = math.max(step, 1 / 20) end
 	s.Clock = math.min(s.Clock + dt, step * 3)
@@ -131,6 +159,7 @@ local function run(s: Session, dt: number, rate: any, eye: Vector3)
 		moved = true
 	end
 	if not moved then return end
+	s.Dressed = true
 	local State = s.State
 	local X, Y, Z, R = State.x, State.y, State.z, State.R
 	for k, f in State.bones do
@@ -154,15 +183,25 @@ local function step(dt: number)
 			sessions[skin], waiting[skin] = s, nil
 		end
 	end
-	strain = if next(sessions) then Cloth.strain(strain, dt) else 0
-	lean = next(sessions) ~= nil and (lean or strain > STRAIN)
+	local awake = false -- a resting skirt costs nothing, so it does not keep the Low rate on
+	for _, s in sessions do awake = awake or s.Share > 0 end
+	strain = if awake then Cloth.strain(strain, dt) else 0
+	lean = awake and (lean or strain > STRAIN)
 	local rate = if lean then Cloth.Rates.Low else rates()
+	table.clear(crowd)
+	for _, s in sessions do
+		if s.Crowd and s.Root.Parent then
+			s.Away = (s.Root.Position - eye).Magnitude
+			table.insert(crowd, s)
+		end
+	end
+	Cloth.share(crowd)
 	for skin, s in sessions do
 		if not s.Root.Parent or not s.Bone.Parent then
 			sessions[skin], waiting[skin] = nil, true -- part of him streamed out; picks up when it returns
 			continue
 		end
-		run(s, dt, rate, eye)
+		run(s, dt, if s.Share == 1 then Cloth.Rates.Low else rate, eye, s.Share == 0)
 	end
 	if not next(sessions) and not next(waiting) and beat then
 		beat:Disconnect()

@@ -163,7 +163,7 @@ local feel = GameFeel.new(state, {})
 local roar = new("Sound")
 roar.Name = "WaterfallRoar"
 table.insert(tagged, roar)
-local space = Soundscape.new(state, { State = "" })
+local space = Soundscape.new(setmetatable({ Entities = {} }, { __index = state }), { State = "" })
 local ambience = soundService:FindFirstChild("Ambience")
 check(ambience ~= nil and roar.SoundGroup == ambience and bedLinks() == 1,
 	"a tagged server loop already streamed in is filed on the Ambience bus, and the soundscape listens for more")

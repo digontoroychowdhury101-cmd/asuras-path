@@ -5,6 +5,7 @@
 -- (prompt range, overlap, menus/text boxes, held input) and that no client/server source
 -- re-hard-codes a bound key or a prompt key. Rules/source checks only; Studio play is separate.
 local fs = require("@lune/fs")
+local luau = require("@lune/luau")
 local Map = require("../src/shared/InputMap") :: any
 
 local passed, failed = 0, 0
@@ -119,6 +120,29 @@ local controllerSource = fs.readFile("src/client/Controllers/InputController.lua
 local beganAt = string.find(controllerSource, "function Controller.Began", 1, true)
 local endedAt = string.find(controllerSource, "function Controller.Ended", 1, true)
 local beganBody = if beganAt and endedAt then string.sub(controllerSource, beganAt, endedAt) else ""
+-- One press sprints again after the server ended a sprint; a press during one stops it.
+do
+	local block = string.match(controllerSource, '\n\telseif command == "Sprint" then\r?\n(.-)\n\telseif command == "Lock" then')
+	local press = luau.load("return function(self, stamp)\n" .. assert(block, "the Sprint press") .. "\nend")()
+	local sent, snapshot = {}, nil
+	local pad = { Device = "Keyboard", SprintHeld = false, Send = function(...) table.insert(sent, (select(5, ...))) end, State = { OwnSnapshot = function() return snapshot end } }
+	press(pad, 0)
+	snapshot = { Sprinting = true }
+	press(pad, 0)
+	snapshot = { Sprinting = false }
+	press(pad, 0)
+	press(pad, 0) -- a hit ended it, or the first press was refused
+	check("one Sprint press always does what it says", sent[1] == true and sent[2] == false and sent[3] == true and sent[4] == true)
+end
+-- A dodge with no key held goes away from where forward leads (CameraController.Heading), wherever the picture stands.
+do
+	local block = string.match(controllerSource, "\nfunction Controller%.EvadeDirection%(self: InputController%): Vector3\r?\n(.-)\nend")
+	local Vector3 = require("@lune/roblox").Vector3
+	local evade = luau.load("return function(self)\n" .. assert(block, "the dodge's direction") .. "\nend", { debugName = "EvadeDirection", environment = {
+		Vector3 = Vector3, Workspace = { CurrentCamera = { CFrame = { LookVector = Vector3.new(0.35, -0.2, -0.91) } } } } })()
+	local away = evade({ State = { Own = function() return nil end }, Camera = { Heading = function() return { LookVector = Vector3.new(0, -0.3, -0.95) } end } })
+	check("a dodge with no key held goes straight back from the locked foe", math.abs(away.X) < 1e-6 and math.abs(away.Z - 1) < 1e-6)
+end
 check("Began yields Sprint while a party prompt shows", string.find(beganBody, 'command == "Sprint"', 1, true) ~= nil
 	and string.find(beganBody, "partyPromptShown()", 1, true) ~= nil)
 check("party prompt check reads the shared pad and tag", string.find(controllerSource, "InputMap.PartyPromptPad", 1, true) ~= nil

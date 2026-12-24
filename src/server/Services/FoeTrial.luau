@@ -1,7 +1,8 @@
 --!strict
 -- ServerScriptService/AsurasPath/Services/FoeTrial (ModuleScript)
--- Studio only: fight a foe as it was and as its Tactics list makes it, back to back. In a Play session, type in chat:
---     /monk old    /monk new    /monk two    (two new ones)    /monk    (the one you did not just fight)
+-- Studio only: fight the Oath-Bound Monk wherever you stand. In a Play session, type in chat:
+--     /monk    /monk two    (two of them)
+--     /monk flow    and your own rhythm changes: a beat between cuts, a guard that turns, heavies that shove
 --     /monk window 0.15    the same fight again with a 0.15 s deflect window (his name shows it)    /monk window    the game's own
 --     /monk blind    Monk A, then Monk B, then A: the game's own window and 0.15 s, in an order nobody is told    /monk reveal    which was which
 -- A wider window never helps against a red attack, and a second press waits longer for its own (CombatRules.tryDeflect).
@@ -13,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local TextChatService = game:GetService("TextChatService")
+local Debris = game:GetService("Debris")
 local AI = require(script.Parent.AIService)
 local Characters = require(script.Parent.CharacterService)
 local World = require(script.Parent.WorldService)
@@ -20,23 +22,24 @@ local BASE_WINDOW = require(game:GetService("ReplicatedStorage").AsurasPath.Shar
 
 local MOB = "CorruptWanderingMonk"
 local AHEAD, APART = 14, 3
-local AGAIN = "Type /monk old or /monk new to fight again"
+local AGAIN = "Type /monk to fight again"
+local NEXT = "Type /monk blind for the other one, /monk reveal to see which was which"
+local LINE = 12 -- seconds
 local SHORTEST, LONGEST = 0.05, 0.3 -- seconds a deflect window may be tried at
 local FoeTrial = {}
 local standing: { number } = {}
 local fallen = 0 -- of those standing
 local fighting: Player? = nil
-local last = "new"
+local last = "one"
 local window = BASE_WINDOW
 local sealed: { number }? = nil -- the windows of Monk A and Monk B while the order is hidden
 local letter = 1
 local raising = 0 -- the newest request; a Monk still being built for an older one is taken away
 
--- "old", "new" or "two" from what was typed; nothing typed swaps old and new.
-function FoeTrial.choice(text: string, before: string): string?
+-- "one", "two" or "flow" from what was typed; nothing typed is one.
+function FoeTrial.choice(text: string): string?
 	local word = string.match(string.lower(text), "^/monk%s*(%a*)%s*$")
-	if word == "" then return if before == "old" then "new" else "old" end
-	return if word == "old" or word == "new" or word == "two" then word else nil
+	return if word == "" or word == "one" then "one" elseif word == "two" or word == "flow" then word else nil
 end
 
 -- The deflect window asked for, in seconds; "/monk window" alone is the game's own.
@@ -69,6 +72,7 @@ local function line(player: Player, text: string?)
 	label.Font, label.TextSize, label.TextColor3, label.Text = Enum.Font.Garamond, 28, Color3.fromRGB(240, 232, 214), text
 	label.Parent = screen
 	screen.Parent = gui
+	Debris:AddItem(screen, LINE)
 end
 
 -- `label` is his name while the window is hidden, or once it is told.
@@ -80,10 +84,12 @@ function FoeTrial.raise(player: Player, choice: string, label: string?)
 	dismiss()
 	last = choice
 	local mine = raising
+	if fighting then line(fighting, nil) end
 	fighting = player
 	line(player, nil)
 	Characters.RestoreFighter(id)
 	World.RefillElixirs(player.UserId)
+	Characters.SetFlow(id, choice == "flow")
 	local tried = if window == BASE_WINDOW then nil else window
 	entity.Fighter.DeflectScale = if tried then tried / BASE_WINDOW else nil
 	Workspace:SetAttribute("AsuraTrialWindow", tried) -- the gold ring opens with it (EnemyPlate)
@@ -96,8 +102,8 @@ function FoeTrial.raise(player: Player, choice: string, label: string?)
 		local spot = at + ahead * AHEAD + ahead:Cross(Vector3.yAxis) * side
 		local ground = Workspace:Raycast(spot + Vector3.yAxis * 12, Vector3.yAxis * -40, params)
 		if ground then spot = ground.Position + Vector3.yAxis * 3 end
-		local foe = AI.SpawnTrial(MOB, CFrame.lookAt(spot, Vector3.new(at.X, spot.Y, at.Z)), choice ~= "old",
-			label or (if choice == "old" then "Old Monk" else "New Monk") .. (if tried then string.format(" %.2f s", tried) else ""))
+		local foe = AI.SpawnTrial(MOB, CFrame.lookAt(spot, Vector3.new(at.X, spot.Y, at.Z)),
+			label or (if choice == "flow" then "Monk, flow" else "Monk") .. (if tried then string.format(" %.2f s", tried) else ""))
 		if foe and mine ~= raising then
 			Characters.DespawnEnemy(foe)
 			return
@@ -120,21 +126,23 @@ function FoeTrial.Start()
 			return FoeTrial.raise(player, last, name)
 		end
 		local wanted = FoeTrial.window(text)
-		if wanted then window = wanted end
-		local choice = if wanted then last else FoeTrial.choice(text, last)
-		if choice then FoeTrial.raise(player, choice) end
+		if wanted then window, sealed = wanted, nil end -- asked for by hand, nothing is hidden any more
+		local choice = if wanted then last else FoeTrial.choice(text)
+		if choice then -- while the order is hidden his name keeps its letter
+			FoeTrial.raise(player, choice, if sealed and not wanted then (if letter == 1 then "Monk A" else "Monk B") else nil)
+		end
 	end
 	-- A death ends the round: the new body has the game's own window, so he would be a different fight.
 	local function reborn(player: Player)
 		player.CharacterAdded:Connect(function()
-			if #standing > 0 and player == fighting then line(player, AGAIN) end
+			if #standing > 0 and player == fighting then line(player, if sealed then NEXT else AGAIN) end
 			dismiss()
 		end)
 	end
 	Characters.Subscribe(function(event: any)
 		if event.Kind ~= "KO" or not table.find(standing, event.Target) then return end
 		fallen += 1
-		if fallen >= #standing and fighting then line(fighting, AGAIN) end
+		if fallen >= #standing and fighting then line(fighting, if sealed then NEXT else AGAIN) end
 	end)
 	Players.PlayerAdded:Connect(reborn)
 	for _, player in Players:GetPlayers() do reborn(player) end

@@ -33,6 +33,10 @@ local CHARGE_REACH = 5
 -- an attack the server cuts short cancels only that boss's.
 local pendingWaves: { [thread]: number } = {}
 local hazardAreas: { [Part]: number } = {}
+-- The bars of a ring or a warning, by the boss who drew them, so they go when his attack is broken off. Their own table: WuEffects counts hazardAreas.
+local marks: { [Part]: number } = setmetatable({}, { __mode = "k" }) :: any
+local drawing: number? = nil -- whose cue is being drawn
+local function mark(p: Part) if drawing then marks[p] = drawing end end
 local phaseCovers: { [Model]: { Shell: Part, Offset: CFrame, Size: Vector3 } } = {}
 local COLORS: { [string]: Color3 } = { ["Lightning+Iron"] = Color3.fromRGB(235, 197, 95), Frost = Color3.fromRGB(115, 220, 255), Thunder = Color3.fromRGB(100, 170, 255),
 	Lightning = Color3.fromRGB(220, 205, 90), Void = Color3.fromRGB(138, 65, 215), Iron = Color3.fromRGB(165, 145, 95), Blood = Color3.fromRGB(210, 24, 46),
@@ -107,6 +111,7 @@ local function ring(origin: Vector3, radius: number, duration: number, color: Co
 		for i = 1, 32 do
 			local angle = i * math.pi * 2 / 32
 			local p = spark(origin + up + Vector3.new(math.cos(angle) * start, 0, math.sin(angle) * start), color, Vector3.new(1, 0.4, 1), duration + 0.2)
+			mark(p)
 			if name and level == 0 then p.Name = name end
 			p.CFrame *= CFrame.Angles(0, -angle, 0)
 			nearFade(p)
@@ -129,6 +134,7 @@ local function boundary(origin: Vector3, radius: number, duration: number, color
 		local at = origin + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
 		for _, line in { { 0, 0.4, 0.7 }, if height then { height, 0.25, 0.35 } else nil } :: { { number } } do
 			local p = spark(at + Vector3.new(0, line[1], 0), color, Vector3.new(1, line[2], length), duration + 0.2)
+			mark(p)
 			if name and line[1] == 0 then p.Name = name end -- the floor line carries the tag (the Play probe counts it)
 			p.CFrame *= CFrame.Angles(0, -angle, 0)
 			p.Transparency = 1
@@ -161,8 +167,7 @@ local function chargeLane(origin: Vector3, aim: Vector3, color: Color3, duration
 	local fill = spark(back, color, Vector3.new(CHARGE_REACH * 2, 0.5, 0.2), duration)
 	fill.Name, fill.Transparency = "TwinsChargeFill", 0.45
 	fill.CFrame = CFrame.lookAt(back + direction * 0.1, front)
-	-- The fill goes with the lane on a reset or defeat. The server sends no cancel for a charge, so a staggered Twin's
-	-- lane stays up until its impact time, as the old ring did.
+	-- The fill goes with the lane: on a reset, a defeat, or when his charge is broken off (BossHazardCancel).
 	fill.Parent = p
 	Tween:Create(fill, TweenInfo.new(duration, Enum.EasingStyle.Linear), { CFrame = p.CFrame, Size = Vector3.new(CHARGE_REACH * 2, 0.5, length) }):Play()
 	return p
@@ -400,10 +405,12 @@ function Effects.clear(source: number?)
 			table.remove(throws, i)
 		end
 	end
-	for part, owner in hazardAreas do
-		if source == nil or owner == source then
-			hazardAreas[part] = nil
-			part:Destroy()
+	for _, list in { hazardAreas, marks } do
+		for part, owner in list do
+			if source == nil or owner == source then
+				list[part] = nil
+				part:Destroy()
+			end
 		end
 	end
 	if source == nil then
@@ -414,6 +421,7 @@ function Effects.clear(source: number?)
 	end
 end
 function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
+	drawing = cue.Source
 	-- Queued waves end with the fight: on a reset, on the boss's defeat, or when this player leaves it.
 	-- Another participant leaving keeps them, because this player still faces the attack.
 	if cue.Kind == "BossReset" or cue.Kind == "BossDefeated"
@@ -486,7 +494,7 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 			-- A wave leaves from where its boss stands and runs its full radius (BossHazards measures from the boss), so its
 			-- warning is centred there too: a full-radius boundary round the target would mark the wrong ground (11 Dec).
 			boundary(Vector3.new(d.ox, origin.Y, d.oz), tonumber(d.radius) :: number, duration, color,
-				if twins then "TwinsWave" else nil, HEIGHTS[tostring(d.move)] or 6)
+				if twins then "TwinsWave" else nil, tonumber(d.height) or HEIGHTS[tostring(d.move)] or 6)
 		-- The warning draws the true hit radius (orchestrator, 8 Dec): Blood Wave's 90 and World Tremor's 240 warn at full
 		-- size. Still 32 segments, each growing to a 32nd of the circumference, so a wide ring costs no more parts.
 		-- A sweep, a cut or a grab is measured from his own feet (cx, cz), so it is marked there; a wave without its origin keeps the old mark.
@@ -497,6 +505,7 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 			local pending: thread
 			pending = task.delay(math.max(0, duration - FINALE_FLASH), function()
 				pendingWaves[pending] = nil
+				drawing = cue.Source
 				boundary(center, tonumber(d.radius) or 15, math.min(FINALE_FLASH, duration), Color3.new(1, 1, 1), nil, nil, tonumber(d.yaw), tonumber(d.arc))
 			end)
 			pendingWaves[pending] = cue.Source
@@ -520,7 +529,7 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 			-- Each front leaves at the server's start + i * interval (BossHazards), so the drawn front sits on the
 			-- hit band. A front already under way when the cue arrives starts part of the way out.
 			local name = if TWINS[tostring(d.move)] then "TwinsWave" else nil
-			local height = if d.kind == "Shockwave" then HEIGHTS[tostring(d.move)] or 6 else nil
+			local height = if d.kind == "Shockwave" then tonumber(d.height) or HEIGHTS[tostring(d.move)] or 6 else nil
 			local life = radius / speed
 			local start = tonumber(d.start) or workspace:GetServerTimeNow()
 			for i = 0, (tonumber(d.repeats) or 1) - 1 do
@@ -529,6 +538,7 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 					local pending: thread
 					pending = task.delay(wait, function()
 						pendingWaves[pending] = nil
+						drawing = cue.Source
 						ring(origin, radius, life, color, name, nil, height)
 					end)
 					pendingWaves[pending] = cue.Source

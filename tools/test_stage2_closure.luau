@@ -12,6 +12,7 @@ local process = require("@lune/process")
 local roblox = require("@lune/roblox") :: any
 local task = require("@lune/task")
 local Combat = require("../src/simulation/CombatRules")
+local Weapons = require("../src/simulation/WeaponSchema")
 local Schema = require("../src/simulation/MoveSchema")
 local InputBuffer = require("../src/simulation/InputBuffer")
 local Tempo = require("../src/simulation/Tempo")
@@ -160,6 +161,33 @@ do
 	check("P-02 a Blocking snapshot does not confirm the predicted Light", state.Predicted ~= nil)
 	setIntent("12:Rejected:Blocking:" .. sampleTick)
 	check("P-02 the refused swing ends without moving the body", state.Predicted == nil and planar(root) < 1e-6)
+	state:Destroy()
+end
+
+-- P-02b the player's rhythm (CombatSettings.Flow): the screen is told by the body's attribute. The next light starts a beat
+-- after the last and not at the recovery's first tick, and one that could only reach the server too late is not shown.
+for _, flow in { false, true } do
+	local state, _, fighter, publish, entity = rig()
+	entity.Model:SetAttribute("AsuraFlow", if flow then true else nil)
+	assert(Combat.tryAttack(fighter, "Light", clock))
+	local swing, began, weapon = fighter.Move, clock, Weapons.Weapons.Jian
+	local recovery = swing.Timing.StartupSeconds + swing.Timing.ActiveSeconds
+	publish()
+	clock += recovery - 0.05
+	assert(state:Predict(41, "Light", 0, 1))
+	local wanted = began + recovery + (if flow then Weapons.beatWait(weapon, swing) else 0)
+	check("P-02b the next light starts " .. (if flow then "on its beat" else "at the recovery"), math.abs(state.Predicted.Started - wanted) < 1e-6 and state.Predicted.Move == weapon.Light[2].Id, state.Predicted.Started - wanted)
+	state:Destroy()
+end
+do
+	local state, _, fighter, publish, entity = rig()
+	entity.Model:SetAttribute("AsuraFlow", true)
+	assert(Combat.tryAttack(fighter, "Light", clock))
+	local timing = fighter.Move.Timing
+	publish()
+	entity.Age = 0.075 -- what this screen shows left the server 0.075 s ago, and a press takes as long to get there
+	clock += timing.StartupSeconds + timing.ActiveSeconds + timing.RecoverySeconds - 0.075 - 0.05
+	check("P-02b a light that would arrive after the link has shut is left to the server", state:Predict(42, "Light", 0, 1) == false)
 	state:Destroy()
 end
 

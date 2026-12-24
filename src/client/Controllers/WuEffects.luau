@@ -36,7 +36,7 @@ type Cue = { Kind: string, Source: number, Data: { [string]: any }, Time: number
 local CAP: Counts = { Parts = 60, Emitters = 8, Lights = 3 }
 local PART: Counts = { Parts = 1, Emitters = 0, Lights = 0 }
 local LENS: Counts = { Parts = 2, Emitters = 3, Lights = 0 }
-local RITUAL: Counts = { Parts = 11, Emitters = 5, Lights = 0 }
+local RITUAL: Counts = { Parts = 10, Emitters = 5, Lights = 0 }
 local moves: { [string]: typeof(Catalog.Wu[1]) } = {}
 for _, move in Catalog.Wu do moves[move.Id] = move end
 
@@ -256,27 +256,88 @@ local function gravity(ctx: Context, center: Vector3, radius: number, duration: 
 	end)
 end
 
-local function flame(parent: Part, point: Vector3): (Part, ParticleEmitter)
-	local ember = part("WuRitualEmber", CRIMSON, Enum.Material.Neon)
-	ember.Shape, ember.Size = Enum.PartType.Ball, Vector3.one * 0.7
-	ember.Position, ember.Parent = point, parent
-	local anchor = Instance.new("Attachment")
-	anchor.Position, anchor.Parent = Vector3.new(0, -0.25, 0), ember
-	local smoke = Instance.new("ParticleEmitter")
-	smoke.Texture = SMOKE
-	smoke.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, CRIMSON),
-		ColorSequenceKeypoint.new(0.44, Color3.fromRGB(91, 6, 26)),
-		ColorSequenceKeypoint.new(1, BLACK),
-	})
-	smoke.EmissionDirection, smoke.SpreadAngle = Enum.NormalId.Top, Vector2.new(7, 7)
-	smoke.Lifetime, smoke.Speed, smoke.Rate = NumberRange.new(0.52, 0.72), NumberRange.new(6, 11), 30
-	smoke.Acceleration, smoke.RotSpeed = Vector3.yAxis * 6, NumberRange.new(-75, 75)
-	smoke.LightEmission, smoke.LightInfluence = Comfort.flash(0.22), 0.12
-	smoke.Size = NumberSequence.new(0.7, 2.35)
-	smoke.Transparency = NumberSequence.new(1 - Comfort.flash(0.86), 1)
-	smoke.Parent = anchor
-	return ember, smoke
+-- The whole floor burns, 260 studs across, and nothing near the player said so: five small flames stood at the figure's points, 130 studs off
+-- (measured, 24 Dec 2026). Now the stone round him cracks and heats while it is warned, and tongues of fire and black smoke stand on it while it burns.
+local FIRE = "rbxasset://textures/particles/explosion01_core_main.dds"
+local CRACK = "rbxassetid://131825078404642" -- crack_decal_glow, as SpellFx's CrackGlow
+local PATCHES = { Vector3.new(0, 0, 0), Vector3.new(16, 0, 9), Vector3.new(-15, 0, 11), Vector3.new(-3, 0, -18) }
+local PATCH, CELL, CRACKS = 22, 19, 9 -- studs: a bed of flames, a square of cracked floor; how many squares round him
+type Floor = { Beds: { Part }, Fires: { ParticleEmitter }, Cracks: { Arc }, Shown: { boolean }, Cell: Vector3? }
+
+-- As soon as she stands in this client's world: the crack's picture stays in use as a hair-thin, all but clear strip on her, or the first floor she
+-- burns could show it as flat squares (WyrmEffects.ready has the reason).
+function WuEffects.ready(root: BasePart)
+	if root:FindFirstChild("WuPicture") then return end
+	local kept = arc(root :: any, CRIMSON)
+	kept.Beam.Name, kept.Beam.Texture, kept.Beam.Transparency = "WuPicture", CRACK, NumberSequence.new(0.98)
+	kept.Beam.Width0, kept.Beam.Width1, kept.Finish.Position = 0.02, 0.02, Vector3.new(0, 0.2, 0)
+end
+
+local function burning(root: Part, warning: boolean): Floor
+	local floor: Floor = { Beds = {}, Fires = {}, Cracks = {}, Shown = {}, Cell = nil }
+	local function emit(bed: Part, properties: { [string]: any })
+		local e = Instance.new("ParticleEmitter")
+		e.EmissionDirection, e.Rotation = Enum.NormalId.Top, NumberRange.new(-14, 14)
+		for key, value in properties do (e :: any)[key] = value end
+		e.Parent = bed
+		table.insert(floor.Fires, e)
+	end
+	for i in PATCHES do
+		local bed = part("WuRitualFloor", CRIMSON, Enum.Material.SmoothPlastic)
+		bed.Size, bed.Transparency, bed.Parent = Vector3.new(PATCH, 0.2, PATCH), 1, root
+		floor.Beds[i] = bed
+		-- low licks while the stone heats, tongues taller than a man while it burns
+		emit(bed, { Texture = FIRE, LightEmission = Comfort.flash(0.45), LightInfluence = 0.1, Rate = if warning then 5 else 30,
+			Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 176, 120)), ColorSequenceKeypoint.new(0.3, Color3.fromRGB(214, 48, 44)), ColorSequenceKeypoint.new(1, Color3.fromRGB(58, 6, 18)) }),
+			Size = if warning then NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(1, 0.2) })
+				else NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(0.3, 3.4, 0.9), NumberSequenceKeypoint.new(1, 0.6) }),
+			Squash = NumberSequence.new(if warning then 1 else 1.6), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.15, 1 - Comfort.flash(0.85)), NumberSequenceKeypoint.new(0.6, 1 - Comfort.flash(0.55)), NumberSequenceKeypoint.new(1, 1) }),
+			Lifetime = NumberRange.new(0.3, 0.7), Speed = if warning then NumberRange.new(1, 3) else NumberRange.new(5, 12), SpreadAngle = Vector2.new(7, 7), RotSpeed = NumberRange.new(-40, 40) })
+	end
+	-- soot over all of it: what makes the fire read against a dark floor and is left hanging when it dies
+	emit(floor.Beds[1], { Texture = SMOKE, LightEmission = 0, LightInfluence = 0.4, Rate = if warning then 6 else 24, Color = ColorSequence.new(Color3.fromRGB(30, 20, 24), BLACK),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 7, 2) }), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.25, 0.5), NumberSequenceKeypoint.new(1, 1) }), Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(5, 11), SpreadAngle = Vector2.new(14, 14) })
+	for i = 1, CRACKS do
+		local crack = arc(root, Color3.fromRGB(255, 92, 60))
+		crack.Beam.Name, crack.Beam.Texture, crack.Beam.FaceCamera, crack.Beam.Segments = "WuRitualCrack", CRACK, false, 1
+		crack.Beam.TextureMode, crack.Beam.TextureLength = Enum.TextureMode.Stretch, 1
+		crack.Beam.Transparency = NumberSequence.new(1)
+		floor.Cracks[i] = crack
+	end
+	return floor
+end
+-- The beds go with the point the camera looks at; the cracks stay where they are in the stone, and a new square opens far off as he moves on. Neither
+-- passes the edge of what really burns: the safe corners of her court stay clear. `heat` 0-1.
+local function lay(floor: Floor, center: Vector3, radius: number, heat: number)
+	local camera = workspace.CurrentCamera
+	if not camera then return end
+	local eye, look = camera.CFrame.Position, camera.CFrame.LookVector
+	local own = Vector3.new(eye.X + look.X * 12, center.Y, eye.Z + look.Z * 12) - center
+	for i, bed in floor.Beds do
+		local off = own + PATCHES[i]
+		local reach = radius - PATCH / math.sqrt(2) -- a bed's own corner
+		if off.Magnitude > reach then off = off.Unit * reach end
+		bed.Position = center + off
+	end
+	local cell = Vector3.new(math.round(own.X / CELL), 0, math.round(own.Z / CELL))
+	if cell ~= floor.Cell then
+		floor.Cell = cell
+		for i, crack in floor.Cracks do
+			local x, z = cell.X + (i - 1) % 3 - 1, cell.Z + (i - 1) // 3 - 1
+			local function chance(n: number): number return (math.sin(x * 12.99 + z * 78.23 + n * 37.7) * 43758.55) % 1 end -- a square always cracks the same way
+			local half = CELL * (0.55 + 0.25 * chance(1))
+			local at = Vector3.new((x + chance(2) * 0.5 - 0.25) * CELL, 0, (z + chance(3) * 0.5 - 0.25) * CELL)
+			local yaw = chance(4) * TAU
+			local along = Vector3.new(math.cos(yaw), 0, math.sin(yaw))
+			local side = Vector3.new(-along.Z, 0, along.X)
+			floor.Shown[i] = at.Magnitude + half * math.sqrt(2) <= radius
+			crack.Start.WorldCFrame, crack.Finish.WorldCFrame = CFrame.fromMatrix(center + at - along * half, along, side), CFrame.fromMatrix(center + at + along * half, along, side)
+			crack.Beam.Width0, crack.Beam.Width1 = half * 2, half * 2
+		end
+	end
+	for i, crack in floor.Cracks do crack.Beam.Transparency = NumberSequence.new(if floor.Shown[i] then 1 - Comfort.flash(0.9 * math.clamp(heat, 0, 1)) else 1) end
 end
 
 local function ritual(ctx: Context, center: Vector3, forward: Vector3, radius: number, duration: number, age: number, warning: boolean)
@@ -285,20 +346,25 @@ local function ritual(ctx: Context, center: Vector3, forward: Vector3, radius: n
 		if not warning then forward = previous.CFrame.LookVector end
 		previous:Destroy()
 	end
-	local root = group(ctx, if warning then "WuRitualWarning" else "WuRitual", duration - age,
-		if warning then { Parts = 6, Emitters = 0, Lights = 0 } else RITUAL)
+	-- The embers burn on into the first flames, and the last flames burn out: neither goes in one frame.
+	local tail = if warning then 0.15 else 1.3 -- the soot's longest life
+	local root = group(ctx, if warning then "WuRitualWarning" else "WuRitual", duration - age + tail,
+		RITUAL)
 	if not root then return end
 	root.CFrame = CFrame.lookAt(center, center + forward)
 	local vertices = WuEffects.pentagon(center, radius, forward)
 	local rim = circle(root, CRIMSON)
-	local edges, embers, smoke = {}, {}, {}
-	for i, point in vertices do
+	local edges, floor = {}, burning(root, warning)
+	for i in vertices do
 		local edge = part("WuRitualEdge", CRIMSON, Enum.Material.Neon)
 		edge.Parent = root
 		edges[i] = edge
-		if not warning then embers[i], smoke[i] = flame(root, point + Vector3.yAxis * 0.54) end
 	end
-	animate(root, duration - age, function(elapsed)
+	lay(floor, center, radius, if warning then 0 else 1)
+	for _, fire in floor.Fires do
+		if not warning and age < 0.5 then pcall(function() fire:Emit(18) end) end -- all 27 damage lands at once: the floor is on fire in that frame
+	end
+	animate(root, duration - age + tail, function(elapsed)
 		local time = elapsed + age
 		local draw = if warning then WuEffects.drawProgress(time / duration) else 1
 		local opacity = if warning then 0.54 else 0.82 * WuEffects.drawProgress((duration - time) / 0.32)
@@ -311,11 +377,9 @@ local function ritual(ctx: Context, center: Vector3, forward: Vector3, radius: n
 			edge.CFrame = CFrame.lookAt((start + tip) * 0.5, (start + tip) * 0.5 + (finish - start))
 			edge.Transparency = if fraction > 0 then 1 - Comfort.flash(opacity) else 1
 		end
-		for i, ember in embers do
-			ember.Position = vertices[i] + Vector3.yAxis * (0.54 + 0.85 * WuEffects.drawProgress(time / 0.42))
-			ember.Transparency = 1 - Comfort.flash(opacity)
-			smoke[i].Enabled = time < duration - 0.40
-		end
+		-- the stone heats toward the blow, so it also says when; then it cools behind the last flames
+		lay(floor, center, radius, if warning then (time / duration) ^ 1.4 * 0.75 else 1 - math.max(time - duration, 0) / 0.6)
+		for _, fire in floor.Fires do fire.Enabled = time < duration end
 	end)
 end
 

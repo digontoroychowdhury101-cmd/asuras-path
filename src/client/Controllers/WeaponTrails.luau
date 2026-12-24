@@ -55,10 +55,16 @@ local function swell(k: number): number return math.max(0.06, math.sin(math.pi *
 -- Segments still shrinking: full width at each end, age on their fighter's clip clock (real time for the debug outline).
 local fading: { [Beam]: { Width0: number, Width1: number, Age: number, Model: Model? } } = setmetatable({}, { __mode = "k" }) :: any
 
-local function beam(carrier: BasePart, a: Attachment, b: Attachment, color: Color3, width: number, style: Style?, model: Model?, from: number?, to: number?)
+-- `bend`: both ends know which way the tip runs there (point), and the piece bows from one to the other. A cut is baked as three or four
+-- places 40 degrees apart; laid straight between them it was a wire hoop with corners (the Monk's film, version 833, 24 Dec).
+local function beam(carrier: BasePart, a: Attachment, b: Attachment, color: Color3, width: number, style: Style?, model: Model?, from: number?, to: number?, bend: boolean?)
 	local item = Instance.new("Beam")
 	item.Attachment0, item.Attachment1, item.FaceCamera, item.Segments = a, b, true, 1
 	item.Texture, item.TextureMode, item.TextureSpeed = BAND, Enum.TextureMode.Stretch, 0
+	if bend then
+		local pull = (b.Position - a.Position).Magnitude * 0.345 -- the arc of a circle, for turns of this size
+		item.CurveSize0, item.CurveSize1, item.Segments = pull, pull, 8
+	end
 	if style then
 		item.Color, item.Transparency, item.LightEmission = ColorSequence.new(style.Color), NumberSequence.new(style.Near, style.Far), 0
 	else
@@ -92,9 +98,11 @@ local function carrierAt(folder: Instance, at: CFrame): BasePart
 	return carrier
 end
 
-local function point(carrier: BasePart, at: Vector3): Attachment
+-- `way`: the way the tip runs here; a bent piece leaves along it.
+local function point(carrier: BasePart, at: Vector3, way: Vector3?): Attachment
 	local a = Instance.new("Attachment")
 	a.Position = at
+	if way and way.Magnitude > 1e-3 then a.CFrame = CFrame.lookAt(at, at + way) * CFrame.Angles(0, math.pi / 2, 0) end -- a Beam leaves along X
 	a.Parent = carrier
 	return a
 end
@@ -112,14 +120,36 @@ end
 type Ribbon = { Key: string, Model: Model, Carrier: BasePart, Last: Attachment?, Drawn: number, Color: Color3, Width: number, Debug: boolean?, Style: Style? }
 type GenericTrail = { Strike: Strike.Strike, Ribbon: Ribbon }
 
+-- One soft streak from `hand` to `tip`, thin where it starts, broadest past its middle, pointed at its end.
+local function streak(ribbon: Ribbon, hand: Vector3, tip: Vector3)
+	local carrier = ribbon.Carrier
+	local function on(k: number): Attachment return point(carrier, carrier.CFrame:PointToObjectSpace(hand:Lerp(tip, k))) end
+	local broad = on(0.65)
+	ribbon.Last = on(0)
+	beam(carrier, ribbon.Last, broad, ribbon.Color, ribbon.Width, ribbon.Style, ribbon.Model, 0, 0.65)
+	beam(carrier, broad, on(1), ribbon.Color, ribbon.Width, ribbon.Style, ribbon.Model, 0.65, 1)
+end
+
 -- `count`: how many samples the whole swing has.
 local function grow(ribbon: Ribbon, upTo: number, count: number, tipAt: (number) -> (Vector3, Vector3))
 	local carrier, pieces = ribbon.Carrier, math.max(count - 1, 1)
 	for index = ribbon.Drawn + 1, upTo do
 		local tip, hilt = tipAt(index)
-		local current = point(carrier, carrier.CFrame:PointToObjectSpace(tip))
+		-- a stab: the tip hardly moves (a full circle also ends where it began, but is far off halfway), and along its path the trail is a lump
+		if index == 1 and not ribbon.Style then
+			local ends = tipAt(count)
+			local halfway = tipAt(math.ceil(count / 2))
+			if math.max((ends - tip).Magnitude, (halfway - tip).Magnitude) < 0.35 * (tip - hilt).Magnitude then
+				streak(ribbon, hilt:Lerp(ends, 0.35), ends + (ends - hilt).Unit * 0.6)
+				ribbon.Drawn = count
+				return
+			end
+		end
+		local before = if index > 1 then tipAt(index - 1) else tip
+		local after = if index < count then tipAt(index + 1) else tip
+		local current = point(carrier, carrier.CFrame:PointToObjectSpace(tip), carrier.CFrame:VectorToObjectSpace(after - before))
 		if ribbon.Last then
-			beam(carrier, ribbon.Last, current, ribbon.Color, ribbon.Width, ribbon.Style, ribbon.Model, (index - 2) / pieces, (index - 1) / pieces)
+			beam(carrier, ribbon.Last, current, ribbon.Color, ribbon.Width, ribbon.Style, ribbon.Model, (index - 2) / pieces, (index - 1) / pieces, true)
 		end
 		if ribbon.Debug then
 			beam(carrier, point(carrier, carrier.CFrame:PointToObjectSpace(hilt)), current, ribbon.Color, 0.06, nil, ribbon.Model) -- the swept segment itself
@@ -227,7 +257,9 @@ local function strikeTrail(self: any, id: number, root: BasePart, now: number)
 		return
 	end
 	local strike, ribbon = entry.Strike, entry.Ribbon
-	local frame = strikeFrame(root.CFrame, strike.Yaw)
+	-- A tall boss's blow is swept lower than his root (AsuraStrikeDrop, studs, set with the strike): drawn at the root it flew over the player's head.
+	local drop = tonumber(ribbon.Model:GetAttribute("AsuraStrikeDrop")) or 0
+	local frame = strikeFrame(root.CFrame - Vector3.yAxis * drop, strike.Yaw)
 	local data = if strike.Baked and strike.Move then Trajectories.forMove(strike.Move) else nil
 	local shape = { Arc = strike.Arc, Reach = strike.Reach, Lunge = strike.Lunge }
 	if data or strike.Arc > Strike.SlashArc then
@@ -248,13 +280,7 @@ local function strikeTrail(self: any, id: number, root: BasePart, now: number)
 		end
 	elseif not ribbon.Last then
 		local ax, ay, az, bx, by, bz = Strike.segment(shape, 1, 0)
-		local carrier = ribbon.Carrier
-		local hand, tip = frame:PointToWorldSpace(Vector3.new(ax, ay, az)), frame:PointToWorldSpace(Vector3.new(bx, by, bz))
-		local function on(k: number): Attachment return point(carrier, carrier.CFrame:PointToObjectSpace(hand:Lerp(tip, k))) end
-		ribbon.Last = on(0)
-		local broad = on(0.65)
-		beam(carrier, ribbon.Last, broad, ribbon.Color, ribbon.Width, ribbon.Style, ribbon.Model, 0, 0.65)
-		beam(carrier, broad, on(1), ribbon.Color, ribbon.Width, ribbon.Style, ribbon.Model, 0.65, 1)
+		streak(ribbon, frame:PointToWorldSpace(Vector3.new(ax, ay, az)), frame:PointToWorldSpace(Vector3.new(bx, by, bz)))
 		finishGeneric(self.Generic, id)
 	end
 end

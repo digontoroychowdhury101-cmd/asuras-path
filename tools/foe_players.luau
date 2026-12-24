@@ -215,6 +215,21 @@ local function circler(every)
 end
 Players.CircleQuick, Players.CircleSlow = circler(0.6), circler(0.8)
 
+-- One button on a beat, never looking. `stray`: how far the hand wanders from that beat, as a share of it.
+Players.Blind = {}
+for _, b in { { "Light", 0.4, 0.1 }, { "Light", 0.7, 0.1 }, { "Light", 1.2, 0.1 }, { "Light", 2.0, 0.1 }, { "Light", 1.0, 0.6 },
+	{ "Heavy", 1.6, 0.1 }, { "Heavy", 2.0, 0.1 }, { "Heavy", 2.6, 0.1 }, { "Heavy", 2.6, 0.25 }, { "Heavy", 3.4, 0.1 }, { "Heavy", 4.5, 0.1 }, { "Heavy", 6.0, 0.1 }, { "Heavy", 8.0, 0.1 }, { "Heavy", 3.0, 0.5 } } do
+	local action, every, stray = b[1], b[2], b[3]
+	local name = string.format("%s every %.1f s, give or take %.0f%%", action, every, stray * 100)
+	table.insert(Players.Blind, name)
+	Players[name] = lazy(5, function(state, fight, player, _, gap, x, z, now)
+		if gap >= 8 or now < (state.Next or 0) then return end
+		state.Hand = state.Hand or Players.Sim.rng(state.Seed or 1)
+		state.Next = now + every * (1 - stray + 2 * stray * state.Hand:NextNumber())
+		press(fight, player, action, x, z)
+	end)
+end
+
 Players.Circlers = { "CircleQuick", "CircleSlow" }
 Players.Lazy = { "HeavyOneLight", "HeavyTwoLights", "HeavyThreeLights", "SprintLights", "BackTurnedLights", "BackTurnedHeavies", "BackTurnedSlowHeavy", "SlowHeavies", "HeavyFeintLoop", "LightsOnly", "HeaviesOnly", "GuardAndPoke", "DodgeAndPoke", "BackAwayAndPoke", "TapGuardAndLight" }
 
@@ -251,6 +266,9 @@ function Players.Reader(state, skill, sim)
 		fight.Characters.Face(player.Id, target.Root.Position)
 		gap = (target.Root.Position - player.Root.Position).Magnitude
 		local x, z = line(player, target)
+		local stance = target.Model.Attributes.AsuraFoeStance
+		if stance ~= state.Stance then state.Stance, state.StanceAt = stance, now + skill.Reaction end
+		local hand = if now >= (state.StanceAt or 0) and (stance == "Listening" or stance == "Reach") then stance else nil
 		if plan and now >= plan.Seen then
 			if plan.Answer == "Heavy" then stand(fight, player, target, gap, 5.5) else fight.Characters.StopMoving(player.Id) end
 			if now >= plan.At and not plan.Done then
@@ -263,7 +281,7 @@ function Players.Reader(state, skill, sim)
 				elseif plan.Answer == "Guard" then
 					if f.State == "Idle" or f.State == "Recovery" then fight.Characters.SetGuard(player.Id, true) end
 				elseif plan.Answer == "Heavy" and gap < 7.6 then
-					press(fight, player, "Heavy", x, z)
+					press(fight, player, if hand == "Reach" then "Light" else "Heavy", x, z) -- with that hand out only a light gets in
 					plan.Done = true
 				end
 			end
@@ -283,21 +301,23 @@ function Players.Reader(state, skill, sim)
 			if now > state.PunishEnd then
 				state.PunishAt = nil
 			elseif gap < 7.6 and beat(state, "Tap", now, 0.13) then
-				press(fight, player, "Light", x, z)
+				if not skill.Punish then
+					press(fight, player, "Light", x, z)
+				elseif f.State == "Idle" and stance ~= "Reach" then -- one heavy to an opening: a second would come too late
+					press(fight, player, skill.Punish, x, z)
+					state.PunishAt = nil
+				end
 			end
 			return
 		end
 		-- The hand he shows is on screen. A sharp player brings a heavy to the listening hand and a light to the reaching one;
 		-- a newcomer who has been turned aside once waits for either to close.
 		if f.State == "Blockstun" and sim.Combat.recoiling(f, now) then state.Turned = true end
-		local stance = target.Model.Attributes.AsuraFoeStance
-		if stance ~= state.Stance then state.Stance, state.StanceAt = stance, now + skill.Reaction end
-		local hand = if now >= (state.StanceAt or 0) and (stance == "Listening" or stance == "Reach") then stance else nil
 		local sharp = skill.UseHeavy == 1
 		if hand and state.Turned and not sharp then return end
 		if sharp and hand and not state.Quick then state.Probe, state.Quick = now, true end -- it is an invitation: no waiting
 		if not hand then state.Quick = nil end
-		if gap < 7.4 and f.State == "Idle" and now >= (state.Probe or 0) then -- neutral: a probe now and then
+		if gap < 7.4 and f.State == "Idle" and now >= (state.Probe or 0) and not skill.Punish then -- neutral: a probe now and then
 			state.Probe = now + sim.gauss(rng, skill.ProbeEvery or 1.4, 0.3)
 			local heavy = hand ~= "Reach" and s.State == "Blocking" and rng:NextNumber() < (skill.UseHeavy or 0)
 			press(fight, player, if heavy then "Heavy" else "Light", x, z)
@@ -312,6 +332,8 @@ Players.Skills = {
 	-- As sharp as Mixed, with one answer to everything and lights only.
 	OnlyDeflect = { Reaction = 0.25, ReactionSd = 0.035, Timing = 0.035, Misread = 0.08, Answers = { Any = "Deflect" } },
 	OnlyDodge = { Reaction = 0.25, ReactionSd = 0.035, Timing = 0.035, Misread = 0.08, Answers = { Any = "Dodge" } },
+	-- Heavies and nothing else, but patient: dodges first, and strikes once into what that opened.
+	PatientHeavy = { Reaction = 0.25, ReactionSd = 0.035, Timing = 0.035, Misread = 0.08, Punish = "Heavy", Answers = { Any = "Dodge" } },
 	-- A first fight: slow, loose, guards what they do not know, hits what is plainly open.
 	Newcomer = { Reaction = 0.33, ReactionSd = 0.06, Timing = 0.075, Misread = 0.2, ProbeEvery = 1.8, UseHeavy = 0.35, Greed = 0.15,
 		Answers = { Any = "Guard", Unarmed_HangingPalm = "Deflect", Unarmed_Art = "Dodge" } },

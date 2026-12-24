@@ -21,7 +21,7 @@ end
 local clock = 0
 local Colors = { Ivory = "Ivory", Crimson = "Crimson", Gold = "Gold" }
 local function plate(): any
-	return { Gui = { Destroy = function() end }, Posture = {}, Fill = {}, Trail = {}, Name = {}, Trailing = 1, OpenMark = { Visible = false }, OpenShown = false }
+	return { Gui = { Destroy = function() end }, Posture = {}, Fill = {}, Trail = {}, Name = {}, Trailing = 1, OpenMark = { Visible = false }, Hand = { Visible = false }, OpenShown = false }
 end
 local knotDraws: { any } = {}
 local modules: { [string]: any } = {
@@ -50,8 +50,8 @@ local path = "src/client/Controllers/EnemyBars.luau"
 local Bars = luau.load(fs.readFile(path), { debugName = path, environment = env })() :: any
 
 local own = { Root = { Position = Vector3.new(0, 0, 0) } }
-local stance = nil
-local foeModel = { Name = "GuardModel", GetAttribute = function(_, name) return if name == "AsuraFoeStance" then stance else nil end }
+local stance, thinks = nil, nil
+local foeModel = { Name = "GuardModel", GetAttribute = function(_, name) return if name == "AsuraFoeStance" then stance elseif name == "AsuraFoeTactics" then thinks else nil end }
 local foe = { Id = 2, Model = foeModel, Root = { Position = Vector3.new(10, 0, 0) },
 	Snapshot = { ActiveHP = 50, MaxHP = 100, Posture = 100, PostureCapacity = 100, State = "StanceBroken" } }
 local state = {
@@ -111,19 +111,23 @@ foe.Snapshot.Open = nil
 Bars.step(view, 1 / 12, nil, nil)
 check(view.Plates[foe].OpenMark.Visible == false, "the OPEN mark clears with the flag (and stays off before the field exists)")
 -- HAND OPEN: a foe that will turn light attacks aside says so; OPEN wins over it.
-stance = "Listening"
+-- A thinking foe's words stand over its head, large; everyone else's OPEN stays small beside the bar.
+stance, thinks = "Listening", true
 Bars.step(view, 1 / 12, nil, nil)
-check(view.Plates[foe].OpenMark.Visible == true and view.Plates[foe].OpenMark.Text == "HAND OPEN", "a listening hand shows on the plate")
+check(view.Plates[foe].Hand.Visible == true and view.Plates[foe].Hand.Text == "HAND OPEN" and not view.Plates[foe].OpenMark.Visible, "a listening hand shows on the plate")
 stance = "Reach"
 Bars.step(view, 1 / 12, nil, nil)
-check(view.Plates[foe].OpenMark.Text == "REACHING", "and so does one reaching for a heavy")
+check(view.Plates[foe].Hand.Text == "REACHING", "and so does one reaching for a heavy")
+stance = "Last"
+Bars.step(view, 1 / 12, nil, nil)
+check(view.Plates[foe].Hand.Text == "NO GUARD", "and one making its last offer")
 foe.Snapshot.Open = true
 Bars.step(view, 1 / 12, nil, nil)
-check(view.Plates[foe].OpenMark.Text == "OPEN", "an opening is never hidden by the hand")
+check(view.Plates[foe].Hand.Text == "OPEN", "an opening is never hidden by the hand")
 foe.Snapshot.Open = nil
 stance = nil
 Bars.step(view, 1 / 12, nil, nil)
-check(view.Plates[foe].OpenMark.Visible == false, "and it clears")
+check(view.Plates[foe].Hand.Visible == false, "and it clears")
 local callouts = fs.readFile("src/client/Controllers/CombatCallouts.luau")
 check(string.find(callouts, "snapshot.Open ~= true", 1, true) ~= nil, "an open fighter's Blockstun never reads as guarding")
 

@@ -19,6 +19,16 @@ function Geometry.ground(origin: Vector3): Vector3
  local hit=Workspace:Raycast(origin,Vector3.new(0,-40,0),Geometry.params())
  return if hit then hit.Position+Vector3.new(0,3,0) else origin
 end
+-- The furthest spot up to `range` studs along `direction` that no wall stops and that still has a floor under it.
+function Geometry.footing(e: any,direction: Vector3,range: number): Vector3
+ local at,params=e.Root.Position,Geometry.params()
+ for step=1,range do
+  local spot=Geometry.endpoint(e.Root.Position,direction,step)
+  if not Workspace:Raycast(spot,Vector3.new(0,-6*e.Model:GetScale(),0),params) then break end
+  at=spot
+ end
+ return at
+end
 function Geometry.clear(a: Vector3,b: Vector3): boolean
  return (a-b).Magnitude<0.01 or Workspace:Raycast(a,b-a,Geometry.params())==nil
 end

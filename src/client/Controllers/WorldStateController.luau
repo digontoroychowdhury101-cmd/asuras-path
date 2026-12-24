@@ -555,9 +555,10 @@ function Controller.Predict(self: WorldState, seq: number, kind: string, x: numb
 		for _, follow in self.FollowUps do
 			spent += follow.Cost
 		end
-		local move, start = Prediction.followUp(snapshot, kind, link, now, spent)
+		local flow = own.Model:GetAttribute("AsuraFlow") == true
+		local move, start = Prediction.followUp(snapshot, kind, link, now, spent, flow, if flow and not link.Seq then own.Age else nil)
 		if not move then
-			move, start = Prediction.restart(snapshot, kind, link, now, spent)
+			move, start = Prediction.restart(snapshot, kind, link, now, spent, flow)
 		end
 		if not move or not start then
 			Prediction.trace(seq, "Unpredicted", kind)

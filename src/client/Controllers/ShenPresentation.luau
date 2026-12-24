@@ -168,7 +168,10 @@ local function crescent(s: Session, aim: Vector3, radius: number)
 		local start = Vector3.new(root.Position.X, floor, root.Position.Z) + direction * radius * 0.4
 		local p = bit(folder, start, Vector3.new(radius * 0.2, 0.14, 0.34), colors.EdgeA, Enum.Material.Neon, 1 - Comfort.flash(0.55))
 		p.CFrame = CFrame.lookAt(start, start + direction) * CFrame.Angles(0, math.pi / 2, 0)
-		fade(p, 0.26, { Position = Vector3.new(root.Position.X, floor, root.Position.Z) + direction * radius })
+		-- it runs out to where the cut ends and only then goes: fading on the way, it was all but gone there (24 Dec 2026)
+		Tween:Create(p, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = Vector3.new(root.Position.X, floor, root.Position.Z) + direction * radius * 0.9 }):Play()
+		Tween:Create(p, TweenInfo.new(0.22, Enum.EasingStyle.Sine, Enum.EasingDirection.In, 0, false, 0.1), { Transparency = 1 }):Play()
+		Debris:AddItem(p, 0.37)
 		if density.Dust > 0.5 and i % 2 == 0 then
 			local d = bit(folder, start, Vector3.new(1.1, 0.5, 1.1), colors.Dust, Enum.Material.SmoothPlastic, 0.55)
 			fade(d, 0.5, { Position = start + direction * radius * 0.5 + Vector3.yAxis * 0.9, Size = Vector3.new(3, 1.2, 3) })
@@ -362,6 +365,8 @@ function Presentation.cue(cue: any, source: any): boolean
 			sound(s, "FlowingJian_Thrust", impact, 1 + (math.min(s.Thrust, 4) - 1) * 0.07) -- the whooshes escalate across the four thrusts
 			sound(s, "FlowingJian_Contact", impact)
 			trailWindow(s, "FlowingJian", impact)
+			local aim = Vector3.new(tonumber(d.x) or 0, 0, tonumber(d.z) or 0) -- the light runs out as far as the cut hurts, as his other cuts' does
+			table.insert(s.Events, { At = impact, Run = function() crescent(s, aim, tonumber(d.radius) or 14) end })
 		elseif move == "PrayerBeads" then
 			sound(s, "PrayerBeads_Gather", impact)
 			sound(s, "PrayerBeads_Launch", impact)

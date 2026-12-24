@@ -40,14 +40,14 @@ for seed = 1, 8 do
 	end
 end
 check(before > 20 and front < Spacing.RearLead, string.format("a blow the player faces keeps its own timing (%.2f s, %d seen)", front, before))
--- The old Oath-Bound Monk stays exactly as he was while the creator compares him with the new one.
-local old = math.huge
+-- The Oath-Bound Monk, who fights by his own list, keeps the same rule.
+local monk, seen = math.huge, 0
 for seed = 1, 8 do
-	for _, w in Sim.fight({ Source = SOURCE, Count = 2, Seed = seed, Seconds = 30, PlayerStats = { MaxHP = 5000 }, Policy = Players.make("BackTurnedLights", Sim, seed) }).Warnings do
-		if w.Opener and not w.Front then old = math.min(old, w.Impact - w.At) end
+	for _, w in Sim.fight({ Source = SOURCE, New = true, Count = 2, Seed = seed, Seconds = 30, PlayerStats = { MaxHP = 5000 }, Policy = Players.make("BackTurnedSlowHeavy", Sim, seed) }).Warnings do
+		if w.Opener and not w.Front then monk, seen = math.min(monk, w.Impact - w.At), seen + 1 end
 	end
 end
-check(old < Spacing.RearLead, "the old Monk is untouched")
+check(seen > 10 and monk >= Spacing.RearLead - TICK, string.format("the Monk's blow at a turned back is warned %.2f s ahead (%d seen)", monk, seen))
 
 -- 2. Damage from behind: a foe's blow is worth the same from either side. The player's own rear bonus stays.
 local function strike(facing, noRear)
@@ -68,6 +68,8 @@ check(contexts == 2 and strikers.attacker == 1 and strikers.source == 1, "each o
 
 -- 3. The mark on the player's screen, with the real EdgeMarks and EnemyPlate over stub instances.
 local clock = 100
+local heard = {} -- every sound the marks asked for
+local fetched = nil -- the sound asked for ahead of time
 local tried = nil -- the deflect window a Studio trial has set, if any
 local function thing(props)
 	local o = {}
@@ -89,8 +91,8 @@ function camera:WorldToViewportPoint(p) -- from the origin along its look, 90 de
 	return Vector3.new(800 + (p.Z * look.X - p.X * look.Z) / math.max(ahead, 0.01) * 800, 450 - p.Y / math.max(ahead, 0.01) * 800, ahead)
 end
 local modules = { HudKit = HudKit, SakuraKit = { Colors = { Ivory = "Ivory", Crimson = "Crimson", Gold = "Gold", Ink = "Ink" } }, MoveIcons = { draw = function() return thing() end },
-	KnotPips = {}, IconShapes = { line = function() return thing() end }, CombatSettings = Settings }
-local shared = { WaitForChild = function(_, name) return if name == "CombatSettings" then name else { WaitForChild = function(_, n) return n end } end }
+	KnotPips = {}, SpatialAudio = { preload = function(keys) fetched = keys[1] end, play = function(key, at, volume) table.insert(heard, { key, at, volume }) end }, ThreatCode = require("../src/shared/ThreatCode"), IconShapes = { line = function() return thing() end }, CombatSettings = Settings }
+local shared = { WaitForChild = function(_, name) return if name == "CombatSettings" or name == "ThreatCode" then name else { WaitForChild = function(_, n) return n end } end }
 local function load(name)
 	local env = setmetatable({
 		script = { Parent = { WaitForChild = function(_, n) return n end } },
@@ -108,7 +110,7 @@ local Edge = load("EdgeMarks")
 local function foe(id, x, z, tell, boss)
 	local at = Vector3.new(x, 0, z)
 	local look = -at.Unit
-	return { Id = id, Boss = boss, Snapshot = {}, Root = { Position = at, CFrame = { LookVector = look } }, Model = { GetExtentsSize = function() return Vector3.new(10, 40, 10) end, GetAttribute = function(self, k) return if k == "AsuraTelegraph" then self.Tell else nil end, Tell = tell } }
+	return { Id = id, Boss = boss, Snapshot = {}, Root = { Position = at, CFrame = { LookVector = look } }, Model = { GetExtentsSize = function() return Vector3.new(10, 40, 10) end, GetAttribute = function(self, k) return if k == "AsuraTelegraph" then self.Tell elseif k == "AsuraTelegraphTarget" then self.Victim else nil end, Tell = tell } }
 end
 local own = { Id = 1, Root = { Position = Vector3.zero, CFrame = { LookVector = Vector3.new(0, 0, -1) } } }
 local state = { Entities = {}, Own = function() return own end, IsAlive = function() return true end, IsHostile = function(_, e) return e ~= own end }
@@ -125,6 +127,10 @@ local function count(t) local n = 0; for _ in t do n += 1 end; return n end
 
 local rear = foe(2, 3, 8, "Light|Dao_L1|100.600")
 local mark = show(rear)[rear]
+check(#heard == 1 and heard[1][1] == "TelegraphDeflect" and heard[1][2] == rear.Root, "and heard, from where he stands")
+show(rear); show(); show(rear)
+check(#heard == 1, "once a blow, though he slips in and out of view: " .. #heard)
+mark = view.Marks[rear]
 check(mark ~= nil and mark.Holder.Visible and mark.Warning.Warn.Visible, "a foe about to strike from behind is marked")
 if mark then
 	local at = mark.Holder.Position
@@ -141,7 +147,41 @@ if mark then
 	check(count(show(rear)) == 0 and mark.Holder.Visible == false, "it goes with the blow")
 end
 clock = 100
-check(count(show(foe(2, 0, -8, "Heavy|Dao_Heavy|100.900"))) == 0, "a foe in view keeps only its own plate")
+local before = #heard
+check(count(show(foe(2, 0, -8, "Heavy|Dao_Heavy|100.900"))) == 0 and #heard == before, "a foe in view keeps only its own plate")
+show(foe(2, 3, 8, "Perilous|Dao_Heavy|100.900")); show(foe(2, 3, 8, "Heavy|Palm|100.900", true))
+check(#heard == before, "an unblockable, and a boss, keep the sounds they have")
+own.Root.CFrame = { LookVector = Vector3.new(0, 0, 1) } -- turned round: the camera, behind them, still shows the foe
+check(count(show(foe(2, 0, -8, "Heavy|Dao_Heavy|100.900"))) == 0 and #heard == before + 1, "a blow at the player's back is heard though the camera shows him")
+show(foe(2, 0, 8, "Light|Dao_L1|104.000"))
+check(#heard == before + 1, "but not before it is near")
+check(fetched == "TelegraphDeflect", "it is fetched before it is first needed, or it would come after the blow")
+do -- back to back with a partner: a blow meant for them is not announced at this player's back
+	before = #heard
+	local theirs = foe(2, 0, -8, "Heavy|Dao_Heavy|100.900")
+	theirs.Model.Victim = 9
+	show(theirs)
+	check(#heard == before, "a blow meant for someone else is not heard")
+	theirs.Model.Victim = 1
+	show(theirs)
+	check(#heard == before + 1, "one meant for this player is")
+end
+do -- struck out of his blow before the player turned away from him
+	own.Root.CFrame = { LookVector = Vector3.new(0, 0, -1) }
+	before = #heard
+	local reeling = foe(2, 0, -8, "Heavy|Dao_Heavy|100.900")
+	reeling.Snapshot.State = "Hitstun"
+	show(reeling)
+	own.Root.CFrame = { LookVector = Vector3.new(0, 0, 1) }
+	show(reeling)
+	reeling.Snapshot.State = "Idle"
+	show(reeling)
+	check(#heard == before, "a blow he was struck out of is not announced, nor once he has his feet again")
+	reeling.Snapshot.State = "Startup"
+	show(reeling)
+	check(#heard == before + 1, "if it comes after all, it is")
+end
+own.Root.CFrame = { LookVector = Vector3.new(0, 0, -1) }
 check(count(show(foe(2, 3, 8, nil))) == 0, "no warning, no mark")
 show(foe(3, 3, 8, "Light|Dao_L1|100.600"))
 check(count(show()) == 0, "a foe that is gone takes its mark with it")

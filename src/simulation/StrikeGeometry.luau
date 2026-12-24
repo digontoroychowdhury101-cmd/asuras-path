@@ -131,6 +131,40 @@ function Geometry.flankAim(moveX: number, moveZ: number, others: { { number } },
 	return bestX, bestZ
 end
 
+-- Which foe an unlocked guard faces (CombatSettings.Flow), and his bearing: the one it already faces (`kept`), else the
+-- nearest within FlankReach, unless the move input points more closely at another within FlankCone. Backing away points at
+-- nobody, so the guard stays where it was. `foes` are { id, x, z }, offsets from the body.
+function Geometry.guardFoe(moveX: number, moveZ: number, foes: { { number } }, kept: number?): (number?, number?)
+	local near, held, nearest = {}, nil :: { number }?, Tracking.FlankReach
+	for _, foe in foes do
+		local gap = math.sqrt(foe[2] * foe[2] + foe[3] * foe[3])
+		if gap <= Tracking.FlankReach and Geometry.yaw(foe[2], foe[3]) then
+			table.insert(near, foe)
+			if foe[1] == kept then
+				held, nearest = foe, -1
+			elseif gap <= nearest then
+				held, nearest = foe, gap
+			end
+		end
+	end
+	if not held then
+		return nil, nil
+	end
+	local best = Geometry.yaw(held[2], held[3]) :: number
+	local move = Geometry.yaw(moveX, moveZ)
+	if move then
+		local off = math.abs(Geometry.delta(move, best))
+		for _, foe in near do
+			local bearing = Geometry.yaw(foe[2], foe[3]) :: number
+			local turn = math.abs(Geometry.delta(move, bearing))
+			if turn <= math.rad(Tracking.FlankCone) and turn < off - 1e-6 then
+				held, best, off = foe, bearing, turn
+			end
+		end
+	end
+	return held[1], best
+end
+
 -- Seconds a strike sent off the lock keeps the body before the server shows its windup, and how far
 -- from the lock's bearing an aim must be to count as off it.
 Geometry.AimHold = 0.25

@@ -30,7 +30,7 @@ local RERIG: { [string]: { Axis: { number }, Lo: number?, Hi: number?, Lag: numb
 	L_Finger2 = { Axis = { 0, 0, -1 }, Lo = -15, Hi = 4, Lag = 0.03 }, R_Finger2 = { Axis = { 0, 0, 1 }, Lo = -15, Hi = 4, Lag = 0.03 },
 	L_Finger3 = { Axis = { 0, 0, -1 }, Lo = -20, Hi = 6, Lag = 0.07 }, R_Finger3 = { Axis = { 0, 0, 1 }, Lo = -20, Hi = 6, Lag = 0.07 },
 	L_Finger4 = { Axis = { 0, 0, -1 }, Lo = -25, Hi = 8, Lag = 0.11 }, R_Finger4 = { Axis = { 0, 0, 1 }, Lo = -25, Hi = 8, Lag = 0.11 },
-	Tongue1 = { Axis = { 1, 0, 0 }, Lo = 0, Hi = 14, Lag = 0.05 }, Tongue2 = { Axis = { 1, 0, 0 }, Lo = 0, Hi = 24, Lag = 0.12 },
+	Tongue1 = { Axis = { 1, 0, 0 }, Lo = 0, Hi = 6, Lag = 0.05 }, Tongue2 = { Axis = { 1, 0, 0 }, Lo = 0, Hi = 3, Lag = 0.12 }, -- at 14 and 24 it stood up like a thorn in the open jaw (film 240)
 	-- read only
 	L_Wing2 = { Axis = { 0, 0, 1 }, Full = 40 }, L_Wing3 = { Axis = { 0, 0, 1 }, Full = 60 },
 	R_Wing2 = { Axis = { 0, 0, -1 }, Full = 40 }, R_Wing3 = { Axis = { 0, 0, -1 }, Full = 60 },

@@ -2,7 +2,8 @@
     PYTHONUTF8=1 python tools/qa/feel_take.py LABEL [--clips] [scene ...]     # through tools/job_queue.py only, kind film
 Scenes: moving (run, sprint, turns, stop, jump, no foe), sword, fists, daggers (four lights, heavy, art on a standing foe),
 circling (locked on: sideways, back, dash, back in), finish (two deathblows on a foe whose posture is broken: he lives through the
-first, the second kills him), mastered (one finishing blow with the weapon mastered: its slow shot), snare and launch (the Chain Scythe's and the Twin Daggers' heavies, twice each), bulwark (his body, no fight of his own, walks round the player's
+first, the second kills him), mastered (one finishing blow with the weapon mastered: its slow shot), snare and launch (the Chain Scythe's and the Twin Daggers' heavies, twice each), glide (two boss shots of a phase's length, locked and
+standing, then unlocked and walking: how the view comes home), overhead (locked on a foe held 15 to 42 studs up, near and far), bulwark (his body, no fight of his own, walks round the player's
 back twice with his hammer going: locked on the other foe, then on nobody). Each is filmed with the live clips; --clips films the striking scenes again with
 this checkout's clips that wait for an upload (registered for this Play only). Run it once before a branch lands and once
 after, with another LABEL, for old beside new. Nothing is saved or uploaded. feel.json holds the frame time of each film."""
@@ -14,7 +15,9 @@ from tell_clips import _tool
 ROOT = Path(__file__).resolve().parents[2]
 SETS = {"sword": ("Jian", "jian", ["Jian_L1", "Jian_L2", "Jian_L3", "Jian_L4"]),
         "fists": ("Unarmed", "families", ["Unarmed_" + k for k in ("Light1", "Light2", "Light3", "Light4", "Heavy", "WeaponArt")]),
-        "daggers": ("TwinDaggers", "families", ["TwinDaggers_" + k for k in ("Light1", "Light2", "Light3", "Light4", "Heavy", "WeaponArt")])}
+        "daggers": ("TwinDaggers", "families", ["TwinDaggers_" + k for k in ("Light1", "Light2", "Light3", "Light4", "Heavy", "WeaponArt")]),
+        "scythe": ("ChainScythe", "families", ["ChainScythe_" + k for k in ("Light1", "Light2", "Light3", "Heavy", "WeaponArt")]),
+        "finish": ("Jian", "families", ["Fighter_DeathblowAttacker", "Fighter_DeathblowVictim"])}
 down, up, press = (lambda k, a=a: {"action": a, "key_code": k} for a in ("keyDown", "keyUp", "keyPress"))
 wait = lambda s: {"action": "wait", "wait_time_ms": int(s * 1000)}
 MOVING = [down("W"), wait(1.6), press("CapsLock"), wait(1.6), down("D"), up("W"), wait(1.0), down("S"), up("D"), wait(1.0), up("S"), wait(0.9),
@@ -22,7 +25,7 @@ MOVING = [down("W"), wait(1.6), press("CapsLock"), wait(1.6), down("D"), up("W")
 CIRCLING = [press("X"), wait(0.8), down("A"), wait(1.4), up("A"), down("D"), wait(1.4), up("D"), down("S"), wait(1.0), press("Q"), wait(0.7), up("S"),
             down("W"), wait(0.9), up("W"), wait(0.6)]
 HEAVIES = {"snare": "ChainScythe", "launch": "TwinDaggers"}
-SECONDS = {"moving": 17, "circling": 17, "finish": 17, "mastered": 13, "snare": 17, "launch": 17}  # the rest 27; the frame times need 15
+SECONDS = {"moving": 17, "circling": 17, "finish": 17, "mastered": 13, "snare": 17, "launch": 17, "glide": 17, "overhead": 17}  # the rest 27; the frame times need 15
 # A bright paved floor in the open air, 200 studs over where the player stands: the same for every film, and nothing in the way.
 # Its middle is workspace's FilmFloor. Two tones every 8 studs, so a sliding foot shows.
 FLOOR = """if workspace:GetAttribute("FilmFloor") then return "floor there" end
@@ -49,7 +52,7 @@ workspace:GetAttributeChangedSignal("FeelScene"):Connect(function()
 	local me = C.GetEntityByModel(player.Character)
 	C.RestoreFighter(me)
 	C.ForceWeapon(me, workspace:GetAttribute("FeelWeapon"))
-	C.Teleport(me, CFrame.lookAt(at + Vector3.new(0, 3, if scene == "moving" then 22 elseif scene == "finish" or scene == "mastered" then 4.2 elseif scene == "snare" then 12 elseif scene == "launch" then 4.5 else 5.5), at + Vector3.new(0, 3, 0)))
+	C.Teleport(me, CFrame.lookAt(at + Vector3.new(0, 3, if scene == "moving" then 22 elseif scene == "finish" or scene == "mastered" then 4.2 elseif scene == "snare" or scene == "glide" then 12 elseif scene == "launch" then 4.5 elseif scene == "scythe" then 9 else 5.5), at + Vector3.new(0, 3, 0)))
 	if scene ~= "moving" then
 		foe = C.SpawnEnemy({ Name = "FeelFoe", Weapon = "Unarmed", CFrame = CFrame.lookAt(at + Vector3.new(0, 3, 0), at + Vector3.new(0, 3, 6)) })
 	end
@@ -75,6 +78,19 @@ workspace:GetAttributeChangedSignal("FeelWalk"):Connect(function() -- 6 studs of
 		e.Root.CFrame = CFrame.lookAt(stand, here)
 		if t - swung > 3 then swung = t; C.PushIntent(bull, "Heavy") end
 		task.wait()
+	end
+end)
+workspace:GetAttributeChangedSignal("FeelShot"):Connect(function() -- a boss shot on the foe, as a phase change sends it
+	if foe then C.Cue("BossPhase", foe, { shot = 1.2, participants = { player.UserId } }) end
+end)
+workspace:GetAttributeChangedSignal("FeelRise"):Connect(function() -- the foe held in the air, near and far, as Skarn is
+	local e = C.GetEntity(foe)
+	if not e then return end
+	e.Root.Anchored = true
+	for _, to in { Vector3.new(0, 15, -40), Vector3.new(0, 30, -30), Vector3.new(0, 30, -12), Vector3.new(0, 42, -45) } do
+		local from = e.Root.Position
+		for i = 1, 30 do e.Root.CFrame = CFrame.new(from:Lerp(at + Vector3.new(0, 3, 5.5) + to, i / 30)); task.wait(1 / 30) end
+		task.wait(1.6)
 	end
 end)
 workspace:GetAttributeChangedSignal("FeelBreak"):Connect(function() -- "live" or "die": his posture breaks, and how the finish ends
@@ -128,6 +144,30 @@ local c = run.RenderStepped:Connect(function()
 end)
 task.wait(19); c:Disconnect(); return table.concat(out, "\\n") .. "\\nframes over 45 ms, by the clock of this reading: " .. #long .. "\\n" .. table.concat(long, "\\n")"""
 
+# How far and how sharply the lens moves in each frame of the two shots: a cut is one big step, a glide many small ones.
+GLIDE = """local run, cam, out, began = game:GetService("RunService"), workspace.CurrentCamera, {}, os.clock()
+local last, clock = cam.CFrame, os.clock()
+local c = run.RenderStepped:Connect(function()
+	local now, t = cam.CFrame, os.clock()
+	local step, turn = (now.Position - last.Position).Magnitude, math.deg(math.acos(math.clamp(now.LookVector:Dot(last.LookVector), -1, 1)))
+	if step > 0.02 or turn > 0.05 then table.insert(out, string.format("%.3f s %.0f ms %.2f studs %.2f deg", t - began, (t - clock) * 1000, step, turn)) end
+	last, clock = now, t
+end)
+task.wait(9); c:Disconnect(); return table.concat(out, "\\n")"""
+
+# Once a second: how high the lens stands over the player's feet, and how far under and over the picture's middle he and the foe are.
+OVERHEAD = """local cam, out = workspace.CurrentCamera, {}
+local me = game:GetService("Players").LocalPlayer.Character.HumanoidRootPart
+for _ = 1, 11 do
+	local foe
+	for _, m in workspace:GetDescendants() do if m:IsA("Model") and m.Name == "FeelFoe" then foe = m end end
+	local a, b = cam.CFrame:PointToObjectSpace(me.Position), foe and cam.CFrame:PointToObjectSpace(foe:GetPivot().Position)
+	table.insert(out, string.format("lens %.1f over his feet, he is %.0f deg under, foe %s", cam.CFrame.Position.Y - me.Position.Y + 3, math.deg(math.atan2(-a.Y, -a.Z)),
+		if b then string.format("%.0f deg over", math.deg(math.atan2(b.Y, -b.Z))) else "not found"))
+	task.wait(1)
+end
+return table.concat(out, "\\n")"""
+
 
 def keys(take, actions):
     take.tool("user_keyboard_input", datamodel_type="Client", actions=actions)
@@ -144,7 +184,7 @@ def strikes(take, size):
 
 def act(take, scene, row, size):
     time.sleep(6)  # film() focuses and checks the view for about 5 s before it records
-    if scene in SETS:
+    if scene in SETS and scene != "finish":
         strikes(take, size)
     elif scene in HEAVIES:
         keys(take, [press("X"), wait(0.5), press("V"), wait(3.0)])
@@ -156,6 +196,21 @@ def act(take, scene, row, size):
         for how in ("live", "die") if scene == "finish" else ("master",):
             take.luau(f'workspace:SetAttribute("FeelBreak", ""); workspace:SetAttribute("FeelBreak", "{how}") return "ok"', "Server")
             keys(take, [press("V"), wait(3.2)])  # the call itself takes about 2 s
+    elif scene == "overhead":
+        keys(take, [press("X"), wait(0.5)])
+        take.luau('workspace:SetAttribute("FeelRise", os.clock()) return "ok"', "Server")
+        row["lens"] = take.luau(OVERHEAD)
+    elif scene == "glide":
+        reading = threading.Thread(target=lambda: row.update(lens=take.luau(GLIDE)))
+        reading.start()
+        for walk in (False, True):
+            keys(take, [press("X"), wait(0.4)])  # locked for the first, let go for the second
+            if walk:
+                keys(take, [down("D"), wait(0.1)])
+            take.luau('workspace:SetAttribute("FeelShot", os.clock()) return "ok"', "Server")
+            time.sleep(2.4)
+        keys(take, [up("D")])
+        reading.join()
     elif scene == "bulwark":
         keys(take, [press("X"), wait(0.5)])  # the nearest ahead: the other foe
         take.luau('workspace:SetAttribute("FeelWalk", os.clock()) return "ok"', "Server")
@@ -171,8 +226,8 @@ def act(take, scene, row, size):
 
 
 def run(take, label, wanted=(), with_clips=False):
-    wanted = list(wanted) or ["moving", "circling", "finish", "mastered", *HEAVIES, *SETS, "bulwark"]
-    assert all(s in ("moving", "circling", "finish", "mastered", "bulwark", *HEAVIES, *SETS) for s in wanted), "scenes: moving circling finish mastered bulwark " + " ".join([*HEAVIES, *SETS])
+    wanted = list(wanted) or list(dict.fromkeys(["moving", "circling", "finish", "mastered", "glide", "overhead", *HEAVIES, *SETS, "bulwark"]))
+    assert all(s in ("moving", "circling", "finish", "mastered", "glide", "overhead", "bulwark", *HEAVIES, *SETS) for s in wanted), "scenes: moving circling finish mastered glide overhead bulwark " + " ".join([*HEAVIES, *SETS])
     script, log = _tool("jian").script, {}
     take.note("stage", take.luau(FLOOR, "Server") + ", " + take.luau(STAGE, "Server"))
     time.sleep(5)

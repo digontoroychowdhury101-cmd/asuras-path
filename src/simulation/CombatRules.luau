@@ -63,7 +63,8 @@ export type EventKind =
 	| "Whiff"
 	| "Evade"
 
-export type Event = { Kind: EventKind, Source: number, Target: number, Value: number, Region: string? }
+-- Move: the blow behind it, on a weapon's own contact (server only; never sent).
+export type Event = { Kind: EventKind, Source: number, Target: number, Value: number, Region: string?, Move: any? }
 
 export type MoveTiming = {
 	StartupSeconds: number,
@@ -149,6 +150,7 @@ export type Fighter = {
 	DeflectPressedAt: number,
 	DeflectWindow: number,
 	DeflectScale: number?, -- Studio trial only (FoeTrial): times the base window, never against red attacks, to feel other values before one is chosen
+	Flow: boolean?, -- this player's lights keep a beat (CombatSettings.Flow); set by CharacterService.SetFlow
 	LastDeflectPress: number,
 	DeflectChain: number,
 	-- The press that last earned deflect Qi: one press covering several contacts is paid once.
@@ -589,12 +591,15 @@ function Rules.recoveryStart(f: Fighter): number
 	return f.MoveStart + move.Timing.StartupSeconds + move.Timing.ActiveSeconds
 end
 
-function Rules.comboWindowOpen(f: Fighter, now: number): boolean
+-- With Flow the opening for the next light slides with its beat. A heavy's stays where it is.
+function Rules.comboWindowOpen(f: Fighter, now: number, kind: MoveKind?): boolean
 	local move = f.Move
 	if f.State ~= "Recovery" or move == nil or move.Timing.ComboWindowSeconds <= 0 then
 		return false
 	end
-	return now - Rules.recoveryStart(f) <= move.Timing.ComboWindowSeconds + Tempo.HalfTick
+	local into = now - Rules.recoveryStart(f)
+	local wait = if f.Flow and kind == "Light" then Weapons.beatWait(weaponOf(f), move) else 0
+	return into >= wait - 1e-6 and into <= wait + move.Timing.ComboWindowSeconds + Tempo.HalfTick
 end
 
 -- A light hitstun (shorter than the heavy one) opens to Deflect/Block after Stun.LightDefendCancel.
@@ -985,7 +990,7 @@ function Rules.selectMove(f: Fighter, kind: MoveKind, now: number): MoveData
 	local weapon = weaponOf(f)
 	if kind == "Light" then
 		local current = f.Move
-		if current ~= nil and current.Kind == "Light" and Rules.comboWindowOpen(f, now) then
+		if current ~= nil and current.Kind == "Light" and Rules.comboWindowOpen(f, now, kind) then
 			return Weapons.nextLight(weapon, current)
 		end
 		return weapon.Light[1]
@@ -1001,7 +1006,7 @@ end
 
 function Rules.tryAttack(f: Fighter, kind: MoveKind, now: number): (boolean, string)
 	local move = Rules.selectMove(f, kind, now)
-	local ctx = Rules.context(f, now, { StaminaCost = move.StaminaCost, QiCost = if move.QiCost > 0 then move.QiCost else nil })
+	local ctx = Rules.context(f, now, { StaminaCost = move.StaminaCost, QiCost = if move.QiCost > 0 then move.QiCost else nil, ComboWindowOpen = Rules.comboWindowOpen(f, now, kind) })
 	local ok, reason = Schema.canAct(f.State, kind, f.Stamina, f.Posture, ctx)
 	if not ok then
 		return false, reason
@@ -1564,7 +1569,9 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 	-- 2. Perfect deflect: negate damage, heavy posture onto the attacker, spark.
 	local weight = if move.Kind == "Light" or move.Kind == "RunningAttack" then "Light" else "Heavy"
 	local turned = defender.Turning == weight and not move.Unblockable
-		and (defenderState == "Blocking" or (defenderState == "Blockstun" and not Rules.recoiling(defender, at)))
+		and (defenderState == "Blocking" or defenderState == "Idle" -- and a hand that stays out through its owner's own blow (FoeTactics)
+			or defenderState == "Startup" or defenderState == "Active" or defenderState == "Recovery"
+			or (defenderState == "Blockstun" and not Rules.recoiling(defender, at)))
 	if hit.Facing and move.Deflectable and (turned or if move.Unblockable then Rules.isPerilousDeflectTimed(defender, at) else Rules.isDeflectTimed(defender, at)) then
 		local outcome = Weapons.deflectOutcome(move, attackerWeapon, defenderWeapon)
 		local bonus = Weapons.postureDamage(move,attackerWeapon)*(defenderWeapon.PostureReflect or 0)

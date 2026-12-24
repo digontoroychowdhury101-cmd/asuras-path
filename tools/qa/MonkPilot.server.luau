@@ -51,6 +51,8 @@ while true do
 	local mode, me = workspace:GetAttribute("MonkPilot"), own()
 	local foe, gap, all = nil, nil, {}
 	if me and type(mode) == "string" and mode ~= "" then foe, gap, all = monks(me) end
+	local mood = foe and foe.Model:GetAttribute("AsuraAIMode")
+	if mood ~= "Engage" and mood ~= "Combat" and mood ~= "StanceBroken" then foe = nil end -- he stands for two seconds when he rises: nobody strikes a sleeper
 	if me and foe and gap < 60 then
 		local now, f, s = Characters.Now(), me.Fighter, foe.Fighter
 		local function toward(e) return Vector3.new(e.Root.Position.X - me.Root.Position.X, 0, e.Root.Position.Z - me.Root.Position.Z).Unit end
