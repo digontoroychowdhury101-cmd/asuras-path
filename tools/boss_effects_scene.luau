@@ -42,7 +42,7 @@ function Harness.new()
 	local Effects = load("src/client/Controllers/BossEffects.luau", {
 		game = { GetService = function(_, name) return services[name] end },
 		script = { Parent = { WorldStateController = {} } },
-		workspace = { CurrentCamera = camera, GetServerTimeNow = function() return clock end },
+		workspace = { CurrentCamera = camera, GetServerTimeNow = function() return clock end, GetAttribute = function() return nil end },
 		TweenInfo = { new = function(time, style) return { Time = time, Style = style } end },
 		task = {
 			delay = function(t, fn)

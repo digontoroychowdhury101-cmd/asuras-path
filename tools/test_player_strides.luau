@@ -424,8 +424,9 @@ do -- Jump on the spot and land; then jump again in the air; then step off a ker
 	check("a slide shows the slide, not a sprint", s.Shown() and s.Shown().Key == "Slide")
 	s.Attrs.AsuraMoving = nil
 end
-do -- Until the clips are uploaded: the stock movement, on its own legs at a run, and FootStep's steps below it.
+do -- Without the clips: the stock movement, on its own legs at a run, and FootStep's steps below it.
 	reviewed = false
+	for _, slot in Catalog.Player do slot.Custom = nil end
 	local s = scene()
 	for _ = 1, 40 do s.Frame(1 / 60, V3.new(0, 0, -22.4)) end
 	check("without the clips no body layer plays", s.Actor.Body == nil and s.Actor.Stride == nil)

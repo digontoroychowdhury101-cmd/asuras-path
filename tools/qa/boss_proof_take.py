@@ -85,6 +85,11 @@ with Take() as take:
         go("end:TwinSentinels", "cleared")
     if "hester" in parts:
         opened("SovereignWu", 25)
+        for turn in ("first", "second"):
+            for move, seconds in (("SoulSpears", 8), ("StarlessSingularity", 9), ("BloodflameRitual", 7)):
+                take.luau('workspace:SetAttribute("ProofFrames", "") return "ok"')
+                moment(f"hester_{move}_{turn}", f"cast:SovereignWu_{move}", seconds, f"cast {move}")
+                keep(f"hester_{move}_{turn}_frames", take.luau('return tostring(workspace:GetAttribute("ProofFrames"))'))
         keep("hester_spells", {"video": str(take.film("hester_spells", 28))})
         moment("hester_run", "chase:SovereignWu", 10, "chased")
         moment("hester_finish", "finish:SovereignWu", 12, "finished")

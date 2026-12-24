@@ -19,11 +19,12 @@ return function(w)
 	local release = T0 + startup
 	local dest = origin + fwd * s.Range
 	if s.Shape == "Pillars" then dest = foes[1] end
+	local met = (foes[1] - origin).Magnitude / math.max(1, s.Speed) -- an Impact lands on the first foe in its way, and takes its caster there
 	w.at(T0, function() cue("SpellStartup", { spell = SPELL, position = origin, release = release, sigil = nil }) end)
 	local pulses, points = {}, {}
 	for n = 1, s.Pulses do
-		local at = release + (if s.Shape == "Pillars" then n else n - 1) * s.Delay + 1 / 60
-		local p = if s.Shape == "Pillars" then foes[(n - 1) % 2 + 1] else origin
+		local at = release + (if s.Shape == "Pillars" then n else n - 1) * s.Delay + (if s.Shape == "Impact" then met else 1 / 60)
+		local p = if s.Shape == "Pillars" then foes[(n - 1) % 2 + 1] elseif s.Shape == "Impact" then foes[1] else origin
 		table.insert(points, { x = p.X, y = p.Y, z = p.Z, at = at }); table.insert(pulses, { at, p })
 	end
 	w.at(release, function()
@@ -39,9 +40,13 @@ return function(w)
 	end)
 	if s.Shape ~= "Self" and s.Shape ~= "Line" then for _, p in pulses do
 		w.at(p[1], function()
+			if s.Shape == "Impact" then for _, b in w.Entities[1].Model:GetChildren() do b.CFrame = b.CFrame + p[2] - origin + V3.new(-2.4, 0, 1.6) end end
 			for i, f in foes do if s.Shape ~= "Pillars" or (f - p[2]).Magnitude <= s.Radius then cue("SpellHit", { spell = SPELL, position = f, root = s.Status.Root }) end end
-			cue("SpellPulse", { spell = SPELL, position = p[2], direction = fwd, range = if s.Shape == "Pillars" then s.Radius else s.Range })
+			cue("SpellPulse", { spell = SPELL, position = p[2], direction = fwd, range = if s.Shape == "Pillars" or s.Shape == "Impact" then s.Radius else s.Range })
 		end)
+	end end
+	if s.Status.Heal > 0 then for _, p in pulses do -- the caster and one other are mended at each pulse
+		w.at(p[1], function() cue("SpellPulse", { spell = SPELL, position = w.Entities[1].Root.Position, healed = { 1, 2 } }) end)
 	end end
 	return pulses[#pulses][1] + (LENGTH or 1.8)
 end

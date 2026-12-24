@@ -5,17 +5,20 @@ local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 local V = roblox.Vector3
 local calls, clears, blocked, checks = {}, 0, false, 0
+local moved: any = nil
 local function mark(name) return function() table.insert(calls, name) end end
-local env = { Vector3 = V, Combat = { parry=mark("parry"), hit=mark("hit") },
+local env = { Vector3 = V, Combat = { parry=mark("parry"), deathblow=mark("deathblow"), hit=function(_, _, _, _, _, move) table.insert(calls, "hit"); moved = move end },
 	Ghost = { dodge=mark("dodge") }, Magic = { phase=mark("phase"), death=mark("death"), impact=mark("impact"), spell=mark("spell") },
-	Spells = { get=function() return { Discipline="CelestialThunder" } end } }
+	Spells = { get=function() return { Discipline="CelestialThunder" } end },
+	Strike = { decode=function(raw) return raw and { Weapon="Jian", Move=raw } end },
+	Weapons = { Weapons={ Jian={ Jian_L1={ DamageType="Pierce" } } }, findMove=function(weapon, id) return weapon[id] end } }
 local source = fs.readFile("src/client/Controllers/SanguineDispatch.luau")
-for _, name in {"Combat", "Ghost", "Magic", "Spells"} do
+for _, name in {"Combat", "Ghost", "Magic", "Spells", "Strike", "Weapons"} do
 	source = source:gsub("local " .. name .. " = [^\n]+", "local " .. name .. " = " .. name)
 end
 local dispatch = luau.load(source, {environment=env})()
-local own = { Id=1, Root={Position=V.new(0,3,0)}, Model={GetExtentsSize=function() return V.new(2,6,2) end} }
-local other = { Id=2, Root={Position=V.new(0,3,2)}, Model={} }
+local own = { Id=1, Root={Position=V.new(0,3,0)}, Model={GetAttribute=function() return "Jian_L1" end,GetExtentsSize=function() return V.new(2,6,2) end} }
+local other = { Id=2, Root={Position=V.new(0,3,2)}, Model={GetAttribute=function() return nil end} }
 local state = { Entities={[1]=own,[2]=other} }
 function state:Own() return own end
 function state:Get(id) return self.Entities[id] end
@@ -45,6 +48,8 @@ end
 for _, kind in {"BossPhase","BossEnrage","BossDefeated","Shockwave","SpellStartup","SpellRelease","SpellPulse","ProjectileParry"} do
 	local before=#calls;cue(kind,1,{spell="ThunderPalm"});check("routes authoritative "..kind,#calls==before+1)
 end
+event("Hit",1,2);check("a hit says what kind of blow it was",moved~=nil and moved.DamageType=="Pierce")
+event("Hit",2,1);check("a striker with no known move is still drawn",calls[#calls]=="hit" and moved==nil)
 local before=#calls;cue("Telegraph",1,{radius=20});cue("BossHazard",1,{radius=20})
 check("existing danger telegraphs are not replaced",#calls==before)
 other.Root.Position=V.new(1000,3,0);event("Hit",1,2)

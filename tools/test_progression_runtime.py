@@ -194,7 +194,7 @@ source += module("DialogueService", "src/server/Services/DialogueService.luau", 
     "script.Parent.WorldService": "World", "script.Parent.DialogueActions": "Actions", "script.Parent.NarrativeWorld": "NarrativeWorld",
     "Shared.Shared.EndingRules": "EndingRules", "Shared.Shared.QuestRules": "QuestRules"})
 # The balcony's optional imported kit is Studio evidence; exercise its primitive visual fallback here.
-source += module("WagerWorld", "src/server/Services/WagerWorld.luau", {"game:GetService(\"ReplicatedStorage\").AsurasPath.Shared.WorldDefinitions": "Definitions", "game:GetService(\"ReplicatedStorage\").AsurasPath.Shared.InputMap": "InputMap", "script.Parent:WaitForChild(\"SanctuaryKit\") :: ModuleScript": "error(\"visual mesh kit unavailable in detached fixture\")"})
+source += module("WagerWorld", "src/server/Services/WagerWorld.luau", {"game:GetService(\"ReplicatedStorage\").AsurasPath.Shared.WorldDefinitions": "Definitions", "game:GetService(\"ReplicatedStorage\").AsurasPath.Shared.InputMap": "InputMap", "game:GetService(\"ReplicatedStorage\").AsurasPath.Shared.ArenaRules": "ArenaRules", "script.Parent:WaitForChild(\"SanctuaryKit\") :: ModuleScript": "error(\"visual mesh kit unavailable in detached fixture\")"})
 source += module("WagerService", "src/server/Services/WagerService.luau", {
     "Shared.Shared.ArenaRules": "ArenaRules", "Shared.Shared.IntentProtocol": "Budget",
     "script.Parent.PersistenceService": "Persistence", "script.Parent.CharacterService": "Characters",
@@ -638,6 +638,11 @@ check(Store.ValidateSouls(legacy) and next(Store.MigrateSouls(legacy).world.stor
 scene:Destroy()
 client:Destroy()
 local arena={};WagerService.Start(arena)
+do
+ local balcony=workspace:FindFirstChild("SpectatorBalcony");local prompts=0
+ for _,d in balcony:GetDescendants() do if d.ClassName=="ProximityPrompt" then prompts+=1 end end
+ check(prompts==0 and balcony:FindFirstChild("Balcony")~=nil and balcony:FindFirstChild("OuterRail")~=nil and balcony:FindFirstChild("Stair12")~=nil,"while wagering is closed the balcony and its stair stand without a prompt")
+end
 local c=Definitions.Sanctuary.Promenade;move(c.X+30,c.Y+15,c.Z)
 local function wager(p)
  local packets=remotes.WagerIntent.Packets;local before=#packets

@@ -1,20 +1,12 @@
-"""Films the Twins' oath: today's glowing ball, then the fallen brother's light crossing to the other, both ways round.
+"""Films the Twins' oath in the saved game as it is: Voss falls, the Bulwark falls, and Voss falls close beside the court's wall.
     PYTHONUTF8=1 python3 tools/qa/twins_oath_take.py        # through tools/job_queue.py only, kind film
-The modules of THIS checkout go into Play only, so nothing unlanded touches Edit. take.json, beside the films, holds what happened."""
+take.json, beside the films, holds what happened and the longest frame of each."""
 import json, sys, time
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from film_preflight import NAMED, Refused, Take
 
-CONTROLLERS = HERE.parents[1] / "src/client/Controllers"
-MODULES = {"TwinOath": "TwinOath", "TwinsPresentation": "TwinsPresentationNew", "EncounterHandoffController": "EncounterHandoffControllerNew",
-           "EnemyDissolve": "EnemyDissolveNew"}
-PUT = """local folder = game:GetService("Players").LocalPlayer.PlayerScripts:FindFirstChild("Controllers", true)
-if folder:FindFirstChild("%s") then return "already there: %s" end
-local m = Instance.new("ModuleScript"); m.Name = "%s"; m.Source = [==[
-%s]==]; m.Parent = folder
-return "put " .. m.Name"""
 BOTH = """local n = 0
 for _, m in workspace:GetDescendants() do
 	if m:IsA("Model") and m:GetAttribute("AsuraEncounter") == "TwinSentinels" and m:FindFirstChildOfClass("Humanoid") then
@@ -23,28 +15,20 @@ for _, m in workspace:GetDescendants() do
 	end
 end
 return tostring(n >= 2)"""
-TAKES = [("old_voss_falls", False, "GeneralZhao"), ("new_voss_falls", True, "GeneralZhao"), ("new_bulwark_falls", True, "IronBull")]
+TAKES = [("voss_falls", "start", "GeneralZhao"), ("bulwark_falls", "start", "IronBull"), ("voss_falls_by_the_wall", "wall", "GeneralZhao")]
 
 
 def attr(take, name, value, side="Server"):
-    take.luau(f'workspace:SetAttribute("{name}", {json.dumps(value)}) return "ok"', side)
+    take.luau(f'workspace:SetAttribute("{name}", {"nil" if value is None else json.dumps(value)}) return "ok"', side)
 
 
 with Take() as take:
     log = {}
-    for name, there in MODULES.items():
-        got = take.luau(PUT % (there, there, there, (CONTROLLERS / f"{name}.luau").read_text(encoding="utf-8")))
-        take.note("module", got)
-        if not (got.startswith("put ") or there == "TwinOath" and got.startswith("already")):
-            raise Refused(f"{name} would not go into Play: {got[:300]}")
     take.inject(HERE / "TwinsOathLook.client.luau")
-    take.wait_open('return tostring(workspace:GetAttribute("OathLook") == "old")', 20, "Client")
     take.inject(HERE / "TwinsOathPilot.server.luau")
     time.sleep(2)
-    for name, new, falls in TAKES:
-        attr(take, "OathNew", new, "Client")
-        attr(take, "OathBody", new)  # the fallen one stays where he fell, as BossDuo and CharacterService do once landed
-        attr(take, "OathGo", "start")
+    for name, stand, falls in TAKES:
+        attr(take, "OathGo", stand)
         try:
             take.wait_open('return tostring(string.find(tostring(workspace:GetAttribute("OathState")), "open %-?%d") ~= nil)', 40)  # a boss's id is negative
         except Refused:
@@ -56,9 +40,9 @@ with Take() as take:
         take.wait_open(BOTH, 25, "Client")  # the subject is in the picture
         take.textures(NAMED % ("TwinSentinels", "TwinSentinels"))
         attr(take, "OathGo", falls)  # he falls 8 s from now, about 3 s into the film
+        attr(take, "OathFrame", None, "Client")
         video = str(take.film(name, 22))
         log[name] = {"video": video, "state": take.luau('return tostring(workspace:GetAttribute("OathState"))', "Server"),
-                     "look": take.luau('return tostring(workspace:GetAttribute("OathLook"))'),
                      "frame ms": take.luau('return tostring(workspace:GetAttribute("OathFrame"))')}
         take.note(name, log[name])
         (take.out / "take.json").write_text(json.dumps(log, indent=1), encoding="utf-8")

@@ -6,6 +6,7 @@
 -- screen: a clip still unloaded `Late` seconds after its cue is stopped rather than allowed to start over the next card.
 local ContentProvider = game:GetService("ContentProvider")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Audio = require(script.Parent:WaitForChild("SpatialAudio") :: ModuleScript) :: any
 
@@ -16,6 +17,8 @@ Voice.Lead = 0.35 -- Lin starts this long after the card begins to fade in
 Voice.Tail = 0.7 -- the card holds this long after her clip ends
 Voice.Late = 0.7 -- a clip not loaded this long after its cue is dropped for its card. Equal to Tail, so a clip
 -- that starts this late still ends inside its card's hold. Studio took 0.31-0.45 s to load a fresh, cached clip (8 Dec).
+Voice.ChantVolume = 0.25 -- about 10 dB under Lin while she speaks, once the Music bus and its duck apply (measured)
+Voice.ChantRise, Voice.ChantFall = 3, 2.5
 Voice.PreloadWait = 1.5 -- the most the first card waits behind the veil for the clips to arrive
 
 -- SubAt: where the second line's speech starts inside the clip. Length: the clip's length. Both in seconds.
@@ -66,6 +69,22 @@ function Voice.speak(card: Card): Sound?
 		end)
 	end
 	return clip
+end
+
+-- The chant under the cards (75 s against a 40 s story; looped only so the voice pool never cuts it). Silent until its slot has
+-- an id. While it sounds, Soundscape holds the region theme back: the Respite menu can replay the opening anywhere.
+-- Returns the call that fades it away; skipping and finishing both end it that way.
+function Voice.chant(): () -> ()
+	local chant = Audio.play("Chant_Opening", SoundService, 0, true, 1) :: Sound?
+	if not chant then return function() end end
+	Audio.group(chant, "Music")
+	SoundService:SetAttribute("AsuraChant", true)
+	TweenService:Create(chant, TweenInfo.new(Voice.ChantRise), { Volume = Voice.ChantVolume }):Play()
+	return function()
+		SoundService:SetAttribute("AsuraChant", nil)
+		TweenService:Create(chant, TweenInfo.new(Voice.ChantFall), { Volume = 0 }):Play()
+		task.delay(Voice.ChantFall, Audio.stop, chant)
+	end
 end
 
 -- Ends a clip now (skip, or the card is over). Safe on nil and on a clip already released.

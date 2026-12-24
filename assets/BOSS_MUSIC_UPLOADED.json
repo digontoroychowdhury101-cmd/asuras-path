@@ -3,16 +3,17 @@
  "audio": {
   "BossMusic_AzureWyrm": {
    "cueKey": "BossMusic_AzureWyrm",
-   "assetId": "rbxassetid://125625693892909",
-   "operationId": "6157b1e3-a57c-48ee-ad35-7b216b79b173",
-   "source": "outputs/research/sfx-auditions-2026-12/music/BossMusic_AzureWyrm_loop.ogg",
-   "sha256": "836efcee4b30dc7e444f3383f8f264a72cb5218c33a320f66883cb02ca7f4704",
-   "seconds": 103.145,
-   "uploaded": "2026-12-09",
+   "assetId": "rbxassetid://121167749125665",
+   "operationId": "2d2f5688-706e-4051-aa81-08edcb487fcc",
+   "source": "outputs/research/sfx-auditions-2026-12/music/boss20/loops/BossMusic_AzureWyrm_loop.ogg",
+   "sha256": "5d5782b06f2e0989948f12a364b5e25a5d0a75cb3e185c9316cea90240d4a6b5",
+   "seconds": 34.546,
+   "uploaded": "2026-12-24",
    "moderationState": "Approved",
-   "moderationChecked": "2026-12-09 13:03 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "moderationChecked": "2026-12-24 13:18",
    "loop": true,
-   "soundVolume": 0.266
+   "soundVolume": 0.229,
+   "replaced": "rbxassetid://125625693892909"
   },
   "BossMusic_GrandmasterShen_P2": {
    "cueKey": "BossMusic_GrandmasterShen_P2",
@@ -29,16 +30,17 @@
   },
   "BossMusic_GrandmasterShen": {
    "cueKey": "BossMusic_GrandmasterShen",
-   "assetId": "rbxassetid://83734511652974",
-   "operationId": "8a68aa03-2100-4165-be71-3c77e965521e",
-   "source": "outputs/research/sfx-auditions-2026-12/music/BossMusic_GrandmasterShen_loop.ogg",
-   "sha256": "8314ff902086d424897bb52140be2bf0b85116eb755fc5f72380fd0691dd41c4",
-   "seconds": 105.0,
-   "uploaded": "2026-12-09",
+   "assetId": "rbxassetid://139832414860424",
+   "operationId": "2cef8ed6-31a4-4b33-baac-9bd0fa6865e6",
+   "source": "outputs/research/sfx-auditions-2026-12/music/boss20/loops/BossMusic_GrandmasterShen_loop.ogg",
+   "sha256": "60a4a83aac6e8761ddd303f55e6bb88061bbf73a24d43147b0931577078dec62",
+   "seconds": 47.5,
+   "uploaded": "2026-12-24",
    "moderationState": "Approved",
-   "moderationChecked": "2026-12-09 13:03 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "moderationChecked": "2026-12-24 13:18",
    "loop": true,
-   "soundVolume": 0.314
+   "soundVolume": 0.335,
+   "replaced": "rbxassetid://83734511652974"
   },
   "BossMusic_Miniboss": {
    "cueKey": "BossMusic_Miniboss",
@@ -55,16 +57,17 @@
   },
   "BossMusic_SlumberingTitan": {
    "cueKey": "BossMusic_SlumberingTitan",
-   "assetId": "rbxassetid://103706766075371",
-   "operationId": "6be5a1e3-5c93-43b3-84aa-666e4afc69a5",
-   "source": "outputs/research/sfx-auditions-2026-12/music/BossMusic_SlumberingTitan_loop.ogg",
-   "sha256": "bc42afa540d728125cbcd1ef6a81ed2b8ca279e9abb2acf0b0d81c4daf1ddf99",
-   "seconds": 101.25,
-   "uploaded": "2026-12-09",
+   "assetId": "rbxassetid://139638230630205",
+   "operationId": "032dd9ef-2c16-41b2-91cc-838310c09c32",
+   "source": "outputs/research/sfx-auditions-2026-12/music/boss20/loops/BossMusic_SlumberingTitan_loop.ogg",
+   "sha256": "9f5824ba4da951f2ad7a751f7829b75a8bc20bb68b8fcc363d100b87ff0dda19",
+   "seconds": 37.715,
+   "uploaded": "2026-12-24",
    "moderationState": "Approved",
-   "moderationChecked": "2026-12-09 13:03 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "moderationChecked": "2026-12-24 13:19",
    "loop": true,
-   "soundVolume": 0.237
+   "soundVolume": 0.424,
+   "replaced": "rbxassetid://103706766075371"
   },
   "BossMusic_SovereignWu_P2": {
    "cueKey": "BossMusic_SovereignWu_P2",
@@ -81,16 +84,17 @@
   },
   "BossMusic_SovereignWu": {
    "cueKey": "BossMusic_SovereignWu",
-   "assetId": "rbxassetid://71774386168325",
-   "operationId": "4405b6b4-ba8f-4dda-a762-d6c1ed58c075",
-   "source": "outputs/research/sfx-auditions-2026-12/music/BossMusic_SovereignWu_loop.ogg",
-   "sha256": "8e4eac7daa9a0625171571b192d580ff3059a6e9cae2399a60d83a2df5b138d9",
-   "seconds": 98.967,
-   "uploaded": "2026-12-09",
+   "assetId": "rbxassetid://80234922497220",
+   "operationId": "be0b6734-ea17-452f-a3ca-16877c76b730",
+   "source": "outputs/research/sfx-auditions-2026-12/music/boss20/loops/BossMusic_SovereignWu_loop.ogg",
+   "sha256": "76ef792ba59bc78fec49ee3de8731bfc9d5ee312c0d9e70707e65d816d5d9711",
+   "seconds": 43.637,
+   "uploaded": "2026-12-24",
    "moderationState": "Approved",
-   "moderationChecked": "2026-12-09 13:03 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "moderationChecked": "2026-12-24 13:18",
    "loop": true,
-   "soundVolume": 0.331
+   "soundVolume": 0.376,
+   "replaced": "rbxassetid://71774386168325"
   },
   "BossMusic_TwinSentinels_P2": {
    "cueKey": "BossMusic_TwinSentinels_P2",
@@ -107,16 +111,17 @@
   },
   "BossMusic_TwinSentinels": {
    "cueKey": "BossMusic_TwinSentinels",
-   "assetId": "rbxassetid://128893486570937",
-   "operationId": "fabfb688-e59f-4616-8d97-1018af7f6eea",
-   "source": "outputs/research/sfx-auditions-2026-12/music/BossMusic_TwinSentinels_loop.ogg",
-   "sha256": "cca0facac6496c1cf43c668a1519ea0f63d995ce7ffa4801b80e44dc1c5a3afe",
-   "seconds": 110.009,
-   "uploaded": "2026-12-09",
+   "assetId": "rbxassetid://89573839305905",
+   "operationId": "0111a352-f150-4f1f-81a1-ea471fcc1c52",
+   "source": "outputs/research/sfx-auditions-2026-12/music/boss20/loops/BossMusic_TwinSentinels_loop.ogg",
+   "sha256": "6770582f8f15a4bf7a2f94f36276c62df6553501854dfa721fdb20d1ca0001db",
+   "seconds": 40.0,
+   "uploaded": "2026-12-24",
    "moderationState": "Approved",
-   "moderationChecked": "2026-12-09 13:03 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "moderationChecked": "2026-12-24 13:18",
    "loop": true,
-   "soundVolume": 0.256
+   "soundVolume": 0.242,
+   "replaced": "rbxassetid://128893486570937"
   },
   "BossMusic_VenerableBaize_P2": {
    "cueKey": "BossMusic_VenerableBaize_P2",
@@ -133,16 +138,17 @@
   },
   "BossMusic_VenerableBaize": {
    "cueKey": "BossMusic_VenerableBaize",
-   "assetId": "rbxassetid://132987097254447",
-   "operationId": "48f60fdc-b974-4ca0-918d-20376251071c",
-   "source": "outputs/research/sfx-auditions-2026-12/music/BossMusic_VenerableBaize_loop.ogg",
-   "sha256": "1ccdedc0876df7d6662425ba3c3fa7726a58fea04ed25d5b6fb6f4ab38309521",
-   "seconds": 96.009,
-   "uploaded": "2026-12-09",
+   "assetId": "rbxassetid://106791009819560",
+   "operationId": "a4faa592-d3e6-4f79-ac47-84bb679404e1",
+   "source": "outputs/research/sfx-auditions-2026-12/music/boss20/loops/BossMusic_VenerableBaize_loop.ogg",
+   "sha256": "58765b4bfab1a2f90f315b25cb620d75b5d2fcf618ecf585776590771a6e5513",
+   "seconds": 49.0,
+   "uploaded": "2026-12-24",
    "moderationState": "Approved",
-   "moderationChecked": "2026-12-09 13:03 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "moderationChecked": "2026-12-24 13:18",
    "loop": true,
-   "soundVolume": 0.415
+   "soundVolume": 0.234,
+   "replaced": "rbxassetid://132987097254447"
   }
  }
 }

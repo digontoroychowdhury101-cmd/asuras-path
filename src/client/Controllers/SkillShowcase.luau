@@ -10,6 +10,7 @@ local Supernova = require(script.Parent.SupernovaShow)
 local BlazingSun = require(script.Parent.BlazingSunShow)
 local Sutra = require(script.Parent.SutraShow)
 local SpellShows = require(script.Parent.SpellShows)
+local SkyShows = require(script.Parent.SkyShows)
 local Fx = require(script.Parent.SpellFx)
 local Sfx = require(script.Parent.SkillAudio)
 local Showcase = {}
@@ -22,9 +23,11 @@ local RANGE = 220 -- the pillar reads from far away; past this nothing is built
 
 -- The everyday spells' looks, only while Workspace.AsuraNewSpellLooks is true; otherwise SpellVfx keeps them.
 local function fresh(): boolean return workspace:GetAttribute("AsuraNewSpellLooks") == true end
+-- The two great spells' new looks, only while Workspace.AsuraNewSkyLooks is true. Asked for each cue, they take the old shows' slot.
+local function sky(): boolean return workspace:GetAttribute("AsuraNewSkyLooks") == true end
 local function find(id: any): any
 	if type(id) ~= "string" then return nil end
-	return SHOWS[id] or (if fresh() then SpellShows.Looks[id] else nil)
+	return (if sky() then SkyShows.Looks[id] else nil) or (if fresh() then SpellShows.Looks[id] else nil) or SHOWS[id] -- the Sutra has both
 end
 
 function Showcase.handles(id: any): boolean
@@ -56,10 +59,8 @@ function Showcase.new(state: any, camera: any): Showcase
 	local loaded = false
 	self.Watch = task.spawn(function()
 		while true do
-			if fresh() then
-				if not loaded then loaded = true; Fx.preload() end
-				if state then SpellShows.wards(state, state:Own(), RANGE) end
-			end
+			if not loaded and (fresh() or sky()) then loaded = true; Fx.preload() end
+			if fresh() and state then SpellShows.wards(state, state:Own(), RANGE) end
 			task.wait(0.5)
 		end
 	end)
@@ -101,7 +102,7 @@ local function finish(self: Showcase, source: number, spell: string)
 	if SHOWS[spell] then stop(self, source) else stopEveryday(self, source, spell) end
 end
 
--- A spell SpellVfx draws (every everyday spell under the old looks, the two with no new look always) still has its own
+-- A spell SpellVfx draws (every everyday spell under the old looks) still has its own
 -- two sounds. The caster hears them flat, everyone else from the caster; an interrupted cast falls silent.
 local function voice(self: Showcase, cue: any, d: any)
 	local entity = self.State:Get(cue.Source)
@@ -148,20 +149,25 @@ function Showcase.cue(self: Showcase, cue: any): boolean
 	end
 	if cue.Kind == "SpellStartup" then
 		local windup = (tonumber(d.release) or cue.Time + 1) - cue.Time
-		show.startup(begin(self, cue.Source, entity, windup, d.spell))
+		local cast = begin(self, cue.Source, entity, windup, d.spell)
+		cast.Bag.Show = show -- a cast ends in the look it began with, whatever the switches do meanwhile
+		show.startup(cast)
 	elseif cue.Kind == "SpellRelease" then
 		local cast = current(self, cue.Source, d.spell) or begin(self, cue.Source, entity, 0.3, d.spell)
 		local ground = if typeof(d.destination) == "Vector3" and d.spell == "CelestialSupernova" then d.destination else point
+		show = cast.Bag.Show or show
 		show.release(cast, ground, d)
 	elseif cue.Kind == "SpellPulse" then
 		local cast = current(self, cue.Source, d.spell)
 		if cast then
 			cast.Pulses += 1
+			show = cast.Bag.Show or show
 			if show.pulse then show.pulse(cast, point, d, self.State) end
 			if show.whiteout and cast.Pulses >= (show.FinalPulse or 2) then show.whiteout(cast) end
 		end
 	elseif cue.Kind == "SpellHit" then
 		local cast = current(self, cue.Source, d.spell)
+		show = cast and cast.Bag.Show or show
 		if not (show.hit and cast) then return false end -- the shared hit ring still marks who was struck
 		show.hit(cast, point, d, self.State)
 	end

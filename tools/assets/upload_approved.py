@@ -17,6 +17,9 @@ SOUNDS = "outputs/research/sfx-auditions-2026-12/auditions/"
 CLIPS = {"GeneralZhao": "general_zhao", "IronBull": "opening_cast/bull", "GrandmasterShen": "opening_cast/shen",
          "SovereignWu": "sovereign_wu", "SlumberingTitan": "slumbering_titan", "AzureWyrm": "azure_wyrm",
          "VenerableBaize": "venerable_baize", "CorruptWanderingMonk_V1": "opening_cast/listener"}
+CATALOG = "src/shared/AnimationCatalog.luau"  # the player's own movement: the game reads these ids from here
+SLOTS = {k: k.replace("_", ".") for k in ["Player_" + n for n in "Walk Run Sprint Stop Jump Fall Land Slide".split()] + ["Jian_Move"]}
+CLIPS.update(dict.fromkeys(SLOTS, "locomotion"))
 TABLE = "src/shared/PresentationAssets.luau"
 MIME = {".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".rbxmx": "model/x-rbxm", ".glb": "model/gltf-binary", ".png": "image/png"}
 TYPES = {"sound": "Audio", "animation": "Animation", "model": "Model", "image": "Image"}
@@ -69,9 +72,15 @@ def ledger(key, root=ROOT):
     return path, json.loads(path.read_text(encoding="utf-8"))
 
 
+def slot_line(key):
+    return r'(slot\("' + re.escape(SLOTS[key]) + r'", )(?:nil|"([^"]*)")'
+
+
 def live_id(row, root=ROOT):
     if row["kind"] in ("model", "image"):
         return None
+    if row["key"] in SLOTS:
+        return re.search(slot_line(row["key"]), (root / CATALOG).read_text(encoding="utf-8"))[2]
     if row["kind"] == "sound":
         audio = (root / TABLE).read_text(encoding="utf-8").split("\nAssets.Textures")[0]
         found = re.search(r"\b" + re.escape(row["key"]) + r' = "([^"]*)"', audio)
@@ -203,6 +212,11 @@ def register(rows, done, files, name, root=ROOT):
                 fresh.append(f'\t{r["key"]} = "{asset}",')
             table = head + cut + tail
             continue
+        if r["key"] in SLOTS:
+            text, n = re.subn(slot_line(r["key"]), lambda m: f'{m[1]}"{asset}"', (root / CATALOG).read_text(encoding="utf-8"))
+            if n != 1:
+                raise SystemExit(f"{n} catalog slots for {r['key']}")
+            (root / CATALOG).write_text(text, encoding="utf-8", newline="\n")
         path, data = ledger(r["key"], root)
         if "clips" in data:  # Zhao's ledger: the hash is the one export.py and ship_check read
             text = re.sub(r' referent="RBX[0-9A-F]+"', "", find(files, r).read_text(encoding="utf-8"))

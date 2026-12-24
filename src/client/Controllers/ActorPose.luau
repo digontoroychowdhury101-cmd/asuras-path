@@ -33,6 +33,8 @@ local JOINTS: { { Part: string, Joint: string } } = {
 }
 
 local JOLT_HALFLIFE = 0.09 -- a struck chest is turned furthest at 0.06 s and home by about 0.3
+local HOME_SPEED = 6 -- studs/s: the quickest steps a lunge's way home is taken in
+local REEL_BRACE = 26 -- studs/s: turning a blow drops the hips as a landing at this speed does
 local JOLT_MAX = math.rad(32) -- however many blows land together
 local HALFLIFE = 0.045 -- seconds for a transition's pose offset to halve
 local REST_ANGLE, REST_RATE = 1e-3, 1e-2 -- an offset below these has finished
@@ -117,6 +119,9 @@ export type ActorPose = typeof(setmetatable({} :: {
 	Drop: number, DropV: number, Weight: number, LeanX: number, LeanZ: number,
 	Upper: number, Lower: number, AnkleHeight: number, RestAnkleY: number,
 	LastDt: number, RootWas: Vector3?, Velocity: Vector3,
+	StepWas: Vector3, -- the presented step a frame ago
+	Reel: { At: number, Side: number }?, -- a blow of his was turned: since when (seconds), and the side its arm is thrown to (1 right, -1 left)
+	Kept: { [string]: { [Joint]: CFrame } }, Keeping: string?, Arm: { [Joint]: CFrame }?, -- arms remembered from a pose, and the one held out now
 	Released: boolean, Idle: boolean,
 	Jolt: Vector3, JoltV: Vector3, -- a blow turning the chest and head, over whatever the clip does with them
 	Stock: boolean, Low: string?, -- Roblox's own run has the legs; the foot last heard landing
@@ -188,6 +193,28 @@ function Pose.struck(model: Model, from: Vector3, along: Vector3, angle: number)
 	end
 end
 
+-- His blow is turned: the arm that struck is knocked wide and back and his chest is dragged open after it, whatever clip the
+-- state plays. Over inside the 0.32 s he reels (CombatSettings.Stun.DeflectRecoil).
+function Pose.reel(model: Model, side: string)
+	local self = bodies[model]
+	if self and not self.Released then
+		local s, was = if side == "Left" then -1 else 1, self.Reel
+		self.Reel = { At = if was and was.Side == s then math.min(was.At, 0.05) else 0, Side = s } -- turned by a second player: the arm stays out
+	end
+end
+
+-- He turned a blow: his weight drops into his legs under it.
+function Pose.brace(model: Model)
+	local self = bodies[model]
+	if self and self.Feet and not self.Released then self:Land(REEL_BRACE) end -- without planted feet he would sink through the floor
+end
+
+-- How far into the reel's pose he is `t` seconds after his blow was turned: there in 0.05 s, held, and let go.
+function Pose.reeling(t: number): number
+	local up, down = math.clamp(t / 0.05, 0, 1), math.clamp((0.32 - t) / 0.17, 0, 1)
+	return (1 - (1 - up) ^ 2) * down * down * (3 - 2 * down)
+end
+
 function Pose.attach(model: Model, root: BasePart, owner: boolean): ActorPose?
 	local joints: { [string]: Joint } = {}
 	local order: { Joint } = {}
@@ -212,7 +239,7 @@ function Pose.attach(model: Model, root: BasePart, owner: boolean): ActorPose?
 	ray.FilterType = Enum.RaycastFilterType.Exclude
 	ray.FilterDescendantsInstances = { model }
 	ray.IgnoreWater = true
-	local self = setmetatable({ Model = model, Root = root, Joints = joints, Order = order, Transitioned = false, Step = Vector3.zero,
+	local self = setmetatable({ Model = model, Root = root, Joints = joints, Order = order, Transitioned = false, Step = Vector3.zero, Kept = {}, Keeping = nil, Arm = nil, Reel = nil, StepWas = Vector3.zero,
 		Feet = false, Plant = Foot.new(), Ray = ray, Drop = 0, DropV = 0, Weight = 0, LeanX = 0, LeanZ = 0, Upper = 0, Lower = 0, AnkleHeight = 0, RestAnkleY = 0,
 		LastDt = 1 / 60, RootWas = nil, Velocity = Vector3.zero, Released = false, Idle = false, Jolt = Vector3.zero, JoltV = Vector3.zero, Stock = false, Low = nil, Owner = owner, ClipFeet = false,
 		Stats = { Transitions = 0, Excess = 0, Drift = 0 }, Ground = {}, Stride = nil, Striding = false, Placed = false, WasBack = false, WasTurn = 0, Hips = 0, Slow = Vector3.zero,
@@ -261,6 +288,21 @@ function Pose.Carry(self: ActorPose, by: Vector3)
 	root.Shown, root.ShownPrevious = back * root.Shown, back * root.ShownPrevious
 end
 
+-- While `name` is given, the clip on show is that pose and both its arms are remembered under it.
+function Pose.KeepArms(self: ActorPose, name: string?)
+	self.Keeping = name
+end
+
+-- One arm stays as it was in the pose `name` whatever clip plays, carried by the chest; nil lets it go. False if that pose was never seen.
+function Pose.HoldArm(self: ActorPose, name: string?, side: string?): boolean
+	local arm = if name and side then self.Kept[name .. side] else nil
+	if arm ~= self.Arm then
+		self.Arm = arm
+		self:Transition()
+	end
+	return arm ~= nil
+end
+
 -- Feet follow contact states when true; follow the clip (dodge, airborne, teleport, KO) when false.
 function Pose.SetFeet(self: ActorPose, enabled: boolean)
 	self.Feet = enabled
@@ -293,6 +335,7 @@ function Pose.Release(self: ActorPose, released: boolean)
 	self.Released = released
 	if released then
 		self.Feet, self.Step = false, Vector3.zero
+		self.Arm, self.Keeping = nil, nil -- a dying man lets go of the pose his hand was held in
 	end
 end
 
@@ -445,8 +488,21 @@ function Pose.Apply(self: ActorPose, dt: number, now: number)
 		if value ~= joint.Written then
 			joint.Input = value
 		end
+		if self.Arm and self.Arm[joint] then
+			joint.Input = self.Arm[joint]
+		end
 		joint.Out = joint.Input
 		active = active or joint.Active
+	end
+	if self.Keeping then
+		for _, side in { "Left", "Right" } do
+			local arm = self.Kept[self.Keeping .. side] or {}
+			for _, name in { "Shoulder", "Elbow", "Wrist" } do
+				local joint = self.Joints[side .. name]
+				arm[joint] = joint.Input
+			end
+			self.Kept[self.Keeping .. side] = arm
+		end
 	end
 	if self.Transitioned then
 		self.Transitioned = false
@@ -517,12 +573,34 @@ function Pose.Apply(self: ActorPose, dt: number, now: number)
 		end
 		jolt = self.Jolt
 	end
+	local reel, thrown = self.Reel, 0
+	if reel then
+		reel.At += dt
+		thrown = Pose.reeling(reel.At)
+		if self.Released or reel.At >= 0.32 then self.Reel, thrown = nil, 0 end
+	end
 	for _, joint in self.Order do
 		local drawn = joint.Out
+		if reel and thrown > 0 then -- kept out of Shown, as the jolt is
+			local s, joints = reel.Side, self.Joints
+			if joint == (if s > 0 then joints.RightShoulder else joints.LeftShoulder) then
+				drawn = drawn:Lerp(CFrame.Angles(0, math.rad(-12) * s, 0) * CFrame.Angles(0, 0, math.rad(98) * s), thrown)
+			elseif joint == (if s > 0 then joints.RightElbow else joints.LeftElbow) then
+				drawn = drawn:Lerp(CFrame.Angles(math.rad(28), 0, 0), thrown)
+			elseif joint == (if s > 0 then joints.LeftShoulder else joints.RightShoulder) then -- the other hand comes off its guard
+				drawn = drawn:Lerp(CFrame.Angles(math.rad(20), 0, math.rad(-38) * s), thrown)
+			elseif joint == (if s > 0 then joints.LeftElbow else joints.RightElbow) then
+				drawn = drawn:Lerp(CFrame.Angles(math.rad(40), 0, 0), thrown)
+			elseif joint == joints.Waist then
+				drawn = CFrame.Angles(math.rad(13) * thrown, math.rad(-30) * s * thrown, 0) * drawn
+			elseif joint == joints.Neck then
+				drawn = CFrame.Angles(math.rad(-6) * thrown, math.rad(18) * s * thrown, 0) * drawn -- his eyes stay on the other
+			end
+		end
 		if jolt and (joint == self.Joints.Waist or joint == self.Joints.Neck) then
 			drawn = fromRotationVector(if joint == self.Joints.Neck then jolt * 0.5 else jolt) * drawn -- kept out of Shown: it is no part of the pose
 		end
-		if drawn ~= joint.Input or joint.Written ~= joint.Input then
+		if drawn ~= joint.Input or joint.Written ~= joint.Input or self.Arm and self.Arm[joint] then -- a held arm is not what the clip wrote
 			joint.Motor.Transform = drawn
 			joint.Written = drawn
 		end
@@ -764,13 +842,22 @@ function Pose.ApplyFeet(self: ActorPose, rootCF: CFrame, dt: number, now: number
 	local rootYaw = yawOf(rootCF)
 	local plant = self.Plant
 	local height = self.AnkleHeight
+	-- A lunge coming home carries the drawn body back over a root that stands still: the feet step to that, or they are left
+	-- out in front of him and then float after him together. The way out is the clip's own, a thrown leg.
+	local home = Vector3.zero
+	if self.Step.Magnitude < self.StepWas.Magnitude then
+		home = rootCF:VectorToWorldSpace((self.Step - self.StepWas) / dt)
+		if home.Magnitude > HOME_SPEED then home = home.Unit * HOME_SPEED end
+	end
+	self.StepWas = self.Step
 	local leftWas, rightWas = plant.Left.Swinging, plant.Right.Swinging
 	Foot.update(plant, {
 		LeftX = leftWorld.X, LeftZ = leftWorld.Z, LeftGround = (leftFloor or leftWorld.Y) + height,
 		LeftYaw = rootYaw + wrapped(yawOf(rootCF * leftClip) - rootYaw) * clipShare,
 		RightX = rightWorld.X, RightZ = rightWorld.Z, RightGround = (rightFloor or rightWorld.Y) + height,
 		RightYaw = rootYaw + wrapped(yawOf(rootCF * rightClip) - rootYaw) * clipShare,
-		VX = self.Velocity.X, VZ = self.Velocity.Z, Scale = scale, Release = release,
+		VX = self.Velocity.X + home.X, VZ = self.Velocity.Z + home.Z, Homeward = home ~= Vector3.zero, Scale = scale, Release = release,
+		Aloft = if self.ClipFeet then math.clamp((math.min(leftLift, rightLift) / scale - 0.15) / 0.2, 0, 1) else 0,
 	}, dt)
 	if not release then
 		sounded(self, leftWas, rightWas)

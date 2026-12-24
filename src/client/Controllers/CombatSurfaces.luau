@@ -10,9 +10,21 @@ function Surfaces.ground(folder: Instance, point: Vector3, excludes: {Instance}?
 	local list: {Instance} = { folder }
 	local ignored: {Instance} = excludes or {}
 	for _, item in ignored do table.insert(list, item) end
-	params.FilterDescendantsInstances, params.RespectCanCollide = list, true
-	return workspace:Raycast(point + Vector3.yAxis * 2, -Vector3.yAxis * 16, params)
+	params.RespectCanCollide = true
+	for _ = 1, 5 do -- anyone standing there is not the ground
+		params.FilterDescendantsInstances = list
+		local hit = workspace:Raycast(point + Vector3.yAxis * 2, -Vector3.yAxis * 16, params)
+		local body = if hit and hit.Instance then hit.Instance:FindFirstAncestorOfClass("Model") else nil
+		while body and not body:FindFirstChildOfClass("Humanoid") do body = body:FindFirstAncestorOfClass("Model") end
+		if not body then return hit end
+		table.insert(list, body)
+	end
+	return nil
 end
+-- The one switch for blood, off until Workspace.AsuraNoBlood is true. On, everything a player sees goes over to dark dust, soot and embers
+-- together: a hit and a bleed (ContactFx, CombatVfx), the floor under them (here), the finishing blow and the hit spark (SanguineCombat), Anselm's
+-- red wave (ShenPresentation) and the place where a player died (BloodstainLook). Anything new that shows blood asks here.
+function Surfaces.bloodless(): boolean return workspace:GetAttribute("AsuraNoBlood") == true end
 function Surfaces.stain(folder: Instance, point: Vector3, direction: Vector3, excludes: {Instance}?)
 	local hit = Surfaces.ground(folder, point + direction * 1.4, excludes)
 	if not hit then return end
@@ -25,7 +37,13 @@ function Surfaces.stain(folder: Instance, point: Vector3, direction: Vector3, ex
 	p.CFrame = CFrame.fromMatrix(hit.Position + normal * 0.014, right, normal) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
 	p.Size = Vector3.new(1.4 + math.random(), 0.016, 1 + math.random())
 	p.Color, p.Material = Color3.fromRGB(65, 5, 9), Enum.Material.SmoothPlastic
-	if Assets.Textures.BloodStain ~= "" then
+	if Surfaces.bloodless() then
+		if Assets.Textures.Smoke == "" then return end
+		p.Transparency, p.Size = 1, Vector3.new(2.4 + math.random() * 1.4, 0.016, 1.8 + math.random())
+		local decal = Instance.new("Decal")
+		decal.Texture, decal.Face, decal.Color3, decal.Transparency, decal.Parent = Assets.Textures.Smoke, Enum.NormalId.Top, Color3.fromRGB(24, 20, 22), 0.25, p
+		Tween:Create(decal, TweenInfo.new(5), { Transparency = 1 }):Play()
+	elseif Assets.Textures.BloodStain ~= "" then
 		p.Transparency = 1
 		local decal = Instance.new("Decal")
 		decal.Texture, decal.Face, decal.Parent = Assets.Textures.BloodStain, Enum.NormalId.Top, p

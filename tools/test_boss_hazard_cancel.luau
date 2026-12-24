@@ -416,7 +416,7 @@ do
 	check("the Telegraph carries the parts, and BossEffects draws each from the cast (text)",
 		string.find(fs.readFile("src/server/Services/BossAttackService.luau"), "parts = if attack.Kind == \"Pattern\" then Hazards.partsCue(attack, origin, aim, release or impact) else nil", 1, true) ~= nil
 		and string.find(fs.readFile("src/client/Controllers/BossEffects.luau"), 'if d.kind == "Pattern" and type(d.parts) == "table" then', 1, true) ~= nil
-		and string.find(fs.readFile("src/client/Controllers/BossEffects.luau"), 'elseif cue.Kind == "BossHazard" and d.kind ~= "Pattern" then', 1, true) ~= nil)
+		and string.find(fs.readFile("src/client/Controllers/BossEffects.luau"), 'elseif cue.Kind == "BossHazard" and d.kind ~= "Pattern" and d.kind ~= "Barrage" then', 1, true) ~= nil)
 	check("a lane aimed away misses", run({ { Lane = true, Angle = 90, Length = 40, HalfWidth = 2.5, Speed = 45 } }) == 0, dealt)
 	check("a lane too short to reach misses", run({ { Lane = true, Length = 10, HalfWidth = 2.5, Speed = 45 } }) == 0, dealt)
 	check("the pattern lasts until its last lane is out", math.abs(Hazards.patternEnd({ Parts = { { Lane = true, Length = 45, Speed = 45, Delay = 1 }, { Delay = 0.5 } } } :: any) - 2.1) < 1e-6)

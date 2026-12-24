@@ -17,7 +17,8 @@ local function root(cast: any): CFrame?
 	return if r and r.Parent then r.CFrame else nil
 end
 
-function Shots.startup(cast: any)
+-- `wide` is the new show: it keeps off the chest as the light grows, and stands back for the blast.
+function Shots.startup(cast: any, wide: boolean?)
 	local w = cast.Windup
 	Cinema.play(cast.Cinema, function(t: number) -- low, close, looking up at the face
 		local h = head(cast)
@@ -39,16 +40,20 @@ function Shots.startup(cast: any)
 			local cf = root(cast)
 			if not cf then return nil end
 			local push = math.clamp((t - w * 0.47) / (w * 0.12), 0, 1)
-			return Cinema.look(cf:PointToWorldSpace(Vector3.new(0.6, 1.3, -(8.5 - push * 4))), cf:PointToWorldSpace(Vector3.new(0, 0.9, 0)), 48 - push * 6, 0)
+			return Cinema.look(cf:PointToWorldSpace(Vector3.new(0.6, 1.3, -(8.5 - push * (if wide then 1 else 4)))), cf:PointToWorldSpace(Vector3.new(0, 0.9, 0)), 48 - push * 6, 0)
 		end, w * 0.61 + 3, 0.02) -- holds past a late release cue
 	end)
 end
 
 -- After release: hold through the 2D blast, then the eye macro, then the fists.
-function Shots.release(cast: any, eyes: number, fists: number, finish: number)
+function Shots.release(cast: any, eyes: number, fists: number, finish: number, wide: boolean?)
 	Cinema.play(cast.Cinema, function(t: number)
 		local cf = root(cast)
 		if not cf then return nil end
+		if wide then -- thrown back low by the blast, with the burning arm standing over the caster
+			local back, side = 1 - (1 - math.min(1, t / 0.55)) ^ 3, cast.Bag.Sign or 1
+			return Cinema.look(cf:PointToWorldSpace(Vector3.new(-side * (2.5 + back * 2.5 + t * 0.5), -0.8 - back * 0.7, -(11.5 + back * 4 + t * 0.6))), cf:PointToWorldSpace(Vector3.new(side * (2 + back * 2.5), 2 + back * 3.6, 0)), 64, side * back * 6)
+		end
 		return Cinema.look(cf:PointToWorldSpace(Vector3.new(0, 0.6, -6)), cf:PointToWorldSpace(Vector3.new(0, 1, 0)), 60, 0)
 	end, eyes, 0.02)
 	Kit.after(cast.Trove, eyes, function()

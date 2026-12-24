@@ -76,6 +76,7 @@ function Vfx.cue(cue: any,state: any)
  local color=if s then colors[s.Discipline] else colors.SpiritTalismans
  if cue.Kind=="SpellInterrupted" then Vfx.cancel(cue.Source);return end
  if typeof(d.position)~="Vector3" then return end
+ if d.spell=="Pull" or d.spell=="Launch" then return end -- a weapon's heavy, not a spell: no ring at the feet (Player feel's HeavyFx draws both)
  if cue.Kind=="SpellStartup" then
   local source: number=cue.Source
   Vfx.cancel(source)

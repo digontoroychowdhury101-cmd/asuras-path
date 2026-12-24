@@ -9,6 +9,7 @@ local Trajectories = require(game:GetService("ReplicatedStorage").AsurasPath.Sha
 local PlaybackScale = require(script.Parent.PlaybackScale)
 local Audio = require(script.Parent.SpatialAudio) :: any
 local ActorPose = require(script.Parent.ActorPose) :: any
+local GroundFx = require(script.Parent.GroundFx) :: any
 local Feedback = {}
 Feedback.__index = Feedback
 -- Hit-freeze profile B (orchestrator 11 Dec): the one table of hold lengths; GameFeel's authored contact hold reads it too.
@@ -111,6 +112,11 @@ function Feedback.HitStop(self: any, models: { Model }, duration: number, pair: 
 		PlaybackScale.request(model, "HitStop", 0, now + duration)
 	end
 end
+-- Bare-hand blows thrown with the left; every other blow, and every weapon, is the right's.
+local LEFT_FISTS: { [string]: { [string]: boolean } } = {
+	Player = { Unarmed_L2 = true, Unarmed_L4 = true }, -- tools/animation/families/fists.py
+	Monk = { Unarmed_L1 = true, Unarmed_L3 = true }, -- the Monk's lead hand, tools/animation/opening_cast/monk_clips.py
+}
 -- The move behind a blow: its strike must have been live when the event was stamped (batches settle up to 0.15 s late).
 -- Start is written to a thousandth, so half the blows that land on their first tick are stamped just before it.
 local function moveOf(attacker: any, time: number): (any, number?)
@@ -151,13 +157,19 @@ function Feedback.Event(self: any, event: any, direction: Vector3)
  local dealt, began
  if BLOWS[event.Kind] then dealt, began = moveOf(source, event.Time) end
  local way = if dealt then shove(source, dealt) else -Vector3.yAxis
+ if event.Kind == "DeflectSpark" then -- Source turned Target's blow
+  local turned = moveOf(target, event.Time)
+  local left = turned and (if target.Model:GetAttribute("AsuraDefinition") == "CorruptWanderingMonk" then LEFT_FISTS.Monk else LEFT_FISTS.Player)[turned.Id]
+  if target then ActorPose.reel(target.Model, if left then "Left" else "Right") end
+  if source then ActorPose.brace(source.Model) end
+ end
  local slam = not dealt and BLOWS[event.Kind] and source and source.Boss -- a boss's stomp or wave has no strike of its own to read
  if (dealt or slam) and event.Kind ~= "Armored" and source.Root and target and target.Root and not Comfort.reducedMotion() then
   local through = source.Root.CFrame.LookVector * 0.6 -- every blow drives in as well as across
   if slam then ActorPose.struck(target.Model, source.Root.Position, target.Root.Position - source.Root.Position, JOLT.Heavy)
   else ActorPose.struck(target.Model, source.Root.Position, if way.Y < -0.9 then through else way + through, JOLT[dealt.Kind] or JOLT_LIGHT) end
  end
- if event.Kind == "Deathblow" then direction = way end -- a blade driven in dips the view, as a thrust does
+ if event.Kind == "Deathblow" then direction = way end -- a blow driven home dips the view, as a thrust does
  if event.Source ~= id and event.Target ~= id and event.Source ~= self.Camera.Locked and event.Target ~= self.Camera.Locked then return end
  local models: {Model} = {}
  for _, actorId in {event.Source, event.Target} do
@@ -176,6 +188,7 @@ function Feedback.Event(self: any, event: any, direction: Vector3)
  end
  if event.Kind == "Deathblow" and event.Source ~= id and event.Target ~= id then kick = 0.9 end -- an ally's finish on your foe stays light
  if event.Kind == "Deathblow" and target and target.Root then Audio.at("HeavyImpactArmour", target.Root.Position, 0.6) end -- the finisher's own sound is all edge after its first thump: this is the weight under it
+ if event.Kind == "Deathblow" and target and target.Root then GroundFx.kick(target.Model, target.Root.Position - Vector3.new(0, 3 * target.Model:GetScale(), 0), 3.2) end -- the ground answers it
  if hold then self:HitStop(models, hold, event.Source .. ":" .. event.Target) end
  local swing = if blow then event.Source .. ":" .. tostring(began) else nil
  if kick and (not swing or self.Kicked ~= swing) then self.Camera:Impulse(direction, kick * (if event.Target == id then 1 else 0.6), fov) end

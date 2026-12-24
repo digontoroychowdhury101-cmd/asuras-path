@@ -7,19 +7,19 @@ import upload_approved as U
 
 with tempfile.TemporaryDirectory() as t:
     root = Path(t)
-    for rel in [U.TABLE] + [f"assets/animations/{d}/published.json" for d in U.CLIPS.values()]:
+    for rel in [U.TABLE, U.CATALOG] + [f"assets/animations/{d}/published.json" for d in U.CLIPS.values()]:
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(U.ROOT / rel, root / rel)
     rows = []
     for key, kind in (("Skarn_Roar", "sound"), ("Test_NewSound", "sound"), ("GrandmasterShen_P1_Death", "animation"),
                       ("GeneralZhao_P1_Death", "animation"), ("IronBull_P1_TestNew", "animation"),
-                      ("Test_Body", "model"), ("Test_Map", "image")):
+                      ("Test_Body", "model"), ("Test_Map", "image"), ("Jian_Move", "animation"), ("Player_Walk", "animation")):
         f = root / (key + ".bin")
         f.write_text(key, encoding="utf-8")
         rows.append({"key": key, "kind": kind, "file": f.name, "sha256": hashlib.sha256(key.encode()).hexdigest(), "replaces": None})
     for r in rows:
         r["replaces"] = U.live_id(r, root)
-    assert [bool(r["replaces"]) for r in rows] == [True, False, True, True, False, False, False]
+    assert [bool(r["replaces"]) for r in rows[:7]] == [True, False, True, True, False, False, False] and rows[7]["replaces"]
     assert U.problems(rows, root, root) == []
     (root / "Skarn_Roar.bin").write_text("changed", encoding="utf-8")
     assert len(U.problems(rows, root, root)) == 1, "a changed file is refused"
@@ -32,7 +32,10 @@ with tempfile.TemporaryDirectory() as t:
     except SystemExit:
         pass
     U.register(rows, done, root, "T", root)
-    assert [U.live_id(r, root) for r in rows] == [f"rbxassetid://{9000000 + i}" for i in range(5)] + [None, None]
+    assert [U.live_id(r, root) for r in rows] == [f"rbxassetid://{9000000 + i}" for i in range(5)] + [None, None] + ["rbxassetid://9000007", "rbxassetid://9000008"]
+    catalog = (root / U.CATALOG).read_text(encoding="utf-8")
+    assert 'slot("Jian.Move", "rbxassetid://9000007"' in catalog and 'slot("Player.Walk", "rbxassetid://9000008"' in catalog, "the game reads them here"
+    assert len(catalog.splitlines()) == len((U.ROOT / U.CATALOG).read_text(encoding="utf-8").splitlines())
     assert set(json.loads((root / "assets/SFX_T_UPLOADED.json").read_text())["audio"]) == {"Skarn_Roar", "Test_NewSound"}
     after = json.loads((root / "assets/animations/opening_cast/shen/published.json").read_text(encoding="utf-8"))
     assert {k: v for k, v in after.items() if k != "GrandmasterShen_P1_Death"} == {k: v for k, v in before["opening_cast/shen"].items() if k != "GrandmasterShen_P1_Death"}

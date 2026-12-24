@@ -14,6 +14,7 @@ Foot.PLANT_RADIUS = 0.3 -- a slow body lets the planted point fall this far from
 Foot.MIN_SWING, Foot.MAX_SWING = 0.075, 0.2
 Foot.MAX_LIFT = 0.5
 Foot.TURN_LIMIT = math.rad(40) -- a planted foot turns this far from its neutral yaw before it must step
+Foot.HOMEWARD = 0.05 -- seconds between the two steps that bring a lunge home
 Foot.UNLOCK_RADIUS = 3.0 -- past this the point is unreachable (teleport, knockback): the lock lets go
 Foot.TELEPORT = 12 -- studs of neutral movement in one frame: re-seat, never swing across it
 Foot.RELEASE_RATE = 12 -- lock amount lost per second when released (swing of a dodge, airborne, death)
@@ -35,6 +36,8 @@ export type Input = {
 	RightX: number, RightZ: number, RightYaw: number, RightGround: number,
 	VX: number, VZ: number,
 	Scale: number,
+	Aloft: number?, -- 0..1: the clip has both feet off the ground (a flying knee), so they are the clip's, not the ground's
+	Homeward: boolean?, -- the drawn body is coming back from a lunge: the front foot follows the back one at once
 	Release: boolean, -- airborne, dodge, teleport, death: feet follow the clip
 }
 
@@ -121,13 +124,30 @@ function Foot.update(state: State, input: Input, dt: number)
 	local leadX, leadZ, cadence = 0, 0, 0
 	if speed > 0.5 then
 		-- Land far enough ahead that the stance is centred under the hip when the foot arrives.
-		local reach = half + speed * swing * 0.5
+		local reach = (if input.Homeward then 0 else half) + speed * swing * 0.5 -- a lunge ends where it began: a full stride would carry the foot past that
 		leadX, leadZ = input.VX / speed * reach, input.VZ / speed * reach
 		-- The feet stay half a stride apart in time, whatever they started from: two feet due together do not hop.
 		cadence = 0.5 * (reach + half) / speed
+		if input.Homeward then cadence = math.min(cadence, Foot.HOMEWARD) end
 	end
 	advance(left, dt, input.LeftX, input.LeftZ, input.LeftGround, input.LeftYaw, leadX, leadZ)
 	advance(right, dt, input.RightX, input.RightZ, input.RightGround, input.RightYaw, leadX, leadZ)
+	local aloft = input.Aloft or 0
+	if aloft > 0 then
+		-- No step is taken in mid-air: the feet go where the clip has them and come down there.
+		local function carry(foot: FootState, x: number, z: number, ground: number, yaw: number)
+			local y = foot.Y + (ground - foot.Y) * math.min(dt * 30, 1) -- eased: a stair passing below is no jolt to a leg in the air
+			if aloft >= 1 then
+				seat(foot, x, y, z, yaw)
+			else
+				foot.X, foot.Y, foot.Z = foot.X + (x - foot.X) * aloft, y, foot.Z + (z - foot.Z) * aloft
+				foot.Yaw += wrap(yaw - foot.Yaw) * aloft
+			end
+		end
+		carry(left, input.LeftX, input.LeftZ, input.LeftGround, input.LeftYaw)
+		carry(right, input.RightX, input.RightZ, input.RightGround, input.RightYaw)
+		return
+	end
 	-- A point the leg can no longer reach (knockback, a shove) lets go rather than stretching toward it.
 	local unlock = Foot.UNLOCK_RADIUS * input.Scale
 	if not left.Swinging and math.sqrt((left.X - input.LeftX) ^ 2 + (left.Z - input.LeftZ) ^ 2) > unlock then

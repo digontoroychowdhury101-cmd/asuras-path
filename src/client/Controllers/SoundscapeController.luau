@@ -228,7 +228,8 @@ local function updateEnvironment(self: any, position: Vector3, region: string, i
 	setLoop(self, "ForestNight", region == "Forest" and not atBasin and dark, 0.22)
 	setLoop(self, "SnowNight", region == "Snowfields" and ridgeWeight <= 0.3 and dark, 0.20)
 	-- One score at a time: the keep's choir replaces the theme there, so it never plays against it or a boss score.
-	local theme = if not overworld[region] or SoundService:GetAttribute("AsuraBossMusic") ~= nil or duel(self, position) then nil
+	local theme = if not overworld[region] or SoundService:GetAttribute("AsuraBossMusic") ~= nil or SoundService:GetAttribute("AsuraChant")
+			or duel(self, position) then nil
 		elseif insideKeep and ridgeWeight > 0 and Audio.id("VesperChoir") ~= "" then "VesperChoir"
 		elseif ridgeWeight > 0.3 then "ThemeVesperhold" elseif dark then "ThemeNight" else "ThemeDay"
 	score(self, theme)

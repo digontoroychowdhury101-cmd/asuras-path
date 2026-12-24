@@ -10,6 +10,7 @@ local MIN_SEA_WEIGHT = 0.08
 local PULSE_TIME = 2 * Effects.MinRamp
 local SECOND_PULSE = PULSE_TIME + 0.12
 local STRIKE_TIME = SECOND_PULSE + PULSE_TIME
+local BOLTS = { "rbxassetid://83634330863858", "rbxassetid://123627333531333", "rbxassetid://115877516403394" } -- WyrmEffects' three
 local BOLT_POINTS = {
 	Vector3.new(-24, 340, 0), Vector3.new(5, 301, 8), Vector3.new(-13, 275, -6),
 	Vector3.new(26, 232, 9), Vector3.new(16, 209, -4), Vector3.new(52, 165, 0),
@@ -113,6 +114,11 @@ function Atmosphere:Update(dt: number, lightning: boolean)
 				beam.Color = ColorSequence.new(Storm.LightningCore, Storm.Lightning)
 				beam.Width0, beam.Width1 = if index < 6 then 2.6 else 1.4, if index < 6 then 1.9 else 0.7
 				beam.FaceCamera, beam.LightEmission, beam.LightInfluence = true, 0.8, 0
+				if workspace:GetAttribute("AsuraNewWarnings") == true then -- his own bolt pictures: a crooked thread, not a ruled line
+					beam.Texture, beam.TextureMode = BOLTS[index % #BOLTS + 1], Enum.TextureMode.Stretch
+					beam.Width0, beam.Width1 = beam.Width0 * 9, beam.Width1 * 7
+					beam.CurveSize0, beam.CurveSize1 = (index % 3 - 1) * 9, (index % 2 - 0.5) * 14
+				end
 				beam.Enabled, beam.Parent = false, bolt
 				table.insert(self.Beams, beam)
 			end

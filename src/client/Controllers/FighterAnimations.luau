@@ -719,8 +719,19 @@ local function tell(actor: Actor, state: string, elapsed: number, duration: numb
 			end
 		end
 	end
-	if state == "Idle" and stance == "Last" then
-		key = "Last" -- near death he lowers his guard and waits; a step into a blow, above, comes first
+	if state == "Idle" and (stance == "Last" or stance == "Listening" or stance == "Reach") then
+		key = stance -- near death he waits with his guard down, or his hand is still out; a step into a blow, above, comes first
+	end
+	if key == "Reach" then -- the hand stays out for as long as the server says so
+		local clip = track(actor, Catalog.character(actor.Set, key))
+		if clip and clip.Length > 0 then
+			if actor.ActionKey == key and clip.TimePosition >= clip.Length - 0.05 then
+				actor.Held = true
+			elseif actor.Finished == key then -- one long frame let the clip run out: back on its last pose
+				actor.Finished = nil
+				return key, Catalog.character(actor.Set, key), clip.Length - 1 / 60, nil
+			end
+		end
 	end
 	local slot = if key then Catalog.character(actor.Set, key) else nil
 	if not slot or not review(slot) then
@@ -731,6 +742,21 @@ local function tell(actor: Actor, state: string, elapsed: number, duration: numb
 		actor.Duration, actor.Phases = over, nil -- the block lands first and the opening lengthens it: stretch to the new end
 	end
 	return occurrence, slot, at, over
+end
+
+-- The arm a foe keeps out while the other one strikes (AsuraFoeStance still says Listening or Reach): the one this blow, or
+-- the warning of it, does not use. Nil in any other state.
+local LEFT_BLOWS = { Light1 = true, Light3 = true } -- his lead-hand blows; the rest are thrown with the right
+local function heldArm(actor: Actor, state: string, move: string?): (string?, string?)
+	local stance = actor.Model:GetAttribute("AsuraFoeStance")
+	if stance ~= "Listening" and stance ~= "Reach" or not actor.Model:GetAttribute("AsuraFoeTactics") then return nil, nil end
+	local id = if ATTACK[state] then move else nil
+	if state == "Idle" and string.sub(actor.ActionKey or "", 1, 4) == "Lead" then
+		id = string.match(actor.ActionKey :: string, "^Lead%a+|([%w_]+)|")
+	end
+	local entry = MOVES[id or ""]
+	if not entry then return nil, nil end
+	return stance, if LEFT_BLOWS[entry.Key] then "Right" else "Left"
 end
 
 -- An optional foe's signature (the Warden's Hollow Toll): while its Perilous shockwave telegraph
@@ -1011,6 +1037,7 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 	local impact = actor.Action and actor.ActionKey and string.sub(actor.ActionKey, 1, 11) == "GuardImpact" and actor.Action.IsPlaying
 	if told and not (impact and state == "Blocking") then -- the blow he just turned finishes its rebound first
 		action(actor, told, tellSlot, tellAt, false, nil, tellOver)
+		if told == "Reach" and tellAt then actor.Held = true end -- it came back on its last pose
 	elseif signature then
 		local raw = actor.Model:GetAttribute("AsuraTelegraph")
 		action(actor, "Signature" .. tostring(raw), signatureSlot, signature, true, signaturePhases)
@@ -1111,6 +1138,10 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 		if actor.Pose then
 			actor.Pose:Transition() -- the clip let go of the body on its last frame
 		end
+	end
+	if actor.Pose then
+		actor.Pose:KeepArms(if actor.ActionKey == "Listening" or actor.ActionKey == "Reach" then actor.ActionKey else nil)
+		actor.Pose:HoldArm(heldArm(actor, state, move))
 	end
 	actor.LastState = state
 end

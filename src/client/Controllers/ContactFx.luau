@@ -29,6 +29,8 @@ local coreSize = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), Number
 local coreFade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
 -- Blood mist: the volume a cut or a thrust needs to read at fight distance (12 Dec Play take: drops alone were specks).
 local MIST = ColorSequence.new(Color3.fromRGB(122, 22, 26), Color3.fromRGB(70, 18, 20))
+-- The same volume without blood (CombatSurfaces.bloodless): ember light that goes to dark ash. Grey alone was lost in evening light.
+local ASH = ColorSequence.new(Color3.fromRGB(204, 120, 62), Color3.fromRGB(8, 7, 8))
 
 -- A lit puff riding a CombatVfx carrier, thrown along the carrier's facing. `spread` and `speed` give each contact its own
 -- silhouette (agy critique, 12 Dec: a narrow cone for a thrust, a wide ring for a blunt blow); `streak` stretches a jet.
@@ -40,7 +42,7 @@ local function puff(carrier: Instance, color: ColorSequence, count: number, spre
 	e.SpreadAngle, e.Drag, e.Speed, e.Lifetime = cone, PUFF_DRAG, NumberRange.new(s * 0.7, s * 1.4), NumberRange.new(0.35, 0.6)
 	if streak then e.Orientation, e.Squash = Enum.ParticleOrientation.VelocityParallel, NumberSequence.new(-1.2) end
 	e.Size, e.Transparency, e.Color = puffSize, puffFade, color
-	e.LightEmission, e.LightInfluence, e.Rotation, e.RotSpeed = 0, 1, NumberRange.new(0, 360), NumberRange.new(-90, 90)
+	e.LightEmission, e.LightInfluence, e.Rotation, e.RotSpeed = if color == ASH then 0.15 else 0, if color == ASH then 0.5 else 1, NumberRange.new(0, 360), NumberRange.new(-90, 90)
 	e.Parent = carrier
 	local reduced = Comfort.reduced()
 	e:Emit(if reduced then count else count * 2)
@@ -54,10 +56,12 @@ end
 
 -- `vfx` is the CombatVfx instance; `damageType` the move's WeaponSchema DamageType (nil draws a cut).
 function ContactFx.wound(vfx: any, point: Vector3, direction: Vector3, damageType: string?, excludes: { Instance })
+	if workspace:GetAttribute("AsuraNewHitLooks") == true then return end -- HitLooks draws the whole of it, without blood
+	local mist = if Surfaces.bloodless() then ASH else MIST
 	if damageType == "Pierce" then
 		vfx:thrust(point, direction, false)
 		-- a narrow fast jet (agy on c5: Pierce still read as a diffuse cloud)
-		puff(vfx:burst(point, direction, BLOOD, 9, 30, true), MIST, 4, 6, 30, true)
+		puff(vfx:burst(point, direction, BLOOD, 9, 30, true), mist, 4, 6, 30, true)
 		Surfaces.stain(vfx.Folder, point, direction, excludes)
 	elseif damageType == "Blunt" then
 		puff(vfx:burst(point, direction, BLOOD, 5, 14, true), DUST, 8, 88, 10)
@@ -66,7 +70,7 @@ function ContactFx.wound(vfx: any, point: Vector3, direction: Vector3, damageTyp
 		-- the cut: mist thrown sideways across the blow, as the blade passed; soft, never stretched (film E: stretched
 		-- 8-stud sprites read as a flat red X)
 		local across = direction:Cross(Vector3.yAxis)
-		puff(vfx:burst(point, if across.Magnitude > 0.1 then across.Unit else direction, BLOOD, 6, 24, true), MIST, 5, Vector2.new(70, 8), 18) -- a flat fan, the arc of the cut (agy on c5: Slash read as an orb)
+		puff(vfx:burst(point, if across.Magnitude > 0.1 then across.Unit else direction, BLOOD, 6, 24, true), mist, 5, Vector2.new(70, 8), 18) -- a flat fan, the arc of the cut (agy on c5: Slash read as an orb)
 	end
 end
 

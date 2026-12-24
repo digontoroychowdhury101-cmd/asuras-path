@@ -85,6 +85,8 @@ local tweenService = {
 }
 local tweenInfo = { new = function(seconds: number) return { Time = seconds } end }
 local soundService = new("SoundService")
+local flags: { [string]: any } = {} -- SoundService attributes, with when each was last set
+function soundService:SetAttribute(name: string, value: any) flags[name] = { value, elapsed } end
 local assets = { Audio = {} :: { [string]: string }, Limits = { Voices = 8 } }
 local shared = { Shared = { PresentationAssets = assets } }
 local fetch: number? = 0.6 -- how long ContentProvider takes over the clips; nil: it never returns
@@ -105,7 +107,7 @@ local enum = { RollOffMode = { InverseTapered = "InverseTapered" }, EasingStyle 
 	UserInputType = { Keyboard = { Name = "Keyboard" }, Touch = { Name = "Touch" }, MouseButton1 = { Name = "MouseButton1" } } }
 local Audio = load("src/client/Controllers/SpatialAudio.luau", { game = game, Enum = enum, Instance = { new = new }, require = identity,
 	task = clock, TweenInfo = tweenInfo, Random = { new = function() return { NextNumber = function() return 0.95 end } end } })
-local Voice = load("src/client/Controllers/OpeningVoice.luau", { game = game, Instance = { new = new }, require = identity, task = clock,
+local Voice = load("src/client/Controllers/OpeningVoice.luau", { game = game, Instance = { new = new }, require = identity, task = clock, TweenInfo = tweenInfo,
 	script = { Parent = { WaitForChild = function(_, name: string) return assert(({ SpatialAudio = Audio } :: any)[name], name) end } } })
 
 -- 1. The text on each card is what Lin says: the prompts sent to ElevenLabs (OPENING_VO.md section 5).
@@ -312,6 +314,33 @@ check(#preloaded == 0 and #sounds == 0 and clips() == 0 and shown(veteran.Line, 
 	"a returning player is not sent the clips and sees no card")
 attributes.AsuraAltars = nil
 
+-- 3g. The chant: rises on the Music bus with the first card, never cuts Lin, fades on the end or a skip, silent without an id.
+assets.Audio.Chant_Opening = "rbxassetid://9100"
+plans["rbxassetid://9100"] = { Load = 0.05, Length = 75 }
+local function chantCheck(what: string, begun: number, over: number)
+	local chant = played("Chant_Opening")
+	check(chant ~= nil and near(chant.PlayedAt, begun) and chant.SoundGroup == soundService:FindFirstChild("Music"), what .. ": the chant starts with the first card on the Music bus")
+	local rise, fall = nil, nil
+	for _, tween in tweens do
+		if tween.Target == chant then if tween.Goal.Volume == 0 then fall = tween.At else rise = tween end end
+	end
+	check(rise and rise.Goal.Volume == Voice.ChantVolume and near(fall, over), what .. ": the chant rises, then fades as the story ends")
+	check(flags.AsuraChant and flags.AsuraChant[1] == nil and near(flags.AsuraChant[2], over), what .. ": the region theme is let back in")
+	clock.wait(Voice.ChantFall + 0.1)
+	check(chant and chant.Parent == nil and Audio.stats().Voices == 0, what .. ": the chant is released")
+end
+local sung = run(IDS)
+local g0 = shown(sung.Line, 0, sung.Begin) or 0
+check(#heard == 5 and played("Voice_Opening_4") ~= nil, "Lin still speaks all four cards over the chant")
+chantCheck("whole story", g0, g0 + VEIL)
+local cutShort = run(IDS, nil, skipAt)
+chantCheck("skipped", cutShort.Begin + 0.6, cutShort.Begin + skipAt)
+fetch = nil
+run(IDS, nil, 0.5)
+check(played("Chant_Opening") == nil, "a skip during the fetch starts no chant")
+fetch = 0.6
+assets.Audio.Chant_Opening = nil
+
 -- 4. Wiring: one copy of the text, the module registered, the slots present.
 local prologue = fs.readFile("src/client/Controllers/PrologueController.luau")
 local voiceSource = fs.readFile("src/client/Controllers/OpeningVoice.luau")
@@ -331,6 +360,7 @@ end
 -- Rows are read by pattern (the Lune shim has no JSON decoder); each row lists cueKey and assetId first.
 local ledger = fs.readFile("assets/OPENING_VO_UPLOADED.json")
 local rows = 0
+check(type(shippedAudio.Chant_Opening) == "string", "the chant has its slot")
 for key, id, state in string.gmatch(ledger, '"cueKey": "(Voice_Opening_%d)",%s*"assetId": "([^"]*)".-"moderationState": "(%a*)"') do
 	rows += 1
 	if state == "Approved" then

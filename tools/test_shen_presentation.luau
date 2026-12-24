@@ -27,8 +27,8 @@ local function run(to: number)
 end
 
 local camera = Instance.new("Folder")
-local moved = 0
-local fakeWorkspace = { CurrentCamera = camera, GetServerTimeNow = function() return clock end,
+local moved, binned, tweened = 0, {} :: { any }, {} :: { any }
+local fakeWorkspace = { CurrentCamera = camera, GetAttribute = function() return nil end, GetServerTimeNow = function() return clock end,
 	BulkMoveTo = function(_, parts, frames) moved += 1; for i, p in parts do p.CFrame = frames[i] end end }
 local played: { any } = {}
 local Audio = { id = function() return "" end, play = function(key, parent, volume, _looped, pitch)
@@ -41,15 +41,15 @@ local Data = luau.load(fs.readFile("src/shared/ShenPresentationData.luau"), { de
 local services = {
 	RunService = { Heartbeat = Heartbeat },
 	ContentProvider = { PreloadAsync = function() end },
-	Debris = { AddItem = function() end },
-	TweenService = { Create = function() return { Play = function() end } end },
+	Debris = { AddItem = function(_, item, seconds) table.insert(binned, { Item = item, Seconds = seconds }) end },
+	TweenService = { Create = function(_, item, _, goal) return { Play = function() table.insert(tweened, { Item = item, Goal = goal }) end } end },
 	ReplicatedStorage = { WaitForChild = function(_, name)
 		if name == "AsurasPath" then return { Shared = { ShenPresentationData = Data, EffectsPreference = Comfort } } end
 		return nil
 	end },
 }
 local Presentation = Scene.load("src/client/Controllers/ShenPresentation.luau", {
-	game = { GetService = function(_, name) return services[name] end }, workspace = fakeWorkspace, script = { Parent = { SpatialAudio = Audio } },
+	game = { GetService = function(_, name) return services[name] end }, workspace = fakeWorkspace, script = { Parent = { SpatialAudio = Audio, BladeSmear = { on = function() return false end } } },
 	UserSettings = function() error("no settings in the fake") end, Random = { new = function() return { NextUnitVector = function() return V3.new(0, 1, 0) end, NextNumber = function(_, a) return a end } end },
 	NumberSequence = { new = function(...) return { ... } end }, NumberSequenceKeypoint = { new = function(...) return { ... } end }, ColorSequence = { new = function(...) return { ... } end },
 	TweenInfo = { new = function(...) return { ... } end }, task = { spawn = function() end }, Part = nil,
@@ -149,7 +149,7 @@ for i = 1, 7 do
 	check("a projectile cue replaces the generic spark", Presentation.cue(cue("BossProjectile", { index = i, x = i, y = 5, z = 0, attack = 1, move = "PrayerBeads", target = 1, state = "fly" }), source) == true)
 end
 Presentation.sync(model, "Hitstun")
-check("released beads outlive a cancel", fxCount() == 7)
+check("a state alone leaves released beads flying: the server decides", fxCount() == 7)
 Presentation.cue(cue("BossProjectile", { index = 3, x = 3, y = 5, z = 0, attack = 1, move = "PrayerBeads", target = 1, state = "hit" }), source)
 check("a hit ends that bead (one puff beside the rest)", fxCount() == 7)
 run(clock + Data.Limits.BeadTtlPad + 0.2)
@@ -170,6 +170,24 @@ for _, p in camera:FindFirstChild("ShenFx"):GetChildren() do far = math.max(far,
 check("the leading edge is at speed x age", math.abs(far - 38) < 1.5)
 run(start + 90 / 38 + 0.1)
 check("and it is gone at the server's radius", fxCount() == 0)
+
+-- When the server breaks his attack off, what he has released stops hurting (tried on the server, 24 Dec): it must not look as if it did.
+local function collapsing(what: string, count: number)
+	table.clear(binned); table.clear(tweened); moved = 0
+	check(what .. ": the generic marks are still cleared by their own module", Presentation.cue(cue("BossHazardCancel", { move = what, boss = "GrandmasterShen" }), source) == false)
+	local gone = #binned == count and #tweened == count
+	for _, b in binned do gone = gone and b.Seconds <= 0.3 end
+	for _, t in tweened do gone = gone and t.Goal.Transparency == 1 end
+	check(what .. " collapses within a fifth of a second", gone)
+	run(clock + 0.5)
+	check(what .. " goes no further", moved == 0)
+	camera:FindFirstChild("ShenFx"):ClearAllChildren()
+end
+Presentation.cue(cue("BossHazard", { move = "BloodWave", start = clock, speed = 38, radius = 90, x = 0, y = 0.3, z = 0 }), source)
+run(clock + 0.3)
+collapsing("BloodWave", Data.Tiers.Mid.WaveSegments * Data.Tiers.Mid.WaveLayers)
+for i = 1, 7 do Presentation.cue(cue("BossProjectile", { index = i, x = i, y = 5, z = 0, attack = 2, move = "PrayerBeads", target = 1, state = "fly" }), source) end
+collapsing("PrayerBeads", 7)
 
 -- 5. the transition: burst at the reveal, never early, and a reset leaves nothing
 table.clear(played)

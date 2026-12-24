@@ -11,14 +11,14 @@ local made, hits = {}, {}
 local function new(class) local o = { ClassName = class }; table.insert(made, o); return o end
 local function numbers(a, b) return { Min = a, Max = b or a } end
 local function seeded(seed) local n = seed; return { NextNumber = function(_, a, b) n = (n * 16807) % 2147483647; return a + (b - a) * (n / 2147483647) end } end
-local asked = 0
+local asked, burnt = 0, nil
 local function module(textures)
 	return luau.load(fs.readFile("src/shared/BloodstainLook.luau"), { debugName = "BloodstainLook", environment = {
 		script = { Parent = { PresentationAssets = { Textures = textures } } }, require = function(m) return m end,
 		Instance = { new = new }, Vector3 = V3, Vector2 = roblox.Vector2, CFrame = CF, Color3 = roblox.Color3, Enum = roblox.Enum, Random = { new = seeded }, NumberRange = { new = numbers },
 		NumberSequence = { new = function(k) return k end }, NumberSequenceKeypoint = { new = function(t, v) return { Time = t, Value = v } end }, ColorSequence = { new = function(a, b) return { a, b or a } end },
 		RaycastParams = { new = function() return {} end },
-		workspace = { Raycast = function(_, from, way, params)
+		workspace = { GetAttribute = function(_, name) return if name == "AsuraNoBlood" then burnt else nil end, Raycast = function(_, from, way, params)
 			asked += 1
 			for _, h in hits do
 				if not table.find(params.FilterDescendantsInstances, h.Body) and h.Position.Y <= from.Y and h.Position.Y >= from.Y + way.Y then return h end
@@ -81,6 +81,18 @@ check("one light, no shadow", #lights == 1 and lights[1].Shadows == false and li
 check("the ember swells and goes out slowly", slowest >= 4, slowest)
 local again, other = lay(3), lay(8)
 check("the same death looks the same to everyone", #again == #first and (again[1].CFrame.Position - first[1].CFrame.Position).Magnitude < 1e-6 and (again[1].Size - first[1].Size).Magnitude < 1e-6)
+burnt = true
+local soot = lay(3)
+burnt = nil
+local red, lit = 0, {}
+for _, o in soot do
+	if o.ClassName == "Decal" and (o.Color3.R > 2.6 * math.max(o.Color3.G, o.Color3.B) or o.Texture == "b") then red += 1 end
+	if o.ClassName == "PointLight" then lit = o end
+end
+check("without blood the place is burnt: no red patch, no splash", red == 0, red)
+local alike = #soot == #first
+for n, o in soot do if o.ClassName ~= first[n].ClassName or (o.ClassName == "Part" and (o.Size - first[n].Size).Magnitude > 1e-6) or o.Rate ~= first[n].Rate then alike = false end end
+check("and it is as large and at least as lit as before, so it is found as easily", alike and lit.Range == lights[1].Range and lit.Brightness >= lights[1].Brightness and lit.Brightness < 1)
 check("another player's lies differently", (other[1].Size - first[1].Size).Magnitude > 0.01)
 check("without its pictures it draws nothing and breaks nothing", #lay(3, { Smoke = "", GithubFlame = "", BloodStain = "", Ember = "" }) == 0)
 

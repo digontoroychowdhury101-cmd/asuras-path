@@ -1,8 +1,9 @@
 --!strict
 -- Grandmaster Shen's authored effects and sound (cosmetic only; damage stays on the server's impact times). One session per actor owns every sound, trail,
 -- bead, wave and scheduled event it makes, so a cancel, phase swap, reset, departure or streamed-out model leaves nothing behind: events live in a list this
--- module runs, never in a task.delay, so dropping the list is the whole cancellation. A cancel ends what has not left his hand (windup beads, trails, charge
--- sounds); what has (flying beads, the running wave, short-lived shards) finishes on its own bounded life unless the session is cleared.
+-- module runs, never in a task.delay, so dropping the list is the whole cancellation. A state that stops him ends what has not left his hand (windup beads, trails,
+-- charge sounds). When the server breaks his attack off (BossHazardCancel) the wave that is running and the beads in flight stop hurting too, so
+-- they collapse with him, in a fifth of a second. Short-lived shards finish by themselves.
 local RunService = game:GetService("RunService")
 local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
@@ -11,14 +12,15 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath").S
 local Data = require(Shared.ShenPresentationData)
 local Comfort = require(Shared.EffectsPreference) :: any
 local Audio = require(script.Parent.SpatialAudio) :: any
+local Smear = require(script.Parent.BladeSmear)
 local Presentation = {}
 
 local LOOK = "GrandmasterShen"
 type Event = { At: number, Run: () -> () }
 type Bead = { Part: BasePart, Slot: number, Target: Vector3?, Free: boolean, Dies: number }
 type Wave = { Start: number, Speed: number, Radius: number, Origin: Vector3, Parts: { BasePart }, Cframes: { CFrame }, Layers: number, Segments: number }
-type Session = { Model: Model, Phase: number, Events: { Event }, Sounds: { Sound }, Trail: Trail?,
-	Beads: { [number]: Bead }, Waves: { Wave }, LastThrust: number, Thrust: number, Moving: boolean }
+type Session = { Model: Model, Phase: number, Events: { Event }, Sounds: { Sound }, Trail: Trail?, Smear: Smear.Smear?, Fading: { Smear.Smear },
+	Beads: { [number]: Bead }, Waves: { Wave }, Ground: { Part }, LastThrust: number, Thrust: number, Moving: boolean }
 local sessions: { [Model]: Session } = {}
 local beat: RBXScriptConnection? = nil
 
@@ -38,6 +40,12 @@ local function holder(): Instance
 		folder.Parent = camera
 	end
 	return folder :: Instance
+end
+
+-- The torn ground effects (GroundWarning), or nil where the module is not in the place.
+local function groundLooks(): any
+	local module = if script.Parent.FindFirstChild then script.Parent:FindFirstChild("GroundWarning") else nil
+	return if module and module:IsA("ModuleScript") then require(module) else nil
 end
 
 local function point(s: Session, name: string): Instance?
@@ -90,7 +98,22 @@ end
 
 local function closeTrail(s: Session)
 	if s.Trail then s.Trail:Destroy() end
-	s.Trail = nil
+	s.Trail, s.Smear = nil, nil -- a smear takes no more of the blade and fades by itself, within a fifth of a second
+end
+
+-- The live smear takes the blade's place this frame; every smear ages.
+local function stepSmears(s: Session, dt: number)
+	if s.Smear then
+		local tip, base = worldOf(point(s, "BladeTip")), worldOf(point(s, "BladeBase"))
+		if tip and base then s.Smear:add(tip, base) end
+	end
+	for i = #s.Fading, 1, -1 do
+		local smear = s.Fading[i]
+		if not smear:step(dt) and smear ~= s.Smear then
+			smear.Carrier:Destroy()
+			table.remove(s.Fading, i)
+		end
+	end
 end
 
 local function openTrail(s: Session, spec: any)
@@ -98,6 +121,13 @@ local function openTrail(s: Session, spec: any)
 	local tip, base = point(s, "BladeTip"), point(s, "BladeBase")
 	if not tip or not base or not tip:IsA("Attachment") or not base:IsA("Attachment") then return end -- no skin: the telegraph still warns
 	local colors = (Data.Palette :: any)[s.Phase] or Data.Palette[1]
+	if Smear.on() then
+		local carrier = bit(holder(), tip.WorldPosition, Vector3.one * 0.2, colors.EdgeA, nil, 1)
+		carrier.Name = "ShenSmear"
+		s.Smear = Smear.new(carrier, { Edge = colors.EdgeA, Body = colors.EdgeB:Lerp(colors.EdgeA, 0.4), Heavy = spec.Width > 0.16 })
+		table.insert(s.Fading, s.Smear)
+		return
+	end
 	local t = Instance.new("Trail")
 	t.Name, t.Attachment0, t.Attachment1 = "ShenEdge", base, tip
 	t.Color = ColorSequence.new(colors.EdgeA, colors.EdgeB)
@@ -122,7 +152,9 @@ local function gather(s: Session, impact: number)
 		for slot = 1, Data.Limits.Beads do
 			local p = bit(folder, Vector3.zero, Vector3.one * 0.42, Data.Wood, Enum.Material.Wood, 0)
 			p.Shape = Enum.PartType.Ball
-			if trails then
+			if workspace:GetAttribute("AsuraNewHitLooks") == true then
+				(require(script.Parent.HitLooks) :: any).beadWake(p, Data.Jade)
+			elseif trails then
 				local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 				a0.Position, a1.Position = Vector3.new(0, 0.14, 0), Vector3.new(0, -0.14, 0)
 				a0.Parent, a1.Parent = p, p
@@ -161,6 +193,12 @@ local function crescent(s: Session, aim: Vector3, radius: number)
 	local flat = Vector3.new(aim.X - root.Position.X, 0, aim.Z - root.Position.Z)
 	local forward = if flat.Magnitude > 0.5 then flat.Unit else root.CFrame.LookVector
 	local floor = root.Position.Y - s.Model:GetScale() * 3 + 0.5
+	local ground = groundLooks()
+	if ground and Smear.on() then -- one torn sheet of the lake thrown the way he cut (off until Workspace.AsuraNewSwingLooks)
+		ground.wave(Vector3.new(root.Position.X, floor, root.Position.Z), radius, radius * 0.6 / 0.45, now(), if s.Phase == 2 then "Blood" else "Water", 5.5,
+			function(p: Part) p.Parent = holder() end, { Facing = forward, Width = math.rad(125), From = radius * 0.4 })
+		return
+	end
 	local folder, density = holder(), tier()
 	for i = 1, 10 do
 		local yaw = math.rad((i - 5.5) * 13)
@@ -182,6 +220,10 @@ end
 local function crown(s: Session, center: Vector3)
 	local colors, density, folder = (Data.Palette :: any)[s.Phase] or Data.Palette[1], tier(), holder()
 	local floor = center - Vector3.yAxis * (s.Model:GetScale() * 3 - 0.3)
+	if workspace:GetAttribute("AsuraNewHitLooks") == true then
+		(require(script.Parent.HitLooks) :: any).ground(folder, floor, s.Model:GetPivot().LookVector, 10, colors.EdgeA)
+		return
+	end
 	for i = 1, density.Shards do
 		local a = i / density.Shards * math.pi * 2
 		local out = Vector3.new(math.cos(a), 0, math.sin(a))
@@ -205,23 +247,29 @@ local function burst(s: Session)
 	local center = worldOf(point(s, "ChestCore"))
 	if not center then return end
 	local density, folder = tier(), holder()
+	local rng = Random.new(19)
+	local new = workspace:GetAttribute("AsuraNewHitLooks") == true
+	for i = 1, 7 do -- his beads, loose: under the new looks they scatter instead of flying out as a wheel
+		local a = i / 7 * math.pi * 2
+		local out = if new then rng:NextUnitVector() * rng:NextNumber(0.5, 1.5) else Vector3.new(math.cos(a), 0.2, math.sin(a))
+		local b = bit(folder, center + out, Vector3.one * 0.4, Data.Wood, Enum.Material.Wood, 0)
+		b.Shape = Enum.PartType.Ball
+		fade(b, 0.9, { Position = center + out * 6 - Vector3.yAxis * 2.5 })
+	end
+	if new then
+		(require(script.Parent.HitLooks) :: any).tatters(folder, center, Data.Cloth, (Data.Palette :: any)[2].EdgeA)
+		return
+	end
 	local qi = bit(folder, center, Vector3.one * 2.4, (Data.Palette :: any)[2].EdgeA, Enum.Material.Neon, 1 - Comfort.flash(0.45))
 	qi.Shape = Enum.PartType.Ball
 	fade(qi, 0.42, { Size = Vector3.one * 10 })
-	local rng = Random.new(19)
+	rng = Random.new(19)
 	for i = 1, math.min(density.Shreds, Data.Limits.Shreds) do
 		local color = Data.Cloth[(i % #Data.Cloth) + 1]
 		local out = rng:NextUnitVector()
 		local p = bit(folder, center + out * 0.8, Vector3.new(0.9, 0.05, rng:NextNumber(0.5, 1.5)), color, Enum.Material.Fabric, 0)
 		p.CFrame = CFrame.lookAt(p.Position, p.Position + out)
 		fade(p, Data.Limits.ShredLife, { Position = center + out * rng:NextNumber(5, 9) - Vector3.yAxis * 2, Orientation = p.Orientation + Vector3.new(160, 90, 40) })
-	end
-	for i = 1, 7 do
-		local a = i / 7 * math.pi * 2
-		local out = Vector3.new(math.cos(a), 0.2, math.sin(a))
-		local b = bit(folder, center + out, Vector3.one * 0.4, Data.Wood, Enum.Material.Wood, 0)
-		b.Shape = Enum.PartType.Ball
-		fade(b, 0.9, { Position = center + out * 6 - Vector3.yAxis * 2.5 })
 	end
 end
 
@@ -233,12 +281,19 @@ local function startWave(s: Session, d: any)
 	local start = tonumber(d.start) or now()
 	local origin = Vector3.new(tonumber(d.x) or 0, tonumber(d.y) or 0.3, tonumber(d.z) or 0)
 	local wave: Wave = { Start = start, Speed = tonumber(d.speed) or 38, Radius = tonumber(d.radius) or 90, Origin = origin, Parts = {}, Cframes = {}, Layers = density.WaveLayers, Segments = density.WaveSegments }
+	local ground = groundLooks()
+	if ground and ground.on() then -- off until Workspace.AsuraNewWarnings
+		for i = #s.Ground, 1, -1 do if not s.Ground[i].Parent then table.remove(s.Ground, i) end end
+		table.insert(s.Ground, ground.wave(origin, wave.Radius, wave.Speed, start, "Blood", 5, function(p: Part) p.Parent = holder() end))
+		return
+	end
 	local folder = holder()
 	-- (2026-11-06) a low band on the floor at the true danger edge, not a wall: it must not hide his feet or the player's footing. The leading edge is pale so it
 	-- stays apart from his red blade and the red-lit floor; the trailing band is dark. The same on every tier and with reduced effects (only the layer count changes)
+	local ash = workspace:GetAttribute("AsuraNoBlood") == true -- one switch for all blood (CombatSurfaces.bloodless)
 	for layer = 1, wave.Layers do
 		for _ = 1, wave.Segments do
-			local color = if layer == 1 then Color3.fromRGB(255, 186, 170) else Color3.fromRGB(96, 8, 16)
+			local color = if layer == 1 then (if ash then Color3.fromRGB(255, 204, 156) else Color3.fromRGB(255, 186, 170)) elseif ash then Color3.fromRGB(50, 40, 40) else Color3.fromRGB(96, 8, 16)
 			local p = bit(folder, origin, Vector3.new(1, WAVE_HEIGHT[math.min(layer, 2)], 0.7), color, Enum.Material.Neon, if layer == 1 then 0.15 else 0.45)
 			table.insert(wave.Parts, p)
 		end
@@ -290,6 +345,7 @@ local function step(dt: number)
 			end
 		end
 		stepBeads(s, clock, dt)
+		stepSmears(s, dt)
 		stepWaves(s, clock)
 	end
 end
@@ -303,15 +359,16 @@ local function sessionOf(model: Model): Session
 	local s = sessions[model]
 	if not s then
 		local phase = model:GetAttribute("AsuraBossPhase")
-		s = { Model = model, Phase = if type(phase) == "number" then phase else 1, Events = {}, Sounds = {}, Trail = nil,
-			Beads = {}, Waves = {}, LastThrust = 0, Thrust = 0, Moving = false }
+		s = { Model = model, Phase = if type(phase) == "number" then phase else 1, Events = {}, Sounds = {}, Trail = nil, Smear = nil, Fading = {},
+			Beads = {}, Waves = {}, Ground = {}, LastThrust = 0, Thrust = 0, Moving = false }
 		sessions[model] = s
+		if point(s, "BladeTip") ~= model:FindFirstChild("HumanoidRootPart") then model:SetAttribute("AsuraOwnSmear", true) end -- WeaponTrails leaves his cuts to this module
 		ensureBeat()
 	end
 	return s :: Session
 end
 
--- A cancelling state: everything not yet released stops; what has already left his hand finishes by itself.
+-- A state that stops him: everything not yet released stops.
 local function cancelMove(s: Session)
 	table.clear(s.Events)
 	closeTrail(s)
@@ -323,11 +380,29 @@ local function cancelMove(s: Session)
 	s.Moving = false
 end
 
+-- The server broke his attack off: from now on nothing he had released hurts, so none of it may look as if it did.
+local COLLAPSE = 0.2
+local function collapse(s: Session)
+	cancelMove(s)
+	for slot, bead in s.Beads do -- they lose their flight and drop
+		fade(bead.Part, COLLAPSE, { Position = bead.Part.Position - Vector3.yAxis * 1.6, Size = Vector3.one * 0.08 })
+		s.Beads[slot] = nil
+	end
+	for _, wave in s.Waves do -- it sinks into the floor where it stands
+		for _, p in wave.Parts do fade(p, COLLAPSE, { Position = p.Position - Vector3.yAxis * 0.4, Size = Vector3.new(p.Size.X, 0.05, p.Size.Z) }) end
+	end
+	table.clear(s.Waves)
+	local ground = if #s.Ground > 0 then groundLooks() else nil
+	for _, root in s.Ground do ground.fall(root, COLLAPSE) end
+	table.clear(s.Ground)
+end
+
 function Presentation.drop(model: Model)
 	local s = sessions[model]
 	if not s then return end
 	cancelMove(s)
 	for _, bead in s.Beads do bead.Part:Destroy() end
+	for _, smear in s.Fading do smear.Carrier:Destroy() end
 	for _, wave in s.Waves do for _, p in wave.Parts do p:Destroy() end end
 	sessions[model] = nil
 	if next(sessions) == nil then
@@ -354,6 +429,11 @@ function Presentation.cue(cue: any, source: any): boolean
 	local model = source and source.Model
 	if not model or model:GetAttribute("AsuraLookKey") ~= LOOK then return false end
 	local d, kind = cue.Data, cue.Kind
+	if kind == "BossHazardCancel" then
+		local running = sessions[model]
+		if running then collapse(running) end
+		return false -- BossEffects takes its own marks away
+	end
 	local s = sessionOf(model)
 	local impact = tonumber(d.impact) or now()
 	if kind == "Telegraph" then
@@ -397,6 +477,10 @@ function Presentation.cue(cue: any, source: any): boolean
 				local hand = worldOf(point(s, "BeadHand"))
 				if not hand then return end
 				local folder = holder()
+				if workspace:GetAttribute("AsuraNewHitLooks") == true then
+					(require(script.Parent.HitLooks) :: any).snatch(folder, hand, Color3.fromRGB(235, 40, 36))
+					return
+				end
 				for i = -1, 1 do
 					local p = bit(folder, hand + Vector3.new(i * 0.3, 0, 0), Vector3.new(0.09, 1.6, 0.09), Color3.fromRGB(235, 40, 36), Enum.Material.Neon, 1 - Comfort.flash(0.7))
 					p.CFrame = p.CFrame * CFrame.Angles(0.4, 0, i * 0.3)
@@ -427,6 +511,12 @@ function Presentation.cue(cue: any, source: any): boolean
 			s.Moving = false
 			if d.state == "hit" then
 				sound(s, "PrayerBeads_Impact", now())
+				if workspace:GetAttribute("AsuraNewHitLooks") == true then
+					(require(script.Parent.HitLooks) :: any).beadHit(holder(), bead.Target, bead.Part.Position, Data.Jade, Data.Wood)
+					bead.Part:Destroy()
+					s.Beads[slot :: number] = nil
+					return true
+				end
 				local puff = bit(holder(), bead.Target :: Vector3, Vector3.one * 0.8, Data.Jade, Enum.Material.Neon, 1 - Comfort.flash(0.5))
 				fade(puff, 0.2, { Size = Vector3.one * 2 })
 				bead.Part:Destroy()

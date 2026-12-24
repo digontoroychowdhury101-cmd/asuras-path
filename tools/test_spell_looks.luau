@@ -30,6 +30,7 @@ local heard, asked, said, hushed = {}, 0, {}, 0
 local silent = { preload = function() end, stance = function(foe, stance) table.insert(heard, foe.Id .. stance) end,
 	spell = function(spell, phase) table.insert(said, spell .. phase); return { Destroy = function() hushed += 1 end } end, quiet = function() end }
 local Showcase = load("SkillShowcase", { SkillKit = Kit, SkillCinema = cinema, SupernovaShow = look("Nova"), BlazingSunShow = look("Sun"), SutraShow = look("Sutra"),
+	SkyShows = { Looks = { CelestialSupernova = look("NewNova"), BlazingSunAwakening = look("NewSun") } },
 	SpellShows = { Looks = { ThunderclapPalm = look("Palm"), EmberCataclysm = look("Ember") }, clear = function() end, wards = function() asked += 1 end }, SpellFx = silent, SkillAudio = silent })
 local V3 = Scene.V3
 local me = { Id = 1, Model = {}, Root = { Position = V3.new(0, 0, 0), CFrame = Scene.CF.new(0, 0, 0) } }
@@ -64,6 +65,18 @@ check("the old looks are heard, at the cast and at the release", said[3] == "Emb
 cue("SpellStartup", "WindSlash"); cue("SpellInterrupted", "WindSlash")
 check("an interrupted cast falls silent", hushed == 1 and #said == 5)
 check("the switch leaves the signature spells", Showcase.handles("CelestialSupernova"))
+for spell, id in { CelestialSupernova = "Nova", BlazingSunAwakening = "Sun" } do
+	for _, new in { false, true } do
+		attributes.AsuraNewSkyLooks = new or nil
+		cue("SpellStartup", spell)
+		local cast = show.Casts[1]
+		cue("SpellRelease", spell); cue("SpellPulse", spell)
+		check(id .. " keeps the great spells' one slot", cast and cast.Bag.Released and cast.Bag.Pulsed and next(show.Everyday) == nil)
+		cue("SpellInterrupted", spell)
+		check(id .. " is drawn by the look the sky switch asks for", (ended[id] or 0) == 1 and (ended["New" .. id] or 0) == (if new then 1 else 0) and show.Casts[1] == nil)
+	end
+end
+attributes.AsuraNewSkyLooks = nil
 attributes.AsuraNewSpellLooks = true
 
 -- Boss blows: which cues draw. SpellFx answers any call; the first thing every blow asks for is the floor.
@@ -90,8 +103,23 @@ check("the hammer draws once switched on", blow("BossHazard", "ColossalHammer") 
 attributes.AsuraNewSpellLooks = nil
 check("with no switch set no blow draws", blow("BossStrike", "IronCharge") == 0)
 
+-- The two great spells for real: the preview's own job runs each from its cast to its last ember on the shim, undrawn.
+local luau = require("@lune/luau")
+local function sources(folder)
+	return setmetatable({}, { __index = function(_, name) local ok, text = pcall(fs.readFile, folder .. "/" .. name .. ".luau"); return if ok then text else nil end })
+end
+for _, spell in { "CelestialSupernova", "BlazingSunAwakening", "SutraOfMending" } do
+	local job = luau.load(fs.readFile("tools/qa/vfx_preview/" .. (if spell == "SutraOfMending" then "spells" else "sky") .. ".luau"), { debugName = "sky", environment = { SPELL = spell } })()
+	local left, sounds = nil, 0
+	local ok, err = pcall(luau.load(fs.readFile("tools/qa/vfx_preview/preview.luau"), { debugName = "preview", environment = { __JOB = job, require = function() return require("./roblox_shim") end,
+		__SOURCES = { Shared = sources("src/shared"), Simulation = sources("src/simulation"), Controllers = sources("src/client/Controllers") },
+		print = function(line) left = left or string.match(line, "^LEFT (%d+)$"); if string.sub(line, 1, 5) == "SOUND" then sounds += 1 end end } }))
+	if not ok then print("  " .. spell .. ": " .. tostring(err)) end
+	check(spell .. " casts, lands, pulses and leaves nothing behind", ok and left == "0" and sounds >= 8)
+end
+
 local project = fs.readFile("default.project.json")
-for _, name in { "SpellFx", "SpellShows", "BossImpacts" } do
+for _, name in { "SpellFx", "SpellShows", "SkyShows", "BossImpacts" } do
 	check(name .. " is mapped into the place", string.find(project, "src/client/Controllers/" .. name .. ".luau", 1, true))
 end
 print(string.format("spell looks: %d passed, %d failed", passed, failed))

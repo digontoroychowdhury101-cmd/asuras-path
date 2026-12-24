@@ -105,6 +105,7 @@ function Controller.Play(ui: any, input: any, camera: any?, force: boolean?)
 		hold(Voice.PreloadWait, Voice.preload()) -- Lin's clips load behind the veil; the cards never wait longer than this
 		-- Every beat is timed from the first card's start, so a slow frame never pushes the next card late.
 		local start = os.clock()
+		local endChant = if skipped then nil else Voice.chant()
 		for _, card in Voice.Cards do
 			if skipped then break end
 			line.Text, sub.Text = card.Line, card.Sub
@@ -119,6 +120,7 @@ function Controller.Play(ui: any, input: any, camera: any?, force: boolean?)
 			start += Voice.ends(card) + FADE * 0.7
 			hold(start - os.clock())
 		end
+		if endChant then endChant() end
 	end
 	skip:Disconnect()
 	hint.Text = ""

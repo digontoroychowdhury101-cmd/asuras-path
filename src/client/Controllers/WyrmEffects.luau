@@ -58,6 +58,7 @@ local REACH = 760
 -- most once per MinRecut, never flickers, and lights ease rather than step. Live crackle comes from scrolling textures.
 local RECUT = Comfort.MinRecut or 0.35
 local RAMP = Comfort.MinRamp or 0.35
+local TORN_LIGHT = 1.2 -- the new looks' floor light: STRIKE_LIGHT's rise alone lifted the offline screen past the flash cap
 local STRIKE_LIGHT = 3
 local SKY_LIGHT = 1.2 -- the thunder bolt's light from above, thrown over Skarn and the court
 -- a thunder strike's floor lamp: lower than the other strikes', since the volley lands at the player and STRIKE_LIGHT
@@ -383,6 +384,21 @@ local function drawn(s: Strip, o: number, fill: number)
 	})
 end
 
+-- The new warnings (GroundWarning, behind AsuraNewWarnings): torn ground in place of the drawn circle and pie sides. His
+-- thunder keeps its own look, which the creator has judged.
+local Torn = sibling("GroundWarning")
+local function torn(move: any): any
+	return if Torn and Torn.on() and move ~= "DescendingThunder" then Torn else nil
+end
+local function bare(f: Footprint)
+	for _, list in { f.Dim, f.Draw, f.Sides } do
+		for _, s in list do s.Beam:Destroy() end
+		table.clear(list)
+	end
+	for _, e in f.Rim do e:Destroy() end
+	table.clear(f.Rim)
+end
+
 -- t: 0 when the footprint first shows, 1 at the impact; left: seconds to the impact. o scales everything (0 hides it).
 local function drawFootprint(f: Footprint, t: number, left: number, o: number, area: number)
 	local late = math.clamp(1 - left / 0.6, 0, 1) -- the last 0.6 s
@@ -419,6 +435,11 @@ local function mark(cue: Cue, at: Vector3, forward: Vector3, radius: number, arc
 	local root = group(cue, "WyrmWarning", at, ends + tail, track)
 	if not root then return end
 	local f = footprint(root, at, forward, radius, arc)
+	local ground = torn(cue.Data.move)
+	if ground then
+		bare(f)
+		ground.patch(at - FLOOR_LIFT, forward, radius, arc, "Thunder", ends, function(p: Part) track(p, cue.Source) end, cue.Data.move == "Orbit")
+	end
 	-- the volley's seven rings at full white read as hard outlines beside ref05 (orchestrator 11 Dec): softer, the tell leads
 	-- feathered bands (agy, Codex 11 Dec): three times as wide and dimmer, so the band's soft falloff reads, not a line
 	-- pass 2 (orchestrator, 11 Dec): flat white circles are not effects. Same footprint and timing, in the eye's language:
@@ -440,7 +461,7 @@ local function mark(cue: Cue, at: Vector3, forward: Vector3, radius: number, arc
 	local area = 0.5 * arc * radius * radius
 	-- the floor light rises over the last MinRamp into the strike's (the breath has no strike: no lamp)
 	local lamp = if cue.Data.move ~= "HeavenlyBreathRun" then light(root, strikeRange(radius)) else nil
-	local power = if cue.Data.move == "DescendingThunder" then THUNDER_LIGHT else STRIKE_LIGHT
+	local power = if cue.Data.move == "DescendingThunder" then THUNDER_LIGHT elseif ground then TORN_LIGHT else STRIKE_LIGHT
 	local sky: PointLight? = nil
 	local tell: Strip? = nil
 	if thunder then
@@ -477,40 +498,45 @@ local function mark(cue: Cue, at: Vector3, forward: Vector3, radius: number, arc
 end
 
 -- ref08's shock: two or three partial arcs a few hundredths apart, thin and bright, thinning further as they run out.
-local function shockArcs(root: Part, at: Vector3, radius: number, seed: number): (number) -> ()
+-- `frayed` (the new looks): torn strokes that die away at both ends, not lines with cut ones.
+local function shockArcs(root: Part, at: Vector3, radius: number, seed: number, frayed: boolean?): (number) -> ()
 	local random = Random.new(seed)
 	local arcs = {}
 	for i = 1, 3 do
-		table.insert(arcs, { S = strip(root, "ShockArc", TEX.Band, HOT, { FaceCamera = false, Segments = 10, Brightness = 3 }),
-			A = random:NextNumber(0, 2 * math.pi), Sweep = math.rad(random:NextNumber(60, 88)), Lag = (i - 1) * 0.08 })
+		table.insert(arcs, { S = strip(root, "ShockArc", if frayed then TEX.Streak else TEX.Band, HOT, { FaceCamera = false, Segments = 10, Brightness = 3 }),
+			A = random:NextNumber(0, 2 * math.pi), Sweep = math.rad(random:NextNumber(60, 88)), Lag = (i - 1) * 0.08,
+			Reach = if frayed then ({ 0.95, 0.6, 0.78 })[i] else 1, Wide = if frayed then radius * ({ 0.17, 0.08, 0.05 })[i] else 1.1 })
+		if frayed then arcs[i].Sweep *= ({ 1, 0.55, 0.35 })[i] end
 	end
 	return function(age: number)
 		for _, a in arcs do
 			local k = math.clamp((age - a.Lag) / 0.38, 0, 1)
-			local r = radius * (0.25 + 0.95 * (1 - (1 - k) ^ 3))
+			local r = radius * a.Reach * (0.25 + 0.95 * (1 - (1 - k) ^ 3))
 			-- thin and swelling, not a 2.2-stud white band at full strength from its first frame: beside the camera that read as a
 			-- flat hard fill and lifted the screen past the 0.05 cap (Studio, 11 Dec)
-			flatArc(a.S, at + UP * 0.1, r, a.A, a.Sweep, math.max(0.15, 1.1 * (1 - k)))
-			opacity(a.S, if age >= a.Lag and k < 1 then Comfort.flash(0.55 * smooth(k / 0.6) * (1 - k * k)) else 0)
+			flatArc(a.S, at + UP * 0.1, r, a.A, a.Sweep, math.max(0.15, a.Wide * (if frayed then 1 - 0.6 * k else 1 - k)))
+			local o = if age >= a.Lag and k < 1 then Comfort.flash(0.55 * smooth(k / 0.6) * (1 - k * k)) else 0 -- frayed: gone while still wide; a thin line far off breaks into dots
+			if frayed then a.S.Beam.Transparency = seq({ { 0, 1 }, { 0.6, 1 - o }, { 1, 1 } }) else opacity(a.S, o) end
 		end
 	end
 end
 
 -- ref07's ground burst: short jagged arcs spraying out over the stone from where the lightning lands, struck once and
 -- fading over a quarter second, under the dust.
-local function spray(root: Part, at: Vector3, reach: number, seed: number): (number) -> ()
+-- `thin` (the new looks): finer forks of uneven weight that swell over three frames, so the landing stays under the flash cap.
+local function spray(root: Part, at: Vector3, reach: number, seed: number, thin: boolean?): (number) -> ()
 	local random = Random.new(seed)
 	local arcs: { Strip } = {}
 	for i = 1, 6 do arcs[i] = strip(root, "Spray", TEX.Bolt[1 + i % 3], HOT, { Brightness = 3 }) end
 	local struck = false
 	return function(age: number)
-		local o = if age < 0.06 then 1 else math.max(0, 1 - (age - 0.06) / 0.22)
+		local o = if thin and age < 0.1 then smooth(age / 0.1) elseif age < 0.06 then 1 else math.max(0, 1 - (age - 0.06) / 0.22)
 		if not struck then
 			struck = true
 			for _, s in arcs do
 				local a = random:NextNumber(0, 2 * math.pi)
 				local out = Vector3.new(math.cos(a), random:NextNumber(0.05, 0.5), math.sin(a)).Unit
-				span(s, at + UP * 0.5, at + UP * 0.5 + out * reach * random:NextNumber(0.4, 1), random:NextNumber(0.8, 1.6))
+				span(s, at + UP * 0.5, at + UP * 0.5 + out * reach * random:NextNumber(if thin then 0.2 else 0.4, if thin then 0.5 else 1), random:NextNumber(if thin then 0.3 else 0.8, if thin then 1 else 1.6))
 			end
 		end
 		for _, s in arcs do opacity(s, Comfort.flash(o * 0.9)) end
@@ -775,9 +801,19 @@ local function strike(cue: Cue, at: Vector3, forward: Vector3, radius: number, t
 	if not root then return end
 	local arc = if move == "WingSweep" then math.rad(cue.Data.arc or 120) else 2 * math.pi
 	local f = footprint(root, at, forward, radius, arc)
+	local broken = torn(move)
+	if broken then
+		bare(f)
+		local floor = at - FLOOR_LIFT
+		if move == "WingSweep" then -- the gust itself: a torn front of grit rolling out ahead of the wing
+			broken.wave(floor, radius, radius / 0.6, cue.Time, "Gust", 9, function(p: Part) track(p, cue.Source) end, { Facing = forward, Width = arc, From = radius * 0.25 })
+		elseif move == "Orbit" or move == "AzureTail" then
+			sibling("HitLooks").ground(root, floor, if move == "Orbit" then forward else forward:Cross(UP), radius, IRON)
+		end
+	end
 	local gust: ((number) -> ())? = nil
 	local area = 0.5 * arc * radius * radius
-	local shock = shockArcs(root, at, radius * 1.15, math.floor(at.X * 13 + at.Z * 3))
+	local shock = shockArcs(root, at, radius * 1.15, math.floor(at.X * 13 + at.Z * 3), broken ~= nil)
 	local glow = light(root, strikeRange(radius))
 	local box = footprintBox(root, at, forward, radius, arc)
 	local scale = math.clamp(radius / 12, 0.8, 4)
@@ -786,7 +822,7 @@ local function strike(cue: Cue, at: Vector3, forward: Vector3, radius: number, t
 		Lifetime = NumberRange.new(1.2, 2), Transparency = seq({ { 0, 0.35 }, { 0.6, 0.6 }, { 1, 1 } }) })
 	local lightning = move == "DescendingThunder" or move == "Orbit"
 	local burn, scar
-	if lightning then
+	if lightning and not broken then
 		local half = radius * 0.55
 		burn = strip(root, "Burn", TEX.CrackGlow, HOT, { FaceCamera = false, Brightness = 3 })
 		scar = strip(root, "Scar", TEX.Crack, SCORCH, { FaceCamera = false, LightEmission = 0, LightInfluence = 1 })
@@ -804,8 +840,8 @@ local function strike(cue: Cue, at: Vector3, forward: Vector3, radius: number, t
 		sound("Skarn_SweepGust", at)
 		local a0 = math.atan2(forward.Z, forward.X) - arc / 2
 		local crescent = {}
-		for i = 0, 1 do
-			crescent[i + 1] = strip(root, "GustCrescent", TEX.Streak, IRON, { FaceCamera = false, Segments = 12, Brightness = 2.2,
+		for i = 1, if broken then 0 else 2 do -- the new gust has no arc in it: only what the wind drives over the floor
+			crescent[i] = strip(root, "GustCrescent", TEX.Streak, IRON, { FaceCamera = false, Segments = 12, Brightness = 2.2,
 				TextureMode = Enum.TextureMode.Stretch })
 		end
 		gust = function(age: number)
@@ -819,11 +855,11 @@ local function strike(cue: Cue, at: Vector3, forward: Vector3, radius: number, t
 	elseif not lightning or move == "Orbit" then
 		sound("Skarn_GroundImpact", at)
 	end
-	burst(clouds, math.clamp(area * 0.012, 10, 40))
+	if not (broken and move == "WingSweep") then burst(clouds, math.clamp(area * 0.012, 10, 40)) end -- the new gust brings its own dust
 	burst(sparks(root), if lightning then 26 else 14)
 	-- the tail is a storm-charged blow too: its slam throws lightning over the stone (it read as dust alone, 11 Dec)
 	local ground = if lightning or move == "AzureTail" then spray(root, at, radius * (if lightning then 1.4 else 0.9),
-		math.floor(at.Z * 5 + at.X)) else nil
+		math.floor(at.Z * 5 + at.X), broken ~= nil) else nil
 	local thunder = if move == "DescendingThunder" then thunderLayers(root, at, radius, f.Random) else nil
 	-- the aftermath (orchestrator 11 Dec): pale ash and charge motes lifting slowly off the scar for two seconds
 	local ash = if move == "DescendingThunder" then emitter(holder(root, "ThunderAsh", at + UP * 0.5, Vector3.new(radius * 0.8, 0.5, radius * 0.8)), {
@@ -862,7 +898,7 @@ local function strike(cue: Cue, at: Vector3, forward: Vector3, radius: number, t
 		-- the mark's lamp rose to this peak; easing down over 0.6 s, the volley's lights merge into one glow; the thunder's
 		-- leaves a low glow on the scar that fades over two seconds
 		glow.Brightness = if slow then Comfort.flash(THUNDER_LIGHT * math.max(smooth(1 - age / 0.6), 0.4 * smooth(1 - age / 2.6)))
-			else Comfort.flash(STRIKE_LIGHT * smooth(1 - age / 0.6))
+			else Comfort.flash((if broken then TORN_LIGHT else STRIKE_LIGHT) * smooth(1 - age / 0.6))
 		if strikeBolt then drawBolt(strikeBolt, age) end
 		if thunder then thunder(age) end
 		if ground then ground(age) end
@@ -1330,12 +1366,32 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		local upper = bolt(root, at + Vector3.new(-6, 170, 5), cloudBase, math.floor(at.Z) + 7, 7, 0.34)
 		local column = strip(root, "ArrivalColumn", TEX.Band, HOT, { Brightness = 2 })
 		span(column, at + UP * 170, at, 30, 16)
+		-- the new arrival: no straight shaft; three crooked torn sheets of light lean in from different heights
+		local broken = torn("Arrival")
+		local sheets: { { any } } = {}
+		if broken then
+			column.Beam:Destroy()
+			local r = Random.new(math.floor(at.X * 3 + at.Z))
+			for i = 1, 3 do
+				local s = strip(root, "ArrivalSheet", TEX.Streak, HOT, { Brightness = 1.6, Segments = 10, CurveSize0 = r:NextNumber(-26, 26), CurveSize1 = r:NextNumber(-18, 18) })
+				local foot = at + Vector3.new(r:NextNumber(-7, 7), 0, r:NextNumber(-7, 7))
+				span(s, foot + Vector3.new(r:NextNumber(-30, 30), r:NextNumber(70, 165), r:NextNumber(-20, 20)), foot, r:NextNumber(12, 34), r:NextNumber(3, 9))
+				sheets[i] = { s, r:NextNumber(0.35, 0.8), r:NextNumber(0.25, 0.55) }
+			end
+		end
 		-- film L (agy): one even-width ring read as a flat vector circle; each quarter runs its own width and lag
 		local wave = {}
 		local waveRandom = Random.new(math.floor(at.X + at.Z))
 		for i = 1, 4 do
 			wave[i] = { S = strip(root, "ArrivalWave", TEX.Band, IRON, { FaceCamera = false, Segments = 10, Brightness = 2.5 }),
-				W = waveRandom:NextNumber(0.5, 1.4), Lag = waveRandom:NextNumber(0, 0.06), A = waveRandom:NextNumber(-0.25, 0.25) }
+				W = waveRandom:NextNumber(0.5, 1.4), Lag = waveRandom:NextNumber(0, 0.06), A = waveRandom:NextNumber(-0.25, 0.25), Far = 42, Sweep = nil :: number?, From = nil :: number? }
+			if broken then
+				wave[i].S.Beam.Texture, wave[i].Far, wave[i].A = TEX.Streak, waveRandom:NextNumber(20, 52), waveRandom:NextNumber(-0.7, 0.7)
+				wave[i].W *= 2
+				-- never a closed ring: one great arc and three rags, crowded to one side, each setting out from its own distance
+				wave[i].A, wave[i].Sweep = ({ 0, 1.5, 0.7, 3 })[i] + wave[i].A * 0.4, ({ 1.5, 0.7, 0.45, 0.9 })[i]
+				wave[i].From = waveRandom:NextNumber(3, 16)
+			end
 		end
 		local wallHolder = holder(root, "ArrivalWall", at + UP * 1, Vector3.new(6, 1, 6))
 		burst(dust(wallHolder, 4, { Shape = Enum.ParticleEmitterShape.Cylinder, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
@@ -1346,8 +1402,8 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			Size = seq({ { 0, 8 }, { 1, 26 } }), Transparency = seq({ { 0, 0.3 }, { 1, 1 } }),
 			Lifetime = NumberRange.new(0.35, 0.5), Speed = NumberRange.new(0), Rotation = NumberRange.new(0, 360),
 		}), 3)
-		local ring = shockArcs(root, at, 18, math.floor(at.Z))
-		local ground = spray(root, at, 22, math.floor(at.X))
+		local ring = shockArcs(root, at, 18, math.floor(at.Z), broken ~= nil)
+		local ground = spray(root, at, 22, math.floor(at.X), broken ~= nil)
 		local glow = light(root, strikeRange(14)) -- the warning mark's lamp (r14) rose to this
 		-- film E (agy 15 Dec): the strike barely lit the arena; a wide neutral flash spills onto the pillars and stone
 		local flash = light(holder(root, "ArrivalFlash", at + UP * 8), 70)
@@ -1386,12 +1442,17 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			drawBolt(landing, age)
 			drawBolt(upper, age)
 			for _, s in sides do drawBolt(s, age) end
-			opacity(column, Comfort.flash(0.4 * (if age < 0.07 then 1 else math.max(0, 1 - (age - 0.07) / 0.45))))
+			for _, s in sheets do
+				local o = 1 - Comfort.flash(s[2] * 0.3 * smooth(age / 0.2) * math.max(0, 1 - age / s[3]))
+				s[1].Beam.Transparency = seq({ { 0, 1 }, { 0.3 + 0.5 * s[2], o }, { 1, 1 } })
+			end
+			if not broken then opacity(column, Comfort.flash(0.4 * (if age < 0.07 then 1 else math.max(0, 1 - (age - 0.07) / 0.45)))) end
 			-- one full ring racing out to 48 studs over half a second, thinning as it goes
 			for i, w in wave do
 				local q = math.clamp((age - w.Lag) / 0.55, 0, 1)
-				flatArc(w.S, at + UP * 0.15, 6 + 42 * (1 - (1 - q) ^ 3), (i - 1) * math.pi / 2 + w.A, math.pi / 2, math.max(0.3, 4 * w.W * (1 - q)))
-				opacity(w.S, if age >= w.Lag and q < 1 then Comfort.flash(0.6 * (1 - q * q)) else 0)
+				flatArc(w.S, at + UP * 0.15, (w.From or 6) + w.Far * (1 - (1 - q) ^ 3), if w.Sweep then w.A else (i - 1) * math.pi / 2 + w.A, w.Sweep or math.pi / 2, math.max(0.3, 4 * w.W * (1 - (if w.Sweep then 0.6 else 1) * q)))
+				local o = if age >= w.Lag and q < 1 then Comfort.flash((if broken then 0.42 else 0.6) * (1 - q * q)) else 0
+				if broken then w.S.Beam.Transparency = seq({ { 0, 1 }, { 0.2 + 0.4 * w.W / 2.8, 1 - o }, { 1, 1 } }) else opacity(w.S, o) end
 			end
 			ring(age)
 			ground(age)
@@ -1401,8 +1462,9 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			end
 			haze.Rate = if age > 0.2 and age < 0.6 then count(8 * (1 - smooth((age - 0.2) / 0.4))) else 0
 			ash.Rate = if age > 0.25 and age < 2.6 then count(18 * (1 - smooth((age - 0.25) / 2.4))) else 0
-			glow.Brightness = Comfort.flash(STRIKE_LIGHT * math.max(smooth(1 - age / 0.6), 0.35 * smooth(1 - age / 3.2)))
-			flash.Brightness = Comfort.flash(STRIKE_LIGHT * 1.5 * smooth(1 - age / 0.4))
+			local power = if broken then TORN_LIGHT * 0.3 * smooth(age / 0.3) else STRIKE_LIGHT
+			glow.Brightness = Comfort.flash(power * math.max(smooth(1 - age / 0.6), 0.35 * smooth(1 - age / 3.2)))
+			flash.Brightness = Comfort.flash(power * (if broken then 1 else 1.5) * smooth(1 - age / 0.4))
 		end)
 	elseif d.stage == "depart" then
 		local from = Vector3.new(origin.X, d.oy, origin.Z)

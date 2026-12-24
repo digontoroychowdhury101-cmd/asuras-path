@@ -60,6 +60,9 @@ local LOCK_STAND, LOCK_LOOK = math.rad(4), math.rad(18)
 local LOCK_CLOSE, LOCK_STEEP, LOCK_TOP = 9, math.rad(36), math.rad(29)
 -- A foe who runs past you is suddenly behind you: the view comes round to him in half a second, not in a tenth.
 local LOCK_TURN = math.rad(400) -- per second
+local LOCK_LEAD = math.rad(24)
+local LINE_JUMP = math.rad(30) -- in one step of his body
+local LEAD_PACE = 22 -- slow enough to smooth those steps, quick enough to give the lead up when the circling stops
 local DEFAULT_PITCH = math.rad(-12)
 local PROBE_RADIUS = 0.6
 local PROBE_GROUP = "CameraProbe"
@@ -83,6 +86,8 @@ type Fields = {
 	Yaw: Spring,
 	Pitch: Spring,
 	Distance: Spring,
+	Line: number?, LineOf: number?, -- the line to the locked foe last frame, and whose it was
+	Circling: Spring, -- how fast the line to the locked foe turns, smoothed
 	Level: Spring, -- 1 while locked on: the boom stays level however high the view looks
 	Room: Spring, -- further back for a big boss at the player's side; the wall tilt is judged without it
 	TargetYaw: number,
@@ -193,7 +198,7 @@ function Controller.new(state: WorldState): CameraController
 		Camera = camera,
 		Yaw = spring(0),
 		Pitch = spring(DEFAULT_PITCH),
-		Distance = spring(BASE_OFFSET.Z), Level = spring(0), Room = spring(0),
+		Distance = spring(BASE_OFFSET.Z), Level = spring(0), Circling = spring(0), Room = spring(0),
 		TargetYaw = 0,
 		TargetPitch = DEFAULT_PITCH,
 		Occluded = BASE_OFFSET.Z,
@@ -556,6 +561,7 @@ function Controller.Update(self: CameraController, dt: number)
 	stepSpring(self.MovementTilt, if self.Sliding then -math.clamp(self.SlideTurn, -1, 1) * math.rad(4) else 0, 12, dt)
 	local pivot = root.Position + Vector3.new(0, BASE_OFFSET.Y + self.MovementDrop.Value, 0)
 	local omega = CORRECTION_SPEED
+	local circling = 0 -- how fast the line to the foe turns, radians/s
 	local desiredDistance = BASE_OFFSET.Z
 	local humanoid = own.Humanoid
 	if target and target.Root then
@@ -563,7 +569,13 @@ function Controller.Update(self: CameraController, dt: number)
 		local midpoint = pivot:Lerp(point, 0.5)
 		local flat = Vector3.new(midpoint.X - pivot.X, 0, midpoint.Z - pivot.Z)
 		if flat.Magnitude > 0.1 then
-			self.TargetYaw += math.clamp(wrap(yawOf(flat) - self.TargetYaw), -LOCK_TURN * dt, LOCK_TURN * dt)
+			local turn = math.clamp(wrap(yawOf(flat) - self.TargetYaw), -LOCK_TURN * dt, LOCK_TURN * dt)
+			self.TargetYaw += turn
+			-- From the line itself, not the capped turn: a foe's body arrives in steps, 11 to 26 a second. A jump is no circling.
+			local line = yawOf(flat)
+			local moved = if self.Line and self.LineOf == target.Id then wrap(line - self.Line) else 0
+			circling = if math.abs(moved) < LINE_JUMP then moved / math.max(dt, 1e-3) else 0
+			self.Line, self.LineOf = line, target.Id
 		end
 		local separation = (point - pivot).Magnitude
 		local elevation = point.Y - pivot.Y
@@ -621,7 +633,10 @@ function Controller.Update(self: CameraController, dt: number)
 	end
 
 	self.Yaw.Value = self.TargetYaw + wrap(self.Yaw.Value - self.TargetYaw)
-	stepSpring(self.Yaw, self.TargetYaw, omega, dt)
+	-- A spring trails a steady turn by 2 / omega seconds of it: circling him at a run that is 19 degrees, which brings him out
+	-- from behind the player one way round and puts him behind the player's hat the other way. The view leads by as much.
+	stepSpring(self.Circling, circling, LEAD_PACE, dt)
+	stepSpring(self.Yaw, self.TargetYaw + math.clamp(self.Circling.Value * 2 / CORRECTION_SPEED, -LOCK_LEAD, LOCK_LEAD), omega, dt)
 	stepSpring(self.Pitch, self.TargetPitch, omega, dt)
 	stepSpring(self.Distance, desiredDistance, 8, dt)
 	stepSpring(self.Level, if target then 1 else 0, 8, dt)

@@ -30,6 +30,10 @@ local CUES: { [string]: { any } } = {
 	-- A thinking foe shows its next intent (cue FoeStance, FoeTactics); one key per foe, so a foe without its own stays quiet.
 	Listen_CorruptWanderingMonk = { "ShenClothRustle", 0.8, 0.5 }, Reach_CorruptWanderingMonk = { "Swing_Unarmed", 0.7, 0.7 },
 	Open_CorruptWanderingMonk = { "ShenScrape", 1.2, 0.7 },
+	Last_CorruptWanderingMonk = { "VesperBellDistant", 0.75, 0.6 }, -- his guard falls for good
+	-- His body while the music rests (Combat plays these from his model): beads on the rope, a foot on stone, his breath, and his breath once wounded.
+	Rope_CorruptWanderingMonk = { "ShenBeadClick", 0.85, 0.45 }, Foot_CorruptWanderingMonk = { "AnselmFootfall", 1.15, 0.45 },
+	Breath_CorruptWanderingMonk = { "ShenBreathIntake", 0.85, 0.4 }, BreathHurt_CorruptWanderingMonk = { "ShenGrowlExhale", 0.9, 0.55 },
 	ClawTear = { "Hit_WarFan", 0.62, 0.9 }, MawSnap = { "Cairn_HammerBite", 1.35, 0.9 },
 	PounceLand = { "Skarn_GroundImpact", 0.72, 1 },
 	MendBloom = { "ShenJadeChime", 0.9, 0.9 }, MendPulse = { "ShenJadeChime", 1.25, 0.55 },

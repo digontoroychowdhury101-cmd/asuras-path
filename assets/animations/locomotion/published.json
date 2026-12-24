@@ -1,0 +1,40 @@
+{
+  "clips": {
+    "Player_Walk": {
+      "asset_id": "rbxassetid://96250326563329",
+      "sha256": "b1c6ca189d4e4eeaadf96e80688494db43c217daed62bf1159c4fc3308e655ca"
+    },
+    "Player_Run": {
+      "asset_id": "rbxassetid://96032362439098",
+      "sha256": "63db2630063ff119cb1829af98475afba0aaef6e66ecdf14c0458f574961f4de"
+    },
+    "Player_Sprint": {
+      "asset_id": "rbxassetid://76022072357140",
+      "sha256": "1f34670eb86dcb2d7516a9e14d4eca7e2ec8fb9b31f656a0b299e39df6c5372e"
+    },
+    "Player_Stop": {
+      "asset_id": "rbxassetid://95950753550162",
+      "sha256": "8e964c2041f6bba47a7197eccf30297ae8006129af6e9170bd37aba273ec5eea"
+    },
+    "Player_Jump": {
+      "asset_id": "rbxassetid://140225517583779",
+      "sha256": "9f3e485462fb0ce466dca5edbf896518be35215fbaca619f1e47a64b20d9ad6d"
+    },
+    "Player_Fall": {
+      "asset_id": "rbxassetid://124701634730274",
+      "sha256": "dae4f5ee2e2af10853988db81781bd5c477c77703e8d968c31240e8b25ed0343"
+    },
+    "Player_Land": {
+      "asset_id": "rbxassetid://129018566197755",
+      "sha256": "30636b15f257278e123ea6d39af53ee654f3405f471f49b60390b5f70749867e"
+    },
+    "Player_Slide": {
+      "asset_id": "rbxassetid://123745425489483",
+      "sha256": "8383b367b63bab07bdc3465c9527e2d693373ecf8a6150f76566561b3253def0"
+    },
+    "Jian_Move": {
+      "asset_id": "rbxassetid://92881938768102",
+      "sha256": "92032a24b75645aa62549418ca1039be7a4a24ec834b66599cfafc2e093a8bdd"
+    }
+  }
+}

@@ -358,25 +358,27 @@ def dash(direction):
 
 
 def deathblow_attacker():
-    """The blade is through at 0.46 s: the game holds its sound, blood and longest stop for that (WorldState.DeathblowLands), so
-    everything after it plays 0.16 s late and the way out has to be done by 0.8."""
+    """No blade goes through anyone (the creator wants players under 12): he takes hold and drives the hilt into the chest, the
+    blade standing up behind his own shoulder. The blow lands at 0.46 s: the game holds its sound and longest stop for that
+    (WorldState.DeathblowLands), so everything after it plays 0.16 s late and has to be done by 0.8."""
     f = UNIVERSAL_FAMILY
     low = {"rf": (0.45, -1.6, 0, -6, 0), "lf": (-0.7, 0.45, 0, 55, 0)}
     hold = lambda x, y, z: fists.left((x, y, z), (0.1, 0.35, -1), (-0.3, 1, 0.3), (-1, -0.6, 0.2))
+    up = lambda x, y, z: ((x, y, z), (0, 0.3, 1))      # the way the blade stands, and the thumb side
     keys = [(0, pose(f), "linear"),
-            # The left hand takes hold of him; the blade goes back beside the ear, level, and waits a moment.
-            (0.15, {**sais.right((0.95, 0.35, -0.2), yawed(4, 22), (0, 1, 0.3), (1, -0.1, 0.9)), **hold(-0.5, 0.65, -1.9), **fists.body(-26, -4, 0.5, 0.1), "rf": (0.45, -0.8, 0, -8, 0), "lf": (-0.7, 0.6, 0, 50, 0)}, "inout"),
-            (0.33, {**sais.right((1.1, 0.7, 0.3), yawed(2, 8), (0, 1, 0.3), (1, 0.1, 0.9)), **hold(-0.45, 0.6, -1.95), **fists.body(-44, -8, 0.42, -0.1, 0.05), "rf": (0.45, -1.0, 0.18, -8, 6)}, "inout"),
-            # Hauled onto it as the whole body goes in behind the hilt.
-            (0.46, {**sais.right((0.4, 0.1, -2.05), yawed(-3, -13), (0, 1, 0.2), (1, -0.6, 0.4)), **hold(-0.75, 0.35, -1.5), **fists.body(40, 20, 0.85, 0.65, -0.05), **low}, "in2"),
-            (0.56, {**sais.right((0.38, -0.02, -2.3), yawed(-3, -14), (0, 1, 0.2), (1, -0.6, 0.4)), **hold(-0.8, 0.25, -1.4), **fists.body(46, 26, 0.95, 0.75, -0.05), **low}, "out"),
-            # The palm shoves him off as the hips tear the blade out and past.
-            (0.67, {**sais.right((1.35, 0.2, -0.45), yawed(18, -4), (0, 1, 0.2), (1, -0.2, 0.9)), **fists.left_palm((-0.35, 0.45, -2.35)), **fists.body(-34, 4, 0.75, 0.35, 0.0), **low}, "in2"),
-            (0.75, {**sais.right((1.75, -0.35, 0.35), yawed(75, -22), (0.3, 0.9, 0.2), (1, -0.2, 0.7)), **fists.left_palm((-0.4, 0.4, -2.1)), **fists.body(-54, 0, 0.78, 0.3, 0.0), **low}, "out"),
-            (0.88, {**sais.right((1.65, -0.6, 0.3), yawed(68, -24), (0.3, 0.9, 0.2), (1, -0.2, 0.7)), **fists.left((-0.75, -0.2, -1.2), (0.1, 0.2, -1)), **fists.body(-46, 0, 0.74, 0.3, 0.0), **low}, "linear"),
-            (1.1, pose(f), "inout")]
+            # The left hand takes hold of him; the sword arm folds back, hilt first, the blade up and behind, and waits a moment.
+            (0.15, {**sais.right((1.0, 0.1, -0.35), *up(0.25, 0.95, 0.25), (1, -0.5, 0.8)), **hold(-0.5, 0.65, -1.9), **fists.body(-26, -4, 0.5, 0.1), "rf": (0.45, -0.8, 0, -8, 0), "lf": (-0.7, 0.6, 0, 50, 0)}, "inout"),
+            (0.33, {**sais.right((1.2, 0.0, 0.25), *up(0.3, 0.9, 0.35), (1, -0.4, 1)), **hold(-0.45, 0.6, -1.95), **fists.body(-48, -8, 0.42, -0.1, 0.05), "rf": (0.45, -1.0, 0.18, -8, 6)}, "inout"),
+            # Hauled onto the fist as the whole body goes in behind it.
+            (0.46, {**sais.right((0.38, -0.05, -2.35), *up(0.5, 0.8, 0.5), (1, -0.7, 0.3)), **hold(-0.75, 0.35, -1.5), **fists.body(42, 20, 0.85, 0.65, -0.05), **low}, "in2"),
+            (0.56, {**sais.right((0.33, -0.12, -2.55), *up(0.45, 0.75, 0.65), (1, -0.7, 0.3)), **hold(-0.8, 0.25, -1.4), **fists.body(48, 25, 0.95, 0.75, -0.05), **low}, "out"),
+            # Lets go. He straightens and lowers the blade out to his side: it is over.
+            (0.7, {**sais.right((1.2, -0.1, -0.95), (0.85, 0.5, 0.3), (-0.2, 0.3, 1), (1, -0.4, 0.5)), **fists.left_palm((-0.4, 0.45, -1.9)), **fists.body(-6, 6, 0.62, 0.35, 0.0), **low}, "inout"),
+            (0.85, {**sais.right((1.5, -0.7, -0.15), yawed(82, -20), (0.2, 0.9, 0.3), (1, -0.3, 0.6)), **fists.left((-0.85, -0.35, -0.9), (0.1, 0.1, -1)), **fists.body(-30, -2, 0.5, 0.2, 0.05), "rf": (0.45, -1.2, 0, -8, 0)}, "out"),
+            # It ends there, blade low at his side: going back to guard here would take it through the man on his knees.
+            (1.1, {**sais.right((1.4, -0.85, -0.2), yawed(72, -24), (0.2, 0.9, 0.3), (1, -0.3, 0.6)), **fists.left((-0.8, -0.6, -0.65), (0.1, 0.0, -1)), **fists.body(-14, 0, 0.4, 0.05, 0.05), "rf": (0.45, -0.85, 0, -8, 0)}, "inout")]
     return FamilyClip(f, "Fighter_DeathblowAttacker", 1.1, keys, priority="Action4", slot="Deathblow_Attacker", feet_free=[(0.0, 1.1)],
-                      notes="Takes hold, drives the blade through at 0.46 s, leans on it, shoves him off and tears it out; state length 1.1 s (CombatSettings).")
+                      notes="Takes hold, drives the hilt home at 0.46 s, leans on it, lets go and lowers the blade; state length 1.1 s (CombatSettings).")
 
 
 def deathblow_victim():
@@ -385,12 +387,11 @@ def deathblow_victim():
              "lf": (-0.5, 0.35, 0, 8, 0), "rf": (0.5, -0.3, 0, -8, 0)}
     keys = [(0, pose(f), "linear"), (0.3, knees, "out"),
             (0.45, {"chest": (4, 0, 0), "neck": (-8, 0, 0), "pel": (0.0, -1.22, 0.1)}, "inout"),  # hauled up by the collar
-            # Folds over the blade, hangs on it, and is thrown back off it.
-            (0.53, {"chest": (34, 6, 0), "neck": (26, 0, 6), "pel": (0.0, -1.24, 0.5), "grip": (0.8, -1.0, -0.12), "lh": (-0.75, -1.0, -0.12)}, "snap"),
-            (0.66, {"chest": (36, 6, 0), "neck": (30, 0, 8), "pel": (0.0, -1.26, 0.46)}, "linear"),
-            (0.76, {"chest": (-26, -8, 0), "neck": (-26, 0, 0), "pel": (0.0, -1.16, 0.62), "grip": (1.1, -0.95, 0.35), "lh": (-1.1, -0.95, 0.35)}, "snap"),
+            # The breath goes out of him: the chest is knocked back and the arms and head come after it. Then he bows and is still.
+            (0.53, {"chest": (-22, -6, 0), "neck": (16, 0, 0), "pel": (0.0, -1.2, 0.5), "grip": (0.95, -0.7, -0.65), "lh": (-0.95, -0.7, -0.65)}, "snap"),
+            (0.68, {"chest": (-27, -7, 0), "neck": (-14, 0, 0), "pel": (0.0, -1.2, 0.58), "grip": (1.1, -0.95, 0.25), "lh": (-1.1, -0.95, 0.25)}, "out"),
             (1.6, {"chest": (6, 0, 0), "neck": (20, 0, 0), "pel": (0.0, -1.36, 0.3), "grip": knees["grip"], "lh": knees["lh"]}, "inout")]
-    return FamilyClip(f, "Fighter_DeathblowVictim", 1.6, keys, priority="Action4", slot="Deathblow_Victim", feet_free=[(0.0, 0.3)], notes="Forced to the knees, hauled onto the blade at 0.46 s, folds over it, thrown off it, sinks; state length 1.6 s.")
+    return FamilyClip(f, "Fighter_DeathblowVictim", 1.6, keys, priority="Action4", slot="Deathblow_Victim", feet_free=[(0.0, 0.3)], notes="Forced to the knees, hauled up, struck at 0.46 s, knocked back, bows and is still; state length 1.6 s.")
 
 
 def altar_rest():

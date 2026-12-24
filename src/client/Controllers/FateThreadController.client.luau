@@ -9,6 +9,8 @@
 -- It hangs in the air, not on the road (orchestrator, 18 Dec: the widened line read as white road tape): hip high, each
 -- span's sag breathing, the points drifting slowly like a thread in a draught, tied still at the player, thin with a
 -- soft glow, fading in from the player and out at the far end.
+-- New look (Workspace AsuraNewHitLooks, off): it still read as white tape, so the core and its soft layer become two fine
+-- strands of uneven thickness that part and cross as they hang, and light runs along them instead of lying on all of it.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,6 +30,13 @@ local WIDTH = Fate.Width * 1.5 -- thin core; the soft layer carries it at walkin
 local SAG = 0.4 -- studs each span hangs at its middle, breathing 0.15 either way (0.7 kinked at every point, agy 18 Dec)
 local DRIFT = 0.7 -- studs the points wander in the air, none at the player
 local CALM = 3 -- seconds after a lock-on ends before the thread returns
+
+local twisted = Workspace:GetAttribute("AsuraNewHitLooks") == true
+local lit: { number } = {} -- the twisted look: how bright each point may be
+-- A strand's brightness at point i: mostly dim, with a gleam that wanders along it and never repeats at an even beat.
+local function gleam(i: number, t: number, strand: number): number
+	return 0.28 + 0.72 * math.max(0, math.noise(i * 0.31 - t * 0.55, t * 0.12, strand * 7.3) * 2) ^ 1.5
+end
 
 local folder = Instance.new("Folder")
 folder.Name = "AsuraFateThread"
@@ -57,6 +66,14 @@ for i = 1, POINTS do
 		b.Width0, b.Width1 = WIDTH, WIDTH
 		b.LightEmission, b.LightInfluence, b.Brightness = Fate.Light.Emission, Fate.Light.Influence, Fate.Light.Brightness
 		g.Width0, g.Width1, g.LightEmission, g.LightInfluence = WIDTH * 5, WIDTH * 5, 1, 0 -- the opening thread's soft layer
+		if twisted then
+			for n, beam in { b, g } do
+				beam.Texture, beam.TextureMode, beam.TextureLength = "rbxassetid://139546609674187", Enum.TextureMode.Stretch, 1 -- soft-edged
+				beam.LightEmission, beam.LightInfluence = 0.7, 0
+				beam.Width0 = WIDTH * (1.1 + 1.6 * math.abs(math.noise((i - 1) * 0.37, n * 5.1))) * (if n == 1 then 1.3 else 0.8)
+				beam.Width1 = WIDTH * (1.1 + 1.6 * math.abs(math.noise(i * 0.37, n * 5.1))) * (if n == 1 then 1.3 else 0.8)
+			end
+		end
 		beams[i - 1], glows[i - 1] = b, g
 	end
 end
@@ -106,6 +123,14 @@ RunService.Heartbeat:Connect(function()
 	for i = 1, drawn - 1 do
 		local sag = SAG + 0.15 * math.sin(t * 0.7 + i * 0.3)
 		beams[i].CurveSize0, beams[i].CurveSize1 = sag * 4 / 3, -sag * 4 / 3
+		if twisted and beams[i].Enabled then -- the second strand leaves the first and comes back to it, some spans above, some below
+			local part = 1.7 * math.noise(i * 0.83, t * 0.11)
+			glows[i].CurveSize0, glows[i].CurveSize1 = (sag + part) * 4 / 3, (part - sag) * 4 / 3
+			for n, beam in { beams[i], glows[i] } do
+				beam.Transparency = NumberSequence.new(1 - math.min(1, (lit[i] or 0) * gleam(i, t, n)), 1 - math.min(1, (lit[i + 1] or 0) * gleam(i + 1, t, n)))
+			end
+			continue
+		end
 		glows[i].CurveSize0, glows[i].CurveSize1 = sag * 4 / 3, -sag * 4 / 3
 	end
 end)
@@ -136,7 +161,9 @@ while true do
 	for i, b in beams do
 		local on = i < drawn
 		b.Enabled, glows[i].Enabled = on, on
-		if on then
+		if twisted then
+			lit[i], lit[i + 1] = glowAt(i - 1, drawn - 1, strength), glowAt(i, drawn - 1, strength)
+		elseif on then
 			local near, alpha = glowAt(i - 1, drawn - 1, strength), glowAt(i, drawn - 1, strength)
 			b.Transparency = NumberSequence.new(1 - near, 1 - alpha)
 			glows[i].Transparency = NumberSequence.new(1 - near * 0.22, 1 - alpha * 0.22) -- fainter: 0.35 drew a double edge

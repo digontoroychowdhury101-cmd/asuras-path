@@ -677,6 +677,12 @@ do
 	check("a weapon thrust draws no ring", pieces(with({ kind = "WeaponThrust", arc = 30 })) == 0)
 	check("a lane wave draws no ring", pieces(with({ kind = "LaneWave", width = 3 })) == 0)
 	check("a thrown wave draws no ring at the thrower", pieces(with({ kind = "ThrownWave" })) == 0)
+	check("shots that follow their target draw no ring round him", pieces(with({ kind = "Barrage", radius = 90 })) == 0)
+	for kind, drawn in { Barrage = false, Shockwave = true } do -- only a wave runs out over the floor when it lands
+		local h = EffectsScene.new()
+		h.cue("BossHazard", { move = "Probe", kind = kind, start = 0, radius = 90, speed = 34, x = 5, y = 0, z = 5 }, 0)
+		check(kind .. (if drawn then " sends its front out" else " sends out no front that hurts nobody"), (#h.Camera:GetChildren() > 0) == drawn, #h.Camera:GetChildren())
+	end
 	check("a cut that sweeps the full circle draws the ring", pieces(with({ kind = "WeaponCut", arc = 360 })) > 0)
 	check("a ring shockwave draws the ring", pieces(with({ kind = "Shockwave" })) > 0)
 	check("a boss's own sweep still draws its ring", pieces(with({ kind = "PerilousSweep" })) > 0)
@@ -838,10 +844,11 @@ do
 		CombatCueNames = (function() local N: any = { Effects = {} }; function N.register(n, f) N.Effects[n] = f end; return N end)() },
 		Simulation = { WeaponSchema = Weapons } } }
 	local kicks: { number } = {}
+	local newLooks, ash = nil, false
 	local Contact = Scene.load("src/client/Controllers/ContactFx.luau", {
 		game = { GetService = function() return stub end },
-		workspace = {},
-		script = { Parent = { CombatVfx = { new = function() return vfx end }, CombatSurfaces = { stain = function() table.insert(calls, "stain") end },
+		workspace = { GetAttribute = function(_, name) return if name == "AsuraNewHitLooks" then newLooks else nil end },
+		script = { Parent = { CombatVfx = { new = function() return vfx end }, CombatSurfaces = { stain = function() table.insert(calls, "stain") end, bloodless = function() return ash end },
 			GroundFx = { kick = function(_, at, strength) table.insert(calls, "kick"); table.insert(kicks, at.Y); table.insert(kicks, strength) end } } },
 		Instance = { new = function() local e: any = { Emit = function(_, n) emitted += n end, Destroy = function() end }; table.insert(made, e); return e end },
 	})
@@ -852,6 +859,14 @@ do
 	end
 	check("a cut keeps the blood spray and stain, with a soft (never stretched) blood mist", run("Slash") == "blood,burst6b" and emitted == 12 and made[1].Orientation == nil)
 	check("an untyped hit draws a cut", run(nil) == "blood,burst6b")
+	newLooks = true
+	check("with the new hit looks on, no blood is drawn under them", run("Slash") == "" and run("Pierce") == "" and run("Blunt") == "" and emitted == 0)
+	newLooks, ash = nil, true
+	run("Slash")
+	local first = made[1].Color.Keypoints[1]
+	local dust = first.Value or first[2] or first
+	check("without blood a cut throws the same volume, in ember and ash and not in red", emitted == 12 and dust.R < 2.6 * math.max(dust.G, dust.B), dust)
+	ash = false
 	check("a thrust jets a narrow spray with fewer drops and a thin mist, and stains", run("Pierce") == "thrust,burst9b,stain" and emitted == 10 and made[1].SpreadAngle.X < 20)
 	check("the thrust streaks along its jet and travels further than its puffs grow", made[1].Orientation ~= nil
 		and made[1].Speed.Min / made[1].Drag > made[1].Size.Keypoints[#made[1].Size.Keypoints].Value)

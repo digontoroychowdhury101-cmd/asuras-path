@@ -120,7 +120,6 @@ local oaths = {}
 local OathStub = { preload = function() end, clear = function(o) if o then o.Ended = true end end,
 	fallen = function(cue) local m = cue.Data.members; return m and (if m[1] == cue.Source then m[2] else m[1]) end,
 	begin = function(cue) local o = { Source = cue.Source }; table.insert(oaths, o); return o end }
-local shotFrom = Vector3.zero -- where the pair shot's camera would stand
 local state = { LocalId = 7 }
 function state:Get(id) return entities[id] end
 local own = { Snapshot = { State = "Idle" } }
@@ -136,8 +135,7 @@ local Twins = load(TWINS, {
 	script = { Parent = { WaitForChild = function(_, n) return n end } },
 	require = function(m)
 		if m == "TwinsPresentationData" then return Data elseif m == "SpatialAudio" then return AudioStub elseif m == "BossAnimations" then return AnimStub elseif m == "TwinOath" then return OathStub
-		elseif m == "BossCinematics" then return { span = function() return 9 end, pairFrame = function() return shotFrom end }
-		elseif m == "WorldDefinitions" then return { Bosses = { TwinSentinels = { Arena = { Center = Vector3.zero, Size = Vector3.new(240, 100, 280) } } } } end
+		end
 		return m
 	end,
 	os = { clock = function() return clock end, time = os.time },
@@ -708,19 +706,15 @@ do
 	swear(-9)
 	check("brothers far apart: the shot stays on the one who swears", camera.BossShotState.With == nil and oaths[2].Ended and #oaths == 3)
 	entities[-10].Root.Position = zhaoAt.Position + Vector3.new(20, 0, 0)
-	shotFrom = Vector3.new(0, 13, 138)
 	swear(-9)
-	check("the camera would stand in the court's wall: the shot stays on the one who swears", camera.BossShotState.With == nil)
-	shotFrom = Vector3.new(0, 13, 130)
-	swear(-9)
-	check("clear of the wall it frames both", camera.BossShotState.With ~= nil and #oaths == 5)
+	check("near each other it frames both, wherever they stand (BossCinematics keeps clear of the walls)", camera.BossShotState.With ~= nil and #oaths == 4)
 	localEncounter = nil
 	swear(-9)
-	check("a player who is not in the fight sees no light", #oaths == 5)
+	check("a player who is not in the fight sees no light", #oaths == 4)
 	localEncounter = "TwinSentinels"
 	swear(-9)
 	cueListener({ Kind = "BossDefeated", Source = -9, Time = server, Data = { boss = "TwinSentinels" } })
-	check("the end of the fight ends it", oaths[6].Ended)
+	check("the end of the fight ends it", oaths[5].Ended)
 	spawnTwins()
 end
 

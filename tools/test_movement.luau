@@ -79,7 +79,7 @@ local playerGui = instance("PlayerGui")
 local player = { WaitForChild = function() return playerGui end, Attributes = {} }
 function player:SetAttribute(key, value) self.Attributes[key] = value end
 local ray = { Normal = Vector3.yAxis }
-local workspace = { Gravity = 196.2, CurrentCamera = { CFrame = frame(), ViewportSize = vec(1920,1080) },
+local workspace = { Gravity = 196.2, GetAttribute = function() return nil end, CurrentCamera = { CFrame = frame(), ViewportSize = vec(1920,1080) },
 	Raycast = function() return ray end, GetServerTimeNow = function() return os.clock() end }
 local UIS = { TouchEnabled = false, KeyboardEnabled = true, Focus = nil,
 	GetFocusedTextBox = function(self) return self.Focus end, GetMouseDelta = function() return Vector2.zero end,

@@ -4,7 +4,14 @@ local Combat = require(script.Parent.SanguineCombat)
 local Ghost = require(script.Parent.SanguineGhost)
 local Magic = require(script.Parent.SanguineMagic)
 local Spells = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.SpellSchema) :: any
+local Strike = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.StrikeGeometry) :: any
+local Weapons = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.WeaponSchema) :: any
 local Dispatch = {}
+local function moveOf(source: any): any? -- the move he is in, from the strike the server published
+	local strike = if source and source.Model then Strike.decode(source.Model:GetAttribute("AsuraStrike")) else nil
+	local weapon = if strike and strike.Move then Weapons.Weapons[strike.Weapon] else nil
+	return if weapon then Weapons.findMove(weapon, strike.Move) else nil
+end
 function Dispatch.event(self: any, event: any)
 	local source, target = self.State:Get(event.Source), self.State:Get(event.Target)
 	local own = self.State:Own()
@@ -19,10 +26,11 @@ function Dispatch.event(self: any, event: any)
 	local direction = if source and source.Root and target and target.Root then target.Root.Position - source.Root.Position else Vector3.zAxis
 	local kind = event.Kind
 	if kind == "DeflectSpark" then Combat.parry(self.Context, point, direction)
-	elseif kind == "Hit" or kind == "CounterHit" or kind == "Armored" or kind == "Deathblow" then
-		Combat.hit(self.Context, point, kind == "CounterHit" or kind == "Deathblow", kind == "Armored")
+	elseif kind == "Deathblow" then Combat.deathblow(self.Context, point, direction, moveOf(source))
+	elseif kind == "Hit" or kind == "CounterHit" or kind == "Armored" then
+		Combat.hit(self.Context, point, kind == "CounterHit", kind == "Armored", direction, moveOf(source))
 	elseif kind == "Block" or kind == "GuardBreak" or kind == "StanceBreak" then
-		Combat.hit(self.Context, point, kind ~= "Block", true)
+		Combat.hit(self.Context, point, kind ~= "Block", true, direction)
 	elseif kind == "Dash" and source then Ghost.dodge(self.Context, source.Model) end
 end
 function Dispatch.cue(self: any, cue: any)
@@ -46,7 +54,7 @@ function Dispatch.cue(self: any, cue: any)
 	elseif kind == "SpellStartup" or kind == "SpellRelease" or kind == "SpellPulse" or kind == "ProjectileParry" then
 		local spell = if type(d.spell) == "string" then Spells.get(d.spell) else nil
 		Magic.spell(self.Context, point, if typeof(d.destination) == "Vector3" then d.destination else nil,
-			if spell then spell.Discipline else nil, kind ~= "SpellStartup")
+			if spell then spell.Discipline else nil, kind ~= "SpellStartup", kind == "ProjectileParry")
 	end
 	-- Demo GroundTelegraph/MeteorFall are not replayed: real BossEffects owns the danger footprint/timing.
 end

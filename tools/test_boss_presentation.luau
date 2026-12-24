@@ -1226,7 +1226,8 @@ do
 		check("M4-03: an inherited Iron Charge under the oath draws the server's lane: " .. detail, ok)
 	end
 	-- Every other boss: the warning ring is centred on the aim at the move's true radius, and nothing is tagged as a Twins read.
-	-- A shockwave's is centred on its boss, where the wave leaves (BossHazards measures from there; styl-vfx 11 Dec).
+	-- A shockwave's is centred on its boss, where the wave leaves (BossHazards measures from there; styl-vfx 11 Dec). A barrage's radius is how
+	-- far its shots fly, and only the shots strike: it has no ring (24 Dec).
 	local unchanged, rings = true, 0
 	for list, moves in Attacks do
 		if list == "Zhao" or list == "Bull" then continue end
@@ -1235,6 +1236,10 @@ do
 			local h = EffectsScene.new()
 			local aim = V3.new(40, 3, -25)
 			local centre, radius, pieces = h.ring(h.cue("Telegraph", EffectsScene.telegraph(attack, V3.new(0, 3, 0), aim, 3, 0), 0))
+			if attack.Kind == "Barrage" then
+				check(attack.Id .. " warns no ground: its shots follow their target", pieces == 0)
+				continue
+			end
 			rings += 1
 			if pieces ~= 32 or math.abs(radius - attack.Radius) > 1e-6 or not centre
 				or math.abs(centre.X - (if attack.Kind == "Shockwave" then 0 else aim.X)) > 1e-6

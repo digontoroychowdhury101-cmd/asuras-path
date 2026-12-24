@@ -67,6 +67,7 @@ local shared = {
 		PresentationAssets = Assets,
 		SfxCues = require("../src/shared/SfxCues"),
 		CombatCueNames = require("../src/shared/CombatCueNames"),
+		CombatSettings = require("../src/shared/CombatSettings"),
 		QuestRules = { Guard = "Fo01_A" },
 		WorldDefinitions = { regionAt = function() return region end },
 		EnvironmentProfiles = { acoustics = function() return "Open" end },
@@ -141,7 +142,7 @@ local presentation = { new = function()
 end }
 local controllers = table.clone(environment) :: any
 controllers.script = { Parent = {
-	SpatialAudio = Audio, CombatVfx = presentation, CombatFeedback = presentation, WeaponTrails = presentation,
+	SpatialAudio = Audio, CombatVfx = presentation, HitLooks = { on = function() return false end }, CombatFeedback = presentation, WeaponTrails = presentation,
 	SkinWeaponFx = presentation, EnemyDissolve = presentation, FighterAnimations = presentation,
 	Footsteps = { start = noop, stop = noop },
 } }
@@ -587,6 +588,19 @@ do
 	elapsed += 1; strike(weapon.Heavy); event("Hit", 2, 3, 12)
 	check(stockBlood == 1, "a failing effect leaves the stock blood")
 	Names.Effects.Hit_GraveRobber = nil
+	-- While the new hit looks are off, the sword keeps the stock blood it throws today; a weapon that has its own wound today keeps that.
+	for key, stock in { Jian = 1, Unarmed = 0 } do
+		local spec, wounds = Weapons.get(key :: any), 0
+		local name = "Hit_" .. key .. "_Heavy"
+		Names.register(name, function() wounds += 1 end)
+		own.Snapshot.Weapon, stockBlood = key, 0
+		own.Model.AsuraStrike = Strike.encode({ Arc = 90, Reach = 10, Lunge = 0, Yaw = 0, Start = 10, Active = 0.2,
+			Weapon = key, Move = spec.Heavy.Id, Baked = false, Bonus = 0, Scale = 1 })
+		elapsed += 1; event("Hit", 1, 2, 12)
+		check(stockBlood == stock and wounds == 1 - stock, key .. "'s blow draws today's wound with the new looks off")
+		Names.Effects[name] = nil
+	end
+	own.Snapshot.Weapon, own.Model.AsuraStrike = nil, nil
 	Audio.destroy(); elapsed += 1
 	-- Swing: sounds as a nearby strike's window opens; a strike first seen after its window closed stays quiet.
 	ids.Swing_GraveRobber_Heavy = upload;
@@ -604,6 +618,16 @@ do
 	check(live("Swing_GraveRobber_Heavy") == nil, "a stale strike makes no swing sound")
 	swing(now)
 	check(live("Swing_GraveRobber_Heavy") ~= nil, "Swing_GraveRobber_Heavy plays as the strike's window opens")
+	-- The server writes the weapon's key, which for these differs from its Id: their heavies must still count as heavies.
+	for _, key in { "Dao", "Guandao" } do
+		Audio.destroy(); elapsed += 1; now = elapsed
+		enemy.Model.AsuraStrike = Strike.encode({ Arc = 90, Reach = 10, Lunge = 0, Yaw = 0, Start = now, Active = 0.2,
+			Weapon = key, Move = key .. "_Heavy", Baked = false, Bonus = 0, Scale = 1 })
+		cues:Update(0)
+		task.wait(0.05)
+		check(live("Swing_GraveRobber_Heavy") ~= nil, key .. "'s heavy sounds as a heavy")
+	end
+	Audio.destroy(); elapsed += 1; now = elapsed
 	-- A boss move has no weapon kind: Swing_<Actor>_<Move> when that id exists, else Swing_<Actor> as before.
 	local function bossSwing(move: string)
 		enemy.Model.AsuraStrike = Strike.encode({ Arc = 90, Reach = 10, Lunge = 0, Yaw = 0, Start = now, Active = 0.2,

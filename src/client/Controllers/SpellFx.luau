@@ -59,6 +59,25 @@ function Fx.holder(cast: any, name: string, at: Vector3, forward: Vector3?, size
 	return p
 end
 
+-- The boulder the Ox hurls, pressed to `size`: broken stone is never a clean solid. The server keeps it in ReplicatedStorage; its plain
+-- mesh stands in until that arrives.
+local STONE_MESH, STONE_MAP, STONE_SPAN = "rbxassetid://83246825076375", "rbxassetid://101819035926952", 9.9
+function Fx.boulder(parent: Instance, size: Vector3): BasePart
+	local template = game:GetService("ReplicatedStorage"):FindFirstChild("HurlStone")
+	local p: BasePart
+	if template and template:IsA("MeshPart") then p = template:Clone()
+	else
+		p = Instance.new("Part")
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType, mesh.MeshId, mesh.TextureId = Enum.MeshType.FileMesh, STONE_MESH, STONE_MAP
+		mesh.VertexColor, mesh.Scale, mesh.Parent = Vector3.new(0.7, 0.64, 0.58), size / STONE_SPAN, p
+	end
+	p.Name, p.Size, p.Color, p.Transparency = "Stone", size, Color3.fromRGB(74, 67, 61), 0
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+	p.Parent = parent
+	return p
+end
+
 -- One burst of n particles. Emission leaves by the holder's front unless props say otherwise.
 function Fx.burst(host: Instance, n: number, props: { [string]: any }): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
@@ -116,11 +135,40 @@ function Fx.bend(s: Strip, from: Vector3, to: Vector3, out0: Vector3, out1: Vect
 	s.Beam.CurveSize0, s.Beam.CurveSize1 = pull, pull
 end
 
+-- One curved stroke in two halves, thickest past its middle and drawn out to nothing at both ends: a lone beam only narrows
+-- one way, so its wide end is always a square cut.
+function Fx.lens(near: Strip, far: Strip, from: Vector3, to: Vector3, out0: Vector3, out1: Vector3, normal: Vector3, pull: number, width: number, o: number)
+	local p1, p2, t = from + out0 * pull, to - out1 * pull, 0.58
+	local q0, q1, q2 = from:Lerp(p1, t), p1:Lerp(p2, t), p2:Lerp(to, t)
+	local r0, r1 = q0:Lerp(q1, t), q1:Lerp(q2, t)
+	local mid = r0:Lerp(r1, t)
+	local along = if (r1 - r0).Magnitude > 1e-3 then (r1 - r0).Unit else out0
+	Fx.bend(near, from, mid, out0, along, normal, 0)
+	Fx.bend(far, mid, to, along, out1, normal, 0)
+	near.Beam.CurveSize0, near.Beam.CurveSize1 = pull * t, (mid - r0).Magnitude
+	far.Beam.CurveSize0, far.Beam.CurveSize1 = (r1 - mid).Magnitude, pull * (1 - t)
+	near.Beam.Width0, near.Beam.Width1, far.Beam.Width0, far.Beam.Width1 = 0.05, width, width, 0.05
+	Fx.show(near, o, 1)
+	Fx.show(far, o, nil, 0.8)
+end
+
 -- Opacity `o`, thinning to nothing at the ends named (0 = first attachment, 1 = second).
 function Fx.show(s: Strip, o: number, head: number?, tail: number?)
 	local k = 1 - math.clamp(o, 0, 1)
 	s.Beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, if head then 1 - (1 - k) * (1 - head) else k), NumberSequenceKeypoint.new(0.25, k),
 		NumberSequenceKeypoint.new(0.7, k), NumberSequenceKeypoint.new(1, if tail then 1 - (1 - k) * (1 - tail) else k) })
+end
+
+-- Light that is there in some places and gone in others, never a clean line: opacity `o`, moving with `t`, no two `seed`s alike.
+-- `half` 1 thins at its start, 2 at its end, nil at both; the two halves of one strip (Fx.lens) agree where they meet.
+function Fx.rags(o: number, seed: number, t: number, half: number?): NumberSequence
+	local keys = table.create(10)
+	for n = 0, 9 do
+		local open = math.clamp(0.5 + 2 * math.noise(seed, (n + (if half == 2 then 9 else 0)) * 1.37 - t, seed * 0.37), 0.02, 1)
+		if (n == 0 and half ~= 2) or (n == 9 and half ~= 1) then open = 0 end
+		keys[n + 1] = NumberSequenceKeypoint.new(n / 9, 1 - math.clamp(o, 0, 1) * open)
+	end
+	return NumberSequence.new(keys)
 end
 
 -- Calls update(k) every frame with k from 0 to 1 over `seconds`.
@@ -144,13 +192,32 @@ function Fx.glow(cast: any, host: Instance, color: Color3, range: number, peak: 
 	Kit.after(cast.Trove, up, function() Kit.tween(cast.Trove, light, down, { Brightness = 0 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut) end)
 end
 
--- Fetches the pictures in the background, so a first cast is not drawn without them.
+-- Fetches the pictures in the background, so a first cast is not drawn without them, and keeps each in use as a hair-thin, all but clear
+-- strip on the player's own body: the engine may drop a fetched picture again while nothing on screen uses it (Roblox's page on
+-- ContentProvider.PreloadAsync; Bosses found it, 24 Dec), and a strip without its picture is a hard board.
+local holding = false
 function Fx.preload()
 	local list: { any } = {}
 	for _, id in Fx.TEX :: any do
 		if type(id) == "table" then for _, one in id do table.insert(list, one) end else table.insert(list, id) end
 	end
 	task.spawn(function() pcall(ContentProvider.PreloadAsync, ContentProvider, list) end)
+	local player = game:GetService("Players").LocalPlayer
+	if holding or not player then return end
+	holding = true
+	local function hold(character: Model)
+		local root = character:WaitForChild("HumanoidRootPart", 10)
+		if not root then return end
+		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+		b.Position, a.Parent, b.Parent = Vector3.new(0, 0.2, 0), root, root
+		for _, id in list do
+			local s = Instance.new("Beam")
+			s.Name, s.Attachment0, s.Attachment1, s.Texture, s.FaceCamera = "SpellPicture", a, b, id, true
+			s.Width0, s.Width1, s.Transparency, s.Parent = 0.02, 0.02, NumberSequence.new(0.98), root
+		end
+	end
+	player.CharacterAdded:Connect(hold)
+	if player.Character then task.spawn(hold, player.Character) end
 end
 
 return table.freeze(Fx)

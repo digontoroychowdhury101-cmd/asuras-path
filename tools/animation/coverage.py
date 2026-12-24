@@ -44,7 +44,7 @@ def dump():
 def clip_index():
     """asset id -> (clip name, problems, record path)."""
     index = {}
-    for folder in ("assets/animations/jian", "assets/animations/families"):
+    for folder in ("assets/animations/jian", "assets/animations/families", "assets/animations/locomotion"):
         base = ROOT / folder
         manifest = json.loads((base / "manifest.json").read_text())["clips"]
         published = json.loads((base / "published.json").read_text())["clips"] if (base / "published.json").exists() else {}

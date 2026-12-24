@@ -637,6 +637,7 @@ do
 		Vector3 = Vector3, Color3 = roblox.Color3, math = math, tonumber = tonumber, Controller = {},
 		Audio = { at = function(name) table.insert(calls, "audio:" .. name) end },
 		Players = { LocalPlayer = { GetAttribute = function() return nil end } },
+		Hits = { on = function() return false end },
 		saltPuff = function(folder, _at, radius)
 			table.insert(calls, "puff")
 			check("the puff goes in the effects folder and stays small", folder == "fx" and radius <= 8)

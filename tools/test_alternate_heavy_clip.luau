@@ -137,6 +137,7 @@ local function newTrack(id: string)
 	function t:Advance(dt)
 		if self.IsPlaying then
 			position = math.min(position + self.Speed * dt, self.Length)
+			if self.Length > 0 and position >= self.Length and not self.Looped then self.IsPlaying = false end
 		end
 	end
 	return setmetatable(t, {
@@ -333,6 +334,25 @@ do
 	check("E-02 the listening hand replaces the guard", playing(s, ids.Listening) and not s.Tracks[guard].IsPlaying)
 	s = stand(withTells, { { "Blocking", "Listening" }, { "Idle", nil } })
 	check("E-03 and lets go in neutral", not s.Tracks[ids.Listening].IsPlaying)
+	s = stand(withTells, { { "Blocking", "Listening" }, { "Idle", "Listening" } })
+	check("E-03b but not while the server says it is still out", playing(s, ids.Listening))
+	s = stand(withTells, { { "Blocking", "Reach" } })
+	for _ = 1, 60 do s.Frame() end
+	check("E-03c the reaching hand stays out past its clip's end, for as long as the server says so", playing(s, ids.Reach))
+	LENGTHS[ids.Reach] = 0 -- met while the clip is still loading
+	s = stand(withTells, { { "Blocking", "Reach" } })
+	do local reach = s.Tracks[ids.Reach]
+		reach.Length, reach.IsPlaying = 0.3, true -- and now it is here
+		for _ = 1, 12 do s.Frame() end
+		check("E-03e a hand whose clip was still loading goes out once it is there", reach.TimePosition > 0.15, reach.TimePosition)
+	end
+	LENGTHS[ids.Reach] = 0.3
+	s = stand(withTells, { { "Blocking", "Reach" } })
+	s.Tracks[ids.Reach].IsPlaying = false -- one long frame ran past its end
+	for _ = 1, 30 do s.Frame() end
+	check("E-03f nor does it drop when a long frame let the clip run out", playing(s, ids.Reach) and s.Tracks[ids.Reach].TimePosition > 0.25, s.Tracks[ids.Reach].TimePosition)
+	s = stand(withTells, { { "Blocking", "Reach" }, { "Blocking", "Guard" } })
+	check("E-03d and lets go when it does not", not playing(s, ids.Reach) and playing(s, guard))
 	s = stand(withTells, { { "Blocking", "Guard" }, { "Blockstun", "Open", 0.5 } })
 	check("E-04 a heavy through his guard throws him back", playing(s, ids.OpenBack) and not playing(s, ids.OpenOver))
 	check("E-05 stretched over the opening", math.abs(s.Tracks[ids.OpenBack].Speed - 0.6) < 0.1, s.Tracks[ids.OpenBack].Speed)

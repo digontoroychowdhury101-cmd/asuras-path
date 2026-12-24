@@ -35,7 +35,7 @@ function methods:Stop()self.Played=false end
 local Instance={new=instance}
 local registry={}
 local require=function(name)return assert(registry[name],tostring(name))end
-local script={Parent={SpatialAudio='SpatialAudio',ArenaAsh='ArenaAsh',CombatSurfaces='CombatSurfaces',PlaybackScale='PlaybackScale'}}
+local script={Parent={SpatialAudio='SpatialAudio',ArenaAsh='ArenaAsh',CombatSurfaces='CombatSurfaces',PlaybackScale='PlaybackScale',BladeSmear='BladeSmear'}}
 local task={defer=function(fn,...)fn(...)end,delay=function()end,spawn=function(fn,...)fn(...)end}
 local vecmt={}
 local function vec(x,y,z)return setmetatable({X=x,Y=y,Z=z or 0},vecmt)end
@@ -67,7 +67,7 @@ local player=instance('Player')
 local brazier=instance('PointLight')
 local Shared={StrikeTrajectories='StrikeTrajectories',PresentationAssets='PresentationAssets',EnvironmentProfiles='EnvironmentProfiles',WorldDefinitions='WorldDefinitions',LandmarkLayout='LandmarkLayout',EffectsPreference='EffectsPreference',EffectEasing='EffectEasing'}
 local AsurasPath={Shared=Shared,Simulation={StrikeGeometry='StrikeGeometry'}}
-local services={CollectionService={GetTagged=function()return {brazier}end},ReplicatedStorage={AsurasPath=AsurasPath,WaitForChild=function()return AsurasPath end},SoundService=SoundService,Lighting=Lighting,Players={LocalPlayer=player},TweenService=TweenService,
+local services={ContentProvider={PreloadAsync=function()end},CollectionService={GetTagged=function()return {brazier}end},ReplicatedStorage={AsurasPath=AsurasPath,WaitForChild=function()return AsurasPath end},SoundService=SoundService,Lighting=Lighting,Players={LocalPlayer=player},TweenService=TweenService,
  Debris={AddItem=function()end},ServerStorage=instance('ServerStorage')}
 local game={GetService=function(_,name)return assert(services[name],name)end}
 function services.ReplicatedStorage:WaitForChild(name)return self[name]end

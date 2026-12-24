@@ -51,6 +51,10 @@ end
 
 -- The reward pulse: a small gold wisp that climbs and fades where the foe fell.
 local function wisp(at: Vector3)
+	if workspace:GetAttribute("AsuraNewHitLooks") == true then
+		require(script.Parent.HitLooks).essence(workspace, at, ESSENCE)
+		return
+	end
 	local p = Instance.new("Part")
 	p.Name, p.Shape, p.Size, p.Material, p.Color = "EssenceWisp", Enum.PartType.Ball, Vector3.one * 0.6, Enum.Material.Neon, ESSENCE
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false

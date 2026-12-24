@@ -20,6 +20,10 @@ function Effects.new(state: any,camera: any,ui: any): any
   sound.SoundId="rbxasset://sounds/impact_explosion_03.mp3";sound.PlaybackSpeed=0.65;sound.Volume=0.65
   sound.Parent=workspace.CurrentCamera;sound:Play();Debris:AddItem(sound,3)
   Kit.cue(Kit.Sounds.Objective,0.25,0.5)
+  if workspace:GetAttribute("AsuraNewHitLooks")==true then
+   require(script.Parent.HitLooks).finisher(workspace.CurrentCamera,point,17)
+   return
+  end
   for n=1,24 do
    local angle=n*math.pi*2/24
    local p=Instance.new("Part");p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false

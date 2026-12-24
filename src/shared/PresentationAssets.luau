@@ -52,6 +52,7 @@ Assets.Audio = {
 	ForestDay = "rbxassetid://105210588065430",
 	ForestNight = "rbxassetid://121210729145538",
 	SnowNight = "rbxassetid://73935634830381",
+	Chant_Opening = "rbxassetid://108309798639854", -- under Lin's four opening cards
 	ThemeDay = "rbxassetid://106605846831693",
 	ThemeNight = "rbxassetid://115707864004169",
 	ThemeVesperhold = "rbxassetid://116441703915606",

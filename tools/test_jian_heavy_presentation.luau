@@ -493,7 +493,7 @@ end
 -------------------------------------------------------------------------------------------------
 
 do
-	local Trails = load("src/client/Controllers/WeaponTrails.luau", { Parent = { PlaybackScale = PlaybackScale } })
+	local Trails = load("src/client/Controllers/WeaponTrails.luau", { Parent = { PlaybackScale = PlaybackScale, BladeSmear = { on = function() return false end } } })
 	local own = { Root = { Position = V3.new(0, 3, 30) } }
 	local root = { CFrame = CF.new(0, 3, 0), Position = V3.new(0, 3, 0) }
 	local model = { GetAttribute = function() return nil end, GetScale = function() return 1 end }
@@ -692,7 +692,7 @@ local Audio = {
 	play = function(key, _, volume) return sound(key, nil, volume) end,
 	stop = function(s) if s then s.Stopped = true end end,
 }
-local surfaces = { stain = function() end, rupture = function() end, clear = function() end }
+local surfaces = { stain = function() end, rupture = function() end, clear = function() end, bloodless = function() return false end }
 local Vfx = load("src/client/Controllers/CombatVfx.luau", { Parent = { CombatSurfaces = surfaces } }, world)
 local feedback = { Events = {}, Stops = {} }
 function feedback:Event(event) table.insert(self.Events, event.Kind) end
@@ -713,7 +713,7 @@ function animations:PostAnimate() end
 function animations:Destroy() end
 local inert = { new = function() return { Update = function() end, Destroy = function() end } end }
 local Feel = load("src/client/Controllers/GameFeelController.luau", { Parent = {
-	SpatialAudio = Audio, CombatVfx = Vfx, CombatFeedback = { new = function() return feedback end }, WeaponTrails = inert,
+	SpatialAudio = Audio, CombatVfx = Vfx, HitLooks = { on = function() return false end }, CombatFeedback = { new = function() return feedback end }, WeaponTrails = inert,
 	SkinWeaponFx = inert, EnemyDissolve = inert, FighterAnimations = { new = function() return animations end },
 } }, world, function() return wall end)
 
@@ -794,10 +794,9 @@ do
 	check("G-02 thrown along the thrust", seen.Embers[1] and seen.Embers[1].CFrame.LookVector.Z < -0.9)
 	check("G-03 its carrier is gone 200 ms after the result", seen.Embers[1] and lifetimes[seen.Embers[1]] == 0.2)
 	check("G-04 one contact sound at the point", #played == 1 and played[1].Key == "HeavyImpactArmour" and near(played[1].Volume, 0.6) and played[1].Position == point, #played)
-	check("G-05 the stock stop and camera kick are not called", #feedback.Events == 0, #feedback.Events)
-	check("G-06 one 50 ms stop (profile B Hit), on the attacker's clip only", #feedback.Stops == 1 and feedback.Stops[1].Duration == 0.05
-		and #feedback.Stops[1].Models == 1 and feedback.Stops[1].Models[1] == own)
-	check("G-07 one small nudge of the owner's camera, with no FOV change", #camera.Impulses == 1 and near(camera.Impulses[1].Magnitude, 0.1) and camera.Impulses[1].Fov == nil)
+	check("G-05 the shared feedback answers it once, as the hit it is: both bodies stop and the camera moves", #feedback.Events == 1 and feedback.Events[1] == "Hit", #feedback.Events)
+	check("G-06 no second stop of its own", #feedback.Stops == 0)
+	check("G-07 no second kick of its own", #camera.Impulses == 0)
 
 	reset()
 	batch({ { k = code.Hit, s = 1, t = 2, v = 20, p = point, m = capture(1, 2, start) } })
@@ -805,27 +804,25 @@ do
 	reset()
 	batch({ { k = code.Hit, s = 1, t = 4, v = 20, p = point, m = capture(1, 4, start) } })
 	check("G-09 a second defender of the swing gets its own burst and sound", #scan().Embers == 1 and #played == 1)
-	check("G-09 but the swing stops and nudges once", #feedback.Stops == 0 and #camera.Impulses == 0)
+	check("G-09 and stops too", #feedback.Events == 1)
 
 	-- Which clip a stop may hold.
 	reset()
 	animations.Swings[own] = { Move = "Jian_Heavy", Clip = 0.5, Key = "Jian_Heavy#2" }
 	batch({ { k = code.Hit, s = 1, t = 2, v = 20, p = point, m = capture(1, 2, clock - 0.5) } })
-	check("G-10 a result arriving after the contact frames holds no clip", #feedback.Stops == 0 and #played == 1)
-	check("G-10 the owner still feels it", #camera.Impulses == 1)
+	check("G-10 a result arriving late in the same swing is still felt", #feedback.Events == 1 and #played == 1)
 	reset()
 	animations.Swings[own] = { Move = "Jian_Heavy", Clip = 0.05, Key = "Jian_Heavy#3" }
 	batch({ { k = code.Hit, s = 1, t = 2, v = 20, p = point, m = capture(1, 2, clock - 0.4) } })
-	check("G-11 a late result while the next swing plays stops and nudges nothing", #feedback.Stops == 0 and #camera.Impulses == 0 and #played == 1)
+	check("G-11 a late result while the next swing plays stops and moves nothing", #feedback.Events == 0 and #camera.Impulses == 0 and #played == 1)
 	reset()
 	animations.Swings[own] = nil
 	batch({ { k = code.Hit, s = 1, t = 2, v = 20, p = point, m = capture(1, 2, clock - 0.33) } })
-	check("G-12 a missing track is left alone", #feedback.Stops == 0 and #camera.Impulses == 0 and #played == 1)
+	check("G-12 a missing track is left alone", #feedback.Events == 0 and #camera.Impulses == 0 and #played == 1)
 	reset()
 	animations.Swings[actors[3].Model] = { Move = "Jian_Heavy", Clip = 0.33, Key = "Jian_Heavy#1" }
 	batch({ { k = code.Hit, s = 3, t = 4, v = 20, p = V3.new(8, 3.5, -4.2), m = capture(3, 4, clock - 0.33) } })
-	check("G-13 a bystander's hit holds that attacker's clip and moves no camera", #feedback.Stops == 1 and feedback.Stops[1].Models[1] == actors[3].Model
-		and #camera.Impulses == 0)
+	check("G-13 a bystander's hit goes the same way: the shared feedback leaves out other people's fights", #feedback.Events == 1 and #camera.Impulses == 0)
 
 	-- Comfort settings.
 	animations.Swings[own] = { Move = "Jian_Heavy", Clip = 0.33, Key = "Jian_Heavy#4" }
@@ -833,7 +830,7 @@ do
 		reset()
 		comfort[setting] = true
 		batch({ { k = code.Hit, s = 1, t = 2, v = 20, p = point, m = capture(1, 2, clock - 0.33 + index * 1e-3) } })
-		check("G-14 reduced " .. string.lower(setting) .. " omits the nudge and keeps the stop", #camera.Impulses == 0 and #feedback.Stops == 1)
+		check("G-14 reduced " .. string.lower(setting) .. " is the camera's to answer: the contact still reaches it", #camera.Impulses == 0 and #feedback.Events == 1)
 		comfort[setting] = false
 	end
 	reset()
@@ -853,7 +850,7 @@ do
 	check("G-16 thrown back up the blade", seen.Embers[1] and seen.Embers[1].CFrame.LookVector.Z > 0 and seen.Embers[1].CFrame.LookVector.Y > 0)
 	check("G-16 its cue at .62 with the parry bass at .28, once", #played == 2 and played[1].Key == "Deflect" and near(played[1].Volume, 0.62)
 		and played[2].Key == "ParryBass" and near(played[2].Volume, 0.28))
-	check("G-16 no stop, nudge or stock feedback", #feedback.Stops == 0 and #camera.Impulses == 0 and #feedback.Events == 0)
+	check("G-16 a deflected thrust is felt as well", #feedback.Events == 1 and #feedback.Stops == 0 and #camera.Impulses == 0)
 
 	-- One cue per contact, by rank.
 	local serial = 0
@@ -905,7 +902,7 @@ do
 	local lethal = clock - 0.339
 	batch({ { k = code.Hit, s = 1, t = 2, v = 30, p = point, m = capture(1, 2, lethal) }, { k = code.KO, s = 1, t = 2, v = 0, p = point, m = capture(1, 2, lethal) } })
 	check("G-20 a lethal hit keeps the defeat sound and adds no stock cue", #played == 2 and played[1].Key == "HeavyImpactArmour" and played[2].Key == "EnemyDefeat"
-		and #feedback.Events == 0)
+		and #feedback.Events == 1 and feedback.Events[1] == "Hit")
 
 	-- Missing assets.
 	reset()

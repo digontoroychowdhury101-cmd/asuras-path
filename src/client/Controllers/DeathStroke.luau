@@ -38,6 +38,9 @@ Stroke.Grade = table.freeze({ Saturation = -0.85, Brightness = -0.05, Contrast =
 Stroke.Dark = 0.45 -- how black the veil over the world is (the plain screen: 0.95)
 Stroke.Sound = table.freeze({ Key = "Skarn_StormFall", Volume = 0.9, Pitch = 0.65, From = 0.9, To = 4.9 }) -- a storm wind slowed down: it swells as the words come and drops to nothing
 Stroke.Ash = 14
+-- With Workspace.AsuraNoBlood (CombatSurfaces.bloodless) the stroke is darkened to black ink: it is painted blood in all three layers.
+-- shortcut: a tint cannot change the splash itself; paint an ash stroke and swap the picture if the creator chooses to go without blood.
+local SOOT = Color3.fromRGB(44, 60, 62)
 local SOFT = 0.34 -- the width of the torn edge, as a share of the stroke
 
 function Stroke.ready(): boolean
@@ -143,7 +146,8 @@ function Stroke.Play(self: any)
 		Size = UDim2.fromOffset(at.Stroke.W, at.Stroke.H), Rotation = Stroke.Angle, BackgroundTransparency = 1, ZIndex = 22 })
 	for index, tear in time.Tear do
 		local layer = make("ImageLabel", turned, { Name = "Layer" .. index, Image = Stroke.Ids.Stroke, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 22,
-			ImageRectOffset = Vector2.new(0, (index - 1) * Stroke.Sheet.Row), ImageRectSize = Vector2.new(Stroke.Sheet.W, Stroke.Sheet.Row), ImageTransparency = 0 })
+			ImageRectOffset = Vector2.new(0, (index - 1) * Stroke.Sheet.Row), ImageRectSize = Vector2.new(Stroke.Sheet.W, Stroke.Sheet.Row), ImageTransparency = 0,
+			ImageColor3 = if Workspace:GetAttribute("AsuraNoBlood") == true then SOOT else Color3.new(1, 1, 1) })
 		if prefs.ReducedMotion then
 			layer.ImageTransparency = 1
 			ramp(layer, 0.9, { ImageTransparency = 0 }, 0.1)

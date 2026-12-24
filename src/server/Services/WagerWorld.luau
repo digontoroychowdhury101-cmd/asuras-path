@@ -1,6 +1,7 @@
 --!strict
 local Definitions=require(game:GetService("ReplicatedStorage").AsurasPath.Shared.WorldDefinitions)
 local InputMap=require(game:GetService("ReplicatedStorage").AsurasPath.Shared.InputMap)
+local Rules=require(game:GetService("ReplicatedStorage").AsurasPath.Shared.ArenaRules)
 local Build={}
 -- Cosmetic load paths only: the original balcony, stair shaft, rail collision and wager interaction
 -- below retain their exact dimensions and positions. The kit is optional for detached fixtures.
@@ -61,7 +62,8 @@ local function supports(root: Folder,c: any)
   end
  end
 end
-function Build.make(open: (Player)->()): (Folder,RBXScriptConnection)
+-- The balcony is a place to watch from. Its prompt exists only while wagering does (closed: Roblox's rules on gambling).
+function Build.make(open: (Player)->()): (Folder,RBXScriptConnection?)
  local c=Definitions.Sanctuary.Promenade
  local root=Instance.new("Folder");root.Name="SpectatorBalcony";root.Parent=workspace
  local function part(name: string,size: Vector3,position: Vector3): Part
@@ -74,8 +76,12 @@ function Build.make(open: (Player)->()): (Folder,RBXScriptConnection)
  for n=1,12 do part("Stair"..n,Vector3.new(8,1,2),Vector3.new(c.X+30,c.Y+n,c.Z+42-n*2)) end
  local brazier=part("WagerBrazier",Vector3.new(1,3,1),Vector3.new(c.X+30,c.Y+14,c.Z+8))
  brazier.Material=Enum.Material.Slate;brazier.Transparency=1
- local prompt=Instance.new("ProximityPrompt");prompt.ActionText="Watch & Wager";prompt.ObjectText="Colosseum Balcony"
- prompt.MaxActivationDistance=14;InputMap.applyPrompt(prompt);prompt.Parent=brazier
+ local link: RBXScriptConnection?=nil
+ if Rules.WagersEnabled then
+  local prompt=Instance.new("ProximityPrompt");prompt.ActionText="Watch & Wager";prompt.ObjectText="Colosseum Balcony"
+  prompt.MaxActivationDistance=14;InputMap.applyPrompt(prompt);prompt.Parent=brazier
+  link=prompt.Triggered:Connect(open)
+ end
  supports(root,c)
  local styled,kit=pcall(function() return require(script.Parent:WaitForChild("SanctuaryKit") :: ModuleScript) end)
  if styled then
@@ -83,7 +89,7 @@ function Build.make(open: (Player)->()): (Folder,RBXScriptConnection)
   if not kit.place(root,"Lantern_Stone",lamp) then kit.lanternFallback(root,lamp,false) end
   kit.glow(root,lamp*CFrame.new(0,3.35,0),Vector3.new(1.04,1.12,1.04),15,1.35)
  end
- return root,prompt.Triggered:Connect(open)
+ return root,link
 end
 function Build.near(position: Vector3): boolean
  local c=Definitions.Sanctuary.Promenade

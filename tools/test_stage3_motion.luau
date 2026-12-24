@@ -129,7 +129,8 @@ end
 PlaybackScale = load("src/client/Controllers/PlaybackScale.luau")
 ActorPose = load("src/client/Controllers/ActorPose.luau")
 local heard: { { any } } = {} -- what CombatFeedback plays of its own
-local poseFor = setmetatable({ PlaybackScale = PlaybackScale, ActorPose = ActorPose, SpatialAudio = { at = function(...) table.insert(heard, { ... }) end } }, nil)
+local dusty = 0 -- and how often it kicks up dust
+local poseFor = setmetatable({ PlaybackScale = PlaybackScale, ActorPose = ActorPose, SpatialAudio = { at = function(...) table.insert(heard, { ... }) end }, GroundFx = { kick = function() dusty += 1 end } }, nil)
 local World = load("src/client/Controllers/WorldStateController.luau")
 local Fighter = load("src/client/Controllers/FighterAnimations.luau", { Parent = poseFor })
 local net = finder({ StateSnapshots = { OnClientEvent = quiet } })
@@ -962,6 +963,8 @@ local function world(root, m, name)
 	local chain = {
 		LeftFoot = { "Root", "LeftHip", "LeftKnee", "LeftAnkle" }, RightFoot = { "Root", "RightHip", "RightKnee", "RightAnkle" },
 		LeftKneeAt = { "Root", "LeftHip" }, RightKneeAt = { "Root", "RightHip" },
+		LeftHand = { "Root", "Waist", "LeftShoulder", "LeftElbow", "LeftWrist" }, RightHand = { "Root", "Waist", "RightShoulder", "RightElbow", "RightWrist" },
+		Hips = { "Root" }, Chest = { "Root", "Waist" },
 	}
 	local c = root
 	local names = chain[name]
@@ -1097,6 +1100,192 @@ do
 		pose:Apply(1 / 60, now)
 		check("T-FW-09 scale " .. scale .. ": and nothing is written over it", m.LeftHip.Transform == CF.Angles(0.4, 0, 0))
 		pose:Destroy()
+	end
+
+	-- The Monk's hand stays out while the other one strikes: one arm keeps the pose it was seen in, the rest follows the blow.
+	do
+		local model, m = makeRig(1)
+		local at = CF.new(0, 3, 0)
+		local pose = ActorPose.attach(model, { CFrame = at, Position = at.Position, AssemblyLinearVelocity = V3.zero, Size = V3.new(2, 2, 1) }, false)
+		local now = 10
+		local function run(name, side, turn, frames)
+			for _ = 1, frames do
+				for _, joint in { m.LeftShoulder, m.LeftElbow, m.RightShoulder, m.RightElbow } do joint.Transform = CF.Angles(turn, 0, 0) end
+				pose:KeepArms(if side then nil else name)
+				if side then pose:HoldArm(name, side) else pose:HoldArm(nil) end
+				pose:Apply(1 / 60, now)
+				now += 1 / 60
+			end
+		end
+		local function off(joint, turn) return (joint.Transform.LookVector - CF.Angles(turn, 0, 0).LookVector).Magnitude end
+		run("Listening", nil, 1, 40)
+		run("Listening", "Left", -0.5, 40)
+		check("T-FW-10 the free arm stays out through the other's blow", off(m.LeftShoulder, 1) < 0.02 and off(m.LeftElbow, 1) < 0.02, off(m.LeftShoulder, 1))
+		check("T-FW-10 and the striking arm follows its clip", off(m.RightShoulder, -0.5) < 0.02, off(m.RightShoulder, -0.5))
+		run("Listening", "Right", -0.5, 1)
+		check("T-FW-10 changing arms is no snap", off(m.LeftShoulder, 1) < 0.35, off(m.LeftShoulder, 1))
+		run(nil, nil, -0.5, 40)
+		check("T-FW-10 let go, both follow the clip", off(m.LeftShoulder, -0.5) < 0.02 and off(m.RightShoulder, -0.5) < 0.02)
+		check("T-FW-10 a pose he never showed holds nothing", pose:HoldArm("Reach", "Left") == false)
+		run("Listening", nil, 1, 40)
+		run("Listening", "Left", -0.5, 20)
+		pose.JoltV = V3.new(8, 0, 0) -- the killing blow shakes his chest, which keeps the pose writing
+		pose:Release(true) -- killed in the middle of his blow
+		for _, joint in { m.LeftShoulder, m.LeftElbow } do joint.Transform = CF.Angles(-0.5, 0, 0) end
+		pose:Apply(1 / 60, now)
+		check("T-FW-10 killed, his arm falls with him", off(m.LeftShoulder, -0.5) < 0.02, off(m.LeftShoulder, -0.5))
+		pose:Destroy()
+	end
+
+	-- A blow of his is turned: the striking arm is thrown wide, the chest opens, and pushed 3 studs back in 0.18 s he steps.
+	for _, side in { "Right", "Left" } do
+		local model, m = makeRig(1)
+		local root = { AssemblyLinearVelocity = V3.zero, Size = V3.new(2, 2, 1) }
+		local function put(z) root.CFrame = CF.new(0, 3, z); root.Position = root.CFrame.Position end
+		put(0)
+		local pose = ActorPose.attach(model, root, false)
+		pose:SetFeet(true)
+		local now = 10
+		local guard = { LeftShoulder = CF.Angles(1.3, 0, 0.3), LeftElbow = CF.Angles(1.6, 0, 0), RightShoulder = CF.Angles(1.3, 0, -0.3), RightElbow = CF.Angles(1.6, 0, 0) }
+		local function step()
+			for name, pose_ in guard do m[name].Transform = pose_ end
+			pose:Apply(1 / 60, now)
+			now += 1 / 60
+		end
+		for _ = 1, 30 do step() end
+		local s, other = if side == "Right" then 1 else -1, if side == "Right" then "Left" else "Right"
+		local still = world(root.CFrame, m, "Chest"):PointToObjectSpace(world(root.CFrame, m, other .. "Hand").Position)
+		ActorPose.reel(model, side)
+		local widest, slid, lifted, moved, was = 0, 0, 0, 0, nil
+		for i = 1, 30 do
+			put(math.min(i / 11, 1) * 3)
+			step()
+			local hand = root.CFrame:PointToObjectSpace(world(root.CFrame, m, side .. "Hand").Position)
+			widest = math.max(widest, hand.X * s)
+			if i == 6 then check("T-DR-01 " .. side .. ": the arm is thrown wide and behind him", hand.X * s > 2 and hand.Z > 0.2, tostring(hand)) end
+			if i == 6 then check("T-DR-02 " .. side .. ": his chest is open toward it", world(root.CFrame, m, "Chest").LookVector.X * s > 0.35, world(root.CFrame, m, "Chest").LookVector.X) end
+			local feet = { world(root.CFrame, m, "LeftFoot").Position, world(root.CFrame, m, "RightFoot").Position }
+			if was then
+				local low = if feet[1].Y < feet[2].Y then 1 else 2
+				if feet[low].Y < 0.3 and was[low].Y < 0.3 then slid = math.max(slid, ((feet[low] - was[low]) * V3.new(1, 0, 1)).Magnitude) end
+				lifted = math.max(lifted, feet[1].Y, feet[2].Y)
+			end
+			was = feet
+		end
+		check("T-DR-03 " .. side .. ": he steps with the push", lifted > 0.35, lifted)
+		check("T-DR-03 " .. side .. ": and does not slide on the foot he stands on", slid < 0.12, slid)
+		local home = world(root.CFrame, m, "Chest"):PointToObjectSpace(world(root.CFrame, m, side .. "Hand").Position)
+		check("T-DR-04 " .. side .. ": over when the reel is", math.abs(home.X * s + still.X * s) < 0.1 and math.abs(home.Z - still.Z) < 0.1, tostring(home) .. " " .. tostring(still))
+		pose:Destroy()
+	end
+	do
+		local model, m = makeRig(1)
+		local at = CF.new(0, 3, 0)
+		local pose = ActorPose.attach(model, { CFrame = at, Position = at.Position, AssemblyLinearVelocity = V3.zero, Size = V3.new(2, 2, 1) }, false)
+		pose:SetFeet(true)
+		local now, stood, low = 10, nil, 99
+		for i = 1, 60 do
+			if i == 30 then stood = world(at, m, "Hips").Position.Y; ActorPose.brace(model) end
+			pose:Apply(1 / 60, now)
+			now += 1 / 60
+			if stood then low = math.min(low, world(at, m, "Hips").Position.Y) end
+		end
+		pose:SetFeet(false)
+		for _ = 1, 20 do pose:Apply(1 / 60, now); now += 1 / 60 end
+		local unplanted, deep = world(at, m, "LeftFoot").Position.Y, 0
+		ActorPose.brace(model)
+		for _ = 1, 10 do pose:Apply(1 / 60, now); now += 1 / 60; deep = math.max(deep, unplanted - world(at, m, "LeftFoot").Position.Y) end
+		check("T-DR-05 without planted feet (reduced motion) he is not pushed through the floor", deep < 0.01, deep)
+		pose:SetFeet(true)
+		local before, jump, hand = nil, 0, nil
+		ActorPose.reel(model, "Right")
+		for i = 1, 14 do
+			if i == 7 then ActorPose.reel(model, "Right") end -- a second player turns the same blow
+			m.RightShoulder.Transform = CF.identity
+			pose:Apply(1 / 60, now); now += 1 / 60
+			hand = m.RightShoulder.Transform.UpVector
+			if i > 6 then jump = math.max(jump, (hand - before).Magnitude) end
+			before = hand
+		end
+		check("T-DR-05 turned twice, the arm stays out", jump < 0.2, jump)
+		for _ = 1, 40 do m.RightShoulder.Transform = CF.identity; pose:Apply(1 / 60, now); now += 1 / 60 end
+		check("T-DR-05 the one who turned it sinks into his legs, and rises", stood - low > 0.12 and stood - low < 0.7 and math.abs(world(at, m, "Hips").Position.Y - stood) < 0.06, stood - low)
+		pose:Destroy()
+	end
+
+	-- A lunge comes home: the drawn body goes back 3 studs in 0.25 s over a root that stands still. He steps back under
+	-- himself; he does not hang behind feet left out in front, nor float with both of them in the air.
+	do
+		local model, m = makeRig(1)
+		local at = CF.new(0, 3, 0)
+		local pose = ActorPose.attach(model, { CFrame = at, Position = at.Position, AssemblyLinearVelocity = V3.zero, Size = V3.new(2, 2, 1) }, false)
+		pose:SetFeet(true)
+		pose:SetClipFeet(true)
+		local now = 10
+		local function step(out)
+			for name, turn in { LeftHip = -0.45, RightHip = 0.45 } do m[name].Transform = CF.Angles(turn, 0, 0) end -- a lunging clip: one leg back, one ahead, both feet down
+			m.Root.Transform = CF.new(0, -0.2, 0)
+			pose:SetStep(V3.new(0, 0, -out))
+			pose:Apply(1 / 60, now)
+			now += 1 / 60
+			local l, r, hips = world(at, m, "LeftFoot").Position, world(at, m, "RightFoot").Position, world(at, m, "Hips").Position
+			return (l.Z + r.Z) / 2 - hips.Z, math.min(l.Y, r.Y), l, r
+		end
+		for _ = 1, 40 do step(0) end
+		for i = 1, 5 do step(3 * i / 5) end
+		for _ = 1, 8 do step(3) end
+		local rest = step(3)
+		local worst, slid, was = 0, 0, nil
+		for i = 1, 30 do
+			local off, _, l, r = step(3 * math.max(1 - i / 15, 0))
+			worst = math.min(worst, off - rest)
+			if was then
+				for n, foot in { l, r } do
+					if foot.Y < 0.2 and was[n].Y < 0.2 then slid = math.max(slid, math.abs(foot.Z - was[n].Z)) end -- on the floor in both frames
+				end
+			end
+			was = { l, r }
+		end
+		check("T-FW-11 the feet go home under him, not after him", worst > -0.8, worst)
+		check("T-FW-11 in steps: a foot on the floor stays where it is", slid < 0.06, slid)
+		pose:Destroy()
+	end
+
+	-- A flying knee: the body really travels at 17 studs/s with both feet off the ground. The legs are the clip's all the way;
+	-- FootStep once ran on under him in mid-air and had the wrong knee in front at the blow.
+	do
+		local model, m = makeRig(1)
+		local root = { CFrame = CF.new(0, 3.1924, 0), Position = V3.new(0, 3.1924, 0), AssemblyLinearVelocity = V3.new(0, 0, -17), Size = V3.new(2, 2, 1) }
+		local pose = ActorPose.attach(model, root, false)
+		pose:SetFeet(true)
+		pose:SetClipFeet(true)
+		local now, worst, slid, was = 10, 0, 0, nil
+		for i = 1, 75 do
+			local up = math.clamp((i - 20) / 10, 0, 1) * math.clamp((50 - i) / 8, 0, 1)
+			local turns = { LeftHip = 0.6 * up, LeftKnee = -1.7 * up, LeftAnkle = 1.1 * up, RightHip = 1.7 * up, RightKnee = -1.9 * up, RightAnkle = 0.2 * up }
+			for name, turn in turns do m[name].Transform = CF.Angles(turn, 0, 0) end
+			m.Root.Transform = CF.identity
+			local l, r = world(root.CFrame, m, "LeftFoot").Position, world(root.CFrame, m, "RightFoot").Position
+			pose:Apply(1 / 60, now)
+			now += 1 / 60
+			local l2, r2 = world(root.CFrame, m, "LeftFoot").Position, world(root.CFrame, m, "RightFoot").Position
+			if up == 1 then worst = math.max(worst, (l2 - l).Magnitude, (r2 - r).Magnitude) end
+			if i < 42 then root.Position += V3.new(0, 0, -17 / 60); root.CFrame = CF.new(root.Position) end
+			if i > 50 and was and l2.Y < 0.2 and was.Y < 0.2 then slid = math.max(slid, (l2 - was).Magnitude) end
+			was = l2
+		end
+		check("T-FW-12 in a leap both feet are where the clip has them", worst < 0.05, worst)
+		check("T-FW-12 and he lands on feet that stand", slid < 0.06, slid)
+		pose:Destroy()
+		local state, jolt, y = Foot.new(), 0, nil
+		for i = 1, 40 do
+			local floor = if i > 20 then 1 else 0 -- a stair passes below him in mid-air
+			Foot.update(state, { LeftX = 0, LeftZ = -i * 0.28, LeftYaw = 0, LeftGround = floor, RightX = 1, RightZ = -i * 0.28, RightYaw = 0, RightGround = floor,
+				VX = 0, VZ = -17, Scale = 1, Release = false, Aloft = 1 }, 1 / 60)
+			if y then jolt = math.max(jolt, math.abs(state.Left.Y - y)) end
+			y = state.Left.Y
+		end
+		check("T-FW-12 a stair below him is no jolt, and he comes down on it", jolt < 0.55 and near(y, 1, 0.01), jolt)
 	end
 
 	-- Airborne: with no ground below, the feet release to the clip.
@@ -1859,7 +2048,7 @@ end
 do
 	shared.Shared.PresentationAssets = { Limits = { TrailActors = 16 } }
 	shared.Simulation.StrikeGeometry = Strike
-	local Trails = load("src/client/Controllers/WeaponTrails.luau", { Parent = { PlaybackScale = PlaybackScale } })
+	local Trails = load("src/client/Controllers/WeaponTrails.luau", { Parent = { PlaybackScale = PlaybackScale, BladeSmear = { on = function() return false end } } })
 	local weaponSegment, strikeFrame = luau.load(
 		"local Trajectories, Strike = ...\n" .. between(service, "local function weaponSegment(", "\nlocal function weaponRadius(") .. "\nreturn weaponSegment, strikeFrame",
 		{ debugName = "Blade", environment = { Vector3 = V3, CFrame = CF, math = math } }
@@ -2201,7 +2390,7 @@ do
 		local bodies, kicks = {}, {}
 		local function body(id)
 			local attrs = {}
-			local model = { GetAttribute = function(_, n) return attrs[n] end }
+			local model = { GetAttribute = function(_, n) return attrs[n] end, GetScale = function() return 1 end }
 			bodies[id] = { Id = id, Kind = if id == 1 then "Player" else "Enemy", Model = model, Root = { CFrame = CF.new(0, 3, 0), Position = V3.new(0, 3, -4 * id) }, Attrs = attrs }
 		end
 		body(1); body(2)
@@ -2232,7 +2421,9 @@ do
 		check("T-FB-04 and the only one with a sound under the hit", #heard == 1 and heard[1][1] == "GithubHeavyImpact", #heard)
 		check("T-FB-04 no other counter is", (land("CounterHit", "Dao", "Dao_Heavy", nil, "Light|Unarmed_L1")) < 0.1 and #heard == 1)
 		check("T-FB-04 nor one long after the hand was shown", (land("CounterHit", "Dao", "Dao_Heavy", nil, "Heavy|Unarmed_HangingPalm", -4)) < 0.1 and #heard == 1)
+		local before = dusty
 		local finish, finishKick = land("Deathblow", "Dao", "Dao_Heavy", 5)
+		check("T-FB-05 the finishing blow raises dust, once", dusty == before + 1, dusty - before)
 		check("T-FB-05 the deathblow is the longest stop and the hardest kick, and dips the view", near(finish, 0.16, 0.002)
 			and finishKick.Magnitude > 1.4 * heavyKick.Magnitude and finishKick.Direction.Y < -0.9, finish)
 		local me, on = state.LocalId, camera.Locked

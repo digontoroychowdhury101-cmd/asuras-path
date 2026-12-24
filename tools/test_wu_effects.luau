@@ -135,6 +135,13 @@ check("ritual impact replaces its warning with five emitters",
 	named("WuRitualWarning") == nil and named("WuRitual") ~= nil and tally("ParticleEmitter") == 5)
 cue("BossHazard", { move = "StarlessSingularity", kind = "Gravity", x = 61, y = 5.3, z = -82, ax = 75, az = -88, duration = 4 })
 local lens = named("WuGravityLens")
+do -- 24 Dec: the dark at its heart was a glossy cylinder that mirrored the sun: now only soft sheets, never a solid
+	local solid, sheets = 0, 0
+	for _, d in lens:GetDescendants() do
+		if d:IsA("BasePart") then solid += 1 elseif d.Name == "WuLensDark" and d.TextureSpeed == 0 then sheets += 1 end
+	end
+	check("the dark star's heart is five soft sheets that do not slide, and nothing solid", solid == 0 and sheets == 5)
+end
 do -- 24 Dec: the floor that burns is shown where the player looks, and never outside the circle that hurts
 	local radius, near60, out = Catalog.Wu[3].Radius, 0, 0
 	local eye = camera.CFrame.Position + camera.CFrame.LookVector * 12
@@ -154,6 +161,13 @@ end
 check("the lens uses the aim, the hazard floor height, and the collapse deadline", lens ~= nil and lens.Position.X == 75
 	and lens.Position.Z == -88 and near(lens.Position.Y, 5.43) and near(lifetimes[lens], 4.3))
 check("overlapping rituals and lenses use eight emitters", tally("ParticleEmitter") == 8)
+do -- 24 Dec: her first spells froze the picture
+	local body = Roblox.Instance.new("Part")
+	Wu.ready(body); Wu.ready(body)
+	local kept = 0
+	for _, b in body:GetChildren() do if b.Name == "WuPicture" then kept += 1 end end
+	check("her pictures are kept in use on her, once each", kept == 1, kept)
+end
 
 cue("Telegraph", { move = "SoulSpears", kind = "Barrage", impact = now + 1.25, x = 71, y = 5, z = -82, ox = 61, oz = -82 })
 check("the gather shows five silhouettes", named("WuSpearGather") ~= nil and #named("WuSpearGather"):GetChildren() == 5)

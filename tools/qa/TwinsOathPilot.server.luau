@@ -1,7 +1,7 @@
 --!nonstrict
 -- Studio-only stage for tools/qa/twins_oath_take.py: opens the Twins' fight round the player and fells the one asked for, so the
 -- oath can be filmed. Injected during Play, never saved; no reward falls, because one Twin always stands. Workspace attribute OathGo:
--- "start" opens the fight, "GeneralZhao" or "IronBull" fells that one 8 seconds later, "end" clears the court. OathState says what happened.
+-- "start" opens the fight, "wall" opens it with the player 14 studs from the court's side wall, "GeneralZhao" or "IronBull" fells that one 8 seconds later, "end" clears the court. OathState says what happened.
 if not game:GetService("RunService"):IsStudio() then return end
 local Players = game:GetService("Players")
 local Services = game:GetService("ServerScriptService").AsurasPath.Services
@@ -32,13 +32,14 @@ end
 local function say(text) workspace:SetAttribute("OathState", text) end
 
 local go = {}
-function go.start()
+function go.start(x, z)
 	local player, own = me()
-	Characters.Teleport(own.Id, CFrame.new(COURT.Arena.Center.X, COURT.Floor + 3, COURT.Arena.Center.Z + 45))
+	Characters.Teleport(own.Id, CFrame.new(COURT.Arena.Center.X + (x or 0), COURT.Floor + 3, COURT.Arena.Center.Z + (z or 45)))
 	task.wait(1)
 	player:SetAttribute("AsuraEncounter", BOSS)
 	say("open " .. tostring(AI.SpawnBoss(BOSS, { own.Id })))
 end
+function go.wall() go.start(COURT.Arena.Size.X / 2 - 14, 0) end
 go["end"] = function()
 	AI.DespawnBoss(BOSS)
 	me():SetAttribute("AsuraEncounter", nil)
@@ -63,13 +64,6 @@ local function fell(look)
 		task.wait(0.1)
 	end
 	say("fell " .. look .. " " .. e.Fighter.State)
-	if workspace:GetAttribute("OathBody") then
-		e.Model:SetAttribute("AsuraLies", true)
-		while e.Model.Parent and (twin("GeneralZhao") or twin("IronBull")) do
-			if e.DespawnAt ~= math.huge then e.DespawnAt = Characters.Now() + 4 end
-			task.wait()
-		end
-	end
 end
 workspace:GetAttributeChangedSignal("OathGo"):Connect(function()
 	local want = workspace:GetAttribute("OathGo")

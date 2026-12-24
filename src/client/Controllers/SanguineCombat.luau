@@ -1,10 +1,14 @@
 --!strict
 -- The VFX demo's crimson/cobalt clash and layered sword wake, sized to real attack reach.
 local G = require(script.Parent.SanguineGeometry)
+local Smear = require(script.Parent.BladeSmear)
+local Hits = require(script.Parent.HitLooks)
+local Surfaces = require(script.Parent.CombatSurfaces)
 local Combat = {}
 local WHITE, GOLD = Color3.fromRGB(255, 245, 229), Color3.fromRGB(255, 195, 86)
-local RED, BLUE = Color3.fromRGB(218, 22, 42), Color3.fromRGB(60, 135, 245)
+local RED, BLUE, EMBER = Color3.fromRGB(218, 22, 42), Color3.fromRGB(60, 135, 245), Color3.fromRGB(226, 120, 52)
 function Combat.slash(ctx: any, root: BasePart, move: any)
+	if Smear.on() then return end -- the blade's own smear is the swing line
 	local group = ctx:Group("SanguineWeaponCrescent", 0.45)
 	if not group then return end
 	local heavy = move.Kind ~= "Light"
@@ -23,6 +27,7 @@ function Combat.slash(ctx: any, root: BasePart, move: any)
 	end
 end
 function Combat.parry(ctx: any, position: Vector3, direction: Vector3)
+	if Hits.on() then return Hits.parry(ctx, position, direction) end
 	local group = ctx:Group("SanguineCrimsonCobaltParry", 0.65)
 	if not group then return end
 	local flat = Vector3.new(direction.X, 0, direction.Z)
@@ -34,12 +39,19 @@ function Combat.parry(ctx: any, position: Vector3, direction: Vector3)
 	G.ring(ctx, group, CFrame.new(position) * CFrame.Angles(math.pi / 2, 0, 0), 2.3, GOLD, 0.28)
 	ctx:Emit(group, position, GOLD, 20)
 end
-function Combat.hit(ctx: any, position: Vector3, heavy: boolean, blocked: boolean?)
+-- `move`: the striker's move, if known; only the new look tells a cut from a thrust or a blunt blow.
+function Combat.hit(ctx: any, position: Vector3, heavy: boolean, blocked: boolean?, direction: Vector3?, move: any?)
+	if Hits.on() then return Hits.hit(ctx, position, direction or Vector3.zAxis, heavy, blocked == true, move) end
 	local group = ctx:Group(if blocked then "SanguineMetalContact" else "SanguineHitSpark", 0.55)
 	if not group then return end
-	local color = if blocked then GOLD elseif heavy then GOLD else RED
+	local color = if blocked or heavy then GOLD elseif Surfaces.bloodless() then EMBER else RED
 	G.pulse(ctx, group, position, if heavy then 1.2 else 0.55, WHITE, 0.16)
 	if heavy then G.forks(ctx, group, position, 1.8, color, BLUE) end
 	ctx:Emit(group, position, color, if heavy then 18 else 8)
+end
+-- A finishing blow, at the moment it lands (Player feel holds the event until then). Without blood it is the new look: light and dust.
+function Combat.deathblow(ctx: any, position: Vector3, direction: Vector3?, move: any?)
+	if Hits.on() or Surfaces.bloodless() then return Hits.deathblow(ctx, position, direction or Vector3.zAxis) end
+	Combat.hit(ctx, position, true, false, direction, move)
 end
 return table.freeze(Combat)

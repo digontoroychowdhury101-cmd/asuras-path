@@ -14,7 +14,7 @@ local function tapered(size: number): NumberSequence
 	local function at(t: number) return NumberSequenceKeypoint.new(t, size * (1 - taper(t))) end
 	return NumberSequence.new({ NumberSequenceKeypoint.new(0, size), at(0.2), at(0.5), at(0.8), NumberSequenceKeypoint.new(1, 0) })
 end
-local emberSize, thrustSize = tapered(0.26), tapered(0.09)
+local emberSize, thrustSize, cinderSize = tapered(0.26), tapered(0.09), tapered(0.55)
 function Vfx.new(folder: Folder): any return setmetatable({ Folder = folder, Bursts = {}, Shards = {} }, Vfx) end
 local function part(parent: Instance, name: string): Part
 	local p = Instance.new("Part")
@@ -80,6 +80,8 @@ function Vfx.arc(self: any, center: Vector3, forward: Vector3, radius: number, c
 	Debris:AddItem(p, 0.4)
 end
 function Vfx.burst(self: any, point: Vector3, direction: Vector3, color: Color3, count: number, speed: number, blood: boolean?): Part
+	local cinders = blood and Surfaces.bloodless() -- embers for drops: fewer show at once, so each is larger and the hit reads as strongly
+	if cinders then blood, color = false, Color3.fromRGB(226, 104, 38) end
 	local p = carrier(self, if blood then "FleshImpact" else "BladeEmbers", point, direction)
 	local texture = if blood then Assets.Textures.Blood else Assets.Textures.Ember
 	if texture ~= "" then
@@ -90,7 +92,7 @@ function Vfx.burst(self: any, point: Vector3, direction: Vector3, color: Color3,
 		e.LightEmission, e.LightInfluence = if blood then 0 else 1, if blood then 1 else 0
 		e.Color = ColorSequence.new(if blood then color else Color3.new(1,1,1), color)
 		e.Acceleration = Vector3.new(0, -55, 0)
-		e.Size = if blood then NumberSequence.new({NumberSequenceKeypoint.new(0, 0.26), NumberSequenceKeypoint.new(1, 0)}) else emberSize
+		e.Size = if blood then NumberSequence.new({NumberSequenceKeypoint.new(0, 0.26), NumberSequenceKeypoint.new(1, 0)}) elseif cinders then cinderSize else emberSize
 		e.Parent = p; e:Emit(math.clamp(count, 1, 40))
 	else
 		-- Custom geometric streaks keep feedback available before the texture uploads.

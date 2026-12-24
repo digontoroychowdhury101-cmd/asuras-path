@@ -59,6 +59,10 @@ function Effects.Bind(self: MovementEffects, model: Model, root: BasePart)
 		trail.Lifetime, trail.MinLength, trail.FaceCamera = 0.3, 0.1, true
 		trail.Color = ColorSequence.new(Color3.fromRGB(195, 223, 230))
 		trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.65), NumberSequenceKeypoint.new(1, 1) })
+		if workspace:GetAttribute("AsuraNewHitLooks") == true then -- a torn wisp of air, not a flat ribbon
+			trail.Texture, trail.TextureMode = Assets.Textures.Smoke, Enum.TextureMode.Stretch
+			trail.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 2.6), NumberSequenceKeypoint.new(1, 0.4) })
+		end
 		trail.Enabled, trail.Parent = false, torso
 		table.insert(self.Trails, trail)
 		table.insert(self.Items, a)
@@ -81,10 +85,19 @@ end
 
 function Effects.Launch(self: MovementEffects, root: BasePart, bullet: boolean)
 	self.SpinTime, self.SpinDuration, self.Bullet = 0, if bullet then 0.5 else 0.4, bullet
-	if not bullet then return end
+	if not bullet then -- a double jump: he pushes off torn air, as in a dodge
+		if workspace:GetAttribute("AsuraNewHitLooks") == true then
+			require(script.Parent.HitLooks).launch(workspace, root.Position - Vector3.new(0, 1.8, 0), root.CFrame.LookVector, true)
+		end
+		return
+	end
+	local center = root.Position - Vector3.new(0, 1.8, 0)
 	self.Camera.FovPunch.Value += 10
 	self.Camera:Impulse(root.CFrame.LookVector, 0.12)
-	local center = root.Position - Vector3.new(0, 1.8, 0)
+	if workspace:GetAttribute("AsuraNewHitLooks") == true then
+		require(script.Parent.HitLooks).launch(workspace, center, root.CFrame.LookVector)
+		return
+	end
 	for index = 1, 18 do
 		local angle = index * math.pi / 9
 		local radial = Vector3.new(math.cos(angle), 0, math.sin(angle))

@@ -1,5 +1,5 @@
 """The player's moves shown to the creator on the real player in the real game: today, then new, on the same path (24 Dec 2026).
-    PYTHONUTF8=1 python tools/qa/show_take.py LABEL [--clips] [scene ...] [+feel scene ...]     # tools/job_queue.py only, kind film
+    PYTHONUTF8=1 python tools/qa/show_take.py LABEL [--clips] [--both] [scene ...] [+feel scene ...]     # tools/job_queue.py only, kind film
 Scenes: moving (side-on: walk, run, sprint, hard turn back, stop, run, jump and land), moving2 (a jump on the spot, a slide, a
 gentle stop), sword, fists, daggers, glaive, sabre
 (from the side, 85 degrees off the line, at a standing foe, so neither body hides the blade). guard (three thrusts turned aside, then two taken on a held guard; with --clips it is filmed both ways, today's first, since
@@ -157,7 +157,7 @@ def client(take, **values):
 
 def act(take, scene, row):
     try:
-        time.sleep(5)  # film() brings Studio to the front and checks the view before it records
+        feel_take.rolling(take)
         client(take, ShowGo=True)
         if scene in SIDE:
             keys(take, PATH if scene == "moving" else PATH2)
@@ -184,8 +184,8 @@ def main():
     args = sys.argv[1:]
     feel = args[args.index("+feel") + 1:] if "+feel" in args else []
     args = args[:args.index("+feel")] if "+feel" in args else args
-    clips = "--clips" in args
-    label, *wanted = [a for a in args if a != "--clips"]
+    clips, both = "--clips" in args, "--both" in args
+    label, *wanted = [a for a in args if a not in ("--clips", "--both")]
     wanted = wanted or list(SCENES)
     assert all(s in SCENES for s in wanted), "scenes: " + " ".join(SCENES)
     script, log = _tool("jian").script, {}
@@ -193,11 +193,14 @@ def main():
         if clips and take.luau(LANDED, "Server") != "true":
             raise Refused("this place still plays a live clip over a waiting one: land and sync the branch first")
         take.note("stage", take.luau(feel_take.FLOOR, "Server") + ", " + take.luau(STAGE, "Server") + ", " + take.luau(CAMERA))
+        feel_take.watch(take)
+        if both and "true" not in take.luau('return tostring(require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.FootStep).HOMEWARD ~= nil)'):
+            raise Refused("this version lacks player-feel landing 5: he would glide back after a lunge")
         time.sleep(5)  # the floor reaches the player's own game
-        rounds = [(label, scene, clips) for scene in wanted]
-        if clips and "moving2" in wanted:  # before any of the new legs are on: today's half, which the older films lack
+        rounds = ([("today", scene, False) for scene in wanted] if both else []) + [(label, scene, clips) for scene in wanted]  # nothing takes the new clips off again
+        if clips and "moving2" in wanted and not both:  # before any of the new legs are on: today's half, which the older films lack
             rounds.insert(0, ("today", "moving2", False))
-        if clips and "guard" in wanted:
+        if clips and "guard" in wanted and not both:
             rounds.insert(rounds.index((label, "guard", clips)), ("today", "guard", False))
         for label, scene, clips in rounds:
             weapon, folder, names = SCENES[scene]
@@ -228,7 +231,7 @@ def main():
         take.luau('workspace:SetAttribute("ShowScene", "") return "ok"', "Server")
         print("OUT", take.out, flush=True)
         if feel:
-            feel_take.run(take, label, feel)
+            feel_take.run(take, label, feel, clips)
 
 
 if __name__ == "__main__":

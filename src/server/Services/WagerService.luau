@@ -145,7 +145,7 @@ function Service.Start(colosseum: any)
  assert(not running,"WagerService already started");running=true;arena=colosseum
  arena.SpectatorBegin=function(...: any) task.spawn(Service.Begin,...) end
  arena.SpectatorResult=function(...: any) task.spawn(Service.Resolve,...) end
- local folder,connection=Build.make(function(p: Player) if near(p.UserId) then panel(p) end end);root=folder;table.insert(links,connection)
+ local folder,connection=Build.make(function(p: Player) if near(p.UserId) then panel(p) end end);root=folder;if connection then table.insert(links,connection) end
  table.insert(links,remote.OnServerEvent:Connect(handle))
  table.insert(links,Players.PlayerRemoving:Connect(function(p: Player)
   local id=p.UserId;budgets[id]=nil

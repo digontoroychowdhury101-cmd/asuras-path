@@ -150,7 +150,7 @@ Catalog.Weapons = {
 	},
 	Jian = {
 		Idle = slot("Jian.Idle", "rbxassetid://97729334147895", "ToolHold", true, "Movement"),
-		Move = slot("Jian.Move", "rbxassetid://135406303189832", "ToolHold", true, "Movement"),
+		Move = slot("Jian.Move", "rbxassetid://92881938768102", "ToolHold", true, "Movement"),
 		Equip = slot("Jian.Equip", "rbxassetid://138487014275939", "ToolHold", false, "Action", 1.5),
 		Light1 = slot("Jian.Light1", "rbxassetid://87800015669250", "ToolSlash", false, "Action2", 1.4),
 		Light2 = slot("Jian.Light2", "rbxassetid://113542530241474", "ToolSlash", false, "Action2", 1.5),
@@ -383,14 +383,14 @@ Catalog.Gaits = {
 -- Roblox's stock walk (Core) and sits under a weapon's stance and arms-only Move (Movement). A slot without an id plays
 -- nothing and the stock movement shows, as before.
 Catalog.Player = {
-	Walk = slot("Player.Walk", nil, "IdleLook", true, "Idle"),
-	Run = slot("Player.Run", nil, "IdleLook", true, "Idle"),
-	Sprint = slot("Player.Sprint", nil, "IdleLook", true, "Idle"),
-	Stop = slot("Player.Stop", nil, "IdleLook", false, "Idle"),
-	Jump = slot("Player.Jump", nil, "Jump", false, "Idle"),
-	Fall = slot("Player.Fall", nil, "Fall", true, "Idle"),
-	Land = slot("Player.Land", nil, "IdleLook", false, "Idle"),
-	Slide = slot("Player.Slide", nil, "Sit", true, "Idle"),
+	Walk = slot("Player.Walk", "rbxassetid://96250326563329", "IdleLook", true, "Idle"),
+	Run = slot("Player.Run", "rbxassetid://96032362439098", "IdleLook", true, "Idle"),
+	Sprint = slot("Player.Sprint", "rbxassetid://76022072357140", "IdleLook", true, "Idle"),
+	Stop = slot("Player.Stop", "rbxassetid://95950753550162", "IdleLook", false, "Idle"),
+	Jump = slot("Player.Jump", "rbxassetid://140225517583779", "Jump", false, "Idle"),
+	Fall = slot("Player.Fall", "rbxassetid://124701634730274", "Fall", true, "Idle"),
+	Land = slot("Player.Land", "rbxassetid://129018566197755", "IdleLook", false, "Idle"),
+	Slide = slot("Player.Slide", "rbxassetid://123745425489483", "Sit", true, "Idle"),
 } :: { [string]: Slot }
 -- The three cycles, slowest first: Speed is the ground speed at which a planted foot holds the ground, UpTo the speed
 -- at which the next cycle takes over.

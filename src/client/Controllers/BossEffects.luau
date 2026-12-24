@@ -364,6 +364,10 @@ function Effects.phaseCover(model: Model, elapsed: number)
 	local cover = Rules.PhaseCover.VenerableBaize
 	local camera, root = workspace.CurrentCamera, model:FindFirstChild("HumanoidRootPart")
 	if elapsed < cover.Begin or elapsed >= cover.Ends or not camera or not root or not root:IsA("BasePart") then return end
+	if workspace:GetAttribute("AsuraNewHitLooks") == true then
+		(require(script.Parent.HitLooks) :: any).encase(camera, model, elapsed, cover)
+		return
+	end
 	local current = phaseCovers[model]
 	if current and not current.Shell.Parent then current = nil end
 	if not current then
@@ -468,9 +472,16 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 	end
 	local color = COLORS[tostring(d.element)] or Color3.fromRGB(220, 35, 52)
 	-- A ring says the danger is a circle around this point. A foe's weapon swing covers an arc, a lane is a strip and a thrown
-	-- wave lands away from the thrower, so none of them gets a ring; a swing that sweeps the full circle does.
-	local shaped = d.kind == "WeaponThrust" or d.kind == "LaneWave" or d.kind == "ThrownWave"
+	-- wave lands away from the thrower, so none of them gets a ring; a swing that sweeps the full circle does. A barrage's shots follow
+	-- their target and only they strike (BossHazards.step): no ground is safe or unsafe, and no front runs out.
+	local shaped = d.kind == "Barrage" or d.kind == "WeaponThrust" or d.kind == "LaneWave" or d.kind == "ThrownWave"
 		or (d.kind == "WeaponCut" and (tonumber(d.arc) or 0) < 360)
+	-- The new warnings (off until Workspace.AsuraNewWarnings): in the ground, over what the server will strike.
+	local groundModule = if d.kind and not shaped and script.Parent.FindFirstChild then script.Parent:FindFirstChild("GroundWarning") else nil
+	local ground = if groundModule and groundModule:IsA("ModuleScript") then require(groundModule) :: any else nil
+	local function own(part: Part) trackArea(part, cue.Source) end
+	if ground and not ground.on() then ground = nil end
+	if ground and cue.Kind == "Telegraph" and ground.warn(cue, origin, entity, own) then return end
 	if cue.Kind == "Telegraph" and d.kind and not shaped then
 		-- Count down to the server's impact instant. Timing (impact - send time) from arrival closes late by the
 		-- cue's network delay. CombatHud and FighterAnimations use the same rule (TIMING_CONTRACT: telegraph
@@ -510,12 +521,13 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 			end)
 			pendingWaves[pending] = cue.Source
 		end
-	elseif cue.Kind == "BossHazard" and d.kind ~= "Pattern" then -- a Pattern's parts were drawn from its Telegraph
+	elseif cue.Kind == "BossHazard" and d.kind ~= "Pattern" and d.kind ~= "Barrage" then -- a Pattern's parts were drawn from its Telegraph
 		local radius, speed = tonumber(d.radius) or 30, tonumber(d.speed) or 36
 		if d.kind == "Breath" then trackArea(lane(origin, Vector3.new(d.ax, origin.Y, d.az), color, tonumber(d.duration) or 3), cue.Source)
 		elseif d.kind == "Gravity" or d.kind == "Ritual" or (d.kind == "Leap" and d.element == "Frost") then
 			local center = if d.kind == "Gravity" then Vector3.new(d.ax, 0.4, d.az) else origin
 			local life = tonumber(d.duration) or 3
+			if ground then ground.hold(center, radius, life, d.element, own); return end
 			local p = spark(center, color:Lerp(Color3.new(), AREA_DIM), Vector3.new(0.4, radius * 2, radius * 2), life + 0.05)
 			p.Shape, p.CFrame, p.Transparency = Enum.PartType.Cylinder, CFrame.new(center) * CFrame.Angles(0, 0, math.pi / 2), 1
 			local ramp = math.min(AREA_RAMP, life / 2)
@@ -533,6 +545,11 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 			local life = radius / speed
 			local start = tonumber(d.start) or workspace:GetServerTimeNow()
 			for i = 0, (tonumber(d.repeats) or 1) - 1 do
+				if ground then
+					local front = ground.wave(origin, radius, speed, start + i * (tonumber(d.interval) or 1), d.element, height or 6, own)
+					if name and front then front.Name = name end
+					continue
+				end
 				local wait = start + i * (tonumber(d.interval) or 1) - workspace:GetServerTimeNow()
 				if wait >= 0 then
 					local pending: thread
@@ -561,6 +578,10 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 			if not model.Parent then return end
 			local box, size = model:GetBoundingBox() -- measured at the reveal, so it is the new form's bounds
 			local reach = size.Magnitude -- the box's circumscribed sphere: no point of the body lies outside it
+			if workspace:GetAttribute("AsuraNewHitLooks") == true then
+				require(script.Parent.HitLooks).turning(workspace, box.Position - Vector3.yAxis * size.Y * 0.5, math.max(size.X, size.Z) * 0.9, color)
+				return
+			end
 			local p = spark(box.Position, color, Vector3.one * reach, 1.2)
 			p.Shape, p.Transparency = Enum.PartType.Ball, 1
 			Tween:Create(p, TweenInfo.new(1.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.one * reach * 1.6 }):Play()
@@ -572,6 +593,13 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 		-- One brief translucent bloom sized to the actor; the phase reads on the body (CostumeKit) and
 		-- the perilous ring and warning stay visible through it (it used to fill 35 studs for 1.4 s).
 		local span = if entity and entity.Model then math.clamp(entity.Model:GetExtentsSize().Y, 6, 24) else 8
+		local hitModule = if script.Parent.FindFirstChild then script.Parent:FindFirstChild("HitLooks") else nil
+		local hits = if hitModule then require(hitModule) :: any else nil
+		if hits and hits.on() then -- smoke torn off him where he left and where he lands
+			if entity and entity.Root and (entity.Root.Position - origin).Magnitude > 3 then hits.vanish(workspace.CurrentCamera, entity.Root.Position, span, COLORS.Void) end
+			hits.vanish(workspace.CurrentCamera, origin, span, COLORS.Void)
+			return
+		end
 		color = COLORS.Void -- the bloom marks the server's destination; a shade fades where the boss stood
 		local departure = if entity and entity.Root and (entity.Root.Position - origin).Magnitude > 3 then entity.Root.Position else nil
 		if departure then

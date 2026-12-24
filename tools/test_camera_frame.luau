@@ -842,6 +842,53 @@ do
 	end
 	local sway = swing(0.6)
 	check("a dodge out and a step back in barely turns the view", sway < 9, sway)
+	-- Circling him at a run, 22 studs a second at 6 studs: whichever way round, he stands clear of the player in the picture.
+	-- `every`: a foe's body arrives in steps, not each frame.
+	local function circled(way, every)
+		w.place(bull, V3.new(0, 3, -6))
+		w.run(w.Now + 1.5, function() end)
+		local least, a = 99, math.pi
+		for i = 1, 90 do
+			a += way * 22 / 6 * DT
+			if i % (every or 1) == 0 then w.place(bull, V3.new(math.sin(a) * 6, 3, math.cos(a) * 6)) end
+			w.run(w.Now + DT, function() end)
+			local lens = view.Camera.CFrame
+			local me, him = lens:PointToObjectSpace(hero.Root.Position), lens:PointToObjectSpace(bull.Root.Position)
+			if i > 40 then least = math.min(least, math.deg(math.atan2(him.X, -him.Z) - math.atan2(me.X, -me.Z))) end
+		end
+		return least
+	end
+	for _, every in { 3, 5 } do -- 20 and 12 a second
+		local one, other = circled(1, every), circled(-1, every)
+		check(string.format("nor when his body arrives %d times a second (%.1f, %.1f)", 60 / every, one, other), one > 8 and other > 8)
+	end
+	local one, other = circled(1), circled(-1)
+	check("circling one way, the foe stands clear of him " .. string.format("%.1f", one), one > 8)
+	check("circling the other way too " .. string.format("%.1f", other), other > 8)
+	-- The lead is for circling alone: a jump to a foe a quarter turn round, or a stop, must not carry the view past him.
+	local function past(prepare, seconds, way)
+		local x, z = prepare()
+		w.place(bull, V3.new(x, 3, z))
+		local to, over, first = math.atan2(-x, -z), 0, nil
+		w.run(w.Now + seconds, function()
+			local off = math.atan2(math.sin(view.Yaw.Value - to), math.cos(view.Yaw.Value - to))
+			first = first or -(way or -off)
+			if off * first < 0 then over = math.max(over, math.deg(math.abs(off))) end
+		end)
+		return over
+	end
+	local jumped = past(function()
+		w.place(bull, V3.new(0, 3, -6))
+		w.run(w.Now + 1.5, function() end)
+		return 6, 0
+	end, 1)
+	check("a jump to a foe a quarter turn round ends on him " .. string.format("%.1f", jumped), jumped < 2)
+	local stopped = past(function()
+		circled(1)
+		local a = math.pi + 90 * 22 / 6 * DT
+		return math.sin(a) * 6, math.cos(a) * 6
+	end, 1, 1)
+	check("a foe who stops circling is hardly passed " .. string.format("%.1f", stopped), stopped < 11)
 	do -- he runs past, from 5 studs before you to 5 behind (Pipeline's film of 24 Dec)
 		stand(-5)
 		w.run(w.Now + 1, function() end)

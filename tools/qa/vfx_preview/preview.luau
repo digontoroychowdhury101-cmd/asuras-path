@@ -135,10 +135,12 @@ camera.FieldOfView, camera.ViewportSize = 70, S.Vector2.new(1280, 720)
 workspace.CurrentCamera = camera
 S.implementMethod("Workspace", "GetServerTimeNow", function() return now end)
 S.implementMethod("Workspace", "BulkMoveTo", function(_, parts, frames) for i, p in parts do p.CFrame = frames[i] end end)
+local ground = { Material = "Slate" } -- a job may stand on something else: w.Ground.Material = "Grass"
+S.implementMethod("Terrain", "GetMaterialColor", function(_, m) return if m.Name == "Grass" then C3.fromRGB(106, 127, 63) else C3.fromRGB(108, 104, 98) end)
 S.implementMethod("Workspace", "Raycast", function(_, from, dir)
 	if dir.Y >= 0 or from.Y < 0 or from.Y + dir.Y > 0 then return nil end
 	local t = -from.Y / dir.Y
-	return { Position = from + dir * t, Normal = V3.yAxis, Material = S.Enum.Material.Slate, Distance = dir.Magnitude * t, Instance = terrain }
+	return { Position = from + dir * t, Normal = V3.yAxis, Material = S.Enum.Material[ground.Material], Distance = dir.Magnitude * t, Instance = terrain }
 end)
 local Debris = {}
 function Debris.AddItem(_, item, life) Task.delay(life, function() if not rawget(item, "Destroyed") then item:Destroy() end end) end
@@ -147,14 +149,16 @@ Run.PreRender = Run.RenderStepped
 function Run.BindToRenderStep() end -- the preview's camera stays put
 function Run.UnbindFromRenderStep() end
 function Run.IsStudio() return false end
+local me = S.new("Player") -- no body: what a controller keeps on the real player is not drawn here
+rawset(me, "CharacterAdded", signal())
 local SoundLog = {}
 local Services = { Workspace = workspace, TweenService = TweenService, Debris = Debris, RunService = Run,
-	Lighting = S.new("Lighting"), SoundService = S.new("SoundService"), CollectionService = {}, UserInputService = {},
-	Players = { LocalPlayer = S.new("Player") }, ContentProvider = { PreloadAsync = function() end } }
+	Lighting = S.new("Lighting"), SoundService = S.new("SoundService"), CollectionService = { GetTagged = function(_, tag) local out = {}; for _, d in workspace:GetDescendants() do if d.Tags and d.Tags[tag] then table.insert(out, d) end end; return out end }, UserInputService = {},
+	Players = { LocalPlayer = me }, ContentProvider = { PreloadAsync = function() end } }
 local env = { workspace = workspace, task = Task, typeof = typeofShim, Instance = S.Instance, Vector3 = V3, CFrame = CF, Color3 = C3,
 	Vector2 = S.Vector2, UDim2 = S.UDim2, UDim = S.UDim, Enum = S.Enum, NumberSequenceKeypoint = S.NumberSequenceKeypoint, NumberRange = S.NumberRange,
 	ColorSequenceKeypoint = S.ColorSequenceKeypoint, RaycastParams = S.RaycastParams, Random = S.Random, os = { clock = function() return now end },
-	Region3 = S.Region3,
+	Region3 = S.Region3, table = setmetatable({ freeze = function(t) return t end }, { __index = table }),
 	TweenInfo = { new = function(t, st, d, _r, _rev, delay) return { Time = t or 1, Style = st and st.Name or "Quad", Direction = d and d.Name or "Out", Delay = delay } end } }
 local function sequence(...)
 	local a = { ... }
@@ -184,6 +188,7 @@ local function lazy(sources, fixed)
 		local own = setmetatable({ script = { Parent = node, Name = k } }, { __index = env })
 		setfenv(fn, own)
 		loaded[k] = fn()
+		if type(loaded[k]) == "table" and not getmetatable(loaded[k]) then loaded[k].IsA = function(_, class) return class == "ModuleScript" end end -- stands for its own ModuleScript
 		return loaded[k]
 	end })
 	return node
@@ -195,7 +200,7 @@ local shared = lazy(__SOURCES.Shared)
 local sim = lazy(__SOURCES.Simulation)
 root.Shared, root.Simulation = shared, sim
 Services.ReplicatedStorage = { AsurasPath = root,
-	WaitForChild = function(self, k) return self[k] end, FindFirstChild = function() return nil end }
+	WaitForChild = function(self, k) return self[k] or coroutine.yield() end, FindFirstChild = function() return nil end } -- a missing child waits for ever
 local function silent(key) table.insert(SoundLog, { now, key }); local s = S.new("Sound"); s.Volume = 1; rawset(s, "Stop", function() end); return s end
 local controllers = lazy(__SOURCES.Controllers, { WorldStateController = {},
 	SpatialAudio = { id = function(k) return shared.PresentationAssets.Audio[k] or "" end, play = function(k) return silent(k) end, at = function(k) return silent(k) end, preload = function() end, IsA = function() return true end } })
@@ -243,8 +248,10 @@ local function draw()
 		if o:IsA("BasePart") then
 			local tr = 1 - (1 - o.Transparency) * (1 - (rawget(o, "LocalTransparencyModifier") or 0))
 			if tr < 0.995 then
-				table.insert(parts, string.format('{"p":[%s],"r":[%s],"s":[%s],"c":[%s],"t":%s,"m":%q,"h":%q}', vec(o.CFrame.P), rot(o.CFrame), vec(o.Size), col(o.Color), n(tr),
-					name(o.Material, "Plastic"), if c == "WedgePart" then "Wedge" else name(rawget(o, "Shape"), "Block")))
+				local mesh = o:FindFirstChildOfClass("SpecialMesh")
+				local round = mesh and name(rawget(mesh, "MeshType"), "") == "Sphere"
+				table.insert(parts, string.format('{"p":[%s],"r":[%s],"s":[%s],"c":[%s],"t":%s,"m":%q,"h":%q}', vec(o.CFrame.P), rot(o.CFrame), vec(if round then o.Size * mesh.Scale else o.Size), col(o.Color), n(tr),
+					name(o.Material, "Plastic"), if c == "WedgePart" then "Wedge" elseif round then "Ball" elseif mesh then "Rock" else name(rawget(o, "Shape"), "Block")))
 			end
 		elseif c == "Beam" and rawget(o, "Attachment0") and rawget(o, "Attachment1") and rawget(o, "Enabled") ~= false then
 			local a, b = o.Attachment0.WorldCFrame, o.Attachment1.WorldCFrame
@@ -252,6 +259,12 @@ local function draw()
 				vec(a.P), vec(b.P), vec(a.RightVector), vec(b.RightVector), vec(a.UpVector), vec(b.UpVector), n(rawget(o, "Width0") or 1), n(rawget(o, "Width1") or 1),
 				n(rawget(o, "CurveSize0") or 0), n(rawget(o, "CurveSize1") or 0), rawget(o, "Segments") or 10, tostring(rawget(o, "FaceCamera") == true), rawget(o, "Texture") or "", name(rawget(o, "TextureMode"), "Stretch"),
 				n(rawget(o, "TextureLength") or 1), n(rawget(o, "TextureSpeed") or 1), cseq(rawget(o, "Color")), nseq(rawget(o, "Transparency"), 0.5), n(rawget(o, "LightEmission") or 0), n(rawget(o, "Brightness") or 1), n(rawget(o, "ZOffset") or 0)))
+		elseif c == "Decal" and o.Parent:IsA("BasePart") and name(rawget(o, "Face"), "Front") == "Top" then -- a picture lying on a part: one strip, edge to edge
+			local cf, size = o.Parent.CFrame, o.Parent.Size
+			local up, along, across = cf.UpVector * size.Y / 2, cf.LookVector, cf.RightVector
+			table.insert(beams, string.format('{"a":[%s],"b":[%s],"ax":[%s],"bx":[%s],"ay":[%s],"by":[%s],"w":[%s,%s],"cs":[0,0],"sg":1,"fc":false,"tex":%q,"tm":"Stretch","tl":1,"ts":0,"c":%s,"t":%s,"le":0,"br":1,"z":0}',
+				vec(cf.P + up - along * size.Z / 2), vec(cf.P + up + along * size.Z / 2), vec(along), vec(along), vec(across), vec(across), n(size.X), n(size.X), rawget(o, "Texture") or "",
+				cseq(env.ColorSequence.new(rawget(o, "Color3") or C3.new(1, 1, 1))), nseq(env.NumberSequence.new(rawget(o, "Transparency") or 0), 0)))
 		elseif c == "Trail" and rawget(o, "Attachment0") and rawget(o, "Attachment1") then
 			table.insert(trails, string.format('{"id":%d,"a":[%s],"b":[%s],"on":%s,"life":%s,"tex":%q,"c":%s,"t":%s,"ws":%s,"le":%s,"br":%s,"fc":%s}', idOf(o), vec(o.Attachment0.WorldPosition), vec(o.Attachment1.WorldPosition),
 				tostring(rawget(o, "Enabled") ~= false), n(rawget(o, "Lifetime") or 2), rawget(o, "Texture") or "", cseq(rawget(o, "Color")), nseq(rawget(o, "Transparency"), 0), nseq(rawget(o, "WidthScale"), 1), n(rawget(o, "LightEmission") or 0), n(rawget(o, "Brightness") or 1), tostring(rawget(o, "FaceCamera") == true)))
@@ -267,7 +280,7 @@ local function draw()
 				vec(rawget(o, "Acceleration") or V3.zero), n(rawget(o, "Drag") or 0), range(rawget(o, "Rotation"), "0,0"), range(rawget(o, "RotSpeed"), "0,0"), nseq(rawget(o, "Size"), 1), nseq(rawget(o, "Transparency"), 0), cseq(rawget(o, "Color")),
 				rawget(o, "Texture") or "", n(rawget(o, "LightEmission") or 0), n(rawget(o, "LightInfluence") or 0), n(rawget(o, "Brightness") or 1), name(rawget(o, "Orientation"), "FacingCamera"), name(rawget(o, "EmissionDirection"), "Top"), name(rawget(o, "Shape"), "Box"), name(rawget(o, "ShapeStyle"), "Volume"),
 				name(rawget(o, "ShapeInOut"), "Outward"), tostring(rawget(o, "LockedToPart") == true), n(rawget(o, "ZOffset") or 0), nseq(rawget(o, "Squash"), 0), name(rawget(o, "FlipbookLayout"), "None"), range(rawget(o, "FlipbookFramerate"), "1,1"), name(rawget(o, "FlipbookMode"), "Loop")))
-		elseif c == "PointLight" and rawget(o, "Enabled") ~= false then
+		elseif (c == "PointLight" or c == "SpotLight") and rawget(o, "Enabled") ~= false then
 			local host = o.Parent
 			local at = if host.ClassName == "Attachment" then host.WorldPosition else host.CFrame.P
 			if o.Brightness > 0.001 then table.insert(lights, string.format('{"p":[%s],"c":[%s],"b":%s,"g":%s}', vec(at), col(o.Color), n(o.Brightness), n(o.Range))) end
@@ -285,7 +298,12 @@ local function draw()
 	print(string.format('FRAME {"t":%s,"parts":[%s],"beams":[%s],"trails":[%s],"ems":[%s],"lights":[%s],"gui":[%s]}', n(now), table.concat(parts, ","), table.concat(beams, ","), table.concat(trails, ","), table.concat(ems, ","), table.concat(lights, ","), table.concat(gui, ",")))
 end
 
-local world = { Workspace = workspace, V3 = V3, CF = CF, C3 = C3, Shim = S, Task = Task, Controllers = controllers, Shared = shared, Simulation = sim, Figure = figure, Workspace = workspace, Camera = camera,
+local Seq = { Color = function(x) return env.ColorSequence.new(x) end, Number = function(points)
+	local keys = {}
+	for i, k in points do keys[i] = { Time = k[1], Value = k[2] } end
+	return env.NumberSequence.new(keys)
+end }
+local world = { Ground = ground, Seq = Seq, Run = Run, V3 = V3, CF = CF, C3 = C3, Shim = S, Task = Task, Controllers = controllers, Shared = shared, Simulation = sim, Figure = figure, Workspace = workspace, Camera = camera,
 	Now = function() return now end, Entities = {} }
 function world.at(t, fn) Task.delay(t - now, fn) end
 local state = { LocalId = 1, Entities = world.Entities }

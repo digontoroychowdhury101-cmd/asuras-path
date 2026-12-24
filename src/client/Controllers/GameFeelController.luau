@@ -8,6 +8,7 @@ local Strike = require(Shared.Simulation.StrikeGeometry)
 local Weapons = require(Shared.Simulation.WeaponSchema)
 local Audio = require(script.Parent.SpatialAudio)
 local Vfx = require(script.Parent.CombatVfx)
+local Hits = require(script.Parent.HitLooks)
 local Feedback = require(script.Parent.CombatFeedback)
 local Trails = require(script.Parent.WeaponTrails)
 local SkinFx = require(script.Parent.SkinWeaponFx)
@@ -17,6 +18,7 @@ local Comfort = require(Shared.Shared.EffectsPreference) :: any
 local Quest = require(Shared.Shared.QuestRules) :: any
 local BossVoiceCues = require(Shared.Shared.BossVoiceCues) :: any
 local Names = require(Shared.Shared.CombatCueNames) :: any
+local Movement = (require(Shared.Shared.CombatSettings) :: any).Movement
 local SfxCues = require(Shared.Shared.SfxCues)
 local Controller = {}
 Controller.__index = Controller
@@ -37,12 +39,12 @@ local CUES: { [string]: ContactCue } = {
  Block = { Rank = 1, Slice = "BladeClash", Stock = "Clash", Gain = 0.45, Metal = true },
 }
 local SAME_SWING = 0.25 -- the playback owner's seat limit: a clip further off the server's clock shows another swing
-local RECOVERY_HOLD = 1 / 30 -- a stop may still hold the clip this far into recovery
 local FORGET = 1 -- seconds a presented contact is remembered
 local HURT_WAIT = 0.1 -- seconds a health drop waits for the combat event that would own its cue
 local HURT_GAP = 0.35 -- the quiet hurt cue never plays sooner than this after any hurt cue
 -- The bell's monk (QuestRules.Guard, named on his model by AIService) speaks Q5 once a life, the first time he
 -- sees anyone while the Emissary is near, and Q6 where he falls (story-grimdark.md section 1).
+local KNOCKED_OUT_OF={Hitstun=true,GuardBroken=true,StaminaBroken=true,StanceBroken=true,KO=true,Dashing=true} -- a weapon art broken off before its blow draws none
 local SIGHTED: { [string]: boolean } = { Alert = true, Engage = true, Combat = true }
 local BARK_RANGE = 70 -- studs from the Emissary, the reach of the contact cues
 local GUARD_POLL = 0.2 -- seconds between looks at the monk's AI mode
@@ -58,7 +60,7 @@ local function playSlice(self: GameFeel, key: string, gain: number, point: Vecto
 end
 
 local function moveKind(strike: any): string?
- local weapon=strike and strike.Move and Weapons.getById(strike.Weapon)
+ local weapon=strike and strike.Move and Weapons.Weapons[strike.Weapon] -- the key ("Jian"), not the Id ("Jian_Sword")
  local move=weapon and Weapons.findMove(weapon,strike.Move)
  return move and move.Kind
 end
@@ -68,7 +70,8 @@ local function strikeKind(source: any, time: number): string?
  if not source then return nil end
  local strike=Strike.decode(source.Model:GetAttribute("AsuraStrike"))
  -- Combat batches can be sent after the active window while the server settles contact.
- if not strike or not strike.Move or time<strike.Start or time>strike.Start+strike.Active+0.15 then return nil end
+ -- 0.002: Start travels as text with three decimals, so it can sit just after a hit on its first tick.
+ if not strike or not strike.Move or time<strike.Start-0.002 or time>strike.Start+strike.Active+0.15 then return nil end
  return moveKind(strike)
 end
 local function heavyStrike(source: any, time: number): boolean return strikeKind(source,time)=="Heavy" end
@@ -106,18 +109,17 @@ function Controller.primary(kinds: { string }): string?
  return best
 end
 
--- The attacker's clip while it still shows the swing a result came from, else nil: a result arriving after the next
+-- Whether the attacker's clip still shows the swing a result came from: a result arriving after the next
 -- action starts never holds or kicks that action.
-local function showing(self: GameFeel, attacker: any, p: any): (any, number)
+local function showing(self: GameFeel, attacker: any, p: any): boolean
  local data,clip,_,move=self.Animations:Swing(attacker.Model)
- if not data or move~=p.Move or math.abs(workspace:GetServerTimeNow()-p.Start-clip)>SAME_SWING then return nil,0 end
- return data,clip
+ return data~=nil and move==p.Move and math.abs(workspace:GetServerTimeNow()-p.Start-clip)<=SAME_SWING
 end
 
 -- One authored contact, presented once whichever of its events arrives first: unlit embers and one sound for its
--- primary cue. A hit also stops the attacker's clip for 40 ms while it is in its contact frames, and gives the
--- attacker's own camera one small nudge; each once per swing. No light, flash, ring or FOV change.
-local function present(self: GameFeel, p: any, point: Vector3)
+-- primary cue. No light, flash or ring. The stop of both bodies and the camera's kick are the shared ones (CombatFeedback),
+-- so this heavy weighs what every other heavy does.
+local function present(self: GameFeel, p: any, point: Vector3, event: any, direction: Vector3)
  if self.Presented[p.Key] then return end
  local now=os.clock()
  self.Presented[p.Key]={At=now,Attacker=p.Attacker}
@@ -138,13 +140,10 @@ local function present(self: GameFeel, p: any, point: Vector3)
  self.Vfx:thrust(point,if cue.Metal then Vector3.yAxis*0.3-along else along,cue.Metal)
  if not playSlice(self,cue.Slice,cue.Gain,point) then Audio.at(cue.Stock,point,cue.Gain) end
  if kind=="DeflectSpark" then Audio.at("ParryBass",point,0.28) end
- local swing=p.Attacker..":"..p.Start
- if (kind=="Hit" or kind=="CounterHit") and attacker and not self.Presented[swing] then
-  self.Presented[swing]={At=now,Attacker=p.Attacker}
-  local data,clip=showing(self,attacker,p)
-  if data and clip>=data.ClipContact and clip<=data.ClipActiveEnd+RECOVERY_HOLD then self.Feedback:HitStop({attacker.Model},self.Feedback.Holds[kind]) end
-  local own=self.State:Own()
-  if data and own and own.Id==p.Attacker and not Comfort.reducedMotion() and not Comfort.reducedFlashes() then self.Camera:Impulse(along,0.1) end
+ if attacker and showing(self,attacker,p) then
+  local blow=table.clone(event)
+  blow.Kind=kind -- a contact can raise several events: it weighs what its highest one does
+  self.Feedback:Event(blow,direction)
  end
 end
 
@@ -173,6 +172,7 @@ local function watchHealth(self: GameFeel)
   self.HurtBody,self.HurtMax,self.HurtMark,self.HurtDue=own.Model,snapshot.MaxHP,hp,nil
   return
  end
+ if snapshot.State=="DeathblowVictim" then self.HurtMark=hp; return end -- the blade's own hit sounds this loss when it goes in
  local now=os.clock()
  if hp>self.HurtMark then
   self.HurtMark=hp
@@ -191,6 +191,15 @@ local function watchGuard(self: GameFeel, dt: number)
  self.GuardClock+=dt
  if self.GuardClock<GUARD_POLL then return end
  self.GuardClock=0
+ if Hits.on() then
+  Hits.burns(self.State,self.State:Own(),120,Audio) -- a burning body shows and sounds it
+  local me=self.State:Own()
+  if me and me.Root then
+   Hits.notices(self.State,me,60,self.Folder,function(e: any) -- a foe wakes to you; Notice_<Definition> when elevenlabs-sfx has one
+    if not named(self,Names.chain("Notice",actorOf(e,true)),0.6,e.Root.Position) then Audio.at("GithubWind",e.Root.Position,0.2) end
+   end)
+  end
+ end
  for model in self.Sighted do if not model.Parent then self.Sighted[model]=nil end end
  local own=self.State:Own()
  if not own or not own.Root then return end
@@ -200,6 +209,33 @@ local function watchGuard(self: GameFeel, dt: number)
    and SIGHTED[tostring(model:GetAttribute("AsuraAIMode"))] and (root.Position-own.Root.Position).Magnitude<=BARK_RANGE then
    self.Sighted[model]=true
    Audio.play("Bark_Monk_Sighted",root,0.8,false,1,"ClipLength") -- Q5, from his body as he comes
+  end
+ end
+end
+-- A dodge, from the frame it is shown: the ground he pushes off gives, and the air tears low behind him.
+local function watchDodges(self: GameFeel)
+ local own=self.State:Own()
+ if not Hits.on() or not own or not own.Root then return end
+ for id,entity in self.State.Entities or {} do
+  local model,root,s=entity.Model,entity.Root,entity.Snapshot
+  if not model or not root or not s or (root.Position-own.Root.Position).Magnitude>60 then continue end
+  local mine=if id==self.State.LocalId then self.State:Presented(s) else nil
+  local dodging=s.State=="Dashing" or (mine~=nil and mine.DashSeq~=nil)
+  if not dodging then continue end
+  local now,last=os.clock(),self.Dodged[model] or 0
+  self.Dodged[model]=now
+  if mine and mine.DashSeq and now-(self.Slipped[model] or 0)>0.6 then -- shown before the server answers, and only ever predicted with its whole safe window
+   local window=if mine.Kind=="Roll" then Movement.RollInvulnerable else Movement.DashInvulnerable
+   self.Slipped[model]=now
+   task.delay(window.Start,function() if model.Parent then Hits.slip(self.Folder,model,root,window.Finish-window.Start) end end)
+  end
+  if now-last>0.12 then -- the shown dodge and the server's own can sit a frame or two apart: still one dodge
+   local foot=root.Position-Vector3.new(0,2.8*model:GetScale(),0)
+   require(script.Parent.GroundFx).kick(model,foot,1.9)
+   task.delay(0.05,function() -- by now he is moving, so the wake knows which way
+    local v=root.AssemblyLinearVelocity
+    if model.Parent and Vector3.new(v.X,0,v.Z).Magnitude>4 then Hits.launch(self.Folder,foot,v,true) end
+   end)
   end
  end
 end
@@ -248,6 +284,14 @@ local function watchSwings(self: GameFeel)
   if model and raw~=self.Strikes[model] then
    self.Strikes[model]=raw
    local strike=Strike.decode(raw)
+   if strike and Hits.on() and moveKind(strike)=="WeaponArt" and not AUTHORED[strike.Move] and entity.Root and (entity.Root.Position-own.Root.Position).Magnitude<=90 then
+    local root,yaw,opens=entity.Root,strike.Yaw,strike.Start-workspace:GetServerTimeNow()
+    if opens>-0.1 then
+     require(script.Parent.ArtLooks).strike(self.Folder,strike.Weapon,model,root,Vector3.new(-math.sin(yaw),0,-math.cos(yaw)),strike.Reach*strike.Scale,opens,strike.Active,
+      function() return model:GetAttribute("AsuraStrike")==raw and not (entity.Snapshot and KNOCKED_OUT_OF[entity.Snapshot.State]) end,function(key: string,gain: number) if root.Parent then Audio.at(key,root.Position,gain) end end,
+      function(strength: number) if entity.Id==own.Id then self.Camera:Impulse(root.CFrame.LookVector,strength,3*strength) end end)
+    end
+   end
    if strike and strike.Move and not AUTHORED[strike.Move] and entity.Root and (entity.Root.Position-own.Root.Position).Magnitude<=BARK_RANGE then
     local actor=actorOf(entity)
     local chain=Names.chain("Swing",actor,moveKind(strike))
@@ -270,7 +314,7 @@ function Controller.new(state: any, camera: any): GameFeel
  local folder = Instance.new("Folder"); folder.Name, folder.Parent = "AsuraFeel", workspace
  local self = setmetatable({State=state, Camera=camera, Folder=folder, Vfx=Vfx.new(folder),
   Feedback=Feedback.new(state,camera), Trails=Trails.new(state), SkinFx=SkinFx.new(state), Dissolve=Dissolve.new(state), Animations=FighterAnimations.new(state), Disconnects={}, SlicePlayedAt={}, Presented={}, Releases={}, Sighted={}, GuardClock=0,
-  Strikes=setmetatable({},{__mode="k"}), Marks=setmetatable({},{__mode="k"}), Swung=setmetatable({},{__mode="k"})}, Controller)
+  Strikes=setmetatable({},{__mode="k"}), Marks=setmetatable({},{__mode="k"}), Swung=setmetatable({},{__mode="k"}), Dodged=setmetatable({},{__mode="k"}), Slipped=setmetatable({},{__mode="k"})}, Controller)
  self.Trails.Animations = self.Animations
  self.Animations.OnRelease = function(model: Model, move: string, key: string, at: Vector3) released(self, model, move, key, at) end
  table.insert(self.Disconnects,state:OnEvent(function(event: any) self:OnEvent(event) end))
@@ -289,6 +333,7 @@ function Controller.OnEvent(self: GameFeel, event: any)
  end
  local point = event.Point or (if target and target.Root then target.Root.Position else nil)
  if not point or not own or not own.Root or (point-own.Root.Position).Magnitude>70 then return end
+ if Hits.on() then Hits.state(self.Folder,kind,point,source,target,Audio.at) end -- out of breath, stance broken, down, health taken back
  if kind=="KO" and target and target.Kind=="Enemy" and target.Model:GetAttribute("AsuraSpawn")==Quest.Guard then
   Audio.at("Bark_Monk_Falls",point,0.8) -- Q6, where he fell
  end
@@ -307,9 +352,9 @@ function Controller.OnEvent(self: GameFeel, event: any)
  end
  local tagged=event.Presentation
  if tagged and AUTHORED[tagged.Move] then
-  -- Its own cues only: the stock burst, light, ring, whoosh, stop and camera kick stay off.
+  -- Its own cues only: the stock burst, light, ring and whoosh stay off.
   if kind=="KO" and target and target.Kind=="Enemy" then defeat() end
-  present(self,tagged,point)
+  present(self,tagged,point,event,direction)
   return
  end
  if kind=="Whiff" and source and source.Root and (event.Source==own.Id or event.Target==own.Id) then
@@ -326,7 +371,7 @@ function Controller.OnEvent(self: GameFeel, event: any)
   local chain=Names.chain("Deflect",actorOf(target)) -- the deflecting guard's weapon
   if not namedEffect(chain,context) then
    self.Vfx:burst(point,direction+Vector3.yAxis*0.5,Color3.fromRGB(255,173,65),math.random(25,40),55)
-   self.Vfx:ring(point,direction,Color3.fromRGB(255,200,105),4)
+   if not Hits.on() then self.Vfx:ring(point,direction,Color3.fromRGB(255,200,105),4) end
   end
   if not named(self,chain,0.85,point) then
    if not playSlice(self,"Deflect",0.85,point) then Audio.at("Clash",point,0.85) end
@@ -348,7 +393,10 @@ function Controller.OnEvent(self: GameFeel, event: any)
    or (kind=="Deathblow" and playSlice(self,"Deathblow",1.0,point))
    or (Audio.id("HeavyImpactArmour")~="" and (kind=="Armored" or ((kind=="Hit" or kind=="CounterHit") and heavyStrike(source,event.Time)))
    and playSlice(self,"HeavyImpactArmour",0.75,point))
-  local shown=namedEffect(chain,context)
+  -- The sword, the sabre and the glaive throw the stock blood today: their own wound (ContactFx) throws more, so it waits for the new hit looks.
+  local early=kind~="Deathblow" and not Hits.on() and Weapons.Weapons[weapon]~=nil and Weapons.getById(weapon)==nil
+  local shown=namedEffect(if early then Names.chain("Hit",actorOf(source)) else chain,context)
+  if kind=="BleedProc" and Hits.on() then Hits.bleed(self.Folder,point,direction,target and target.Model) end
   if stone or weapon=="Unarmed" or kind=="Armored" then
    if not shown then self.Vfx:burst(point,direction,Color3.fromRGB(192,173,142),22,26) end
    if not impact then Audio.at(if stone then "GithubHeavyImpact" elseif kind=="Armored" then "Clash" else "GithubLightImpact",point,0.75) end
@@ -356,7 +404,7 @@ function Controller.OnEvent(self: GameFeel, event: any)
    local excludes: {Instance}={}
    if source then table.insert(excludes,source.Model) end
    if target then table.insert(excludes,target.Model) end
-   if not shown then self.Vfx:blood(point,direction,excludes) end
+   if not shown and not Hits.on() then self.Vfx:blood(point,direction,excludes) end
    if not impact then Audio.at("Flesh",point,0.7) end
   end
  elseif kind=="KO" and target and target.Kind=="Enemy" then
@@ -400,14 +448,29 @@ function Controller.OnCue(self: GameFeel, cue: any)
   local strength=math.clamp(1.2-(own.Root.Position-at).Magnitude/(radius*2.5),0,1)
   if strength<=0 then return end
   self.Camera:Impulse(own.Root.Position-at,strength,4*strength)
+  if Hits.on() then
+   Hits.ground(self.Folder,at,own.Root.Position-at,math.min(radius,24)); Audio.at("GithubHeavyImpact",at,0.9)
+   return
+  end
   self.Vfx:ring(at,Vector3.yAxis,Color3.fromRGB(237,93,44),math.min(radius,24))
   local excludes: {Instance}={own.Model}
   local source=self.State:Get(cue.Source);if source then table.insert(excludes,source.Model) end
   self.Vfx:rupture(at,own.Root.Position-at,excludes); Audio.at("GithubHeavyImpact",at,0.9)
  elseif cue.Kind=="WeaponReinforced" and cue.Source==own.Id then
   playSlice(self,"AnvilHammer",0.6)
+ elseif cue.Kind=="DashDetail" and Hits.on() then -- how long the server says he cannot be touched; a spammed dodge is shorter, then none
+  local entity=self.State:Get(cue.Source);local seconds=tonumber(cue.Data.iframeDuration)
+  if entity and entity.Model and entity.Root and seconds and (entity.Root.Position-own.Root.Position).Magnitude<60 and os.clock()-(self.Slipped[entity.Model] or 0)>0.6 then
+   Hits.slip(self.Folder,entity.Model,entity.Root,math.min(seconds,0.5))
+  end
  elseif cue.Kind=="BossPhase" and Players.LocalPlayer:GetAttribute("AsuraEncounter")==cue.Data.boss then
   self.Camera:Impulse(Vector3.yAxis,0.7,-5)
+ elseif Hits.on() and Hits.gains(cue.Kind) then
+  local entity=self.State:Get(cue.Source)
+  if entity and entity.Root and (entity.Root.Position-own.Root.Position).Magnitude<=80 then Hits.gained(self.Folder,cue.Kind,entity.Root,Audio.at) end
+ elseif Hits.on() then
+  local at,strength=Hits.landing(cue,own.Root.Position)
+  if at then self.Camera:Impulse(own.Root.Position-at,strength,3*strength) end
  end
 end
 function Controller.PostAnimate(self: GameFeel,dt: number)
@@ -432,6 +495,7 @@ function Controller.Update(self: GameFeel,dt: number)
  watchGuard(self,dt)
  watchSwings(self)
  watchBossSwings(self)
+ watchDodges(self)
 end
 function Controller.Destroy(self: GameFeel)
  for _,disconnect in self.Disconnects do disconnect() end

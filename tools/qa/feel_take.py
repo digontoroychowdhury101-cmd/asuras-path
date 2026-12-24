@@ -24,15 +24,22 @@ MOVING = [down("W"), wait(1.6), press("CapsLock"), wait(1.6), down("D"), up("W")
           down("A"), wait(0.8), press("Space"), wait(1.4), up("A"), wait(0.6), press("CapsLock"), down("W"), wait(1.2), up("W"), wait(0.8)]
 CIRCLING = [press("X"), wait(0.8), down("A"), wait(1.4), up("A"), down("D"), wait(1.4), up("D"), down("S"), wait(1.0), press("Q"), wait(0.7), up("S"),
             down("W"), wait(0.9), up("W"), wait(0.6)]
+# Every way he moves, from behind and from the side: walk (the stage holds his pace for 14 studs), run, sprint, stop, a jump on the
+# spot, a run to the side into a slide, a gentle stop, a running jump.
+LEGS = [down("W"), wait(3.0), press("CapsLock"), wait(1.2), press("CapsLock"), up("W"), wait(1.0), press("Space"), wait(1.7),
+        down("D"), wait(1.0), down("C"), wait(0.8), up("C"), wait(0.5), up("D"), wait(1.0), down("A"), wait(0.7), press("Space"), wait(1.1), up("A"), wait(0.8)]
+# A foe who stands still: one dodge to each side, then two the same way at once.
+DODGES = [press("X"), wait(1.2), down("A"), wait(0.1), press("Q"), wait(0.4), up("A"), wait(1.4), down("D"), wait(0.1), press("Q"), wait(0.4), up("D"), wait(1.4),
+          down("A"), wait(0.1), press("Q"), wait(0.8), press("Q"), wait(0.4), up("A"), wait(1.4)]
 HEAVIES = {"snare": "ChainScythe", "launch": "TwinDaggers"}
-SECONDS = {"moving": 17, "circling": 17, "finish": 17, "mastered": 13, "snare": 17, "launch": 17, "glide": 17, "overhead": 17}  # the rest 27; the frame times need 15
+SECONDS = {"moving": 17, "circling": 17, "legs": 17, "dodge": 15, "finish": 17, "mastered": 13, "snare": 17, "launch": 17, "glide": 17, "overhead": 17}  # the rest 27; the frame times need 15
 # A bright paved floor in the open air, 200 studs over where the player stands: the same for every film, and nothing in the way.
 # Its middle is workspace's FilmFloor. Two tones every 8 studs, so a sliding foot shows.
 FLOOR = """if workspace:GetAttribute("FilmFloor") then return "floor there" end
 local player = game:GetService("Players"):GetPlayers()[1]
 local at = player.Character.HumanoidRootPart.Position + Vector3.new(0, 200, 0)
 local m = Instance.new("Model"); m.Name = "FilmFloor"; m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-for x = -14, 13 do for z = -4, 3 do
+for x = -14, 13 do for z = -8, 7 do
 	local p = Instance.new("Part"); p.Anchored = true; p.Size = Vector3.new(8, 2, 8); p.Position = at + Vector3.new(x * 8 + 4, -1, z * 8 + 4)
 	p.Material = Enum.Material.Slate; p.Color = if (x + z) % 2 == 0 then Color3.fromRGB(150, 146, 138) else Color3.fromRGB(128, 124, 118)
 	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth; p.Parent = m
@@ -52,8 +59,15 @@ workspace:GetAttributeChangedSignal("FeelScene"):Connect(function()
 	local me = C.GetEntityByModel(player.Character)
 	C.RestoreFighter(me)
 	C.ForceWeapon(me, workspace:GetAttribute("FeelWeapon"))
-	C.Teleport(me, CFrame.lookAt(at + Vector3.new(0, 3, if scene == "moving" then 22 elseif scene == "finish" or scene == "mastered" then 4.2 elseif scene == "snare" or scene == "glide" then 12 elseif scene == "launch" then 4.5 elseif scene == "scythe" then 9 else 5.5), at + Vector3.new(0, 3, 0)))
-	if scene ~= "moving" then
+	C.Teleport(me, CFrame.lookAt(at + Vector3.new(0, 3, if scene == "moving" then 22 elseif scene == "legs" then 54 elseif scene == "finish" or scene == "mastered" then 4.2 elseif scene == "snare" or scene == "glide" then 12 elseif scene == "launch" then 4.5 elseif scene == "scythe" then 9 else 5.5), at + Vector3.new(0, 3, 0)))
+	if scene == "legs" then
+		local e = C.GetEntity(me)
+		e.Pace = 0.42
+		task.spawn(function()
+			while workspace:GetAttribute("FeelScene") == "legs" and e.Root.Position.Z > at.Z + 40 do task.wait() end
+			e.Pace = 1
+		end)
+	elseif scene ~= "moving" then
 		foe = C.SpawnEnemy({ Name = "FeelFoe", Weapon = "Unarmed", CFrame = CFrame.lookAt(at + Vector3.new(0, 3, 0), at + Vector3.new(0, 3, 6)) })
 	end
 	if scene == "bulwark" then
@@ -64,7 +78,7 @@ workspace:GetAttributeChangedSignal("FeelScene"):Connect(function()
 		e.Root.CFrame = CFrame.new(at + Vector3.new(14, e.Humanoid.HipHeight + e.Root.Size.Y * 0.5, 0))
 		e.Root.Anchored = true
 	end
-	workspace:SetAttribute("FeelReady", scene .. (if scene == "moving" or foe then " ready" else " no foe"))
+	workspace:SetAttribute("FeelReady", scene .. (if scene == "moving" or scene == "legs" or foe then " ready" else " no foe"))
 end)
 workspace:GetAttributeChangedSignal("FeelWalk"):Connect(function() -- 6 studs off, from the player's right round their back to the left and home
 	local e, began, swung = C.GetEntity(bull), os.clock(), 0
@@ -155,6 +169,25 @@ local c = run.RenderStepped:Connect(function()
 end)
 task.wait(9); c:Disconnect(); return table.concat(out, "\\n")"""
 
+# Frame by frame while the locked view turns: how far it turned, and how far the line to the foe did.
+LOCKED = """local run, cam, out, began = game:GetService("RunService"), workspace.CurrentCamera, {}, os.clock()
+local me, foe = game:GetService("Players").LocalPlayer.Character.HumanoidRootPart, nil
+for _, m in workspace:GetDescendants() do if m:IsA("Model") and m.Name == "FeelFoe" then foe = m end end
+if not foe then return "no foe found" end
+local function yaw(v) return math.deg(math.atan2(v.X, -v.Z)) end
+local function apart(a, b) return (a - b + 180) % 360 - 180 end
+local view, line = yaw(cam.CFrame.LookVector), yaw(foe:GetPivot().Position - me.Position)
+local c = run.RenderStepped:Connect(function()
+	local v, l = yaw(cam.CFrame.LookVector), yaw(foe:GetPivot().Position - me.Position)
+	if math.abs(apart(v, view)) > 0.1 or math.abs(apart(l, line)) > 0.1 then
+		local a, b = cam.CFrame:PointToObjectSpace(me.Position), cam.CFrame:PointToObjectSpace(foe:GetPivot().Position)
+		table.insert(out, string.format("%.3f s view %+.1f line %+.1f, foe %+.0f and he %+.0f deg from the middle", os.clock() - began, apart(v, view), apart(l, line),
+			math.deg(math.atan2(b.X, -b.Z)), math.deg(math.atan2(a.X, -a.Z))))
+	end
+	view, line = v, l
+end)
+task.wait(11); c:Disconnect(); return table.concat(out, "\\n")"""
+
 # Once a second: how high the lens stands over the player's feet, and how far under and over the picture's middle he and the foe are.
 OVERHEAD = """local cam, out = workspace.CurrentCamera, {}
 local me = game:GetService("Players").LocalPlayer.Character.HumanoidRootPart
@@ -167,6 +200,25 @@ for _ = 1, 11 do
 	task.wait(1)
 end
 return table.concat(out, "\\n")"""
+
+
+def watch(take):
+    """take.rolling is set while a film is being recorded: film() may need 3 or 12 s to bring Studio to the front first."""
+    take.rolling, plain = threading.Event(), take.tool
+
+    def tool(name, **given):
+        reply = plain(name, **given)
+        if name == "video_capture":
+            (take.rolling.set if given.get("is_start") else take.rolling.clear)()
+        return reply
+
+    take.tool = tool
+
+
+def rolling(take):
+    if not take.rolling.wait(60):
+        raise Refused("nothing was being recorded after 60 s")
+    time.sleep(0.8)
 
 
 def keys(take, actions):
@@ -183,7 +235,7 @@ def strikes(take, size):
 
 
 def act(take, scene, row, size):
-    time.sleep(6)  # film() focuses and checks the view for about 5 s before it records
+    rolling(take)
     if scene in SETS and scene != "finish":
         strikes(take, size)
     elif scene in HEAVIES:
@@ -196,6 +248,11 @@ def act(take, scene, row, size):
         for how in ("live", "die") if scene == "finish" else ("master",):
             take.luau(f'workspace:SetAttribute("FeelBreak", ""); workspace:SetAttribute("FeelBreak", "{how}") return "ok"', "Server")
             keys(take, [press("V"), wait(3.2)])  # the call itself takes about 2 s
+    elif scene == "dodge":
+        reading = threading.Thread(target=lambda: row.update(lens=take.luau(LOCKED)))
+        reading.start()
+        keys(take, DODGES)
+        reading.join()
     elif scene == "overhead":
         keys(take, [press("X"), wait(0.5)])
         take.luau('workspace:SetAttribute("FeelRise", os.clock()) return "ok"', "Server")
@@ -221,14 +278,15 @@ def act(take, scene, row, size):
         keys(take, [press("X")])
         reading.join()
     else:
-        keys(take, MOVING if scene == "moving" else CIRCLING)
+        keys(take, {"moving": MOVING, "legs": LEGS}.get(scene, CIRCLING))
     row["state"] = take.luau('return tostring(game:GetService("Players").LocalPlayer.Character:GetAttribute("AsuraState"))')
 
 
 def run(take, label, wanted=(), with_clips=False):
-    wanted = list(wanted) or list(dict.fromkeys(["moving", "circling", "finish", "mastered", "glide", "overhead", *HEAVIES, *SETS, "bulwark"]))
-    assert all(s in ("moving", "circling", "finish", "mastered", "glide", "overhead", "bulwark", *HEAVIES, *SETS) for s in wanted), "scenes: moving circling finish mastered glide overhead bulwark " + " ".join([*HEAVIES, *SETS])
+    wanted = list(wanted) or list(dict.fromkeys(["moving", "legs", "circling", "dodge", "finish", "mastered", "glide", "overhead", *HEAVIES, *SETS, "bulwark"]))
+    assert all(s in ("moving", "legs", "circling", "dodge", "finish", "mastered", "glide", "overhead", "bulwark", *HEAVIES, *SETS) for s in wanted), "scenes: moving circling finish mastered glide overhead bulwark " + " ".join([*HEAVIES, *SETS])
     script, log = _tool("jian").script, {}
+    watch(take)
     take.note("stage", take.luau(FLOOR, "Server") + ", " + take.luau(STAGE, "Server"))
     time.sleep(5)
     for clips in [False] + [True] * with_clips:
@@ -246,7 +304,7 @@ def run(take, label, wanted=(), with_clips=False):
             size = [float(v) for v in take.luau('local v = workspace.CurrentCamera.ViewportSize return v.X .. "," .. v.Y').strip('"').split(",")]
             name, row = f"{label}_{scene}" + ("_clips" if clips else ""), {}
             acting = threading.Thread(target=act, args=(take, scene, row, size))
-            timing = threading.Thread(target=lambda: (time.sleep(7), row.update(frames=take.luau(FRAMES))))
+            timing = threading.Thread(target=lambda: (rolling(take), row.update(frames=take.luau(FRAMES))))
             acting.start(); timing.start()
             row["video"] = str(take.film(name, SECONDS.get(scene, 27)))
             acting.join(); timing.join()

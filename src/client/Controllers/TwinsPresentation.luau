@@ -16,8 +16,6 @@ local Data = require(Shared:WaitForChild("TwinsPresentationData")) :: any
 local Audio = require(script.Parent:WaitForChild("SpatialAudio")) :: any
 local Anim = require(script.Parent:WaitForChild("BossAnimations")) :: any
 local Oath = require(script.Parent:WaitForChild("TwinOath")) :: any
-local Cinematics = require(script.Parent:WaitForChild("BossCinematics")) :: any
-local COURT = (require(Shared:WaitForChild("WorldDefinitions")) :: any).Bosses[Data.Boss].Arena
 
 local Twins = {}
 Twins.__index = Twins
@@ -25,7 +23,6 @@ Twins.__index = Twins
 -- States in which a Twin's move has been cut short: its impact never comes.
 local CUT = { StanceBroken = true, GuardBroken = true, Hitstun = true, DeathblowVictim = true, KO = true }
 local ENDS = { BossReset = true, BossDefeated = true }
-local WALL = 4 -- studs the camera keeps from the court's edge
 local PAIR = 60 -- studs: further apart than this the shot would hold two specks, so it frames the one who swears
 
 type Member = { Id: number, Plan: any, Started: boolean, Track: any?, From: number, Seek: number }
@@ -81,9 +78,6 @@ function Twins.pair(self: any, cue: any): { number }?
 	local id = Oath.fallen(cue)
 	local swears, fell = self.State:Get(cue.Source), id and self.State:Get(id)
 	if not swears or not swears.Root or not fell or not fell.Root or (swears.Root.Position - fell.Root.Position).Magnitude > PAIR then return nil end
-	-- The further apart they are the further back it stands; past the court's wall it would film the stone.
-	local view = Cinematics.pairFrame(swears.Root.CFrame, { swears.Root.Position, fell.Root.Position }, math.max(Cinematics.span(swears.Model), Cinematics.span(fell.Model)))
-	if math.abs(view.X - COURT.Center.X) > COURT.Size.X / 2 - WALL or math.abs(view.Z - COURT.Center.Z) > COURT.Size.Z / 2 - WALL then return nil end
 	return { cue.Source, id }
 end
 

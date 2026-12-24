@@ -78,10 +78,15 @@ def luau(job, src):
 DUSK = dict(amb=[.34, .36, .44], sun=[.5, .42, .34], dir=[.5, .7, .35], fog=[.30, .32, .38], sky=[.33, .36, .43], ground=[.42, .41, .40])
 DAY = dict(amb=[.55, .57, .6], sun=[.62, .58, .5], dir=[.4, .85, .3], fog=[.68, .74, .8], sky=[.62, .72, .84], ground=[.62, .58, .5])
 NIGHT = dict(amb=[.10, .12, .18], sun=[.12, .14, .2], dir=[-.3, .8, .3], fog=[.05, .06, .09], sky=[.04, .05, .08], ground=[.36, .36, .38])
-CAMS = {"player": ([4.5, 7.5, 9.5], [0.6, 3.6, -9]), "close": ([2.5, 4.6, 7], [0, 3, 0]), "side": ([26, 9, 2], [0, 3, -9]), "far": ([5, 16, 32], [0, 3, -14]), "foe": ([2.5, 8, -26], [0, 3, -4]), "top": ([0, 42, 4], [0, 0, -9])}
+GRASS = {**DAY, "ground": [.40, .46, .20]}  # with a job that sets w.Ground.Material
+CAMS = {"player": ([4.5, 7.5, 9.5], [0.6, 3.6, -9]), "close": ([2.5, 4.6, 7], [0, 3, 0]), "side": ([26, 9, 2], [0, 3, -9]), "far": ([5, 16, 32], [0, 3, -14]), "foe": ([2.5, 8, -26], [0, 3, -4]), "top": ([0, 42, 4], [0, 0, -9]), "court": ([1.5, 7, 12], [0, 8.6, -14]), "over": ([0, 150, 60], [0, 0, -14])}
 
 
 def draw(frames, tex, env, cam, w, h):
+    # A strip with no picture is a solid plank in the game. Undrawn here, it hid the swing ribbon's planks until a Studio film (24 Dec).
+    tex = {**tex, "plain": Image.new("RGBA", (4, 4), "white")}
+    for f in frames:
+        for o in f["beams"] + f["trails"]: o["tex"] = o["tex"] or "plain"
     used = {t for f in frames for k in ("beams", "ems", "trails", "gui") for t in [o["tex"] for o in f[k]] if t}
     data, missing = {}, sorted(used - set(tex))
     for key in used & set(tex):
@@ -123,7 +128,7 @@ def main():
     frames = [json.loads(l[6:]) for l in text.splitlines() if l.startswith("FRAME ")]
     print("\n".join(l for l in text.splitlines() if not l.startswith("FRAME ")))
     w, h = map(int, o.size.split("x"))
-    images = draw(frames, textures(), {"dusk": DUSK, "day": DAY, "night": NIGHT}[o.env], o.cam, w, h)
+    images = draw(frames, textures(), {"dusk": DUSK, "day": DAY, "night": NIGHT, "grass": GRASS}[o.env], o.cam, w, h)
     rise, at = flash(images); print(f"FLASH worst rise {rise:.3f} at {at:.2f}s (cap 0.05)")
     print("BUSIEST parts %d emitters %d beams %d lights %d" % tuple(max(len(f[k]) for f in frames) for k in ("parts", "ems", "beams", "lights")))
     out = Path(o.out); out.mkdir(parents=True, exist_ok=True); name = o.name or Path(o.job).stem

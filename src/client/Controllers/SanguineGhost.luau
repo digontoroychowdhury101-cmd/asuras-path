@@ -4,6 +4,7 @@ local Ghost = {}
 local NAMES = { Head = true, UpperTorso = true, LowerTorso = true, Torso = true,
 	LeftUpperArm = true, RightUpperArm = true, LeftUpperLeg = true, RightUpperLeg = true }
 function Ghost.dodge(ctx: any, model: Model)
+	if workspace:GetAttribute("AsuraNewHitLooks") == true then return end -- his limbs' boxes; HitLooks.slip shows the safe part instead
 	local group = ctx:Group("SanguineDodgeAfterimage", 0.4)
 	if not group then return end
 	for _, limb in model:GetChildren() do

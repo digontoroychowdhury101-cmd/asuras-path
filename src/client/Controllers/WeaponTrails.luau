@@ -15,6 +15,7 @@ local Assets = require(Shared.Shared.PresentationAssets)
 local Strike = require(Shared.Simulation.StrikeGeometry)
 local Trajectories = require(Shared.Shared.StrikeTrajectories)
 local PlaybackScale = require(script.Parent.PlaybackScale)
+local Smear = require(script.Parent.BladeSmear)
 local Controller = {}
 Controller.__index = Controller
 -- Each weapon family's own trail (styl-vfx coverage B2, 12 Dec): a colour keyed by weapon id, and a width where the weapon's
@@ -44,9 +45,9 @@ local BAND = "rbxassetid://139546609674187"
 local SOFT = 1.6 -- the picture fades toward its sides; this much wider reads as the same weight
 task.spawn(function()
 	pcall(function()
-		local band = Instance.new("Beam")
-		band.Texture = BAND
-		game:GetService("ContentProvider"):PreloadAsync({ band })
+		local band, glow = Instance.new("Beam"), Instance.new("ParticleEmitter")
+		band.Texture, glow.Texture = BAND, "rbxassetid://86438915917473" -- the soft swell of a hit too (SanguineGeometry.pulse)
+		game:GetService("ContentProvider"):PreloadAsync({ band, glow })
 	end)
 end)
 -- How broad the stroke is a share `k` of the way along: drawn out thin where it starts, heaviest past its middle, pointed at its end.
@@ -54,6 +55,20 @@ local function swell(k: number): number return math.max(0.06, math.sin(math.pi *
 
 -- Segments still shrinking: full width at each end, age on their fighter's clip clock (real time for the debug outline).
 local fading: { [Beam]: { Width0: number, Width1: number, Age: number, Model: Model? } } = setmetatable({}, { __mode = "k" }) :: any
+
+-- The new look (BladeSmear, off by default): each trail's smear, aged on its fighter's clip clock like the segments above.
+local smears: { [Smear.Smear]: Model } = {}
+local frame = 1 / 30 -- seconds covered by this update; places the blade passed within it are spread over it
+
+local function smearOn(carrier: BasePart, model: Model, move: string?, color: Color3, style: Style?): Smear.Smear?
+	if not Smear.on() then
+		return nil
+	end
+	local smear = Smear.new(carrier, { Edge = color:Lerp(Color3.new(1, 1, 1), if style then 0.2 else 0.55), Body = color,
+		Heavy = move ~= nil and not string.match(move, "_L%d+$"), Light = if style then 0 else nil })
+	smears[smear] = model
+	return smear
+end
 
 -- `bend`: both ends know which way the tip runs there (point), and the piece bows from one to the other. A cut is baked as three or four
 -- places 40 degrees apart; laid straight between them it was a wire hoop with corners (the Monk's film, version 833, 24 Dec).
@@ -79,6 +94,11 @@ end
 
 local function age(step: number)
 	local now = os.clock()
+	for smear, model in smears do
+		if not smear.Carrier.Parent or not smear:step(step * PlaybackScale.of(model, now)) then
+			smears[smear] = nil
+		end
+	end
 	for item, f in fading do
 		f.Age += step * (if f.Model then (PlaybackScale.of(f.Model, now)) else 1)
 		local left = math.max(0, 1 - f.Age / FADE)
@@ -117,8 +137,16 @@ local function strikeFrame(root: CFrame, yaw: number?): CFrame
 end
 
 -- One growing trail. `tipAt(index)` gives a world-space tip and hilt for each sample passed since the last call.
-type Ribbon = { Key: string, Model: Model, Carrier: BasePart, Last: Attachment?, Drawn: number, Color: Color3, Width: number, Debug: boolean?, Style: Style? }
+type Ribbon = { Key: string, Model: Model, Carrier: BasePart, Last: Attachment?, Drawn: number, Color: Color3, Width: number, Debug: boolean?, Style: Style?, Smear: Smear.Smear? }
 type GenericTrail = { Strike: Strike.Strike, Ribbon: Ribbon }
+
+-- A baked thrust: its tip hardly moves while it hits.
+local function thrusts(data: any): boolean
+	local hx, hy, hz, ax, ay, az = Trajectories.segment(data, 0, 0, 1)
+	local _, _, _, bx, by, bz = Trajectories.segment(data, 1, 0, 1)
+	local tip = Vector3.new(ax, ay, az)
+	return (Vector3.new(bx, by, bz) - tip).Magnitude < 0.35 * (tip - Vector3.new(hx, hy, hz)).Magnitude
+end
 
 -- One soft streak from `hand` to `tip`, thin where it starts, broadest past its middle, pointed at its end.
 local function streak(ribbon: Ribbon, hand: Vector3, tip: Vector3)
@@ -131,10 +159,16 @@ local function streak(ribbon: Ribbon, hand: Vector3, tip: Vector3)
 end
 
 -- `count`: how many samples the whole swing has.
-local function grow(ribbon: Ribbon, upTo: number, count: number, tipAt: (number) -> (Vector3, Vector3))
-	local carrier, pieces = ribbon.Carrier, math.max(count - 1, 1)
-	for index = ribbon.Drawn + 1, upTo do
+local function grow(ribbon: Ribbon, upTo: number, count: number, tipAt: (number) -> (Vector3, Vector3), data: any)
+	local carrier, from, pieces = ribbon.Carrier, ribbon.Drawn, math.max(count - 1, 1)
+	for index = from + 1, upTo do
 		local tip, hilt = tipAt(index)
+		if ribbon.Smear then
+			if index == 1 and data and thrusts(data) then ribbon.Smear:pierce(tip, hilt) end
+			ribbon.Smear:add(tip, hilt, frame * (upTo - index) / (upTo - from))
+			ribbon.Drawn = index
+			continue
+		end
 		-- a stab: the tip hardly moves (a full circle also ends where it began, but is far off halfway), and along its path the trail is a lump
 		if index == 1 and not ribbon.Style then
 			local ends = tipAt(count)
@@ -232,8 +266,9 @@ local function bakedTrail(self: any, id: number, root: BasePart, model: Model, d
 	if not ribbon then
 		local weapon = string.split(key, "_")[1]
 		local style = if move then STYLES[move] else nil
-		ribbon = { Key = key, Model = model, Carrier = carrierAt(self.Folder, root.CFrame), Last = nil, Drawn = 0,
-			Color = (COLORS :: any)[weapon] or DEFAULT_COLOR, Width = if style then style.Width else WIDTHS[weapon] or 0.3, Debug = debug, Style = style }
+		local color, carrier = (COLORS :: any)[weapon] or DEFAULT_COLOR, carrierAt(self.Folder, root.CFrame)
+		ribbon = { Key = key, Model = model, Carrier = carrier, Last = nil, Drawn = 0,
+			Smear = smearOn(carrier, model, move, if style then style.Color else color, style), Color = color, Width = if style then style.Width else WIDTHS[weapon] or 0.3, Debug = debug, Style = style }
 		self.Ribbons[id] = ribbon
 	end
 	if ribbon.Drawn >= #samples then
@@ -241,13 +276,13 @@ local function bakedTrail(self: any, id: number, root: BasePart, model: Model, d
 	end
 	local span = math.max(data.ClipActiveEnd - data.ClipContact, 1e-3)
 	local reached = 1 + math.floor(math.clamp((clip - data.ClipContact) / span, 0, 1) * (#samples - 1) + 1e-6)
-	local frame = strikeFrame(root.CFrame, if strike then strike.Yaw else nil) * CFrame.new(0, 0, short or 0) -- a step cut short of a foe
+	local at = strikeFrame(root.CFrame, if strike then strike.Yaw else nil) * CFrame.new(0, 0, short or 0) -- a step cut short of a foe
 	local bonus = if strike then strike.Bonus else 0
 	local scale = if strike then strike.Scale else model:GetScale()
 	grow(ribbon, reached, #samples, function(index: number): (Vector3, Vector3)
 		local hx, hy, hz, tx, ty, tz = Trajectories.segment(data, (index - 1) / math.max(#samples - 1, 1), bonus, scale)
-		return frame:PointToWorldSpace(Vector3.new(tx, ty, tz)), frame:PointToWorldSpace(Vector3.new(hx, hy, hz))
-	end)
+		return at:PointToWorldSpace(Vector3.new(tx, ty, tz)), at:PointToWorldSpace(Vector3.new(hx, hy, hz))
+	end, data)
 end
 
 -- The trail of a swing with no local baked clip, on the server's strike clock along what it selected.
@@ -259,7 +294,7 @@ local function strikeTrail(self: any, id: number, root: BasePart, now: number)
 	local strike, ribbon = entry.Strike, entry.Ribbon
 	-- A tall boss's blow is swept lower than his root (AsuraStrikeDrop, studs, set with the strike): drawn at the root it flew over the player's head.
 	local drop = tonumber(ribbon.Model:GetAttribute("AsuraStrikeDrop")) or 0
-	local frame = strikeFrame(root.CFrame - Vector3.yAxis * drop, strike.Yaw)
+	local at = strikeFrame(root.CFrame - Vector3.yAxis * drop, strike.Yaw)
 	local data = if strike.Baked and strike.Move then Trajectories.forMove(strike.Move) else nil
 	local shape = { Arc = strike.Arc, Reach = strike.Reach, Lunge = strike.Lunge }
 	if data or strike.Arc > Strike.SlashArc then
@@ -273,14 +308,24 @@ local function strikeTrail(self: any, id: number, root: BasePart, now: number)
 			else
 				hx, hy, hz, tx, ty, tz = Strike.segment(shape, progress, 0)
 			end
-			return frame:PointToWorldSpace(Vector3.new(tx, ty, tz)), frame:PointToWorldSpace(Vector3.new(hx, hy, hz))
-		end)
+			local tip, hilt = Vector3.new(tx, ty, tz), Vector3.new(hx, hy, hz)
+			-- The generic sweep starts at the body; about half of it is weapon, and only that much is smeared.
+			return at:PointToWorldSpace(tip), at:PointToWorldSpace(if ribbon.Smear and not data then tip:Lerp(hilt, 0.5) else hilt)
+		end, data)
 		if reached > steps then
 			finishGeneric(self.Generic, id)
 		end
+	elseif ribbon.Smear then
+		local ax, ay, az, bx, by, bz = Strike.segment(shape, 1, 0)
+		local from, to = at:PointToWorldSpace(Vector3.new(ax, ay, az)), at:PointToWorldSpace(Vector3.new(bx, by, bz))
+		for index = 0, 4 do
+			ribbon.Smear:add(from:Lerp(to, 0.2 + index * 0.2), from, frame * (4 - index) / 4)
+		end
+		ribbon.Smear:pierce(to, from)
+		finishGeneric(self.Generic, id)
 	elseif not ribbon.Last then
 		local ax, ay, az, bx, by, bz = Strike.segment(shape, 1, 0)
-		streak(ribbon, frame:PointToWorldSpace(Vector3.new(ax, ay, az)), frame:PointToWorldSpace(Vector3.new(bx, by, bz)))
+		streak(ribbon, at:PointToWorldSpace(Vector3.new(ax, ay, az)), at:PointToWorldSpace(Vector3.new(bx, by, bz)))
 		finishGeneric(self.Generic, id)
 	end
 end
@@ -329,11 +374,13 @@ local function updateTrails(self: any, now: number)
 			if debug then
 				draw(self.Folder, root, fresh)
 			end
-			if not data then
+			-- A fighter whose own blade is already smeared (ShenPresentation) gets no second stroke.
+			if not data and not (Smear.on() and e.Model:GetAttribute("AsuraOwnSmear")) then
 				finishGeneric(self.Generic, id)
 				local style = if fresh.Move then STYLES[fresh.Move] else nil
-				self.Generic[id] = { Strike = fresh, Ribbon = { Key = record, Model = e.Model, Carrier = carrierAt(self.Folder, CFrame.new(root.Position)),
-					Last = nil, Drawn = 0, Color = (COLORS :: any)[fresh.Weapon] or DEFAULT_COLOR, Width = if style then style.Width else WIDTHS[fresh.Weapon] or 0.32,
+				local color, carrier = (COLORS :: any)[fresh.Weapon] or DEFAULT_COLOR, carrierAt(self.Folder, CFrame.new(root.Position))
+				self.Generic[id] = { Strike = fresh, Ribbon = { Key = record, Model = e.Model, Carrier = carrier,
+					Smear = smearOn(carrier, e.Model, fresh.Move, if style then style.Color else color, style), Last = nil, Drawn = 0, Color = color, Width = if style then style.Width else WIDTHS[fresh.Weapon] or 0.32,
 					Debug = debug, Style = style } :: Ribbon }
 			end
 		end
@@ -348,11 +395,11 @@ end
 
 function Controller.Update(self: any, dt: number)
 	self.Tick += dt
-	if self.Tick < 1 / 30 then
+	if self.Tick < 1 / 30 and not Smear.on() then -- the smear follows the blade every frame
 		return
 	end
 	local step = self.Tick
-	self.Tick = 0
+	self.Tick, frame = 0, step
 	age(step)
 	for id in self.Seen do
 		if not self.State:Get(id) then
@@ -384,6 +431,7 @@ end
 
 function Controller.Destroy(self: any)
 	self.Folder:Destroy()
+	table.clear(smears)
 	table.clear(self.Seen)
 	table.clear(self.Ribbons)
 	table.clear(self.Generic)
