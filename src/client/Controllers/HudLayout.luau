@@ -92,6 +92,14 @@ function Layout.toastBottom(height: number): number
 	return math.max(Layout.Toast.Bottom, Layout.vitalsTop(height) + 8)
 end
 
+-- Pixels the Controls and Codex plates step down on a very low window, where the map reaches them (film 367, 844 x 390). The plates hang in
+-- the screen below Roblox's top bar.
+local TOP_BAR = 58
+function Layout.columnDrop(height: number): number
+	local map, plate = Layout.Regions.Minimap, Layout.Regions.ControlsPill
+	return math.max(0, map.Offset[2] + map.Size[2] * map.Base * Layout.factor(height) + 8 - ((height - TOP_BAR) * plate.At[2] + plate.Offset[2]))
+end
+
 -- On-screen rectangle of a region (UIScale scales about the anchor point).
 function Layout.rect(name: string, width: number, height: number): Rect
 	local r = (Layout.Regions :: any)[name] :: Region

@@ -93,6 +93,14 @@ check("codex button geometry (its HudLayout region)", has(C .. "DialogueControll
 check("controls plate shares the Codex plate's column, width and scale", Layout.Regions.ControlsPill.Offset[1] == Layout.Regions.Codex.Offset[1]
 	and Layout.Regions.ControlsPill.Size[1] == Layout.Regions.Codex.Size[1]
 	and Layout.Regions.ControlsPill.Base == Layout.Regions.Codex.Base and Layout.Regions.ControlsPill.At[2] == Layout.Regions.Codex.At[2])
+for _, h in { 390, 420, 450, 503, 720, 1080, 1440 } do -- film 367: at 390 the map lay over the word Controls. In the space below the top bar
+	local drop, map = Layout.columnDrop(h), Layout.rect("Minimap", h * 16 / 9, h)
+	local top = (h - 58) * 0.55 - 40 + drop
+	check("the map leaves the Controls plate free at " .. h, map.Y + map.H <= top)
+	check("the Codex plate stays on screen at " .. h, top + 70 <= h - 58)
+	check("ordinary windows keep the plates' place at " .. h, h < 480 or drop == 0)
+end
+check("both plates step down together", has(C .. "ControlsCard.luau", "slot.Offset[2] + Layout.columnDrop(v.Y)") and has(C .. "DialogueController.luau", "slot.Offset[2]+Layout.columnDrop(v.Y)"))
 check("card uses the reserved band", has(C .. "ControlsCard.luau", "Layout.modal") and not has(C .. "ControlsCard.luau", "UDim2.new(0.5, 0, 1, -16)"))
 check("vitals bound once (no competing scales)", not has(C .. "InterfaceController.luau", "frame.Destroying:Once(HudKit.bindScale(frame, 0.78))"))
 

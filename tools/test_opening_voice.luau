@@ -117,7 +117,7 @@ local SPOKEN = {
 	"You are the Emissary, a phantom without an afterlife. [pause] The ferryman will not carry a soul still bound by six chains.",
 	"Lay the six sovereigns to rest. [pause] Harvest /tʃiː/. Kindle the altars. Choose your path beyond death.",
 }
-local LENGTHS = { 5.72, 8.67, 9.87, 8.83 } -- the normalised clips (audio/normalised/manifest_opening.csv)
+local LENGTHS = { 8.05, 10.20, 12.01, 10.02 } -- Lin's second voice, 24 Dec 2026 (evidence/cutscenes/lin_casting/CASTING.md)
 local function plain(text: string): string
 	local lowered = string.gsub(string.lower(text), "/tʃiː/", "qi")
 	return (string.gsub(lowered, "%.$", ""))
@@ -133,8 +133,8 @@ end
 check(Voice.Cards[1].Sub == "THE SPLINTERING", "card 1 names the Splintering (creator's rename, 2 Dec)")
 
 -- 2. The timing table: card start, second line in, card out. Each card fades out over 0.77 s (FADE * 0.7).
-local TABLE = { { 0.00, 4.93, 6.77 }, { 7.54, 13.19, 17.26 }, { 18.03, 23.96, 28.95 }, { 29.72, 33.45, 39.60 } }
-local OUT, VEIL = 0.77, 40.37
+local TABLE = { { 0.00, 6.74, 9.10 }, { 9.87, 16.24, 21.12 }, { 21.89, 28.64, 34.95 }, { 35.72, 39.82, 46.79 } }
+local OUT, VEIL = 0.77, 47.56
 do
 	local start = 0
 	for index, card in Voice.Cards do
@@ -143,7 +143,7 @@ do
 			"card " .. index .. " matches the timing table")
 		start += Voice.ends(card) + OUT
 	end
-	check(near(start, VEIL, 0.006), "the veil lifts 40.37 s after the first card")
+	check(near(start, VEIL, 0.006), "the veil lifts 47.56 s after the first card")
 end
 
 -- 3. The prologue on the virtual clock.
@@ -251,7 +251,7 @@ end
 check(#heard == 4, "all four clips are heard")
 local veilAt = nil
 for _, tween in tweens do if tween.Target == full.Veil and tween.Goal.BackgroundTransparency == 1 then veilAt = tween.At; break end end
-check(near(veilAt, t0 + VEIL), "the veil lifts 40.37 s after the first card")
+check(near(veilAt, t0 + VEIL), "the veil lifts 47.56 s after the first card")
 check(near(full.Ended, t0 + VEIL + 1.4) and full.Faced == "spawn facing", "play returns once the veil is gone, camera behind the avatar")
 check(full.Menus[2] and full.Menus[2][1] == false and full.Menus[2][2] == "Prologue" and full.Ui.PrologueActive == false, "control returns when the prologue ends")
 check(full.Banner and full.Banner[1] == "WALK THE ASURA'S PATH" and full.Ui.HandoffUntil ~= nil, "the handoff banner follows")
@@ -358,7 +358,7 @@ for index = 1, 4 do
 end
 -- The upload ledger and the slots agree: an Approved row is wired with its own id, any other row stays blank.
 -- Rows are read by pattern (the Lune shim has no JSON decoder); each row lists cueKey and assetId first.
-local ledger = fs.readFile("assets/OPENING_VO_UPLOADED.json")
+local ledger = fs.readFile("assets/SFX_LIN_OPENING_UPLOADED.json")
 local rows = 0
 check(type(shippedAudio.Chant_Opening) == "string", "the chant has its slot")
 for key, id, state in string.gmatch(ledger, '"cueKey": "(Voice_Opening_%d)",%s*"assetId": "([^"]*)".-"moderationState": "(%a*)"') do

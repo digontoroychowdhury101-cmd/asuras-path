@@ -394,6 +394,14 @@ for id, key, state in string.gmatch(fs.readFile("assets/SFX_GROUPB20_UPLOADED.js
 	if state == "Approved" then revoiced[key] = "rbxassetid://" .. id end
 end
 check(monk == 1, "the Group B ledger replaces one slice bark")
+-- Lin's second voice (creator, 24 Dec) replaces all twelve of her world lines; the older ledgers keep her first ids.
+local lin = 0
+for key, id, state in string.gmatch(fs.readFile("assets/SFX_LIN_WORLD_UPLOADED.json"), '"cueKey": "(Voice_Lin_%w+)",%s*"assetId": "([^"]+)".-"moderationState": "(%a+)"') do
+	lin += 1
+	if state == "Approved" then revoiced[key] = id end
+	check(state == "Approved" and shipped[key] == id, key .. " speaks in Lin's second voice")
+end
+check(lin == 12, "the ledger of Lin's second voice lists her twelve world lines")
 local ledger = fs.readFile("assets/RD_SLICE_AUDIO_UPLOADED.json")
 local rows = 0
 for key, id, state in string.gmatch(ledger, '"cueKey": "([%w_]+)",%s*"assetId": "([^"]+)".-"moderationState": "(%a+)"') do

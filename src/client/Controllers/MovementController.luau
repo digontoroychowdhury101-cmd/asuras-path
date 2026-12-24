@@ -2,6 +2,7 @@
 -- Client-owned locomotion. Combat dash grants retain ownership of stamina and invulnerability.
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
 local Settings = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath"):WaitForChild("Shared"):WaitForChild("CombatSettings") :: ModuleScript).Movement
 local WetSlip = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath"):WaitForChild("Shared"):WaitForChild("WetSlip") :: ModuleScript)
 local WorldState = require(script.Parent:WaitForChild("WorldStateController") :: ModuleScript)
@@ -173,7 +174,11 @@ local function slick(self: MovementController, humanoid: Humanoid, root: BasePar
 			dry(self)
 			return
 		end
-		root.AssemblyLinearVelocity = Vector3.new(velocity.X, root.AssemblyLinearVelocity.Y, velocity.Z)
+		-- The Humanoid carries him: with the velocity written here he got 0.6 studs of the 2.5 (film 387). Only for the physics: a dodge
+		-- or a blow pressed now reads MoveDirection, and so does the next slip step.
+		local steer = humanoid.MoveDirection
+		humanoid:Move(Vector3.new(velocity.X, 0, velocity.Z) / math.max(humanoid.WalkSpeed, 1))
+		RunService.PostSimulation:Once(function() humanoid:Move(steer) end)
 	end
 	if self.Model then -- letting go: FighterAnimations brakes him at once. A turn keeps its running legs.
 		self.Model:SetAttribute("AsuraSlipping", if slipping and wanted.Magnitude < 1 then true else nil)

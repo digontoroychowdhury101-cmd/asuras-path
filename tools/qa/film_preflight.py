@@ -31,6 +31,7 @@ import studio_mcp  # noqa: E402
 
 PLACE = 118614906972571
 MAX_CPU, MIN_FREE_GB = 70, 1.0  # Studio's own Play needs about 1 GB more than Edit on this 15 GB PC
+MIN_DISK_GB = 15  # a Play short of memory took 11 GB of disk within a minute (24 Dec), most likely Windows' swap file growing
 
 LOAD = r'''$n=0;$s=0; 1..%d | %%{ $s += (Get-Counter '\Processor(_Total)\%% Processor Time').CounterSamples[0].CookedValue; $n++ }
 "$([math]::Round($s/$n)) $([math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB,1))"'''
@@ -182,6 +183,9 @@ class Take:
             raise Refused(f"the PC is busy: {cpu:.0f}% CPU over a minute (limit {MAX_CPU}%)")
         if free < MIN_FREE_GB:
             raise Refused(f"only {free} GB of memory free (need {MIN_FREE_GB})")
+        disk = shutil.disk_usage(HERE).free / 2**30
+        if disk < MIN_DISK_GB:
+            raise Refused(f"only {disk:.1f} GB of disk free (need {MIN_DISK_GB})")
         self.sid = ""
         studios = [s for s in json.loads(self.tool("list_roblox_studios"))["studios"] if s.get("placeId") == PLACE]
         if len(studios) != 1:

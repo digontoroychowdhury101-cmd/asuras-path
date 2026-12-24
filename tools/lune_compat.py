@@ -57,7 +57,7 @@ def snapshot():
     for path in sorted((ROOT / "assets").glob("*.md")):
         files[path.relative_to(ROOT).as_posix()] = path.read_text()
     for rel in ("default.project.json", "assets/FOUNDRY_KIT_UPLOADED.json", "assets/RD_SLICE_AUDIO_UPLOADED.json", "assets/models/AsuraFoundryKit.rbxmx",
-                "assets/TITLE_KIT_UPLOADED.json", "assets/models/AsuraTitleKit.rbxmx", "assets/OPENING_VO_UPLOADED.json", "assets/CANON_REVOICE_UPLOADED.json",
+                "assets/TITLE_KIT_UPLOADED.json", "assets/models/AsuraTitleKit.rbxmx", "assets/SFX_LIN_OPENING_UPLOADED.json", "assets/SFX_LIN_WORLD_UPLOADED.json", "assets/CANON_REVOICE_UPLOADED.json",
                 "assets/SFX_AUDITIONS_UPLOADED.json", # test_sfx_cues: the ElevenLabs effects ledger
                 "assets/BOSS_STEP_SFX_UPLOADED.json", # test_sfx_cues: the boss footfall ledger
                 "assets/GROUND_STEP_SFX_UPLOADED.json", # test_sfx_cues: the ground footstep ledger (section 26)

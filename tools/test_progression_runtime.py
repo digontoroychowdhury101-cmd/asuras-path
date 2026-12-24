@@ -125,12 +125,12 @@ local hunting=false
 local AI={IsHunting=function() return hunting end}
 local Loot={Sync=function() end}
 local Ledger=Journal.new(database,function(fn) return pcall(fn) end,function() return 1000 end)
-local Kit={Palette={Ink=1,Gold=2,Ivory=3},BodyFont="Body",TitleFont="Title",Sounds={Tick="Tick"},cue=function() end}
+local Kit={Palette={Ink=1,Gold=2,Ivory=3},BodyFont="Body",TitleFont="Title",Sounds={Tick="Tick"},cue=function() end,onViewport=function(place) place(Vector2.new(1600,900));return function() end end}
 function Kit.make(kind,parent,props) local v=Instance.new(kind);for k,val in props do v[k]=val end;v.Parent=parent;return v end
 function Kit.label(parent,text,_,_,_,props) props.Text=text;return Kit.make("TextLabel",parent,props) end
 function Kit.panel(parent,name,props) props.Name=name;return Kit.make("Frame",parent,props) end
 local HudForge={plate=function(parent,name) local b=Kit.make("TextButton",parent,{Name=name});Kit.make("TextLabel",Kit.make("Frame",b,{Name="KeyTab"}),{Name="Key"});return b end}
-local HudLayout={Regions={Codex={At={0,0.55},Offset={14,0},Size={120,30}}}}
+local HudLayout={Regions={Codex={At={0,0.55},Offset={14,0},Size={120,30}}},columnDrop=function() return 0 end}
 local ui={Gui=Instance.new("ScreenGui"),Altar={Visible=false},Input={MenuOpen=false}}
 function ui.Input:SetMenu(open) self.MenuOpen=open end
 function ui.Input:Label(command) return if command=="Codex" then "J" else "?" end

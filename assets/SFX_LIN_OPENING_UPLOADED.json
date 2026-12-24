@@ -1,0 +1,37 @@
+{
+ "note": "Uploaded by tools/assets/upload_approved.py",
+ "audio": {
+  "Voice_Opening_1": {
+   "cueKey": "Voice_Opening_1",
+   "assetId": "rbxassetid://78697654388315",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_opening/files/opening_1.mp3",
+   "sha256": "f09d425a7b3a90edaa41daa7631ee5be9c95df213bc655d1505a862c2fe7fdac",
+   "uploaded": "2026-12-24 20:40",
+   "moderationState": "Approved"
+  },
+  "Voice_Opening_2": {
+   "cueKey": "Voice_Opening_2",
+   "assetId": "rbxassetid://106591229580164",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_opening/files/opening_2.mp3",
+   "sha256": "50761875ffeb506d90871d510657d6d995b1698d898dbf7cec43981a2f3863f3",
+   "uploaded": "2026-12-24 20:40",
+   "moderationState": "Approved"
+  },
+  "Voice_Opening_3": {
+   "cueKey": "Voice_Opening_3",
+   "assetId": "rbxassetid://78367929458119",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_opening/files/opening_3.mp3",
+   "sha256": "5958e13cf5bc07fe3f417b9a694572070adab82dab47626e939644372cfa0e91",
+   "uploaded": "2026-12-24 20:40",
+   "moderationState": "Approved"
+  },
+  "Voice_Opening_4": {
+   "cueKey": "Voice_Opening_4",
+   "assetId": "rbxassetid://91312731463090",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_opening/files/opening_4.mp3",
+   "sha256": "755a42656dac1883cbc31dbdc31b9df5acacf8d42218c1e79d28ff855eae208f",
+   "uploaded": "2026-12-24 20:41",
+   "moderationState": "Approved"
+  }
+ }
+}

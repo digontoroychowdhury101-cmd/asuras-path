@@ -96,7 +96,9 @@ local CAS = { Actions = {}, BindActionAtPriority = function(self, name, fn, _tou
 end, UnbindAction = function(self, name) self.Actions[name] = nil end }
 local debris = { AddItem = function() end }
 local tween = { Create = function() return { Play = function() end } end }
-local services = { Players = { LocalPlayer = player }, Workspace = workspace, ReplicatedStorage = replicated,
+local afterPhysics = {}
+local runService = { PostSimulation = { Once = function(_, fn) table.insert(afterPhysics, fn) end } }
+local services = { RunService = runService, Players = { LocalPlayer = player }, Workspace = workspace, ReplicatedStorage = replicated,
 	UserInputService = UIS, GuiService = guiService, ContextActionService = CAS,
 	ProximityPromptService = { PromptShown = signal(), PromptHidden = signal() }, Debris = debris, TweenService = tween }
 local game = { GetService = function(_, name) return assert(services[name], name) end }
@@ -109,6 +111,7 @@ local function character()
 	model.Children = { HumanoidRootPart = root, Humanoid = humanoid, UpperTorso = torso, Waist = joint }
 	humanoid.Health, humanoid.HipHeight, humanoid.AutoJumpEnabled = 100, 2, true
 	humanoid.WalkSpeed, humanoid.MoveDirection, humanoid.FloorMaterial = 22.4, Vector3.xAxis, Enum.Material.Concrete
+	function humanoid:Move(way) self.MoveDirection = way end -- as the engine: it stays until somebody steers again
 	humanoid.MaxSlopeAngle, humanoid.Sit, humanoid.PlatformStand = 50, false, false
 	function humanoid:ChangeState(state) self.LastState = state; self.FloorMaterial = Enum.Material.Air end
 	root.AssemblyLinearVelocity, root.CFrame = vec(30,0,0), frame()
@@ -272,6 +275,7 @@ do -- Wet ground (weather): the real WetSlip through the real step. The Humanoid
 	local wet = Movement.new(wetWorld, camera)
 	snapshot.State = "Idle"
 	-- Sprints for a second, then steers `after` for one more (nil: lets go); studs travelled in that second, and whether the braking pose was asked for.
+	local kept = true -- outside the physics MoveDirection is always what the player steers: a dodge pressed in a slip goes his way
 	local function let(after, during, run)
 		run = run or 60
 		wetWorld.Pressed, wetRoot.AssemblyLinearVelocity = -100, vec(0,0,0)
@@ -280,14 +284,18 @@ do -- Wet ground (weather): the real WetSlip through the real step. The Humanoid
 		local gone, braked, first = vec(0,0,0), false, nil
 		for i = 1, run + 60 do
 			wetHumanoid.MoveDirection = if i <= run then Vector3.xAxis else after or Vector3.zero
-			local v = wetHumanoid.MoveDirection * wetHumanoid.WalkSpeed
+			local steered = wetHumanoid.MoveDirection
 			if i > run and during then during(i - run) end
 			local before = wetRoot.AssemblyLinearVelocity
 			wet:Step(1/60) -- before physics: the body still has last frame's speed
-			if rawequal(before, wetRoot.AssemblyLinearVelocity) then
+			do -- then physics: the Humanoid goes where it was last told to, by the controls or by the slip
+				local v = wetHumanoid.MoveDirection * wetHumanoid.WalkSpeed
 				local gain = v - before
 				wetRoot.AssemblyLinearVelocity = if v.Magnitude > before.Magnitude and gain.Magnitude > 200/60 then before + gain.Unit * (200/60) else vec(v.X, 0, v.Z)
 			end
+			for _, fn in afterPhysics do fn() end
+			table.clear(afterPhysics)
+			kept = kept and near((wetHumanoid.MoveDirection - steered).Magnitude, 0)
 			if i > run then
 				gone += wetRoot.AssemblyLinearVelocity * (1/60)
 				local slips = wetModel:GetAttribute("AsuraSlipping") == true
@@ -306,6 +314,7 @@ do -- Wet ground (weather): the real WetSlip through the real step. The Humanoid
 	check(gone.X > 2.1 and gone.X < 2.6 and first and over, "wet: letting go of a sprint carries him about 2.5 studs, braking from the first frame, and it ends")
 	gone, braked = let(Vector3.zAxis)
 	check(gone.X > 0.8 and gone.X < 1.6 and not braked, "wet: a sharp turn drifts outward and keeps its running legs")
+	check(kept, "wet: his own steering is back after every frame of a slip")
 	local function stays(name, set, unset, during)
 		if set then set() end
 		local studs, brakes = let(nil, during)

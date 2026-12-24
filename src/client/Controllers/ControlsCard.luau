@@ -72,6 +72,7 @@ function Controller.new(input: any, ui: any): ControlsCard
 	local function place(v: Vector2)
 		local s, rect = Layout.modal(v.X, v.Y, size.X, size.Y, input.Device == "Touch")
 		scale.Scale, card.Position = s, UDim2.fromOffset(rect.X + rect.W / 2, rect.Y + rect.H / 2)
+		pill.Position = UDim2.new(slot.At[1], slot.Offset[1], slot.At[2], slot.Offset[2] + Layout.columnDrop(v.Y))
 	end
 	table.insert(self.Cleanup, HudKit.onViewport(place))
 	-- Any combat command folds the reference away so it never sits over a fight. Only a card on

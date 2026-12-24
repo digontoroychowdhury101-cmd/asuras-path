@@ -1,7 +1,7 @@
 --!strict
 -- ModuleScript: StarterPlayer/StarterPlayerScripts/AsurasPath/Controllers/OpeningVoice
 -- The voiced prologue (7 Dec 2026). Lin reads each card from one clip; the card's second line fades in as she
--- reaches it. Offsets are measured on the normalised clips (outputs/research/opening-voice/OPENING_VO.md, section 3).
+-- reaches it. Offsets are measured on the normalised clips (24 Dec 2026, Lin's second voice: evidence/cutscenes/lin_casting/CASTING.md).
 -- The cards keep their own clock from this table, so a clip that is blank, blocked or slow changes nothing on
 -- screen: a clip still unloaded `Late` seconds after its cue is stopped rather than allowed to start over the next card.
 local ContentProvider = game:GetService("ContentProvider")
@@ -22,14 +22,15 @@ Voice.ChantRise, Voice.ChantFall = 3, 2.5
 Voice.PreloadWait = 1.5 -- the most the first card waits behind the veil for the clips to arrive
 
 -- SubAt: where the second line's speech starts inside the clip. Length: the clip's length. Both in seconds.
+-- Her first voice (ids noted in PresentationAssets) had, card by card: 4.58 of 5.72, 5.30 of 8.67, 5.58 of 9.87, 3.38 of 8.83.
 Voice.Cards = table.freeze({
-	table.freeze({ Key = "Voice_Opening_1", Line = "Anselm devoured the souls of his disciples.", Sub = "THE SPLINTERING", SubAt = 4.58, Length = 5.72 }),
+	table.freeze({ Key = "Voice_Opening_1", Line = "Anselm devoured the souls of his disciples.", Sub = "THE SPLINTERING", SubAt = 6.39, Length = 8.05 }),
 	table.freeze({ Key = "Voice_Opening_2", Line = "The celestial pillars shattered. The Abyss awoke.",
-		Sub = "Six Fallen Sovereigns bind the living to the dead.", SubAt = 5.30, Length = 8.67 }),
+		Sub = "Six Fallen Sovereigns bind the living to the dead.", SubAt = 6.02, Length = 10.20 }),
 	table.freeze({ Key = "Voice_Opening_3", Line = "You are the Emissary, a phantom without an afterlife.",
-		Sub = "The ferryman will not carry a soul still bound by six chains.", SubAt = 5.58, Length = 9.87 }),
+		Sub = "The ferryman will not carry a soul still bound by six chains.", SubAt = 6.40, Length = 12.01 }),
 	table.freeze({ Key = "Voice_Opening_4", Line = "Lay the six sovereigns to rest.",
-		Sub = "Harvest Qi. Kindle the altars. Choose your path beyond death.", SubAt = 3.38, Length = 8.83 }),
+		Sub = "Harvest Qi. Kindle the altars. Choose your path beyond death.", SubAt = 3.75, Length = 10.02 }),
 }) :: { Card }
 
 -- Seconds from the card's start: when its second line fades in, and when the card begins to fade out.
@@ -71,7 +72,7 @@ function Voice.speak(card: Card): Sound?
 	return clip
 end
 
--- The chant under the cards (75 s against a 40 s story; looped only so the voice pool never cuts it). Silent until its slot has
+-- The chant under the cards (75 s against a 48 s story; looped only so the voice pool never cuts it). Silent until its slot has
 -- an id. While it sounds, Soundscape holds the region theme back: the Respite menu can replay the opening anywhere.
 -- Returns the call that fades it away; skipping and finishing both end it that way.
 function Voice.chant(): () -> ()

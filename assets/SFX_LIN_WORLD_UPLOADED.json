@@ -1,0 +1,101 @@
+{
+ "note": "Uploaded by tools/assets/upload_approved.py",
+ "audio": {
+  "Voice_Lin_Greeting": {
+   "cueKey": "Voice_Lin_Greeting",
+   "assetId": "rbxassetid://138186482961496",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_world/files/Voice_Lin_Greeting.mp3",
+   "sha256": "078c4f359e5a32c7449de1f6b8d4e01b17678eb72e2b3664081dd161ff65aa62",
+   "uploaded": "2026-12-24 20:43",
+   "moderationState": "Approved"
+  },
+  "Voice_Lin_Ascend": {
+   "cueKey": "Voice_Lin_Ascend",
+   "assetId": "rbxassetid://98123189045632",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_world/files/Voice_Lin_Ascend.mp3",
+   "sha256": "3d0ba766e17337d66084c4a23730e4cf5cd0df1d6a9df475f95cb8a08429217c",
+   "uploaded": "2026-12-24 20:43",
+   "moderationState": "Approved"
+  },
+  "Voice_Lin_Shen": {
+   "cueKey": "Voice_Lin_Shen",
+   "assetId": "rbxassetid://90499748309542",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_world/files/Voice_Lin_Shen.mp3",
+   "sha256": "acd17a764cb743c09484a5e828c0dd38886f28f11c8002c93992b4ac7f689aef",
+   "uploaded": "2026-12-24 20:43",
+   "moderationState": "Approved"
+  },
+  "Voice_Lin_Release": {
+   "cueKey": "Voice_Lin_Release",
+   "assetId": "rbxassetid://105073061554254",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_world/files/Voice_Lin_Release.mp3",
+   "sha256": "cd43e39304083f41b0483983e318a20da0d653a2d3c22438d315ae7add61d2df",
+   "uploaded": "2026-12-24 20:43",
+   "moderationState": "Approved"
+  },
+  "Voice_Lin_Summons": {
+   "cueKey": "Voice_Lin_Summons",
+   "assetId": "rbxassetid://135212991785126",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_world/files/Voice_Lin_Summons.mp3",
+   "sha256": "215d1021411cbe69d8298bbf5e8f0865879a9363459c0a7eadb5a48435539079",
+   "uploaded": "2026-12-24 20:43",
+   "moderationState": "Approved"
+  },
+  "Voice_Lin_Postgame": {
+   "cueKey": "Voice_Lin_Postgame",
+   "assetId": "rbxassetid://133957689546174",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_world/files/Voice_Lin_Postgame.mp3",
+   "sha256": "87931b3de5c7c44991c7eae4f0642b36a90b1e683f322ec33ceab8cc82a44ff5",
+   "uploaded": "2026-12-24 20:43",
+   "moderationState": "Approved"
+  },
+  "Voice_Lin_BellOffer": {
+   "cueKey": "Voice_Lin_BellOffer",
+   "assetId": "rbxassetid://92659420541268",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_world/files/Voice_Lin_BellOffer.mp3",
+   "sha256": "68930aeddb1ff6e1f5524119066f9b3c87a29eddc89a354c550f646bfcb2be91",
+   "uploaded": "2026-12-24 20:43",
+   "moderationState": "Approved"
+  },
+  "Voice_Lin_BellWho": {
+   "cueKey": "Voice_Lin_BellWho",
+   "assetId": "rbxassetid://108981636819021",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_world/files/Voice_Lin_BellWho.mp3",
+   "sha256": "5eae56f67f48e05c8fc4f96d0e06c1bf9ee00cce5fb9a82427329141ab52c092",
+   "uploaded": "2026-12-24 20:44",
+   "moderationState": "Approved"
+  },
+  "Voice_Lin_BellAccepted": {
+   "cueKey": "Voice_Lin_BellAccepted",
+   "assetId": "rbxassetid://98533149410836",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_world/files/Voice_Lin_BellAccepted.mp3",
+   "sha256": "ed11089ae40cd56dc375b39a6f516dc4f85f9dc0a69fa504dec5ae33a661f081",
+   "uploaded": "2026-12-24 20:44",
+   "moderationState": "Approved"
+  },
+  "Voice_Lin_BellReminder": {
+   "cueKey": "Voice_Lin_BellReminder",
+   "assetId": "rbxassetid://80162774728211",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_world/files/Voice_Lin_BellReminder.mp3",
+   "sha256": "1b9497fbaa8ebdbcebd2f584f9c43157f8eac11c2db37f504970f70723108ed4",
+   "uploaded": "2026-12-24 20:44",
+   "moderationState": "Approved"
+  },
+  "Voice_Lin_BellDone": {
+   "cueKey": "Voice_Lin_BellDone",
+   "assetId": "rbxassetid://79353402499328",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_world/files/Voice_Lin_BellDone.mp3",
+   "sha256": "5a253f70c90eb38f809444fc5d384cb02ec2ef2da2a07fdd8286039f671bbc40",
+   "uploaded": "2026-12-24 20:44",
+   "moderationState": "Approved"
+  },
+  "Voice_Lin_ShenLate": {
+   "cueKey": "Voice_Lin_ShenLate",
+   "assetId": "rbxassetid://107272907634561",
+   "source": "outputs/orchestration/evidence/cutscenes/lin_world/files/Voice_Lin_ShenLate.mp3",
+   "sha256": "ba0d512ac945254d167b7efd9b189d8bbc35386f512775274873ba51734cb1d4",
+   "uploaded": "2026-12-24 20:44",
+   "moderationState": "Approved"
+  }
+ }
+}

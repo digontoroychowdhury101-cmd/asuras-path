@@ -30,7 +30,7 @@ function Controller.new(camera: any,input: any,ui: any,state: any?): any
  self.View.Close.Activated:Connect(function() self:Close(true) end)
  self.View.Refocus=function() if UserInput.GamepadEnabled then GuiService.SelectedObject=self.View.Focus or self.View.Buttons[1] or self.View.Close end end
  local slot=Layout.Regions.Codex;local codex=Forge.plate(ui.Gui,"CodexButton","Codex",slot.Size[1],slot.Size[2]);codex.Position=UDim2.new(slot.At[1],slot.Offset[1],slot.At[2],slot.Offset[2]) -- the forged plate, as the vitals and boss bar (20 Dec 2026)
- self.Codex=codex;Visibility.register(codex,"Pointer");local tab=codex:FindFirstChild("KeyTab") :: Frame
+ self.UnplaceCodex=Kit.onViewport(function(v: Vector2) codex.Position=UDim2.new(slot.At[1],slot.Offset[1],slot.At[2],slot.Offset[2]+Layout.columnDrop(v.Y)) end);self.Codex=codex;Visibility.register(codex,"Pointer");local tab=codex:FindFirstChild("KeyTab") :: Frame
  local function caption()
   local key=input:Label("Codex");(tab:FindFirstChild("Key") :: TextLabel).Text=key;tab.Visible=key~="" and key~="—"
   View.hint(self.View,input.Device)
@@ -144,6 +144,6 @@ function Controller.Receive(self: any,p: any)
  self.View.Refocus()
 end
 function Controller.Destroy(self: any)
- self:Close(false);if self.DiedLink then self.DiedLink:Disconnect() end;for _,c in self.Links do c:Disconnect() end;self.RestoreDevice();self.UI.OnSummon=nil;self.UI.OpenCodex=nil;self.Codex:Destroy();self.View.Gui:Destroy()
+ self:Close(false);if self.DiedLink then self.DiedLink:Disconnect() end;for _,c in self.Links do c:Disconnect() end;self.RestoreDevice();self.UI.OnSummon=nil;self.UI.OpenCodex=nil;self.UnplaceCodex();self.Codex:Destroy();self.View.Gui:Destroy()
 end
 return Controller
