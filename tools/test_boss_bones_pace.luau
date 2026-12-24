@@ -112,7 +112,7 @@ local function scene(template: string, scale: number)
 	local list, byName, i = {}, {}, 0
 	for n in names do
 		i += 1
-		local bone = { Name = n, Transform = CF.identity, WorldCFrame = CF.new(i * 0.5, 5 - i * 0.1, i * 0.2) }
+		local bone = { Name = n, CFrame = CF.identity, Transform = CF.identity, WorldCFrame = CF.new(i * 0.5, 5 - i * 0.1, i * 0.2) }
 		function bone:IsA(c) return c == "Bone" end
 		table.insert(list, bone)
 		byName[n] = bone

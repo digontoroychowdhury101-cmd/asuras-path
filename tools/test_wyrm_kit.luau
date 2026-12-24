@@ -405,6 +405,9 @@ do
 	local flicker = string.find(source, "math%.sin%(%s*[%w_]+%s*%*%s*%d") ~= nil -- e.g. sin(age * 43)
 	local spike = string.find(source, "Brightness = [^%c]*math%.exp") ~= nil
 	check("no Wyrm arc re-cuts on a frame clock, flickers or spikes a light (photosensitivity)", not fastCut and not flicker and not spike)
+	local most = tonumber(string.match(source, "local SWAY_MOST = ([%d%.]+)"))
+	check("what sways, sways slowly, and brightness never does", most ~= nil and most <= 1.5 and string.find(source, "Brightness = [^%c]*sway%(") == nil
+		and string.find(source, "flash%([^%c]*sway%(") == nil)
 end
 
 -- 10. TIMING_CONTRACT 5.6 presentation (rows 16, 18, 19), all keyed to each cue's impact on the server clock.
@@ -460,6 +463,27 @@ if breathTell then
 	check("row 19: inside the last 0.8 s the mouth glows", shown(drawn("WyrmBreathGlow")))
 else
 	check("row 19: the breath sends a telegraph", false)
+end
+-- 24 Dec: the server bites the whole ray at once, so its light must lie on all of it within 0.16 s, from under him to the far end.
+local breathRun
+for _, c in wyrmCues do if c.Data.move == "HeavenlyBreathRun" and c.Data.stage == "sweep" then breathRun = c end end
+if breathRun then
+	play(breathRun, breathRun.Data.start + 0.16, breather)
+	local root, reach = drawn("WyrmBreath"), breathRun.Data.radius
+	local from, to, lit = math.huge, 0, 1
+	local at = V3.new(breathRun.Data.x or 0, breathRun.Data.y or 0, breathRun.Data.z or 0)
+	for _, p in root and root:GetDescendants() or {} do
+		if p.Name == "BreathFlood" and p:IsA("BasePart") then
+			local middle = V3.new(p.Position.X - at.X, 0, p.Position.Z - at.Z).Magnitude
+			from, to = math.min(from, middle - p.Size.Z / 2), math.max(to, middle + p.Size.Z / 2)
+		elseif p:IsA("Beam") and p.Name == "BreathLane" then
+			for _, k in p.Transparency.Keypoints do if k.Time > 0.03 and k.Time < 0.05 then lit = k.Value end end
+		end
+	end
+	check("the breath's flood lies from under him to as far as it bites within 0.16 s", from <= 1 and to >= reach * 0.98, string.format("%.1f to %.1f of %d", from, to, reach))
+	check("and its light on the stone starts at his feet", lit <= 0.7, lit)
+else
+	check("the breath sends its sweep", false)
 end
 local warn
 for _, c in wyrmCues do if c.Data.stage == "warn" then warn = c end end

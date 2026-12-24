@@ -15,7 +15,7 @@ local jobs, cancelled, now = {}, 0, 0
 local task = { delay = function(t, f) local j = { At = now + t, Run = f }; table.insert(jobs, j); return j end, cancel = function() cancelled += 1 end }
 local shared = { AsurasPath = { Shared = { PresentationAssets = {}, EffectsPreference = { MinRamp = 0.35, flash = function(x) return x end } } } }
 local base = { game = { GetService = function(_, n) return if n == "ReplicatedStorage" then shared else {} end }, task = task,
-	Vector3 = V3, CFrame = roblox.CFrame, Instance = Instance }
+	Vector3 = V3, CFrame = roblox.CFrame, Instance = Instance, workspace = { CurrentCamera = { CFrame = roblox.CFrame.new(0, 6, 40) } } }
 local function load(name, siblings)
 	local env = table.clone(base); env.script = { Parent = siblings }
 	return Scene.load("src/client/Controllers/" .. name .. ".luau", env)
@@ -46,11 +46,12 @@ function Fx.strip(host, name, texture)
 	table.insert(held, name)
 	local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
 	a.Parent, b.Parent, beam.Parent = host, host, host
-	return { A = {}, B = {}, Beam = { Texture = texture, Destroy = function() end } }
+	local gone = function() end
+	return { A = { Destroy = gone }, B = { Destroy = gone }, Beam = { Texture = texture, Destroy = function() end } }
 end
 function Fx.drive(cast, seconds, update) -- its first and last frames, so every path is laid out once at each end
 	table.insert(drives, { At = now, Length = seconds })
-	if cast.Entity then update(0); update(0.5); update(1) end
+	update(0); update(0.5); update(1)
 end
 local Audio = { preload = function() end, play = function(key) table.insert(heard, { Key = key, At = now }); return nil end }
 local Oath = load("TwinOath", { SkillKit = Kit, SpellFx = Fx, SpatialAudio = Audio })
@@ -59,6 +60,7 @@ local function body(look, x, weapon)
 	local m = Instance.new("Model"); m:SetAttribute("AsuraLookKey", look)
 	local function part(name, at) local p = Instance.new("Part"); p.Name, p.Size, p.CFrame, p.Parent = name, V3.new(1, 1, 1), roblox.CFrame.new(at), m; return p end
 	local root = part("HumanoidRootPart", V3.new(x, 4, 0)); part("UpperTorso", V3.new(x, 5, 0)); part("RightHand", V3.new(x + 1, 4, -1))
+	for i, name in { "LeftFoot", "LeftLowerLeg", "LeftUpperLeg", "RightFoot", "RightLowerLeg", "RightUpperLeg", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "Head" } do part(name, V3.new(x + (i % 3) * 0.4, 1 + i * 0.3, 0)) end
 	part(weapon .. "_1", V3.new(x + 1, 4, -2)); part(weapon .. "_2", V3.new(x + 1, 5, -8))
 	return { Model = m, Root = root }
 end
@@ -88,18 +90,25 @@ for _, case in { { -10, -9, "IronBull", "ThunderclapPalm", "a" }, { -9, -10, "Ge
 	check(look .. " swears: the light starts", running ~= nil and Oath.fallen({ Source = case[1], Data = { members = { -9, -10 } } }) == case[2])
 	play(hit - 0.01)
 	local strands, latest = 0, 0
-	for _, d in drives do if d.At > 0 then strands += 1; latest = math.max(latest, d.At + d.Length - 0.36) end end
+	for _, d in drives do if d.At > 0 and d.At < 1 then strands += 1; latest = math.max(latest, d.At + d.Length - 0.36) end end
 	check(look .. " swears: five strands leave", strands == 5)
 	check(look .. " swears: the last is in before the clip takes it", latest <= hit)
 	check(look .. " swears: it is heard leaving, in the giver's own voice", #heard == 1 and heard[1].Key == case[4] .. "Cast")
-	check(look .. " swears: nothing has struck yet", not table.find(held, "OathThrow"))
+	check(look .. " swears: it is climbing him as he swears", table.find(held, "OathClimb") ~= nil)
 	play(hit + 0.6)
-	check(look .. " swears: it strikes on the clip's beat", heard[2] and heard[2].Key == case[4] .. "Impact" and math.abs(heard[2].At - hit) < 1e-6 and table.find(held, "OathThrow"))
+	check(look .. " swears: it strikes on the clip's beat", heard[2] and heard[2].Key == case[4] .. "Impact" and math.abs(heard[2].At - hit) < 1e-6 and table.find(held, "OathClimb"))
+	check(look .. " swears: nothing is thrown out of him, no fan and no wreath", not table.find(held, "OathThrow") and not table.find(held, "OathArm"))
 	check(look .. " swears: only lightning crawls over the weapon", (table.find(held, "OathArc") ~= nil) == (case[4] == "ThunderclapPalm"))
 	local far = entities[case[1]].Model:GetChildren()
 	local last = far[#far]
 	check(look .. " swears: he carries it at the weapon's far end", last:FindFirstChildOfClass("PointLight") ~= nil and last:FindFirstChildOfClass("ParticleEmitter") ~= nil)
 	check(look .. " swears: the shot holds for half a second after it is in", Handoff.Shots.Enrage >= hit + 0.5)
+	local function climbs() local c = 0; for _, n in held do if n == "OathClimb" then c += 1 end end; return c end
+	local soon = climbs()
+	play(hit + 2)
+	check(look .. " swears: it climbs him in nine uneven lines", climbs() == 9 and soon < 9)
+	play(hit + 40)
+	check(look .. " swears: and stays in him: a line now and then for as long as he fights", climbs() >= 9 + 7 and climbs() <= 9 + 30)
 	Oath.clear(running)
 	check(look .. " swears: the end of the fight takes it off him", last:FindFirstChildOfClass("PointLight") == nil and last:FindFirstChildOfClass("ParticleEmitter") == nil)
 	local before = #held

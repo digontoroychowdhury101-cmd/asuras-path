@@ -24,10 +24,10 @@ local LIFT = 0.12 -- floor marks sit just above the floor they lie on
 
 export type Strip = { A: Attachment, B: Attachment, Beam: Beam }
 
--- A line of { time, value } points.
+-- A line of { time, value } points; a third number lets each particle differ by up to that much.
 function Fx.seq(points: { { number } }): NumberSequence
 	local keys = {}
-	for _, p in points do table.insert(keys, NumberSequenceKeypoint.new(p[1], p[2])) end
+	for _, p in points do table.insert(keys, NumberSequenceKeypoint.new(p[1], p[2], p[3] or 0)) end
 	return NumberSequence.new(keys)
 end
 Fx.SOFT = Fx.seq({ { 0, 1 }, { 0.12, 0.45 }, { 0.45, 0.65 }, { 1, 1 } }) -- smoke: eases in, thins out

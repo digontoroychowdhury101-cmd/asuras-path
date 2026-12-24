@@ -11,6 +11,7 @@ local PhysicsService = game:GetService("PhysicsService")
 
 local Shared = ReplicatedStorage:WaitForChild("AsurasPath")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local BloodstainLook = require(Shared.Shared.BloodstainLook)
 local World = require(Shared.Shared.WorldDefinitions)
 local Overworld = require(Shared.Shared.Overworld)
 local InputMap = require(Shared.Shared.InputMap)
@@ -752,7 +753,6 @@ end
 local recoverStain: (s: Session) -> (boolean, string)
 
 local function placeStain(s: Session, stain: ProfileStore.Bloodstain)
-	local smoke = require(Shared.Shared.PresentationAssets).Textures.Smoke
 	local root = worldFolder
 	if not root or s.Leaving or not s.Player.Parent then
 		return
@@ -763,23 +763,14 @@ local function placeStain(s: Session, stain: ProfileStore.Bloodstain)
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
-	part.Shape = Enum.PartType.Cylinder
-	part.Size = Vector3.new(0.15, 4, 4)
-	part.CFrame = CFrame.new(stain.x, stain.y - 2.8, stain.z) * CFrame.Angles(0, 0, math.rad(90))
-	part.Material = Enum.Material.Neon
-	part.Color = Color3.fromRGB(150, 12, 18)
-	part.Transparency = 0.25
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Transparency = 1 -- it carries the prompt; what is seen is BloodstainLook's
+	part.Size = Vector3.new(1, 0.1, 1)
+	part.CFrame = BloodstainLook.ground(Vector3.new(stain.x, stain.y, stain.z))
 	part:SetAttribute("Owner", s.UserId)
 	part:SetAttribute("Essence", stain.essence)
-	local glow = Instance.new("PointLight")
-	glow.Color = Color3.fromRGB(200, 30, 30)
-	glow.Range = 10
-	glow.Parent = part
- local attachment=Instance.new("Attachment");attachment.Parent=part
- local wraith=Instance.new("ParticleEmitter");wraith.Name="CrimsonWraith";wraith.Texture=smoke;wraith.Enabled=smoke~=""
- wraith.Color=ColorSequence.new(Color3.fromRGB(205,24,42));wraith.Lifetime=NumberRange.new(1.2,2.2);wraith.Rate=12
- wraith.Speed=NumberRange.new(1,2);wraith.LightEmission=0.7;wraith.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,0.4),NumberSequenceKeypoint.new(0.5,1.5),NumberSequenceKeypoint.new(1,0)})
- wraith.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.4),NumberSequenceKeypoint.new(1,1)});wraith.Parent=attachment
+	BloodstainLook.lay(part, s.UserId + stain.death)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Recover Essence"
 	prompt.ObjectText = s.Player.DisplayName .. "'s Bloodstain"

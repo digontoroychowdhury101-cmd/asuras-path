@@ -581,6 +581,9 @@
           "PresentationAssets": {
             "$path": "src/shared/PresentationAssets.luau"
           },
+          "BloodstainLook": {
+            "$path": "src/shared/BloodstainLook.luau"
+          },
           "EnvironmentProfiles": {
             "$path": "src/shared/EnvironmentProfiles.luau"
           },

@@ -19,6 +19,33 @@ Layer.AIR_RATE = rad(22) -- the same aloft: his lap turns at 19 deg/s, which ben
 Layer.BANK = 0 -- radians of roll at a full turn; rad(28) once the clip banks are cut (see above)
 Layer.JAW = 0 -- radians the jaw opens with each breath; rad(4) once the cut jaw is live (the old skin tears past a few degrees)
 
+-- Re-rig bones (Blender re-rig, 20 Dec): wing fingers, fore claw digits, tongue, eyelids. The live rig has none of them,
+-- so Layer.rerig returns nil there and nothing runs. No clip keys them: each frame writes an ABSOLUTE Transform =
+-- fromAxisAngle(Axis, angle), computed fresh from the inputs, rotation only, never multiplied onto the last frame's.
+-- RERIG: axis in the bone's own frame; written bones turn Lo deg at 0 (folded, paw standing, tongue down) to Hi deg at 1
+-- (fanned, lifted), easing over Lag s; read bones give the turn (Full deg) about Axis that counts as a folded wing or an
+-- open jaw. Measured on the rig (24 Dec 2026, tools/blender/boss_rigs/skarn/layer_check.py): twice this fold pulls the
+-- sail past twice its length, and claws curled on a standing paw sink half a stud into the floor, so they rest at 0.
+local RERIG: { [string]: { Axis: { number }, Lo: number?, Hi: number?, Lag: number?, Full: number? } } = {
+	L_Finger2 = { Axis = { 0, 0, -1 }, Lo = -15, Hi = 4, Lag = 0.03 }, R_Finger2 = { Axis = { 0, 0, 1 }, Lo = -15, Hi = 4, Lag = 0.03 },
+	L_Finger3 = { Axis = { 0, 0, -1 }, Lo = -20, Hi = 6, Lag = 0.07 }, R_Finger3 = { Axis = { 0, 0, 1 }, Lo = -20, Hi = 6, Lag = 0.07 },
+	L_Finger4 = { Axis = { 0, 0, -1 }, Lo = -25, Hi = 8, Lag = 0.11 }, R_Finger4 = { Axis = { 0, 0, 1 }, Lo = -25, Hi = 8, Lag = 0.11 },
+	Tongue1 = { Axis = { 1, 0, 0 }, Lo = 0, Hi = 14, Lag = 0.05 }, Tongue2 = { Axis = { 1, 0, 0 }, Lo = 0, Hi = 24, Lag = 0.12 },
+	-- read only
+	L_Wing2 = { Axis = { 0, 0, 1 }, Full = 40 }, L_Wing3 = { Axis = { 0, 0, 1 }, Full = 60 },
+	R_Wing2 = { Axis = { 0, 0, -1 }, Full = 40 }, R_Wing3 = { Axis = { 0, 0, -1 }, Full = 60 },
+	Jaw = { Axis = { 1, 0, 0 }, Full = 25 }, -- every clip opens it with +X
+}
+for _, side in { "L", "R" } do
+	for k = 1, 5 do RERIG[side .. "_ForeDigit" .. k] = { Axis = { 1, 0, 0 }, Lo = 0, Hi = 18, Lag = 0.06 } end
+	RERIG[side .. "_LidUpper"] = { Axis = { -1, 0, 0 }, Lo = 0, Hi = 30, Lag = 0.015 } -- 0 open, 1 shut: the two lids overlap by 8 deg there
+	RERIG[side .. "_LidLower"] = { Axis = { 1, 0, 0 }, Lo = 0, Hi = 18, Lag = 0.015 }
+end
+local SHUTS, OPENS, SETTLES = 0.09, 0.22, 1.4 -- seconds: a blink closes, opens again; and the lids sink for good as he dies
+Layer.RERIG = RERIG
+local PAW_PLANTED, PAW_RAISED = 0.03, 0.07 -- toe height over the floor, as a share of his stand height: standing below, lifted above (measured in his moves: standing .026, walking .066, running .090)
+local STRIKE_WINDUP = 0.5 -- Strike's hit marker is 0.5 s in: the claws lift over the wind-up and come down at the hit
+
 -- bend: yaw at a full turn (deg) and how far behind the head each bone reads (s); air-only bones flagged
 local BEND: { { Bone: string, Yaw: number, Lag: number, Air: boolean? } } = {
 	{ Bone = "Head", Yaw = 12, Lag = 0 }, { Bone = "Neck4", Yaw = 7, Lag = 0.045 }, { Bone = "Neck3", Yaw = 6, Lag = 0.09 },
@@ -32,6 +59,9 @@ end
 -- look: each bone's share of the turn toward the target and its easing time (s), the lower neck slower
 local LOOK = { { "Head", 0.4, 0.09 }, { "Neck4", 0.22, 0.11 }, { "Neck3", 0.16, 0.13 }, { "Neck2", 0.12, 0.15 }, { "Neck1", 0.1, 0.17 } }
 local LOOK_YAW, LOOK_UP, LOOK_DOWN = rad(35), rad(25), rad(20)
+-- These hold for his head as a whole. A banked turn turns it 25 to 33 deg by itself and the bend adds 41; with the look on top it stood 119 deg
+-- off his body and hung to the floor for a whole lap (film, 24 Dec). Now the look makes up only what is missing, or takes back what is too much.
+local LOOK_YAW_AIR, LOOK_TURN = rad(50), rad(60) -- aloft he may look further round; and the most the look itself turns, either way
 local BREATH_PERIOD = 5.2
 local HISTORY = 1.2 -- seconds of bend kept, past the tail tip's lag
 
@@ -45,6 +75,7 @@ export type Input = {
 	YawRate: number, -- rad/s, + to his left
 	Airborne: boolean,
 	Target: Look?, -- the target's direction from his head in the root's frame (radians), or nil
+	Clip: Look?, -- where the clip alone points his head, in the same frame
 	Contact: boolean, -- inside a contact window: fade the layer out
 	Strength: number?, -- 0-1 scale on the bend (straight flight, hover); default 1
 }
@@ -112,16 +143,22 @@ function Layer.step(s: State, dt: number, input: Input): Pose
 	-- bend
 	local strength = input.Strength or 1
 	local current = sample(s, now)
+	local bent = 0 -- how far all of it turns the head
 	for _, e in BEND do
 		if e.Air and not air then continue end
 		local late = sample(s, now - e.Lag)
-		local bend = if string.sub(e.Bone, 1, 4) == "Tail" then late - 0.6 * (current - late) else late
+		local tail = string.sub(e.Bone, 1, 4) == "Tail"
+		local bend = if tail then late - 0.6 * (current - late) else late
+		if not tail then bent += rad(e.Yaw) * bend * strength end
 		add(pose, e.Bone, 0, rad(e.Yaw) * bend * strength, 0)
 	end
 	-- look
 	local aim = input.Target
-	local yaw = if aim then math.clamp(aim.Yaw, -LOOK_YAW, LOOK_YAW) else 0
-	local pitch = if aim then math.clamp(aim.Pitch, -LOOK_DOWN, LOOK_UP) else 0
+	local clip = input.Clip or { Yaw = 0, Pitch = 0 }
+	local round = if air then LOOK_YAW_AIR else LOOK_YAW
+	local want = math.clamp(if aim then aim.Yaw else clip.Yaw + bent, -round, round)
+	local yaw = math.clamp(want - clip.Yaw - bent, -LOOK_TURN, LOOK_TURN)
+	local pitch = if aim then math.clamp(math.clamp(aim.Pitch, -LOOK_DOWN, LOOK_UP) - clip.Pitch, -LOOK_UP, LOOK_UP) else 0
 	for _, e in LOOK do
 		local bone, share, tau = e[1], e[2], e[3]
 		local l = s.Look[bone] or { Yaw = 0, Pitch = 0 }
@@ -141,6 +178,70 @@ function Layer.step(s: State, dt: number, input: Input): Pose
 		for _, v in pose do v[1] *= fade; v[2] *= fade; v[3] *= fade end
 	end
 	return pose
+end
+
+type Driven = { Bone: Bone, Axis: Vector3, Lo: number, Hi: number, Lag: number, Value: number, From: string }
+type Read = { Bone: Bone, Axis: Vector3?, Full: number }
+export type Rerig = { Driven: { Driven }, Read: { [string]: Read }, Now: { [string]: number }, Blink: number } -- Blink: seconds into a blink, negative before it
+
+-- Once per model: the re-rig bones this skin has, or nil when it has none (the live rig), so a frame costs nothing.
+function Layer.rerig(bones: { [string]: Bone }): Rerig?
+	local r: Rerig = { Driven = {}, Read = {}, Now = {}, Blink = -3 }
+	for name, e in Layer.RERIG do
+		local bone = bones[name]
+		if not bone then continue end
+		local axis = Vector3.new(e.Axis[1], e.Axis[2], e.Axis[3]).Unit
+		if e.Full then r.Read[name] = { Bone = bone, Axis = axis, Full = rad(e.Full) }; continue end
+		local side = string.match(name, "^(%a)_")
+		local from = if not side then "Jaw" elseif string.find(name, "Finger", 1, true) then side .. "_Wing"
+			elseif string.find(name, "Lid", 1, true) then "Lids" else side .. "_ForeToes"
+		table.insert(r.Driven, { Bone = bone, Axis = axis, Lo = rad(e.Lo :: number), Hi = rad(e.Hi :: number), Lag = e.Lag :: number, Value = 0, From = from })
+	end
+	for _, toes in { "L_ForeToes", "R_ForeToes" } do
+		if bones[toes] then r.Read[toes] = { Bone = bones[toes], Full = 1 } end
+	end
+	return if #r.Driven > 0 then r else nil
+end
+
+local SIDES = { { "L_Wing2", "L_Wing3", "L_Wing", "L_ForeToes" }, { "R_Wing2", "R_Wing3", "R_Wing", "R_ForeToes" } }
+local function turned(r: Rerig, name: string): number? -- 0-1 share of a read bone's full turn, or nil when it is absent
+	local src = r.Read[name]
+	if not src then return nil end
+	local axis, angle = src.Bone.Transform:ToAxisAngle()
+	return math.clamp(angle * axis:Dot(src.Axis :: Vector3) / src.Full, 0, 1)
+end
+
+-- A Bone's WorldCFrame leaves out its own turn (Roblox's Bone page): TransformedWorldCFrame is where it really is.
+-- Each frame, after the Animator: `floor` is the floor's world height under him (-math.huge aloft: the claws stay lifted), `stand` his root's height over it, `toHit`
+-- seconds to Strike's hit (nil outside a Strike), `dead` once he has fallen.
+function Layer.drive(r: Rerig, dt: number, floor: number, stand: number, toHit: number?, dead: boolean?)
+	dt = math.clamp(dt, 0, 0.1)
+	local now = r.Now
+	for _, k in SIDES do
+		-- the fingers fan with the wing: open when Wing2 and Wing3 are spread, folded when they fold
+		local a, b = turned(r, k[1]), turned(r, k[2])
+		now[k[3]] = 1 - (if a and b then (a + b) / 2 else a or b or 0)
+		local toes = r.Read[k[4]]
+		local lift = if toes then math.clamp(((toes.Bone.TransformedWorldCFrame.Position.Y - floor) / stand - PAW_PLANTED) / (PAW_RAISED - PAW_PLANTED), 0, 1) else 0
+		if toHit and toHit > 0 then lift = math.max(lift, math.clamp(1 - toHit / STRIKE_WINDUP, 0, 1))
+		elseif toHit and toHit > -0.6 then lift = 0 end
+		now[k[4]] = lift
+	end
+	now.Jaw = turned(r, "Jaw") or 0
+	-- the eyes: both lids together every 3 to 7 s, never in the wind-up of a bite, and shut for good when he dies
+	if dead then
+		now.Lids = math.min((now.Lids or 0) + dt / SETTLES, 1)
+	else
+		local begins = r.Blink < 0 -- a blink already on its way ends as it should; none starts now
+		r.Blink += dt
+		if r.Blink > SHUTS + OPENS or (begins and toHit and toHit > 0) then r.Blink = -3 - 4 * math.random() end
+		local t = r.Blink
+		now.Lids = if t <= 0 then 0 elseif t < SHUTS then t / SHUTS else math.max(1 - (t - SHUTS) / OPENS, 0)
+	end
+	for _, d in r.Driven do
+		d.Value = ease(d.Value, now[d.From], d.Lag, dt)
+		d.Bone.Transform = CFrame.fromAxisAngle(d.Axis, d.Lo + (d.Hi - d.Lo) * d.Value)
+	end
 end
 
 return Layer

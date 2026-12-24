@@ -1,7 +1,7 @@
 """Joins two show_take.py films into one: today on the left, new on the right, the standing still cut out (24 Dec 2026).
     PYTHONUTF8=1 python tools/qa/show_pair.py TODAY_FOLDER NEW_FOLDER OUT_FOLDER [scene ...]
 It keeps the frames that carry show_take's magenta square, stretch by stretch, so each blow or step starts level on both sides.
-The sword plays both passes at full speed and the second again at a third. Each scene gives SCENE.mp4 (1280 wide, small enough for a phone), SCENE_still.jpg for its place on a page, and SCENE.jpg, a
+Strikes play back to back at full speed, then once at a third. Each scene gives SCENE.mp4 (1280 wide, small enough for a phone), SCENE_still.jpg for its place on a page, and SCENE.jpg, a
 sheet to look it over by."""
 import io, subprocess, sys
 from pathlib import Path
@@ -13,11 +13,13 @@ TITLES = {"moving": "Moving", "moving2": "Jump, slide, stop", "sword": "Sword", 
           "finish": "Finishing blow", "bulwark": "The Bulwark beside you"}
 # Films from the player's own camera carry no mark: where the same moment starts in each (films 165 and 204), and how long.
 VIEWS = {"finish": (6.95, 6.15, 2.4), "bulwark": (6.6, 6.6, 9.0)}
+# Film 176 took today's strikes with a 33 degree lens, the new ones are taken with 25: today's are cut in to the same size.
+CLOSER = dict.fromkeys(("sword", "fists", "daggers", "glaive", "sabre"), 1.336)
 FONT = lambda n: ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", n)
 
 
-def frames(path):
-    """The middle of every frame, cut to half its width, and whether it carries the mark."""
+def frames(path, zoom=1.0):
+    """The middle of every frame, cut to half its width (and in by `zoom`), and whether it carries the mark."""
     w, h = map(int, subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(path)],
                                    capture_output=True, text=True, check=True).stdout.strip().split(",")[:2])
     pipe = subprocess.Popen(["ffmpeg", "-v", "error", "-i", str(path), "-r", str(FPS), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
@@ -25,16 +27,17 @@ def frames(path):
     while len(raw := pipe.stdout.read(w * h * 3)) == w * h * 3:
         a = np.frombuffer(raw, np.uint8).reshape(h, w, 3)
         r, g, b = a[8:28, 8:28].reshape(-1, 3).mean(0)
-        x = (w - wide) // 2
+        x, tall, broad = (w - wide) // 2, round(h / zoom), round(wide / zoom)
+        a = a[(h - tall) // 2:(h + tall) // 2, x + (wide - broad) // 2:x + (wide + broad) // 2]
         small = io.BytesIO()  # kept small: a film's plain frames would fill the memory
-        Image.fromarray(a[:, x:x + wide]).resize(SIDE).save(small, "JPEG", quality=95)
+        Image.fromarray(a).resize(SIDE).save(small, "JPEG", quality=95)
         yield small, r > 170 and b > 170 and g < 90
     pipe.wait()
 
 
-def stretches(path):
+def stretches(path, zoom=1.0):
     out, on = [], False
-    for picture, marked in frames(path):
+    for picture, marked in frames(path, zoom):
         if marked and not on:
             out.append([])
         if marked:
@@ -70,16 +73,14 @@ def main():
             t, n, seconds = VIEWS[scene]
             a, b = [cut(today / f"today_{scene}.mp4", t, seconds)], [cut(new / f"new_{scene}.mp4", n, seconds)]
         else:
-            a, b = stretches(today / f"today_{scene}.mp4"), stretches(new / f"new_{scene}.mp4")
+            a, b = stretches(today / f"today_{scene}.mp4", CLOSER.get(scene, 1.0)), stretches(new / f"new_{scene}.mp4")
         print(scene, "today", [round(len(s) / FPS, 1) for s in a], "new", [round(len(s) / FPS, 1) for s in b])
         if len(a) != len(b):
             sys.exit("  the two films do not have the same number of stretches, so they cannot be laid side by side: film that scene again")
-        pairs = [[(x[min(i, len(x) - 1)], y[min(i, len(y) - 1)]) for i in range(max(len(x), len(y)))] for x, y in zip(a, b)]
+        pairs = [[(x[min(i, len(x) - 1)], y[min(i, len(y) - 1)]) for i in range((min if scene in CLOSER else max)(len(x), len(y)))] for x, y in zip(a, b)]
         reel = [(o, n, TITLES[scene], 1) for pair in pairs for o, n in pair]
-        if scene == "sword":
-            reel += [(o, n, "A third of the speed", 3) for o, n in pairs[-1]]
-        elif scene not in ("moving", "moving2", "guard", *VIEWS):
-            reel += [(o, n, "Half speed", 2) for pair in pairs for o, n in pair]
+        if scene not in ("moving", "moving2", "guard", *VIEWS):
+            reel += [(o, n, "A third of the speed", 3) for pair in (pairs[-1:] if scene == "sword" else pairs) for o, n in pair]
         elif scene == "finish":
             reel += [(o, n, "Half speed", 2) for o, n in pairs[0]]
         w, h = join(*reel[0][:3]).size

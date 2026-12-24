@@ -76,7 +76,8 @@ local Catalog = {
 	Wu = {
 		-- One spear after another, as her five chimes: a beat to deflect or dash. All at once they came as one blow from the north or
 		-- south and as a stance break from the west, because they started along the world's X; Fan lays them across her aim (24 Dec 2026).
-		move("SoulSpears", "Barrage", 140, 19, 1.25, { Count = 5, Speed = 36, Each = 0.65, Fan = true, Rise = 8, Element = "Void" }),
+		-- Measured in the simulator: a dash brings the player nearer until the next can't be dodged (2% unhurt), a deflect answers each (42%).
+		move("SoulSpears", "Barrage", 140, 19, 1.25, { Count = 5, Speed = 36, Each = 0.65, Fan = true, Rise = 8, Counter = "Deflect Each", Element = "Void" }),
 		move("StarlessSingularity", "Gravity", 32, 18, 1.8, { Duration = 4, Height = 10, Element = "Void" }),
 		-- The banner says GLIDE OVER IT: a glide stays above 9 for about a second and this burned for 3.5. Now as the Titan's MagmaWake.
 		move("BloodflameRitual", "Ritual", 130, 27, 2.5, { Duration = 1, Height = 4, Element = "Bloodflame" }),

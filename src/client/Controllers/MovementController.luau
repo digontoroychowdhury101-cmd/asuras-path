@@ -105,7 +105,7 @@ function Controller.Press(self: MovementController, command: string)
 	if self.State == "Sliding" or (self:Grounded() and self.SlideHeld) then
 		self:SetState("BulletJumping")
 		humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
-		root.AssemblyLinearVelocity = Motion.bullet(self.Camera.Camera.CFrame.LookVector)
+		root.AssemblyLinearVelocity = Motion.bullet(self.Camera:Heading().LookVector)
 		self.LaunchGrace = 0.15
 		self.Effects:Launch(root, true)
 	elseif self:Grounded() then
@@ -157,7 +157,7 @@ function Controller.Step(self: MovementController, dt: number)
 			self.Direction, self.SlideSpeed, velocity = Motion.slide(self.Direction, self.SlideSpeed, normal, humanoid.MoveDirection, Workspace.Gravity, dt)
 			local y = if grounded then velocity.Y else math.min(velocity.Y, root.AssemblyLinearVelocity.Y)
 			root.AssemblyLinearVelocity = Vector3.new(velocity.X, y, velocity.Z)
-			turn = self.Camera.Camera.CFrame.RightVector:Dot(humanoid.MoveDirection)
+			turn = self.Camera:Heading().RightVector:Dot(humanoid.MoveDirection)
 			if self.SlideSpeed < Settings.SlideMinSpeed then self:SetState(if grounded then "Grounded" else "Airborne") end
 		end
 	elseif grounded then self:SetState("Grounded")
@@ -165,7 +165,7 @@ function Controller.Step(self: MovementController, dt: number)
 		self:SetState("Gliding")
 		local remaining = Settings.GlideDuration - self.GlideTime
 		self.GlideTime = math.min(Settings.GlideDuration, self.GlideTime + dt)
-		root.AssemblyLinearVelocity = Motion.glide(root.AssemblyLinearVelocity, self.Camera.Camera.CFrame.LookVector, math.min(dt, remaining))
+		root.AssemblyLinearVelocity = Motion.glide(root.AssemblyLinearVelocity, self.Camera:Heading().LookVector, math.min(dt, remaining))
 	elseif self.State ~= "BulletJumping" or root.AssemblyLinearVelocity.Y <= 0 then self:SetState("Airborne") end
 	self.Effects:Step(dt, self.State, turn, grounded)
 end

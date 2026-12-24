@@ -218,7 +218,7 @@ local function destroy()
 		return
 	end
 	alive = false
-	RunService:UnbindFromRenderStep(RENDER_STEP)
+	for _, step in { RENDER_STEP, "AsuraSteer", "AsuraUnsteer" } do RunService:UnbindFromRenderStep(step) end
 	for _, connection in connections do
 		connection:Disconnect()
 	end
@@ -267,6 +267,10 @@ table.insert(connections, RunService.PreSimulation:Connect(function(dt: number)
 		movement:PostAnimate() -- the jump spin on an AnimationConstraint waist, on top of that pose
 	end
 end))
+
+-- Roblox's controls read the camera's heading at Input: locked on, they read one turned to the foe.
+RunService:BindToRenderStep("AsuraSteer", Enum.RenderPriority.Input.Value - 1, function() if alive then camera:Steer() end end)
+RunService:BindToRenderStep("AsuraUnsteer", Enum.RenderPriority.Input.Value + 1, function() if alive then camera:Unsteer() end end)
 
 -- One ordered frame after the engine camera: input -> dash execution -> camera -> feel -> HUD.
 RunService:BindToRenderStep(RENDER_STEP, Enum.RenderPriority.Camera.Value + 1, function(dt: number)

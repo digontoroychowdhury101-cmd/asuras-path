@@ -29,7 +29,7 @@ type Session = { Standing: boolean?, Skin: Model, Actor: Model, Root: BasePart, 
 	Aloft: boolean, Changed: number, Attack: string?, AttackAt: number, Fresh: boolean, Track: Map.Track, Layered: Layered? }
 -- WyrmLayer's per-skin state: his bones by name, what it wrote last frame on each and over which base
 type Layered = { State: Layer.State, Turn: GaitVelocity.State, Bones: { [string]: Bone },
-	Wrote: { [Bone]: { CFrame } }, At: Vector3?, Look: Model?, Next: Model?, NextAt: number }
+	HeadRest: CFrame?, Wrote: { [Bone]: { CFrame } }, At: Vector3?, Look: Model?, Next: Model?, NextAt: number, Rerig: Layer.Rerig? }
 local LAYERED = { AsuraBoss_AzureWyrm_P1 = true }
 -- clips whose contact the layer must not bend (Strike's bite, the breath, the dives, StormVanish's hidden window, death)
 local CONTACT = { "_Strike", "_HeavenlyBreathRun", "_DescendingThunder", "_StormVanish", "_Death" }
@@ -37,6 +37,17 @@ local sessions: { [Model]: Session } = {}
 local waiting: { [Model]: boolean } = {}
 local clock = 0
 local beat: RBXScriptConnection? = nil
+
+-- How a bone is turned in the bind pose, in the root's frame, whatever clip plays now: from the joints' own offsets. Its WorldCFrame follows the
+-- joints above it (measured on this body, 24 Dec), so read in the middle of a move it would be the bent neck's.
+local function bindTurn(root: BasePart, bone: Bone): CFrame
+	local at, node = CFrame.identity, bone :: Instance?
+	while node and node:IsA("Bone") do
+		at = node.CFrame * at
+		node = node.Parent
+	end
+	return if node and node:IsA("BasePart") then (root.CFrame:ToObjectSpace(node.CFrame) * at).Rotation else at.Rotation
+end
 
 -- Everything a frame needs, or nil while the actor or a bone is still streaming in.
 local function build(skin: Model, map: { Map.Link }, profile: Map.Gait?, hover: Map.Hover?): Session?
@@ -69,7 +80,8 @@ local function build(skin: Model, map: { Map.Link }, profile: Map.Gait?, hover: 
 	if hover and not heave then return nil end
 	local layered: Layered? = nil
 	if LAYERED[skin:GetAttribute("Template") :: any] then
-		layered = { State = Layer.new(), Turn = { Velocity = Vector3.zero }, Bones = found, Wrote = {}, NextAt = 0 }
+		layered = { State = Layer.new(), Turn = { Velocity = Vector3.zero }, Bones = found, Wrote = {}, NextAt = 0, Rerig = Layer.rerig(found),
+			HeadRest = if found.Head then bindTurn(root, found.Head) else nil }
 	end
 	return { Layered = layered, Skin = skin, Actor = actor, Root = root, Links = links, Gait = 0, Resting = false, Profile = profile, Flex = flex,
 		Hips = hips, HipsRest = if hips then root.CFrame:ToObjectSpace(hips.WorldCFrame) else CFrame.identity,
@@ -89,12 +101,12 @@ local function rest(s: Session)
 end
 
 -- Undo the layer: a bone the clip did not rewrite this frame still holds the layer's turn, so it goes back to its base.
-local function unlayer(l: Layered, keep: { [Bone]: boolean }?)
+local function unlayer(l: Layered)
 	for bone, w in l.Wrote do
-		if keep and keep[bone] then continue end
 		if bone.Transform:FuzzyEq(w[1], 1e-5) then bone.Transform = w[2] end
 		l.Wrote[bone] = nil
 	end
+	for _, d in if l.Rerig then l.Rerig.Driven else {} do d.Bone.Transform = CFrame.identity end -- no clip keys these: a stopped layer leaves no half-shut eye
 end
 
 local function target(s: Session, l: Layered): Model?
@@ -140,39 +152,40 @@ local function layer(s: Session, l: Layered, dt: number)
 	end
 	local tell = s.Actor:GetAttribute("AsuraTelegraph") -- "class|move|impact": the Orbit dive's strike, any move's hit
 	local impact = if type(tell) == "string" then tonumber(string.match(tell, "|([^|]*)$")) else nil
-	if impact then
-		local to = impact - workspace:GetServerTimeNow()
-		contact = contact or (to < 0.35 and to > -0.6) -- the layer fades in about 0.3 s; from 1 s out he froze through his whole windup
-	end
+	local to = if impact then impact - workspace:GetServerTimeNow() else nil
+	if to then contact = contact or (to < 0.35 and to > -0.6) end -- the layer fades in about 0.3 s; from 1 s out he froze through his whole windup
 	local humanoid = s.Actor:FindFirstChildOfClass("Humanoid")
 	contact = contact or (humanoid ~= nil and humanoid.Health <= 0)
-	local aim = nil
+	unlayer(l) -- the Animator rewrites a keyed bone every frame; an unkeyed one still holds last frame's turn: from here all of him is the clip's
+	local aim, clip = nil, nil
 	local who = target(s, l)
 	local head = l.Bones.Head
+	if head and l.HeadRest then
+		local way = (root.CFrame:ToObjectSpace(head.TransformedWorldCFrame).Rotation * l.HeadRest:Inverse()):VectorToWorldSpace(-Vector3.zAxis)
+		clip = { Yaw = math.atan2(-way.X, -way.Z), Pitch = math.asin(math.clamp(way.Y, -1, 1)) }
+	end
 	local focus = who and who:FindFirstChild("HumanoidRootPart")
 	if focus and focus:IsA("BasePart") and head then
-		local d = root.CFrame:VectorToObjectSpace(focus.Position - head.WorldPosition)
+		local d = root.CFrame:VectorToObjectSpace(focus.Position - head.TransformedWorldCFrame.Position)
 		aim = { Yaw = math.atan2(-d.X, -d.Z), Pitch = math.atan2(d.Y, math.sqrt(d.X * d.X + d.Z * d.Z)) }
 	end
 	local speed = l.Turn.Velocity.Magnitude / scale
-	local pose = Layer.step(l.State, dt, { YawRate = l.Turn.YawRate or 0, Airborne = airborne, Target = aim, Contact = contact,
+	local pose = Layer.step(l.State, dt, { YawRate = l.Turn.YawRate or 0, Airborne = airborne, Target = aim, Clip = clip, Contact = contact,
 		Strength = if airborne and speed > 4 then 1 else 0.6 })
-	local wrote: { [Bone]: boolean } = {}
-	for name, a in pose do
+	for name, a in pose do -- every turn is worked out on the clip's pose first, then written: about the root's axes, however he leans
 		local bone = l.Bones[name]
 		if not bone then continue end
-		local now = bone.Transform
-		local last = l.Wrote[bone]
-		-- the Animator rewrites a keyed bone every frame; an unkeyed one still holds last frame's turn, so build on its base
-		local base = if last and now:FuzzyEq(last[1], 1e-5) then last[2] else now
-		-- turn about the root's axes as the bone sits in the clip's pose (its parents included), not its bind pose
-		local posed = root.CFrame:ToObjectSpace(bone.WorldCFrame * now:Inverse() * base)
-		local out = base * Map.transform(posed, a[1], a[2], a[3])
-		bone.Transform = out
-		l.Wrote[bone] = { out, base }
-		wrote[bone] = true
+		local base = bone.Transform
+		l.Wrote[bone] = { base * Map.transform(root.CFrame:ToObjectSpace(bone.TransformedWorldCFrame), a[1], a[2], a[3]), base }
 	end
-	unlayer(l, wrote)
+	for bone, w in l.Wrote do bone.Transform = w[1] end
+	-- the re-rig's fingers, claws and tongue (absent on the live rig: Rerig is nil); absolute writes after the clip's pose
+	if l.Rerig then
+		local stand = if humanoid then humanoid.HipHeight + root.Size.Y * 0.5 else 3
+		local strike = type(key) == "string" and string.find(key, "_Strike", 1, true) ~= nil
+		Layer.drive(l.Rerig, dt, if airborne then -math.huge else at.Y - stand, stand, if strike then to else nil,
+			humanoid ~= nil and humanoid.Health <= 0 or type(key) == "string" and string.find(key, "_Death", 1, true) ~= nil) -- aloft his claws stay open: the heave would twitch them
+	end
 end
 
 local function step(dt: number)

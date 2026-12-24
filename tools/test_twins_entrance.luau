@@ -38,6 +38,7 @@ end
 
 local World = require("../src/shared/WorldDefinitions")
 local Overworld = require("../src/shared/Overworld")
+local BossBodies = require("../src/shared/BossBodies")
 local Narrative = require("../src/shared/NarrativeCatalog")
 local Attacks = require("../src/shared/BossAttackCatalog")
 local AnimRules = require("../src/shared/BossAnimationRules")
@@ -349,10 +350,14 @@ check("Shen's camera path is unchanged in source", has("src/client/Controllers/B
 check("ShenPresentation and the lake controller are not touched by the Twins' code", not has("src/client/Controllers/TwinsPresentation.luau", "ShenPresentation")
 	and not has("src/client/Controllers/ShenPresentation.luau", "TwinsPresentation"))
 
+-- What a boss shot asks of the world: no stone anywhere unless a check puts some there.
+local stone: ((from: Vector3, way: Vector3) -> number?)? = nil
+local SHOT_STAGE = { GetService = function() return { IsCollisionGroupRegistered = function() return true end,
+	Raycast = function(_, from, way) local at = stone and stone(from, way); return if at then { Distance = at } else nil end } end }
 -- The camera: both fighters on screen at a readable distance, held while they stream in.
 do
 	local Cinematics = load("src/client/Controllers/BossCinematics.luau", {
-		game = { GetService = function() return {} end },
+		game = SHOT_STAGE, RaycastParams = { new = function() return {} end }, Enum = { RaycastFilterType = { Exclude = "Exclude" } },
 		script = { Parent = { WorldStateController = { DeathblowLands = 0.46 }, PlaybackScale = { request = function() end, clear = function() end } } },
 		os = { clock = function() return clock end },
 	})
@@ -386,10 +391,138 @@ do
 	end
 	local near, wide = zhaoShare(op, spanOx), zhaoShare((zhaoAt * CFrame.new(25, 0, 0)).Position, 16)
 	check("Zhao fills at least a third of the frame's height", near >= 1 / 3 and wide >= 1 / 3, string.format("%.2f, %.2f", near, wide))
+	-- Every boss beside every other, at arm's length and further, whichever way the two face: neither may stand behind the
+	-- other's back (24 Dec: the Bulwark hid the light that crosses to Voss). Bodies are their hit capsules, seen through step().
+	do
+		local PLAIN = { Capsules = { { A = { 0, 0, 0 }, B = { 0, 1.6, 0 }, Radius = 1.1 }, { A = { -0.5, -2.4, 0 }, B = { 0.5, -0.6, 0 }, Radius = 0.6 },
+			{ A = { -1.6, -0.4, -0.6 }, B = { -1.3, 0.9, 0 }, Radius = 0.5 }, { A = { 1.6, -0.4, -0.6 }, B = { 1.3, 0.9, 0 }, Radius = 0.5 } } }
+		local cast = {}
+		for id, boss in World.Bosses do
+			for _, one in { boss, boss.Partner or boss } do
+				if one == boss or one ~= cast[#cast].Boss then
+					table.insert(cast, { Id = id, Boss = one, Scale = one.Scale or boss.Scale or 1, Shape = (BossBodies.Shapes :: any)[one.Archetype] or PLAIN })
+				end
+			end
+		end
+		for name, shape in BossBodies.Shapes do table.insert(cast, { Id = name, Scale = 3, Shape = shape }) end
+		local function near(p: Vector3, q: Vector3, a: Vector3, b: Vector3): number -- the least distance between two lines, by steps
+			local least = math.huge
+			for i = 0, 12 do
+				local at = p:Lerp(q, i / 12)
+				local ab = b - a
+				local t = if ab.Magnitude > 1e-6 then math.clamp((at - a):Dot(ab) / ab:Dot(ab), 0, 1) else 0
+				least = math.min(least, (at - (a + ab * t)).Magnitude)
+			end
+			return least
+		end
+		local function stand(one, x, yaw)
+			local at = CFrame.new(x, 3 * one.Scale, 0) * CFrame.Angles(0, yaw, 0)
+			local parts, wide, tall = {}, 0, 0
+			for _, c in one.Shape.Capsules do
+				local a, b = Vector3.new(table.unpack(c.A)) * one.Scale, Vector3.new(table.unpack(c.B)) * one.Scale
+				table.insert(parts, { A = at * a, B = at * b, Radius = c.Radius * one.Scale })
+				for _, p in { a, b } do
+					wide = math.max(wide, math.sqrt(p.X * p.X + p.Z * p.Z) + c.Radius * one.Scale)
+					tall = math.max(tall, p.Y + c.Radius * one.Scale)
+				end
+			end
+			return { At = at, Parts = parts, Wide = wide, Tall = tall + 3 * one.Scale }
+		end
+		local function hidden(lens: Vector3, body, behind): number
+			local n = 0
+			for _, part in body.Parts do
+				local middle, blocked = part.A:Lerp(part.B, 0.5), false
+				for _, other in behind.Parts do
+					-- only up to the body itself: what lies past it hides nothing
+					blocked = blocked or near(lens:Lerp(middle, 0.35), middle, other.A, other.B) < other.Radius
+				end
+				n += if blocked then 1 else 0
+			end
+			return n / #body.Parts
+		end
+		local worst, worstAt, total, count, flips = 0, "", 0, 0, 0
+		for _, first in cast do
+			for _, second in cast do
+				for _, gap in { 1, 12 } do
+					for turn = 0, 7 do
+						local a = stand(first, 0, turn * math.pi / 4)
+						local b = stand(second, a.Wide + 0, (turn * 3 + 1) * math.pi / 4)
+						b = stand(second, a.Wide + b.Wide + gap, (turn * 3 + 1) * math.pi / 4)
+						local world = {}
+						for id, body in { [-1] = a, [-2] = b } do
+							local e = entity(id, "X", "TwinSentinels", body.At)
+							e.Model.GetExtentsSize = function() return Vector3.new(body.Wide * 2, body.Tall, body.Wide * 2) end
+							world[id] = e
+						end
+						local st = { Entities = {}, Get = function(_, id) return world[id] end, Own = function() return own end }
+						local cam = { CFrame = CFrame.new(0, 60, 40), Focus = CFrame.new(), FieldOfView = 70 }
+						clock = 200
+						local shot = Cinematics.begin(cam, st, -1, 2.4, false)
+						shot.With = { -1, -2 }
+						clock = 201
+						Cinematics.step(shot, st, cam)
+						local lens = cam.CFrame.Position
+						-- the one who swears turns on the spot as he does: the lens may not change sides under him
+						world[-1].Root.CFrame *= CFrame.Angles(0, 2.5, 0)
+						Cinematics.step(shot, st, cam)
+						if (cam.CFrame.Position - lens).Magnitude > 1 then flips += 1 end
+						for _, pair in { { a, b }, { b, a } } do
+							local share = hidden(lens, pair[1], pair[2])
+							total += share; count += 1
+							if share > worst then worst, worstAt = share, string.format("%s and %s, %d apart, turn %d", first.Id, second.Id, gap, turn) end
+						end
+					end
+				end
+			end
+		end
+		check(string.format("%d bodies, every two of them side by side: neither hides the other", #cast), worst <= 0.34 and total / count < 0.03,
+			string.format("worst %.2f (%s), mean %.3f of %d", worst, worstAt, total / count, count))
+		check("and the lens never changes sides while they turn", flips == 0, flips)
+		-- One pair, `apart` studs along x, the lead looking `look` degrees round from +z's opposite, the player watching from `eye`.
+		local function shoot(apart: number, look: number, eye: Vector3): (Vector3, { Vector3 })
+			local world = { [-1] = entity(-1, "GeneralZhao", "TwinSentinels", CFrame.new(0, 3.6, 0) * CFrame.Angles(0, math.rad(look), 0)),
+				[-2] = entity(-2, "IronBull", "TwinSentinels", CFrame.new(apart, 5.1, 0)) }
+			world[-1].Model.GetExtentsSize = function() return Vector3.new(4, spanZhao, 3) end
+			world[-2].Model.GetExtentsSize = function() return Vector3.new(6, spanOx, 5) end
+			local st = { Entities = {}, Get = function(_, id) return world[id] end, Own = function() return own end }
+			local cam = { CFrame = CFrame.new(eye), Focus = CFrame.new(), FieldOfView = 70 }
+			clock = 300
+			local shot = Cinematics.begin(cam, st, -1, 2.4, false)
+			shot.With = { -1, -2 }
+			clock = 301
+			Cinematics.step(shot, st, cam)
+			return cam.CFrame.Position, { world[-1].Root.Position, world[-2].Root.Position }, cam.CFrame
+		end
+		-- He looks along the line at his fallen brother: the side is the player's own, whichever way he leans.
+		local mine = true
+		for _, z in { 20, -20 } do
+			for _, look in { -90.5, -90, -89.5 } do
+				mine = mine and shoot(16, look, Vector3.new(24, 8, z)).Z * z > 0
+			end
+		end
+		check("a lead looking along the line is filmed from the player's side", mine)
+		check("one who faces a side is filmed from there, wherever the player is", shoot(16, 0, Vector3.new(8, 8, 20)).Z < 0 and shoot(16, 180, Vector3.new(8, 8, -20)).Z > 0)
+		-- Stone 8 studs behind them on the side he faces, then on both.
+		stone = function(from, way) return if way.Z < 0 then (from.Z + 8) / -way.Z * way.Magnitude else nil end
+		check("a wall on his side sends the lens to the other", shoot(30, 0, Vector3.new(8, 8, -6)).Z > 0)
+		stone = function(from, way) return 8 / math.abs(way.Z) * way.Magnitude end
+		local boxed = shoot(30, 0, Vector3.new(8, 8, -6))
+		check("walls on both sides bring it nearer, never into the stone", math.abs(boxed.Z) < 8 and math.abs(boxed.Z) > 1, boxed.Z)
+		stone = nil
+		for _, apart in { 16, 30, 60 } do
+			local _, at, lens = shoot(apart, 0, Vector3.new(8, 8, -20))
+			local widest, tallest = 0, 0
+			for _, p in { at[1] - Vector3.new(0, 3, 0), at[1] + Vector3.new(0, spanZhao * 0.75, 0), at[2] - Vector3.new(0, 3, 0), at[2] + Vector3.new(0, spanOx * 0.75, 0) } do
+				local q = lens:PointToObjectSpace(p)
+				widest, tallest = math.max(widest, math.deg(math.atan2(math.abs(q.X), -q.Z))), math.max(tallest, math.deg(math.atan2(math.abs(q.Y), -q.Z)))
+			end
+			check(string.format("%d apart, both are whole in the picture", apart), widest < 43 and tallest < 28, widest .. " " .. tallest)
+		end
+	end
 	-- step(): held at the starting view until the pair is in the client's world, then eased onto the pair.
 	local live = {}
 	local view0 = CFrame.new(0, 300, 0)
-	local cstate = { Get = function(_, id) return live[id] end, Own = function() return own end }
+	local cstate = { Entities = {}, Get = function(_, id) return live[id] end, Own = function() return own end }
 	local camObj = { CFrame = view0, Focus = view0, FieldOfView = 70 }
 	clock = 100
 	local shot = Cinematics.begin(camObj, cstate, -9, 2.4, false)
@@ -844,7 +977,7 @@ do
 	local now = 300
 	local slowed, released = {}, {}
 	local Cinematics = load("src/client/Controllers/BossCinematics.luau", {
-		game = { GetService = function() return {} end },
+		game = SHOT_STAGE, RaycastParams = { new = function() return {} end }, Enum = { RaycastFilterType = { Exclude = "Exclude" } },
 		script = { Parent = { WorldStateController = { DeathblowLands = 0.46 }, PlaybackScale = {
 			request = function(model, key, scale) table.insert(slowed, { Model = model, Key = key, Scale = scale }) end,
 			clear = function(key) table.insert(released, key) end } } },
@@ -858,7 +991,7 @@ do
 	local live = {}
 	local player = { Model = { Name = "Player", GetAttribute = function() return nil end }, Root = { Position = Vector3.new(0, 0, 40) },
 		Snapshot = { State = "Idle" } }
-	local cstate = { Get = function(_, id) return live[id] end, Own = function() return player end }
+	local cstate = { Entities = {}, Get = function(_, id) return live[id] end, Own = function() return player end }
 	local function camera(): any return { CFrame = CFrame.new(0, 300, 0), Focus = CFrame.new(), FieldOfView = 70 } end
 	local function wasSlowed(model: any, key: string): boolean
 		for _, r in slowed do if r.Model == model and r.Key == key and r.Scale == 0.25 then return true end end
@@ -965,7 +1098,7 @@ do
 	local now = 300
 	local slowed = {}
 	local Cinematics = load("src/client/Controllers/BossCinematics.luau", {
-		game = { GetService = function() return {} end },
+		game = SHOT_STAGE, RaycastParams = { new = function() return {} end }, Enum = { RaycastFilterType = { Exclude = "Exclude" } },
 		script = { Parent = { WorldStateController = { DeathblowLands = 0.46 }, PlaybackScale = {
 			request = function(model, key, scale) table.insert(slowed, { Model = model, Key = key, Scale = scale }) end,
 			clear = function() end } } },
@@ -979,7 +1112,7 @@ do
 	local live = {}
 	local player = { Model = { Name = "Player", GetAttribute = function() return nil end }, Root = { Position = Vector3.new(0, 0, 40) },
 		Snapshot = { State = "Idle" } }
-	local cstate = { Get = function(_, id) return live[id] end, Own = function() return player end }
+	local cstate = { Entities = {}, Get = function(_, id) return live[id] end, Own = function() return player end }
 	local function camera(): any return { CFrame = CFrame.new(0, 300, 0), Focus = CFrame.new(), FieldOfView = 70 } end
 
 	-- Named by the cue: no attribute anywhere, and the pair is framed from the very first step.

@@ -49,8 +49,8 @@ workspace:GetAttributeChangedSignal("ShowScene"):Connect(function()
 	if not moving then
 		foe = C.SpawnEnemy({ Name = "ShowFoe", Weapon = if scene == "guard" then "Jian" else "Unarmed", CFrame = CFrame.lookAlong(from + Vector3.new(if workspace:GetAttribute("ShowWeapon") == "Unarmed" or workspace:GetAttribute("ShowWeapon") == "TwinDaggers" then 4.5 else 5.5, 0, 0), -Vector3.xAxis) })
 	end
-	if foe then -- a straw-coloured dummy: the plain body is black and hides the blade in front of it
-		for _, p in C.GetEntity(foe).Model:GetDescendants() do if p:IsA("BasePart") then p.Color = Color3.fromRGB(196, 176, 138) end end
+	if foe then -- a leather-brown dummy: the plain body is black, and a pale one glares
+		for _, p in C.GetEntity(foe).Model:GetDescendants() do if p:IsA("BasePart") then p.Color = Color3.fromRGB(112, 88, 68) end end
 	end
 	workspace:SetAttribute("ShowReady", scene .. (if moving or foe then " ready" else " no foe"))
 	while workspace:GetAttribute("ShowScene") == scene do
@@ -84,13 +84,15 @@ CAMERA = """local run, light, me = game:GetService("RunService"), game:GetServic
 local unpack = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.CombatRules).unpackString
 local gui = Instance.new("ScreenGui"); gui.Name = "ShowMark"; gui.IgnoreGuiInset = true; gui.DisplayOrder = 1e6; gui.ResetOnSpawn = false; gui.Parent = me.PlayerGui
 local mark = Instance.new("Frame"); mark.Size = UDim2.fromOffset(60, 60); mark.BorderSizePixel = 0; mark.BackgroundColor3 = Color3.new(1, 0, 1); mark.Visible = false; mark.Parent = gui
+local TIP = Vector3.new(0, -0.1580, -3.8000) -- jianlib's blade, from the right hand
+local low, under, began = 99, {}, 0
 local hidden, busy, rest, was, played, frame, moves, seq = {}, -9, nil, "", {}, 0, {}, nil
 local function hide(all) for _, g in if all then me.PlayerGui:GetDescendants() else me.PlayerGui:GetChildren() do if g:IsA("LayerCollector") and g ~= gui and g.Enabled then hidden[g] = true; g.Enabled = false end end end
 me.Character.Humanoid.Animator.AnimationPlayed:Connect(function(t) if was ~= "" and t.Animation then played[t.Animation.AnimationId] = true end end)
 run:BindToRenderStep("ShowTake", Enum.RenderPriority.Last.Value, function()
 	local view = workspace:GetAttribute("ShowCam") or ""
 	if view ~= was then
-		was, rest, played, moves, seq = view, nil, {}, {}, nil; workspace:SetAttribute("ShowMoves", "")
+		was, rest, played, moves, seq = view, nil, {}, {}, nil; workspace:SetAttribute("ShowMoves", ""); low, under, began = 99, {}, 0
 		if view == "" then for g in hidden do if g.Parent then g.Enabled = true end end; table.clear(hidden); mark.Visible = false end
 	end
 	local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
@@ -109,10 +111,19 @@ run:BindToRenderStep("ShowTake", Enum.RenderPriority.Last.Value, function()
 		local focus = Vector3.new(at.X, floor.Y + 2.9 + 0.8 * math.max(at.Y - rest, 0), at.Z)
 		camera.CFrame = CFrame.lookAt(focus + Vector3.new(0, 0.6, 17), focus)
 	else
-		local focus = floor + Vector3.new(2.6, 2.9, 0)
-		camera.CFrame = CFrame.lookAt(focus + Vector3.new(1.5, 1.6, 16.8), focus)
+		local focus = floor + Vector3.new(2.6, 3.1, 0)
+		camera.CFrame = CFrame.lookAt(focus + Vector3.new(1.5, 1.2, 16.8), focus)
 	end
-	camera.FieldOfView = 33
+	camera.FieldOfView = if view == "side" then 33 else 25
+	-- The drawn jian's tip over the floor, every frame: ShowTip is the lowest and each second it was under.
+	local hand, go = me.Character:FindFirstChild("RightHand"), workspace:GetAttribute("ShowGo") == true
+	if hand and go then
+		began = if began == 0 then os.clock() else began
+		local tip = (hand.CFrame * TIP).Y - floor.Y
+		low = math.min(low, tip)
+		if tip < 0 then table.insert(under, string.format("%.2f:%.2f", os.clock() - began, tip)) end
+		if frame % 10 == 0 then workspace:SetAttribute("ShowTip", string.format("lowest %.2f, frames under the floor %d %s", low, #under, table.concat(under, " ", 1, math.min(#under, 40)))) end
+	end
 	local text = me.Character:GetAttribute("AsuraState")
 	local now = type(text) == "string" and unpack(text)
 	local doing = now and (now.Move or (now.State == "Deflecting" or now.State == "Blockstun") and now.State)
@@ -123,7 +134,7 @@ run:BindToRenderStep("ShowTake", Enum.RenderPriority.Last.Value, function()
 	if (now and now.State ~= "Idle") or Vector2.new(v.X, v.Z).Magnitude > 1.5 or math.abs(v.Y) > 3 then busy = os.clock() end
 	local list = {}; for id in played do table.insert(list, id) end
 	if #list ~= workspace:GetAttribute("ShowCount") then workspace:SetAttribute("ShowCount", #list); workspace:SetAttribute("ShowPlayed", table.concat(list, " ")) end
-	mark.Visible = workspace:GetAttribute("ShowGo") == true and os.clock() - busy < 0.45
+	mark.Visible = workspace:GetAttribute("ShowGo") == true and os.clock() - busy < (if view == "side" then 0.45 else 0.1)
 end)
 return "camera" """
 LANDED = """local f = game:GetService("StarterPlayer"):FindFirstChild("FighterAnimations", true)
@@ -158,6 +169,7 @@ def act(take, scene, row):
         else:
             cuts(take, scene == "sword", [] if scene == "sword" else [press("V"), wait(2.0), press("G"), wait(2.4)])
         row["moves"] = take.luau('return tostring(workspace:GetAttribute("ShowMoves"))')
+        row["tip"] = take.luau('return tostring(workspace:GetAttribute("ShowTip"))')
         row["played"] = take.luau('return tostring(workspace:GetAttribute("ShowPlayed"))')
     except BaseException as error:  # a thread's fault must reach the log, not vanish
         row["fault"] = repr(error)
@@ -183,8 +195,10 @@ def main():
         take.note("stage", take.luau(feel_take.FLOOR, "Server") + ", " + take.luau(STAGE, "Server") + ", " + take.luau(CAMERA))
         time.sleep(5)  # the floor reaches the player's own game
         rounds = [(label, scene, clips) for scene in wanted]
+        if clips and "moving2" in wanted:  # before any of the new legs are on: today's half, which the older films lack
+            rounds.insert(0, ("today", "moving2", False))
         if clips and "guard" in wanted:
-            rounds.insert(wanted.index("guard"), ("today", "guard", False))
+            rounds.insert(rounds.index((label, "guard", clips)), ("today", "guard", False))
         for label, scene, clips in rounds:
             weapon, folder, names = SCENES[scene]
             row = {"clips": {}}

@@ -109,7 +109,7 @@ local cameraController: any = nil
 
 local function footAt(model: Model, side: string): Vector3?
 	local foot = model:FindFirstChild(SfxCues.FootBone[side], true) or model:FindFirstChild(SfxCues.FootPart[side] or "", true)
-	if foot and foot:IsA("Bone") then return foot.WorldPosition end
+	if foot and foot:IsA("Bone") then return foot.TransformedWorldCFrame.Position end
 	if foot and foot:IsA("BasePart") then return foot.Position end
 	local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
 	return if root and root:IsA("BasePart") then root.Position else nil

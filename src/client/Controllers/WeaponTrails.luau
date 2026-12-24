@@ -38,7 +38,7 @@ local LIVE = 0.15 -- a record this long past its active frames belongs to an ear
 type Style = { Color: Color3, Width: number, Near: number, Far: number }
 local STYLES: { [string]: Style } = { Jian_Heavy = { Color = Color3.fromRGB(156, 130, 93), Width = 0.12, Near = 0.56, Far = 0.85 } }
 
--- The lit trail's picture: soft across its width, even along its length, so the pieces join without a seam. A beam with no picture is a
+-- The trail's picture: soft across its width, even along its length, so the pieces join without a seam. A beam with no picture is a
 -- hard white plank (Studio films 133 and 165, 24 Dec). Fetched ahead: until a picture arrives its beam draws as a plank too.
 local BAND = "rbxassetid://139546609674187"
 local SOFT = 1.6 -- the picture fades toward its sides; this much wider reads as the same weight
@@ -58,10 +58,10 @@ local fading: { [Beam]: { Width0: number, Width1: number, Age: number, Model: Mo
 local function beam(carrier: BasePart, a: Attachment, b: Attachment, color: Color3, width: number, style: Style?, model: Model?, from: number?, to: number?)
 	local item = Instance.new("Beam")
 	item.Attachment0, item.Attachment1, item.FaceCamera, item.Segments = a, b, true, 1
+	item.Texture, item.TextureMode, item.TextureSpeed = BAND, Enum.TextureMode.Stretch, 0
 	if style then
 		item.Color, item.Transparency, item.LightEmission = ColorSequence.new(style.Color), NumberSequence.new(style.Near, style.Far), 0
 	else
-		item.Texture, item.TextureMode, item.TextureSpeed = BAND, Enum.TextureMode.Stretch, 0
 		item.Color, item.Transparency, item.LightEmission = ColorSequence.new(color), NumberSequence.new(0.2), 0.6
 	end
 	local w0, w1 = width, width

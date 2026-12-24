@@ -869,9 +869,18 @@ local function strike(cue: Cue, at: Vector3, forward: Vector3, radius: number, t
 	end)
 end
 
+-- Between the fronts of his jaws, in the skin he wears. The costume under it has a part called Jaw too, 21 studs ahead of him: his breath hung in
+-- the air there (film, 24 Dec). The lips sit this far along each bone, in studs on a body of scale 1.
+local LIPS = { Head = Vector3.new(0, 1.03, 0.2), Jaw = Vector3.new(0, 0.92, -0.11) }
 local function mouthOf(model: Model?): () -> Vector3?
+	local skin = model and model:FindFirstChild("AsuraBossSkin")
+	local head, jaw = skin and skin:FindFirstChild("Head", true), skin and skin:FindFirstChild("Jaw", true)
 	local muzzle = model and (model:FindFirstChild("Muzzle", true) or model:FindFirstChild("Jaw", true))
 	return function()
+		if head and jaw and head:IsA("Bone") and jaw:IsA("Bone") and jaw.Parent then
+			local scale = (model :: Model):GetScale()
+			return (head.TransformedWorldCFrame * (LIPS.Head * scale)):Lerp(jaw.TransformedWorldCFrame * (LIPS.Jaw * scale), 0.5)
+		end
 		if not muzzle or not muzzle.Parent then return nil end
 		if muzzle:IsA("Bone") then return muzzle.TransformedWorldCFrame.Position
 		elseif muzzle:IsA("Attachment") then return muzzle.WorldPosition
@@ -880,41 +889,85 @@ local function mouthOf(model: Model?): () -> Vector3?
 	end
 end
 
--- The breath: a white-hot stream in a crackling iron sheath and haze, from his jaw to where it meets the stone; there it
--- throws sparks, steam and grit, lays a scorch trail and lights the court. The lane under it shows where it bites.
+-- How far something swings, -1 to 1: for places only, never for brightness, and never faster than SWAY_MOST times a second (photosensitivity).
+local SWAY_MOST = 1.4
+local function sway(age: number, hertz: number, phase: number): number
+	return math.sin(age * math.min(hertz, SWAY_MOST) * 2 * math.pi + phase)
+end
+-- A strip that leaves p0 along t0 and arrives at p1 along t1: it bows, where `span` is ruled.
+local QUARTER = CFrame.Angles(0, math.rad(90), 0) -- a Beam leaves along its attachment's X axis
+local function bow(s: Strip, p0: Vector3, t0: Vector3, p1: Vector3, t1: Vector3, w0: number, w1: number)
+	s.A.WorldCFrame, s.B.WorldCFrame = CFrame.lookAt(p0, p0 + t0) * QUARTER, CFrame.lookAt(p1, p1 + t1) * QUARTER
+	local pull = (p1 - p0).Magnitude * 0.36
+	s.Beam.CurveSize0, s.Beam.CurveSize1 = pull, pull
+	s.Beam.Width0, s.Beam.Width1 = w0, w1
+end
+-- Opacity `o` that comes in and dies away along the strip, so no end of it is ever a cut edge.
+local function wash(s: Strip, o: number, from: number, to: number)
+	local k = 1 - math.clamp(o, 0, 1)
+	s.Beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(from, k), NumberSequenceKeypoint.new(to, k), NumberSequenceKeypoint.new(1, 1) })
+end
+
+-- The breath: a storm coughed onto the stone. It leaves his jaws as torn, boiling light, crashes down ahead of him and floods out over the
+-- court along the floor, as far and as wide as it bites (BossAttackService: from under him to its full length at once, HalfWidth to either side, up
+-- to Height), so nobody is hurt where the stone is still dark. Lightning runs over the flood. It was a straight white rod over the player's head, though it bites on the floor (film, 24 Dec).
+local VEINS, LEGS = 2, 5
 local function breath(cue: Cue, at: Vector3, forward: Vector3, entity: Actor?, track: Track)
 	local d = cue.Data
 	local start, duration = d.start, d.duration
 	local ends = start + duration
-	local root = group(cue, "WyrmBreath", at, ends + 1.2, track)
+	local root = group(cue, "WyrmBreath", at, ends + 1.6, track)
 	if not root then return end
 	local arc, radius, halfWidth = math.rad(d.arc), d.radius, d.width
 	local mouth = mouthOf(entity and entity.Model)
-	local scorch = strip(root, "BreathScorch", "", SCORCH, { FaceCamera = false, LightEmission = 0, LightInfluence = 1 })
-	local lane = strip(root, "BreathLane", TEX.Band, IRON, { FaceCamera = false, Brightness = 1.4 })
-	local haze = strip(root, "BreathHaze", TEX.Band, IRON, { Brightness = 1.5 })
-	local sheath = strip(root, "BreathSheath", TEX.Bolt[1], HOT, { Brightness = 2.5, Segments = 10,
-		TextureMode = Enum.TextureMode.Wrap, TextureLength = 14, TextureSpeed = -4 })
-	local core = strip(root, "BreathCore", TEX.Band, HOT, { Brightness = 4 })
-	local jawGlow = strip(root, "BreathJaw", TEX.Glow, HOT, { Brightness = 3 })
-	local tipPart = holder(root, "BreathTip", at, Vector3.new(6, 1, 6))
-	local spray = sparks(tipPart, { SpreadAngle = Vector2.new(60, 60), Speed = NumberRange.new(25, 50) })
-	local steam = dust(tipPart, 2, { Color = ColorSequence.new(IRON, ASH), Speed = NumberRange.new(6, 14), Lifetime = NumberRange.new(0.8, 1.4) })
-	local trail = emitter(tipPart, { Texture = TEX.Smoke, Color = ColorSequence.new(SCORCH), LightInfluence = 1,
-		Orientation = Enum.ParticleOrientation.VelocityPerpendicular, EmissionDirection = Enum.NormalId.Top, Speed = NumberRange.new(0.05),
-		Size = seq({ { 0, halfWidth * 0.9 }, { 1, halfWidth * 1.3 } }), Transparency = seq({ { 0, 0.4 }, { 1, 1 } }),
-		Lifetime = NumberRange.new(1.4, 1.8), Rotation = NumberRange.new(0, 360) })
-	local tipLight = light(tipPart, 28)
-	-- the stream's own smoke, driven out of the jaw along it: the beam alone read as a laser rod (side-by-side, 11 Dec)
+	-- where it bites: a scorch and a dim wash of light on the stone, soft at every edge
+	local scorch = strip(root, "BreathScorch", TEX.Band, SCORCH, { FaceCamera = false, LightEmission = 0, LightInfluence = 1 })
+	local lane = strip(root, "BreathLane", TEX.Band, IRON, { FaceCamera = false, Brightness = 1.2 })
+	-- out of his jaws: hot torn vapour with dark cloud round it, a short white throat, and three arcs that never lie on one line
 	local jawPart = holder(root, "BreathMuzzle", at, Vector3.new(2, 2, 2))
-	local plume = emitter(jawPart, { Texture = TEX.Smoke, Color = ColorSequence.new(IRON, ASH), LightEmission = 0.25, LightInfluence = 0.5,
-		EmissionDirection = Enum.NormalId.Front, Size = seq({ { 0, 3 }, { 1, 14 } }), Transparency = seq({ { 0, 0.6 }, { 1, 1 } }),
-		Lifetime = NumberRange.new(0.7, 1.1), Speed = NumberRange.new(40, 70), SpreadAngle = Vector2.new(8, 8), Drag = 1.2,
+	local throat = strip(root, "BreathCore", TEX.Band, HOT, { Brightness = 3 })
+	local jawGlow = strip(root, "BreathJaw", TEX.Glow, HOT, { Brightness = 2 })
+	local hot = emitter(jawPart, { Texture = TEX.Smoke, Color = ColorSequence.new(HOT, IRON), LightEmission = 1, Brightness = 1.6 * Comfort.flash(1),
+		EmissionDirection = Enum.NormalId.Front, Size = seq({ { 0, 2 }, { 1, 10 } }), Transparency = seq({ { 0, 0.35 }, { 0.5, 0.6 }, { 1, 1 } }),
+		Lifetime = NumberRange.new(0.3, 0.5), Speed = NumberRange.new(75, 120), SpreadAngle = Vector2.new(7, 7),
+		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-160, 160) })
+	local plume = emitter(jawPart, { Texture = TEX.Smoke, Color = ColorSequence.new(IRON, CLOUD), LightEmission = 0.3, LightInfluence = 0.3,
+		EmissionDirection = Enum.NormalId.Front, Size = seq({ { 0, 3 }, { 1, 19 } }), Transparency = seq({ { 0, 0.7 }, { 0.2, 0.35 }, { 1, 1 } }),
+		Lifetime = NumberRange.new(0.5, 1.1), Speed = NumberRange.new(40, 80), SpreadAngle = Vector2.new(13, 13), Drag = 0.8,
 		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-60, 60) })
+	local arcs: { Strip } = {}
+	for i = 1, 3 do arcs[i] = strip(root, "BreathArc", TEX.Bolt[i], HOT, { Brightness = 3, Segments = 12 }) end
+	-- where it breaks on the stone
+	local breakPart = holder(root, "BreathTip", at, Vector3.new(9, 1, 9))
+	local spray = sparks(breakPart, { SpreadAngle = Vector2.new(65, 65), Speed = NumberRange.new(12, 70), Lifetime = NumberRange.new(0.15, 0.7) })
+	local steam = dust(breakPart, 3, { Color = ColorSequence.new(IRON, ASH), Speed = NumberRange.new(8, 26), Lifetime = NumberRange.new(0.7, 1.4) })
+	local breakLight = light(breakPart, 44)
+	-- the flood: two long beds of it, near and far, that roll away from him and are left behind as he sweeps on
+	local beds: { { Part: Part, From: number, To: number, Cloud: ParticleEmitter, Glow: ParticleEmitter, Sparks: ParticleEmitter } } = {}
+	for i, share in { { 0, 0.42 }, { 0.36, 1 } } do
+		local bed = holder(root, "BreathFlood", at, Vector3.new(halfWidth * 1.5, 1, radius * 0.5))
+		beds[i] = { Part = bed, From = share[1], To = share[2],
+			Cloud = emitter(bed, { Texture = TEX.Smoke, Color = ColorSequence.new(IRON, ASH), LightEmission = 0.35, LightInfluence = 0.25, EmissionDirection = Enum.NormalId.Front,
+				Size = seq({ { 0, 6 }, { 0.4, 13 }, { 1, 21 } }), Transparency = seq({ { 0, 1 }, { 0.12, 0.3 }, { 0.55, 0.6 }, { 1, 1 } }), Lifetime = NumberRange.new(0.6, 1.4),
+				Speed = NumberRange.new(18, 60), SpreadAngle = Vector2.new(16, 10), Drag = 1.3, Acceleration = UP * 5, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-80, 80) }),
+			Glow = emitter(bed, { Texture = TEX.Smoke, Color = ColorSequence.new(HOT, IRON), LightEmission = 1, Brightness = Comfort.flash(1), EmissionDirection = Enum.NormalId.Front,
+				Size = seq({ { 0, 4 }, { 1, 12 } }), Transparency = seq({ { 0, 1 }, { 0.15, 0.55 }, { 1, 1 } }), Lifetime = NumberRange.new(0.25, 0.55),
+				Speed = NumberRange.new(40, 90), SpreadAngle = Vector2.new(10, 5), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-120, 120) }),
+			Sparks = sparks(bed, { EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(30, 40), Speed = NumberRange.new(15, 80), Lifetime = NumberRange.new(0.15, 0.6) }) }
+	end
+	local veins: { { Legs: { Strip }, Seed: number } } = {}
+	for v = 1, VEINS do
+		local legs = {}
+		for i = 1, LEGS do legs[i] = strip(root, "BreathVein", TEX.Bolt[1 + (i + v) % 3], if v == 1 then HOT else IRON, { Brightness = 3, Segments = 8 }) end
+		veins[v] = { Legs = legs, Seed = v * 2.7 }
+	end
 	local roared = false
 	local stream: Sound?, streamVolume = nil, 0
-	animate(root, start, ends + 1.2, function()
+	local over = false -- drawn once with everything out, then only its last vapour is left
+	animate(root, start, ends + 1.6, function()
+		if over then return end
 		local age = now() - start
+		over = age > math.max(duration + 0.35, 3.2) -- 3.2: the stream's last cut, below
 		if age >= 0 and not roared then
 			roared = true
 			stream = sound("Skarn_BreathStream", at)
@@ -923,32 +976,65 @@ local function breath(cue: Cue, at: Vector3, forward: Vector3, entity: Actor?, t
 			streamVolume = if stream then stream.Volume else 0
 		end
 		local t = math.clamp(age / duration, 0, 1)
-		local reach = math.clamp(age / 0.12, 0, 1) -- the stream shoots out to the stone, then holds
-		local o = if age < 0 then 0 elseif age < duration then 1 else math.max(0, 1 - (age - duration) / 0.25)
+		local fell = math.clamp(age / 0.08, 0, 1) -- it falls to the stone and is over the whole length it bites a tenth of a second later
+		local rolled = smooth((age - 0.03) / 0.12)
+		local o = if age < 0 then 0 elseif age < duration then math.min(1, age / 0.12) else math.max(0, 1 - (age - duration) / 0.35)
 		local direction = ray(forward, arc * (t - 0.5))
-		local tip = at + direction * radius
+		local side = direction:Cross(UP)
 		local jaw = mouth() or (Vector3.new(at.X, d.oy, at.Z) + direction * 8)
-		local reached = jaw:Lerp(tip, reach)
-		flat(scorch, at, tip, halfWidth * 1.6)
-		flat(lane, at + UP * 0.04, tip + UP * 0.04, halfWidth * 2)
-		opacity(scorch, 0.45 * o)
-		opacity(lane, 0.35 * o)
-		span(haze, jaw, reached, 6, 13)
-		span(sheath, jaw, reached, 2.5, 6)
-		span(core, jaw, reached, 1.4, 2.4)
-		facing(jawGlow, jaw, 3.5)
-		opacity(haze, Comfort.flash(0.3 * o))
-		opacity(sheath, Comfort.flash(0.75 * o))
-		opacity(core, Comfort.flash(o))
-		opacity(jawGlow, Comfort.flash(0.8 * o))
-		tipPart.Position = tip
-		jawPart.CFrame = CFrame.lookAt(jaw, tip)
-		local on = o > 0 and reach >= 1 and age < duration
-		spray.Rate = if on then count(70) else 0
-		steam.Rate = if on then count(24) else 0
-		trail.Rate = if on then count(18) else 0
-		plume.Rate = if on then count(30) else 0
-		tipLight.Brightness = Comfort.flash(2.6 * o)
+		local ahead = math.max((jaw - at):Dot(direction), 0)
+		local near = math.min(ahead + math.max(jaw.Y - at.Y, 4) * 0.8, radius * 0.45)
+		local breaks = at + direction * near
+		local reached = jaw:Lerp(breaks, fell)
+		local front = radius * math.max(rolled, 0.02)
+		local tip = at + direction * front
+
+		flat(scorch, at, tip, halfWidth * 1.7); wash(scorch, 0.5 * o, 0.05, 0.95)
+		flat(lane, at + UP * 0.04, tip + UP * 0.04, halfWidth * 2); wash(lane, Comfort.flash(0.35 * o), 0.04, 0.96)
+
+		local fall = reached - jaw
+		local down = if fall.Magnitude > 1 then fall.Unit else direction
+		jawPart.CFrame = CFrame.lookAt(jaw, jaw + down)
+		span(throat, jaw, jaw:Lerp(reached, 0.55), 1.6, 5); throat.Beam.Transparency = seq({ { 0, 1 - Comfort.flash(0.75 * o) }, { 0.5, 1 - Comfort.flash(0.4 * o) }, { 1, 1 } })
+		facing(jawGlow, jaw, 3); opacity(jawGlow, Comfort.flash(0.5 * o))
+		for i, a in arcs do
+			local swing = sway(age, 0.8 + i * 0.2, i * 2.1)
+			bow(a, jaw, down + side * swing * 0.9 + UP * (0.5 - 0.3 * i), reached + side * swing * 3 * i, down - side * swing * 0.7, 3 + i, 7 - i)
+			wash(a, Comfort.flash((1 - i * 0.2) * o), 0.08, 0.86)
+		end
+
+		breakPart.Position = breaks
+		local on = age >= 0.03 and age < duration
+		hot.Rate, plume.Rate = if age >= 0 and age < duration then count(75) else 0, if age >= 0 and age < duration then count(48) else 0
+		spray.Rate, steam.Rate = if on then count(46) else 0, if on then count(26) else 0
+		breakLight.Brightness = Comfort.flash(2.4 * o * math.min(1, math.max(age, 0) / RAMP))
+		for i, bed in beds do
+			local from, to = radius * bed.From, radius * bed.To -- from under him, where it bites first
+			local far = math.min(to, front)
+			local long = far - from
+			if long > 2 then
+				bed.Part.Size = Vector3.new(halfWidth * 1.5, 1, long)
+				local middle = at + direction * (from + long * 0.5) + UP * 0.6
+				bed.Part.CFrame = CFrame.lookAt(middle, middle + direction)
+			end
+			local running = on and long > 2
+			bed.Cloud.Rate, bed.Glow.Rate, bed.Sparks.Rate = if running then count(50 + 30 * i) else 0, if running then count(36 + 20 * i) else 0, if running then count(12 * i) else 0
+		end
+		for v, vein in veins do -- each leg's ends crawl from side to side on their own beat, so the two never lie still or straight
+			local function spot(i: number): Vector3
+				local u = (i / LEGS) ^ 1.15
+				local swing = sway(age, 0.33 + i * 0.06, vein.Seed * i) * 0.8
+				return at + direction * (math.min(near, front) + math.max(front - near, 0) * u) + side * (halfWidth * swing) + UP * (0.9 + 0.7 * sway(age, 0.48, i * 1.9))
+			end
+			for i, leg in vein.Legs do
+				local p0, p1 = spot(i - 1), spot(i)
+				local along = if (p1 - p0).Magnitude > 0.5 then (p1 - p0).Unit else direction
+				local wide = math.clamp((p1 - p0).Magnitude * 0.22, 1, 7) * (if v == 1 then 1 else 0.7)
+				local lap = (p1 - p0).Magnitude * 0.16 -- the legs run over each other where they thin out: no gap and no cut end
+				bow(leg, p0 - along * lap, along + side * math.sin(vein.Seed + i) * 0.5, p1 + along * lap, along - side * math.sin(vein.Seed + i) * 0.5, wide, wide)
+				wash(leg, Comfort.flash((if v == 1 then 0.8 else 0.5) * o * rolled), 0.16, 0.84)
+			end
+		end
 		if stream and age > 3.1 then -- the take runs 3.4 s; it is cut at 3.2 s with a 0.1 s fade
 			if age >= 3.2 then stream:Stop(); stream = nil else stream.Volume = streamVolume * (3.2 - age) / 0.1 end
 		end

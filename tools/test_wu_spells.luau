@@ -53,7 +53,18 @@ cast(fire, function() return V3.new(20, 3, 0) end)
 check("her fire burns whoever stands in it, twice", #landed == 2 and landed[1].Damage == fire.Damage and landed[2].Damage == fire.Damage * Hazards.ZoneTick, #landed)
 cast(fire, function(t) return V3.new(20, 3 + (if t < 1.35 then 4.5 else 0), 0) end) -- a glide keeps above 4 for about 1.7 s (Combat, 11 Dec)
 check("GLIDE OVER IT is true", #landed == 0, #landed)
+-- Her dark star pulls over the ground. Jumping straight up from its middle once wrote "not a number" into the player's speed.
+for _, at in { V3.new(0, 9, 0), V3.new(1.5, 7, 0), V3.new(10, 3, 0) } do
+	cast(Catalog.Wu[2], function(t) return if t == 0 then V3.new(0, 3, 0) else at end) -- aimed at the middle, where the player stood
+	local v = player.Root.AssemblyLinearVelocity
+	check("the pull is a real speed at " .. tostring(at), v.X == v.X and v.Z == v.Z and v.Magnitude < 19)
+	check("and only pulls from two studs out at " .. tostring(at), (v.X < -17) == (at.X > 2), v.X)
+end
 for i, phase in World.Bosses.SovereignWu.Phases do
+	for _, move in phase.Attacks do
+		local counter = move.Counter or select(2, Rules.classify(move.Kind))
+		check(move.Id .. "'s banner is an order with its keys", type(Rules.CounterCall[counter]) == "string" and type(Rules.CounterKeys[counter]) == "string")
+	end
 	check("form " .. i .. ": no fixed order, and no feint she has no clip for", phase.MixUp ~= nil and phase.MixUp.Feint == 0 and phase.MixUp.Flourish == 0
 		and Rules.mixChoice(phase.MixUp, false, 0) == "Attack")
 	check("form " .. i .. ": never the same spell twice running", Rules.pickMove(phase.Attacks, phase.Attacks[1].Id, 0) ~= 1 and Rules.pickMove(phase.Attacks, phase.Attacks[3].Id, 0.999) ~= 3)

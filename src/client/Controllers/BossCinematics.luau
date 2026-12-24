@@ -8,7 +8,8 @@ local SLOW_MOTION = 0.25
 -- from the first frame, the clip never got there: his state ends at 1.1 s, 0.28 s into it. The blade strikes at full speed, then time slows.
 local SLOW_FROM = WorldState.DeathblowLands
 -- With: a pair to frame together instead of Target alone (the Twin Sentinels' entry, M4-05); Spans caches their heights.
-export type Shot = { Target: number, Start: number, Duration: number, From: CFrame, Finish: boolean, Span: number, With: { number }?,
+-- Side: which side of the pair the lens took.
+export type Shot = { Side: Vector3?, Target: number, Start: number, Duration: number, From: CFrame, Finish: boolean, Span: number, With: { number }?,
 	Spans: { [number]: number }?, Partner: number?, Slowed: { [number]: boolean }?, Ease: { From: CFrame, Fov: number, Start: number }? }
 local EASE_TIME = 0.4 -- a pair framing learned mid-shot is eased into over this long (at least a third of a second)
 -- Framing grows with the actor (batch 11): a scale-3 Titan or a winged Wyrm is framed whole
@@ -78,8 +79,20 @@ function Cinematics.begin(camera: Camera, state: WorldState.WorldState, id: numb
 	attachPair(shot, state)
 	return shot
 end
--- Two fighters in one frame: the camera stands in front of the lead (Zhao), as close as both bodies, head to foot,
--- still fit the 56-degree shot (any 4:3 to 21:9 screen), and looks at the point between them. Returns (view, target).
+-- The way out from the line through both, on the side of `toward`; `toward` itself when there is no such line. Level, one long.
+function Cinematics.abreast(points: { Vector3 }, toward: Vector3): Vector3
+	local line = if #points == 2 then (points[2] - points[1]) * Vector3.new(1, 0, 1) else Vector3.zero
+	if line.Magnitude < 1 then
+		local flat = toward * Vector3.new(1, 0, 1)
+		return if flat.Magnitude > 1e-3 then flat.Unit else Vector3.zAxis
+	end
+	local out = Vector3.new(-line.Z, 0, line.X).Unit
+	return if out:Dot(toward) < 0 then -out else out
+end
+-- Two fighters in one frame: the camera stands square to the line between them, on the side the lead (Zhao) faces, as close as
+-- both bodies, head to foot, still fit the 56-degree shot (any 4:3 to 21:9 screen), and looks at the point between them.
+-- In front of the lead himself it stood behind the other one's back whenever both faced the player from one side (24 Dec, the
+-- Bulwark hiding the light that crosses to Voss). Returns (view, target).
 local function fits(camera: CFrame, points: { Vector3 }, span: number): boolean
 	for _, p in points do
 		for _, q in { p + Vector3.new(0, span * 0.75, 0), p - Vector3.new(0, 3, 0) } do
@@ -90,7 +103,11 @@ local function fits(camera: CFrame, points: { Vector3 }, span: number): boolean
 	end
 	return true
 end
-function Cinematics.pairFrame(lead: CFrame, points: { Vector3 }, span: number): (Vector3, Vector3)
+-- side: the way out chosen earlier in this shot, so the lens never changes sides.
+function Cinematics.pairFrame(lead: CFrame, points: { Vector3 }, span: number, side: Vector3?): (Vector3, Vector3)
+	local out = Cinematics.abreast(points, side or lead.LookVector)
+	local lean = -out:Cross(Vector3.yAxis) -- towards the lead, whichever side of the other he stands
+	if #points == 2 and lean:Dot(points[1] - points[2]) < 0 then lean = -lean end
 	local centre = Vector3.zero
 	for _, p in points do centre += p end
 	centre /= math.max(#points, 1)
@@ -99,7 +116,7 @@ function Cinematics.pairFrame(lead: CFrame, points: { Vector3 }, span: number): 
 	local reach = math.max(span, far * 2 * 0.6 + span * 0.6)
 	local target = centre + Vector3.new(0, span * 0.3, 0)
 	local function at(k: number): Vector3
-		return target + lead.LookVector * (reach * k + 6) - lead.RightVector * (reach * 0.25) + Vector3.new(0, span * 0.2 + 3.5, 0)
+		return target + out * (reach * k + 6) + lean * (reach * 0.25) + Vector3.new(0, span * 0.2 + 3.5, 0)
 	end
 	-- O-04: from the old wide distance, step in while both still fit; the wide framing left Zhao's face about 60 px tall.
 	local view = at(1.4)
@@ -108,6 +125,29 @@ function Cinematics.pairFrame(lead: CFrame, points: { Vector3 }, span: number): 
 		view = at(k)
 	end
 	return view, target
+end
+-- How far the lens may stand from what it looks at before stone is in the way (fighters are not).
+local function clear(state: WorldState.WorldState, target: Vector3, view: Vector3): number
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local bodies = {}
+	for _, entity in state.Entities do table.insert(bodies, entity.Model) end
+	params.FilterDescendantsInstances = bodies
+	if game:GetService("PhysicsService"):IsCollisionGroupRegistered("CameraProbe") then params.CollisionGroup = "CameraProbe" end -- world geometry only, as the follow camera's
+	local hit = Workspace:Raycast(target, view - target, params)
+	return if hit then hit.Distance else math.huge
+end
+-- The side for a whole shot, chosen as both are first there: the one the lead faces, or, when he looks along the line, the one
+-- the player already watches from; the other if stone stands in the way of that one and not of the other.
+local function chooseSide(shot: Shot, state: WorldState.WorldState, lead: CFrame, points: { Vector3 }, span: number): Vector3
+	local from = (shot.From.Position - points[1]:Lerp(points[2], 0.5)) * Vector3.new(1, 0, 1)
+	local look = lead.LookVector * Vector3.new(1, 0, 1)
+	local side = Cinematics.abreast(points, look + (if from.Magnitude > 1 then from.Unit * 0.35 else Vector3.zero))
+	local function open(way: Vector3): boolean
+		local view, target = Cinematics.pairFrame(lead, points, span, way)
+		return clear(state, target, view) >= (view - target).Magnitude
+	end
+	return if open(side) or not open(-side) then side else -side
 end
 local function stepPair(shot: Shot, state: WorldState.WorldState, camera: Camera, elapsed: number): boolean
 	local spans = shot.Spans or {}
@@ -124,7 +164,10 @@ local function stepPair(shot: Shot, state: WorldState.WorldState, camera: Camera
 		end
 	end
 	if not lead then camera.CFrame = shot.From; return true end -- neither has streamed in yet: hold where the player stood
-	local view, target = Cinematics.pairFrame(lead, points, span)
+	if #points == 2 then shot.Side = if shot.Side then Cinematics.abreast(points, shot.Side) else chooseSide(shot, state, lead, points, span) end
+	local view, target = Cinematics.pairFrame(lead, points, span, shot.Side)
+	local room = clear(state, target, view)
+	if room < (view - target).Magnitude then view = target + (view - target).Unit * math.max(room - 1, 3) end -- both sides built up: closer, never in the wall
 	local ease = shot.Ease
 	if ease then
 		-- Learned late: glide from where the single framing left the camera, in place and lens, never in one step.

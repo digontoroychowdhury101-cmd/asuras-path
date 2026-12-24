@@ -774,6 +774,24 @@ do
 	check("WeaponTrails has its colour table", tableText ~= nil)
 	-- The stain's picture is a white mask made for tinting; untinted, blood lay on the floor as white dots (Studio film 165, 24 Dec).
 	check("blood on the floor is tinted", string.find(fs.readFile("src/client/Controllers/CombatSurfaces.luau"), "decal.Color3 = Color3.fromRGB(", 1, true) ~= nil)
+	-- Every strip a swing or a clash draws carries a picture: without one it is a hard bar (films 133 and 165, and version 829, 24 Dec).
+	do
+		local V3, made = require("@lune/roblox").Vector3, {}
+		local function new(class) local o = { ClassName = class }; table.insert(made, o); return o end
+		local tweened = {}
+		local Geometry = require("@lune/luau").load(fs.readFile("src/client/Controllers/SanguineGeometry.luau"), { debugName = "SanguineGeometry", environment = {
+			Instance = { new = new }, Vector3 = V3, CFrame = require("@lune/roblox").CFrame, Color3 = Color3, Enum = require("@lune/roblox").Enum,
+			ColorSequence = { new = function(v) return v end }, NumberSequence = { new = function(v) return v end },
+			Random = { new = function() return { NextNumber = function(_, low, high) return (low + high) / 2 end } end } } })()
+		local ctx = { Part = function(_, _, name, size) local p = new("Part"); p.Name, p.Size, p.Transparency = name, size, 0.35; return p end, Tween = function(_, item, _, goal) table.insert(tweened, { item, goal }) end }
+		Geometry.line(ctx, {}, V3.new(0, 0, 0), V3.new(0, 0, 3), 0.1, "red", 0.2, 0.05)
+		local strip, body = made[4], made[1]
+		check("a line of light is a strip with a picture, not a bar", #made == 4 and strip.ClassName == "Beam" and type(strip.Texture) == "string" and strip.Texture ~= "" and body.Transparency == 1 and body.Size.Z <= 0.1)
+		check("it is as wide as asked at each end, and closes", strip.Width0 == 2 * strip.Width1 and tweened[1][1] == strip and tweened[1][2].Width0 == 0 and tweened[1][2].Width1 == 0)
+		Geometry.line({ Part = function() return nil end, Tween = function() error("tweened nothing") end }, {}, V3.new(0, 0, 0), V3.new(0, 0, 3), 0.1, "red", 0.2)
+		check("over the budget it draws nothing", #made == 4)
+		check("the ribbon gives every piece its picture, the sword's heavy cut too", string.find(trails, "item.Attachment0, item.Attachment1, item.FaceCamera, item.Segments = a, b, true, 1\n	item.Texture", 1, true) ~= nil)
+	end
 	local keys = {}
 	for key in string.gmatch(tableText or "", "([%w_]+)%s*=%s*Color3") do table.insert(keys, key) end
 	check("the table lists its keyed weapons", #keys >= 4, #keys)

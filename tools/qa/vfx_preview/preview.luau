@@ -169,7 +169,11 @@ function root.FindFirstChild(self, k) return rawget(self, k) end
 local function lazy(sources, fixed)
 	local loaded, node = {}, nil
 	node = setmetatable({}, { __index = function(_, k)
-		if k == "WaitForChild" or k == "FindFirstChild" then return function(_, name) return node[name] end end
+		if k == "WaitForChild" then return function(_, name) return node[name] end end
+		if k == "FindFirstChild" then return function(_, name) -- some scripts ask what they found: IsA("ModuleScript")
+			local m = node[name]
+			return m and setmetatable({ Module = m, IsA = function(_, c) return c == "ModuleScript" end }, { __index = m })
+		end end
 		if k == "Parent" then return root end
 		if fixed and fixed[k] ~= nil then return fixed[k] end
 		if loaded[k] ~= nil then return loaded[k] end
@@ -185,14 +189,14 @@ local function lazy(sources, fixed)
 	return node
 end
 setmetatable(env, { __index = getfenv(1) })
-env.require = function(m) return m end
+env.require = function(m) return type(m) == "table" and rawget(m, "Module") or m end
 env.game = { GetService = function(_, n) return Services[n] or error("no service " .. n) end }
 local shared = lazy(__SOURCES.Shared)
 local sim = lazy(__SOURCES.Simulation)
 root.Shared, root.Simulation = shared, sim
 Services.ReplicatedStorage = { AsurasPath = root,
 	WaitForChild = function(self, k) return self[k] end, FindFirstChild = function() return nil end }
-local function silent(key) table.insert(SoundLog, { now, key }); local s = S.new("Sound"); return s end
+local function silent(key) table.insert(SoundLog, { now, key }); local s = S.new("Sound"); s.Volume = 1; rawset(s, "Stop", function() end); return s end
 local controllers = lazy(__SOURCES.Controllers, { WorldStateController = {},
 	SpatialAudio = { id = function(k) return shared.PresentationAssets.Audio[k] or "" end, play = function(k) return silent(k) end, at = function(k) return silent(k) end, preload = function() end, IsA = function() return true end } })
 

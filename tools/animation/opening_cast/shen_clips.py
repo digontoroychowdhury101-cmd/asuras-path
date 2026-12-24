@@ -527,9 +527,14 @@ def build(phase):
             body(0.92, "io", yaw=24, chest=36, pitch=-8, sink=-0.05, fwd=0.14, rf=(0.2, 0.5, 0, -14, 0)),
             K(0.92, "io", lt=(-0.62, 0.82, 0.32), lelb=(-0.9, 0.0, 0.45)),
             body(1.1, "whip", yaw=-16, chest=-28, pitch=10, sink=-0.24, fwd=-0.34, lf=(0, -0.85, 0, 0, 0), rf=(0.16, 0.36, 0, -28, 0)),
-            K(1.1, "whip", lt=(0.2, 0.06, -1.42), lelb=(-0.8, -0.55, 0.1)),
+            # (2026-12-24) the elbow leads, the hand trails past his ear and the arm is nearly straight as the beads leave: with one key at 1.1 and the
+            # hand 1.42 from the shoulder (an arm is 2.02) it was at its most bent there, 92 deg, and straightened 0.15 s behind the beads
+            K(1.0, "lin", lt=(-0.6, 0.72, -0.35), lelb=(-0.95, 0.15, -0.3)),
+            K(1.05, "lin", lt=(-0.34, 0.56, -1.2), lelb=(-0.95, -0.1, -0.2)),
+            K(1.1, "lin", lt=(0.08, 0.3, -1.88), lelb=(-0.8, -0.55, 0.1)),
+            K(1.2, "out", lt=(0.4, -0.2, -1.84)),
             body(1.38, "out", yaw=-26, chest=-42, pitch=11, sink=-0.26, fwd=-0.4, lf=(0, -0.85, 0, 0, 0), rf=(0.16, 0.36, 0, -34, 0)),
-            K(1.38, "out", lt=(0.62, -0.42, -1.12)),
+            K(1.38, "out", lt=(0.72, -0.5, -1.45)),
             K(1.45, "lin", **SET),
             K(1.55, "io", lhw=0.0, ltw=1.0),
             K(1.85, "io", lhw=1.0, ltw=0.0),

@@ -103,6 +103,32 @@ local n = #times
 return if n < 10 then "too few frames" else string.format("fps %.0f  p50 %.1f ms  p95 %.1f ms  worst %.1f ms", n / 8, times[math.ceil(n * 0.5)], times[math.ceil(n * 0.95)], times[n])"""
 
 
+# The Bulwark's walk, frame by frame: what each second cost, where he stood from the lens and how many of his parts were
+# see-through. The see-through parts are counted ten times a second, so the counting does not become the cost.
+BULWARK = """local run, own, out, last = game:GetService("RunService"), game:GetService("Players").LocalPlayer.Character, {}, os.clock()
+local boss, parts = nil, {}
+for _, m in workspace:GetDescendants() do if m:IsA("Model") and m:GetAttribute("AsuraBossId") or m:IsA("Model") and m.Name == "%s" then boss = m end end
+if not boss then return "no boss found" end
+for _, p in boss:GetDescendants() do if p:IsA("BasePart") then table.insert(parts, p) end end
+local began, ms, gone, look, long, before = os.clock(), {}, 0, 0, {}, 0
+local function count() local n = 0; for _, p in parts do if p.LocalTransparencyModifier > 0.02 then n += 1 end end return n end
+local c = run.RenderStepped:Connect(function()
+	local t = os.clock(); local took = (t - last) * 1000; table.insert(ms, took); last = t
+	if t - look > 0.1 or took > 45 then look = t; before = gone; gone = count() end
+	if took > 45 then -- each jump by itself: when, how long, how far he was, and whether pieces had just turned
+		local lens = workspace.CurrentCamera.CFrame.Position
+		table.insert(long, string.format("%%.3f s %%.0f ms %%.1f studs %%d see-through (was %%d)", t - began, took, (boss:GetPivot().Position - lens).Magnitude, gone, before))
+	end
+	if t - began >= #out + 1 then
+		local lens, at = workspace.CurrentCamera.CFrame, boss:GetPivot().Position
+		local to = lens:PointToObjectSpace(at); table.sort(ms)
+		table.insert(out, string.format("%%d s: %%d frames, middle %%.0f ms, worst %%.0f ms, %%.0f studs from the lens, %%.0f degrees right of centre, %%d of %%d parts see-through", #out + 1, #ms,
+			ms[math.ceil(#ms / 2)], ms[#ms], to.Magnitude, math.deg(math.atan2(to.X, -to.Z)), gone, #parts)); ms = {}
+	end
+end)
+task.wait(19); c:Disconnect(); return table.concat(out, "\\n") .. "\\nframes over 45 ms, by the clock of this reading: " .. #long .. "\\n" .. table.concat(long, "\\n")"""
+
+
 def keys(take, actions):
     take.tool("user_keyboard_input", datamodel_type="Client", actions=actions)
 
@@ -133,9 +159,12 @@ def act(take, scene, row, size):
     elif scene == "bulwark":
         keys(take, [press("X"), wait(0.5)])  # the nearest ahead: the other foe
         take.luau('workspace:SetAttribute("FeelWalk", os.clock()) return "ok"', "Server")
-        time.sleep(10)
+        name = take.luau('return require(game:GetService("ReplicatedStorage").AsurasPath.Shared.WorldDefinitions).Bosses.TwinSentinels.Partner.Name').strip('"')
+        reading = threading.Thread(target=lambda: row.update(seconds=take.luau(BULWARK % name)))
+        reading.start()
+        time.sleep(8)
         keys(take, [press("X")])
-        time.sleep(10)
+        reading.join()
     else:
         keys(take, MOVING if scene == "moving" else CIRCLING)
     row["state"] = take.luau('return tostring(game:GetService("Players").LocalPlayer.Character:GetAttribute("AsuraState"))')

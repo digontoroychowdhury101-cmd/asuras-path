@@ -34,6 +34,12 @@ local FINISH_YAW, FINISH_BACK = math.rad(35), 0.65 -- the player's own finishing
 -- player's own body and hat (24 Dec: a fifth of him showed at sword's reach; now his head and most of him do).
 local DUEL_SIDE, DUEL_YAW = 4, math.rad(12)
 local DUEL_NEAR, DUEL_FAR = 8, 12 -- studs: all of it within the first, none past the second
+local LEAP = 2 -- seconds he may be overhead before he counts as flying: a leap up and down beside you must not swing the view
+local DUEL_IN, DUEL_OUT = 5, 2 -- the spring's pace: slow to let go, or a dodge out and a step back in would swing the view both ways
+-- Out there the pair would stand in one third of the picture, so the lens also turns where it is, most of the way to the middle.
+-- Turning in place hides nobody; walking goes by the foe, not by the lens (Heading). Not all the way: the further the picture
+-- stands off the line, the less "up" on it means "at him", and the less is seen on the lens's own side.
+local CENTRE_SHARE, CENTRE_MAX = 0.6, math.rad(15)
 local SHOT_HOME = 0.35 -- seconds: BossHandoff.Blend, the end of the server's protection after a boss shot
 local SPRINT_FOV, SPRINT_PACE = 5, 12 -- degrees wider at a sprint, once the body is really moving this fast (studs/s)
 local BIG_ROOM = 8 -- studs further back per 1 of scale over 1, for a big boss close by that is not the locked one
@@ -82,6 +88,9 @@ type Fields = {
 	MovementFov: Spring,
 	SideYaw: Spring,
 	Duel: Spring,
+	Centre: Spring,
+	Aloft: number?, -- since when the locked foe has been overhead
+	Steered: CFrame?, -- the view as it is, while Steer has turned it for the controls to read
 	MovementDrop: Spring,
 	MovementTilt: Spring,
 	Gliding: boolean,
@@ -184,7 +193,7 @@ function Controller.new(state: WorldState): CameraController
 		LastSwitch = 0,
 		SwitchAccumulator = 0,
 		Fov = Config.Camera.FOV,
-		MovementFov = spring(0), SideYaw = spring(0), Duel = spring(0), MovementDrop = spring(0), MovementTilt = spring(0),
+		MovementFov = spring(0), SideYaw = spring(0), Duel = spring(0), Centre = spring(0), Steered = nil, MovementDrop = spring(0), MovementTilt = spring(0),
 		Gliding = false, Sliding = false, SlideTurn = 0,
 		Sensitivity = 1,
 		FovPunch = spring(0),
@@ -240,8 +249,8 @@ function Controller.Candidates(self: CameraController): { Entity }
 		if self.State:IsHostile(entity) and self.State:IsAlive(entity) and entity.Root then
 			local root = entity.Root :: BasePart
 			if (root.Position - origin).Magnitude <= LOCK_RANGE then
-				local _, onScreen = self.Camera:WorldToViewportPoint(drawnPosition(entity))
-				if onScreen then
+				local at, onScreen = self.Camera:WorldToViewportPoint(drawnPosition(entity))
+				if onScreen or (self.Locked and at.Z > 0) then -- locked on, a foe just past the picture's edge can still be switched to
 					table.insert(list, entity)
 				end
 			end
@@ -524,8 +533,12 @@ function Controller.Update(self: CameraController, dt: number)
 	stepSpring(self.MovementFov, if self.Gliding then 10 elseif sprinting then Effects.motion(SPRINT_FOV) else 0, 10, dt)
 	local finishing = snap ~= nil and snap.State == "DeathblowAttacker" and snap.StateElapsed + (own.Age or 0) + os.clock() - (own.UpdatedAt or 0) < FINISH_BACK
 	local apart = if target and target.Root then (drawnPosition(target) - root.Position) * Vector3.new(1, 0, 1) else nil
-	stepSpring(self.Duel, if apart then math.clamp((DUEL_FAR - apart.Magnitude) / (DUEL_FAR - DUEL_NEAR), 0, 1) else 0, 5, dt)
-	stepSpring(self.SideYaw, (if finishing then Effects.motion(FINISH_YAW) elseif apart then self.Duel.Value * DUEL_YAW else 0) * self.Shoulder, 9, dt)
+	local above = apart and target and drawnPosition(target).Y - root.Position.Y > BIG_ABOVE * target.Model:GetScale()
+	self.Aloft = if above then self.Aloft or self.Clock else nil
+	if self.Aloft and self.Clock - self.Aloft > LEAP then apart = nil end -- flying over, not close
+	local close = if apart then math.clamp((DUEL_FAR - apart.Magnitude) / (DUEL_FAR - DUEL_NEAR), 0, 1) else 0
+	stepSpring(self.Duel, close, if close < self.Duel.Value then DUEL_OUT else DUEL_IN, dt)
+	stepSpring(self.SideYaw, (if finishing then Effects.motion(FINISH_YAW) elseif target then self.Duel.Value * DUEL_YAW else 0) * self.Shoulder, 9, dt)
 	stepSpring(self.MovementDrop, if self.Sliding then -0.6 else 0, 14, dt)
 	stepSpring(self.MovementTilt, if self.Sliding then -math.clamp(self.SlideTurn, -1, 1) * math.rad(4) else 0, 12, dt)
 	local pivot = root.Position + Vector3.new(0, BASE_OFFSET.Y + self.MovementDrop.Value, 0)
@@ -621,6 +634,17 @@ function Controller.Update(self: CameraController, dt: number)
 	end
 	local position = if length > 1e-3 then origin + offset.Unit * math.min(self.Occluded, length) else desired
 
+	local turn = 0
+	if target and target.Root then
+		local a, b = rotation:VectorToObjectSpace(root.Position - position), rotation:VectorToObjectSpace(drawnPosition(target) - position)
+		if a.Z < -1 and b.Z < -1 then
+			turn = math.clamp(-(math.atan2(a.X, -a.Z) + math.atan2(b.X, -b.Z)) / 2, -CENTRE_MAX / CENTRE_SHARE, CENTRE_MAX / CENTRE_SHARE)
+			turn *= CENTRE_SHARE * Effects.motion(1) * self.Duel.Value
+		end
+	end
+	stepSpring(self.Centre, turn, 8, dt)
+	rotation = CFrame.Angles(0, self.Centre.Value, 0) * rotation
+
 	local shake = rotation:VectorToWorldSpace(Vector3.new(self.Shake.X, self.Shake.Y, 0))
 	camera.CFrame = CFrame.new(position + shake) * rotation
 	camera.Focus = CFrame.new(pivot)
@@ -643,6 +667,37 @@ function Controller.Update(self: CameraController, dt: number)
 		end
 	end
 	camera.FieldOfView = fov
+end
+
+-- The view as the player's moves should read it: turned to the foe while locked on, wherever the lens stands, so forward goes at
+-- him and sideways round him. Just after a lock ends, or a boss shot, it is the heading the lens is on its way home to, or the
+-- feet would follow the picture round. Its tilt is the view's own (swimming, a slide jump). Everything that moves the player
+-- by the camera reads this.
+function Controller.Heading(self: CameraController): CFrame
+	local view = Workspace.CurrentCamera.CFrame
+	local own, target = self.State:Own(), self:LockedEntity()
+	local root, look = own and own.Root, view.LookVector * Vector3.new(1, 0, 1)
+	if not root or look.Magnitude < 1e-3 or self.BossShotState or self.DialogueFrame then return view end
+	local to = if target and target.Root then (drawnPosition(target) - root.Position) * Vector3.new(1, 0, 1) else Vector3.zero
+	local yaw: number? = if to.Magnitude >= 1 then yawOf(to)
+		elseif self.Return or math.abs(self.SideYaw.Value) + math.abs(self.Centre.Value) > 0.01 then self.Yaw.Value else nil
+	if not yaw then return view end
+	return CFrame.new(view.Position) * CFrame.Angles(0, wrap(yaw - yawOf(look)), 0) * view.Rotation
+end
+
+-- Roblox's own controls turn the keys, the stick and the thumb by the camera's heading once a frame, at RenderPriority.Input:
+-- Steer shows them that Heading just before and Unsteer puts the view back just after, so nothing else ever sees it.
+function Controller.Steer(self: CameraController)
+	local camera, heading = Workspace.CurrentCamera, self:Heading()
+	if heading ~= camera.CFrame then
+		self.Steered, camera.CFrame = camera.CFrame, heading
+	end
+end
+
+function Controller.Unsteer(self: CameraController)
+	if self.Steered then
+		Workspace.CurrentCamera.CFrame, self.Steered = self.Steered, nil
+	end
 end
 
 function Controller.Destroy(self: CameraController)

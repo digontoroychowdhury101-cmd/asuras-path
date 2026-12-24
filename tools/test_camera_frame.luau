@@ -791,9 +791,85 @@ do
 	view:ToggleShoulder()
 	check("the shoulder key puts him on the other side", math.abs(beside(-4.5) + close) < 0.2, beside(-4.5))
 	view:ToggleShoulder()
+	-- Where the middle of the pair stands in the picture, degrees right of its centre; and where forward goes, off the foe.
+	local function middle(z)
+		beside(z)
+		local lens = view.Camera.CFrame
+		local a, b = lens:PointToObjectSpace(hero.Root.Position), lens:PointToObjectSpace(bull.Root.Position)
+		return math.deg(math.atan2(b.X, -b.Z) + math.atan2(a.X, -a.Z)) / 2
+	end
+	local mid = middle(-4.5)
+	check("up close the pair stands near the middle of the picture", mid < 0 and mid > -9, mid)
+	do -- and he, whom you watch, nearer to it than you are
+		local lens = view.Camera.CFrame
+		local a, b = lens:PointToObjectSpace(hero.Root.Position), lens:PointToObjectSpace(bull.Root.Position)
+		check("the foe nearest the middle", math.abs(b.X / b.Z) < math.abs(a.X / a.Z) and math.deg(math.atan2(math.abs(b.X), -b.Z)) < 5, b.X / -b.Z)
+	end
+	local function swing(seconds) -- how far the view turns while the gap opens for so long and closes again
+		stand(-6)
+		local from, most = view.Yaw.Value + view.SideYaw.Value + view.Centre.Value, 0
+		for _, z in { -14, -6 } do
+			w.place(bull, V3.new(0, 3, z))
+			w.run(w.Now + seconds, function() most = math.max(most, math.abs(view.Yaw.Value + view.SideYaw.Value + view.Centre.Value - from)) end)
+		end
+		return math.deg(most)
+	end
+	local sway = swing(0.6)
+	check("a dodge out and a step back in barely turns the view", sway < 9, sway)
+	do
+		stand(-6)
+		w.place(bull, V3.new(0, 40, -6))
+		w.run(w.Now + 8, function() end)
+		check("a boss flying over is not up close", view.Duel.Value < 0.01, view.Duel.Value)
+		-- A leap of 28 studs up and down again beside you (BossMotion's own arc and height).
+		for _, long in { 0.6, 1.5 } do
+			stand(-6)
+			local function facing() return view.Yaw.Value + view.SideYaw.Value + view.Centre.Value end
+			local from, most = facing(), 0
+			for i = 1, math.floor(long * 60) + 60 do
+				w.place(bull, V3.new(0, 3 + 28 * math.sin(math.pi * math.min(i / 60 / long, 1)), -6))
+				w.run(w.Now + DT, function() end)
+				most = math.max(most, math.abs(facing() - from))
+			end
+			check(string.format("a leap of %.1f s beside you does not swing the view", long), math.deg(most) < 5, math.deg(most))
+		end
+		stand(-6)
+		view:SetLock(2)
+	end
+	check("far off it is framed as before", math.abs(middle(-14)) > 2, middle(-14))
+	local function forward(x, z)
+		w.place(bull, V3.new(x, 3, z))
+		w.run(w.Now + 3, function() end)
+		local before = view.Camera.CFrame
+		view:Steer()
+		local look, to = view.Camera.CFrame.LookVector, bull.Root.Position - hero.Root.Position
+		local tilt = view.Camera.CFrame.LookVector.Y - before.LookVector.Y
+		view:Unsteer()
+		local same = (view.Camera.CFrame.LookVector - before.LookVector).Magnitude + (view.Camera.CFrame.Position - before.Position).Magnitude
+		return math.abs(math.deg((math.atan2(look.X, look.Z) - math.atan2(to.X, to.Z) + math.pi) % (2 * math.pi) - math.pi)), math.abs(tilt), same
+	end
+	for _, at in { { 0, -4.5 }, { 5, 2 }, { -3, 6 } } do
+		local off, tilt, same = forward(at[1], at[2])
+		check(string.format("locked on, forward goes at the foe (%g, %g)", at[1], at[2]), off < 0.01, off)
+		check("the view keeps its tilt meanwhile and is put back as it was", tilt < 1e-6 and same < 1e-9, tilt .. " " .. same)
+	end
+	-- The lock ends in the middle of a run at him: forward stays where it was while the lens goes home.
+	stand(-4.5)
 	view:SetLock(nil)
+	local veer = 0
+	for _ = 1, 90 do
+		w.run(w.Now + DT, function() end)
+		local look = view:Heading().LookVector
+		veer = math.max(veer, math.abs(math.deg((math.atan2(-look.X, -look.Z) - view.Yaw.Value + math.pi) % (2 * math.pi) - math.pi)))
+	end
+	check("when the lock ends the feet keep their line", veer < 1.2, veer)
+	w.run(w.Now + 3, function() end)
+	local free = view.Camera.CFrame
+	view:Steer()
+	check("then, with no lock, the controls read the view itself", view.Camera.CFrame == free and view.Steered == nil)
+	view:Unsteer()
 	stand(-6)
-	check("and letting go brings the lens home", math.abs(view.Duel.Value) < 0.01 and math.abs(view.SideYaw.Value) < 0.01)
+	check("and letting go brings the lens home", math.abs(view.Duel.Value) < 0.01 and math.abs(view.Centre.Value) < 0.01 and math.abs(view.SideYaw.Value) < 0.01)
 	-- A boss shot 40 studs off: how far the lens jumps in one frame once it is over, and where it ends up.
 	local function homeward()
 		local ends = w.Now + 0.3

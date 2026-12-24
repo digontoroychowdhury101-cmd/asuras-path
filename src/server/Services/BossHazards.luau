@@ -127,8 +127,9 @@ function Hazards.step(id: number, h: Hazard, now: number): boolean
 				inside = altitude <= height and Rules.segmentHit(p.X, p.Z, h.Origin.X, h.Origin.Z, endPoint.X, endPoint.Z, 14)
 			end
 			if inside then
-				if kind == "Gravity" and d.Magnitude > 2 then
-					local pull = Vector3.new(-d.X, 0, -d.Z).Unit * 18
+				local flat = Vector3.new(d.X, 0, d.Z) -- over the ground: a player straight above its middle has no way to be pulled
+				if kind == "Gravity" and flat.Magnitude > 2 then
+					local pull = -flat.Unit * 18
 					e.Root.AssemblyLinearVelocity = Vector3.new(pull.X, e.Root.AssemblyLinearVelocity.Y, pull.Z)
 				end
 				local key = tostring(math.floor(elapsed / 0.8)) .. ":" .. e.Id

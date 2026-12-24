@@ -12,15 +12,14 @@ function Combat.slash(ctx: any, root: BasePart, move: any)
 	local half = math.rad(math.clamp(move.Arc, 15, 160) * 0.5)
 	local cf = root.CFrame
 	local color = if heavy then GOLD elseif (move.ComboIndex or 1) % 2 == 0 then BLUE else RED
-	for layer = 1, 2 do
-		local previous: Vector3? = nil
-		for i = 0, 8 do
-			local angle = -half + half * 2 * i / 8
-			local point = cf:PointToWorldSpace(Vector3.new(math.sin(angle) * reach, 0.25 + math.sin(angle) * 0.6,
-				-math.cos(angle) * reach * (if layer == 1 then 1 else 0.94)))
-			if previous then G.line(ctx, group, previous, point, if layer == 1 then 0.08 else 0.035, if layer == 1 then color else WHITE, 0.24) end
-			previous = point
-		end
+	-- one thread along the edge of the swing, thin where it starts, broadest past its middle, a point at its end
+	local function thick(k: number): number return 0.12 * math.max(0.05, math.sin(math.pi * k ^ 1.6)) end
+	local previous: Vector3? = nil
+	for i = 0, 12 do
+		local angle = -half + half * 2 * i / 12
+		local point = cf:PointToWorldSpace(Vector3.new(math.sin(angle) * reach, 0.25 + math.sin(angle) * 0.6, -math.cos(angle) * reach))
+		if previous then G.line(ctx, group, previous, point, thick((i - 1) / 12), color, 0.24, thick(i / 12)) end
+		previous = point
 	end
 end
 function Combat.parry(ctx: any, position: Vector3, direction: Vector3)

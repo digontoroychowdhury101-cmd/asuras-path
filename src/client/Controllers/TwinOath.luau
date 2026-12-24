@@ -70,8 +70,9 @@ end
 
 -- Sparks for lightning, floating embers for iron.
 local function motes(host: Instance, light: Light, n: number, speed: number, spread: number, props: { [string]: any }?): ParticleEmitter
-	local e: { [string]: any } = { Texture = TEX.Spark, Color = ColorSequence.new(light.Core, light.Mid), Size = seq({ { 0, 0.9 }, { 1, 0.15 } }), Orientation = ALONG, Rotation = range(0),
-		Transparency = Fx.HOT, Lifetime = range(0.3, 0.9), Speed = range(speed * 0.3, speed), Drag = 2.5, SpreadAngle = Vector2.new(spread, spread), Acceleration = UP * light.Fall }
+	-- no two of a size, a speed or a life: alike, they stood round him as a wreath of little sticks (film 193)
+	local e: { [string]: any } = { Texture = TEX.Spark, Color = ColorSequence.new(light.Core, light.Mid), Size = seq({ { 0, 0.5, 0.42 }, { 0.4, 0.4, 0.34 }, { 1, 0 } }), Orientation = ALONG, Rotation = range(0),
+		Transparency = Fx.HOT, Lifetime = range(0.15, 1), Speed = range(speed * 0.08, speed), Drag = 2.5, SpreadAngle = Vector2.new(spread, spread), Acceleration = UP * light.Fall }
 	if props then for k, v in props do e[k] = v end end
 	return Fx.burst(host, n, e)
 end
@@ -129,44 +130,84 @@ local function leave(cast: any, light: Light, from: () -> Vector3)
 	end)
 end
 
--- The brother takes it: it climbs him from the floor in torn lines, and goes off through his weapon.
-local function take(cast: any, light: Light, body: BasePart, tip: BasePart, forward: Vector3, floor: number)
+-- It climbs him limb by limb, unevenly, and stays in him: nothing is thrown out. Each line runs over the limbs named, on the side of him the
+-- player sees. At: seconds after he takes it. Wide: studs, on a body of the Bulwark's size.
+type Climb = { At: number, Wide: number, Path: { string } }
+local CLIMBS: { Climb } = {
+	{ At = -0.42, Wide = 6, Path = { "LeftFoot", "LeftUpperLeg", "LowerTorso", "LeftUpperArm" } },
+	{ At = -0.3, Wide = 3.8, Path = { "RightFoot", "RightUpperLeg", "LowerTorso", "RightUpperArm" } },
+	{ At = -0.12, Wide = 6.5, Path = { "LeftLowerLeg", "LowerTorso", "UpperTorso", "Head" } }, -- on him in full as he swears
+	{ At = -0.04, Wide = 4.4, Path = { "RightLowerLeg", "RightUpperLeg", "RightUpperArm", "RightHand" } },
+	{ At = 0.12, Wide = 5, Path = { "UpperTorso", "RightUpperArm", "RightLowerArm", "RightHand" } },
+	{ At = 0.36, Wide = 3.2, Path = { "LeftUpperLeg", "LeftUpperArm", "LeftLowerArm", "LeftHand" } },
+	{ At = 0.52, Wide = 5, Path = { "RightUpperLeg", "UpperTorso", "LeftUpperArm", "Head" } },
+	{ At = 0.95, Wide = 3.6, Path = { "LeftFoot", "LowerTorso", "UpperTorso", "RightUpperArm" } },
+	{ At = 1.5, Wide = 4.2, Path = { "LeftUpperLeg", "LowerTorso", "RightUpperArm", "Head" } },
+}
+local function climb(trove: Kit.Trove, host: Instance, light: Light, model: Model, row: Climb, seconds: number, strength: number)
+	local parts: { BasePart } = {}
+	for i, name in row.Path do
+		local p = model:FindFirstChild(name)
+		if not p or not p:IsA("BasePart") then return end
+		parts[i] = p
+	end
+	local s = Fx.strip(host, "OathClimb", light.Strand[math.random(#light.Strand)], ColorSequence.new(light.Edge, light.Core), { ZOffset = 1.2, Segments = 14 })
+	local haze = Fx.strip(host, "OathClimbHaze", TEX.Band, ColorSequence.new(light.Mid), { ZOffset = 1, Segments = 14 })
+	local pieces: { Instance } = { s.Beam, s.A, s.B, haze.Beam, haze.A, haze.B }
+	for _, piece in pieces do Kit.add(trove, piece) end
+	local wide, turn = row.Wide * math.clamp(model:GetScale(), 0.5, 3) / 1.7, math.random() * 6
+	Fx.drive({ Trove = trove }, seconds, function(k)
+		if parts[1].Parent then
+			local camera = workspace.CurrentCamera
+			local path = {}
+			for i, p in parts do
+				local out = if camera then Fx.flatUnit(camera.CFrame.Position - p.Position, Vector3.zAxis) else Vector3.zAxis
+				local half = math.max(p.Size.X, p.Size.Z) * 0.5
+				local swing = if i == 2 or i == 3 then 2.2 else 0.6 -- its middle arcs off him, its ends hold on
+				path[i] = p.Position + out * (half + 0.4) + out:Cross(UP) * math.sin(turn + i * 2.1 + k * 4) * half * swing
+			end
+			local tail, head = math.max(0, k * 1.5 - 0.5), math.min(1, k * 3)
+			lay(s, path, tail, head); lay(haze, path, tail, head)
+			s.Beam.Width0, s.Beam.Width1 = wide, wide * 0.55
+			haze.Beam.Width0, haze.Beam.Width1 = wide * 0.8, wide * 0.5
+			local shown = strength * math.min(1, k * seconds / Comfort.MinRamp) * (1 - k) ^ 0.7
+			Fx.show(s, shown, 1, 0.8); Fx.show(haze, shown * 0.45, 1, 1)
+		end
+		if k >= 1 then for _, piece in pieces do Kit.release(trove, piece); piece:Destroy() end end
+	end)
+end
+
+-- He stamps as he swears, and the stone splits under him.
+local function take(cast: any, light: Light, body: BasePart, forward: Vector3, floor: number)
 	local at = Vector3.new(body.Position.X, floor, body.Position.Z)
 	local host = Fx.holder(cast, "OathTaken", at, forward)
 	-- He stamps as it goes in, and the stone splits under him.
-	Fx.mark(host, TEX.Crack, rgb(8, 7, 7), seq({ { 0, 7 }, { 0.04, 15 }, { 1, 15 } }), 2.8, seq({ { 0, 0 }, { 0.7, 0.1 }, { 1, 1 } }))
-	Fx.mark(host, TEX.CrackGlow, light.Mid, seq({ { 0, 7 }, { 0.1, 14 }, { 1, 14 } }), 1.3, seq({ { 0, 1 }, { 0.27, 0.15 }, { 1, 1 } }), 1)
-	for n, line in { { 40, 7, 0, 3.2 }, { -75, 5, 0.1, 2 }, { 160, 8.4, 0.24, 2.6 }, { -20, 6, 0.42, 1.6 }, { 95, 9, 0.5, 1.4 } } do
-		Kit.after(cast.Trove, line[3], function()
-			local s = Fx.strip(host, "OathClimb", light.Strand[(n - 1) % #light.Strand + 1], ColorSequence.new(light.Edge, light.Core), { ZOffset = 0.4, Segments = 10 })
-			local foot = at + Fx.turn(forward, line[1]) * line[2]
-			Fx.drive(cast, 0.5, function(k)
-				local waist = body.Position + (foot - at) * 0.35
-				lay(s, { foot, foot + UP * 2.5, waist, tip.Position }, k * k * 0.8, 1)
-				s.Beam.Width0, s.Beam.Width1 = line[4], line[4] * 0.5
-				Fx.show(s, math.min(1, k * 5) * (1 - k * k), 1, 0.6)
-			end)
-		end)
-	end
-	for _, way in { { 10, 46, 26 }, { 95, 26, 11 }, { -130, 36, 17 } } do -- three uneven throws, not a ring
-		motes(Fx.holder(cast, "OathThrow", tip.Position, (Fx.turn(forward, way[1]) + UP * 0.5).Unit), light, way[3], way[2], 34, { Size = seq({ { 0, 2 }, { 1, 0.2 } }), Lifetime = range(0.35, 1.1) })
-	end
-	for _, way in { { 25, 7 }, { 100, 4 }, { -60, 8 }, { -150, 5 } } do
+	Fx.mark(host, TEX.Crack, rgb(26, 20, 16), seq({ { 0, 6 }, { 0.04, 12 }, { 1, 12 } }), 2.8, seq({ { 0, 0.3 }, { 0.7, 0.4 }, { 1, 1 } }))
+	Fx.mark(host, TEX.CrackGlow, light.Mid, seq({ { 0, 6 }, { 0.1, 11.5 }, { 1, 11.5 } }), 1.3, seq({ { 0, 1 }, { 0.27, 0.15 }, { 1, 1 } }), 1)
+	for _, way in { { 25, 5 }, { -70, 6 }, { 165, 3 } } do
 		smoke(Fx.holder(cast, "OathDust", at + UP * 0.7, Fx.turn(forward, way[1])), rgb(112, 98, 84), way[2], 8, 30, { LightInfluence = 0.5 })
 	end
 end
 
--- What he carries from now on, on the end of his weapon.
-local function carry(trove: Kit.Trove, light: Light, tip: BasePart)
+local function stir(trove: Kit.Trove, light: Light, tip: BasePart, model: Model) -- one line over him, then a rest of its own length
+	if not tip.Parent then return end
+	climb(trove, tip, light, model, CLIMBS[math.random(#CLIMBS)], 0.7 + math.random() * 0.5, 0.65)
+	Kit.after(trove, 1.4 + math.random() * 2.4, function() stir(trove, light, tip, model) end)
+end
+
+-- What he carries from now on: it plays on the end of his weapon, and now and then runs over his body again.
+local function carry(trove: Kit.Trove, light: Light, tip: BasePart, model: Model)
 	local bolt = #light.Strand > 1
 	local glow = Kit.add(trove, Kit.light(tip, light.Edge, 14, 0))
 	Kit.tween(trove, glow, 0.8, { Brightness = Comfort.flash(1.1) }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	Kit.add(trove, motes(tip, light, 0, 4, 180, { Rate = Fx.count(if bolt then 12 else 24), Size = seq({ { 0, 0.9 }, { 1, 0.1 } }), Lifetime = range(0.5, 1.3), Acceleration = UP * (if bolt then -3 else 5) }))
 	if not bolt then
 		Kit.add(trove, smoke(tip, rgb(40, 32, 28), 0, 2.4, 1, { Rate = Fx.count(7), Acceleration = UP * 2 }))
+		Kit.after(trove, 3, function() stir(trove, light, tip, model) end)
 		return
 	end
 	local reach = tip.Size * 0.75
+	Kit.after(trove, 3, function() stir(trove, light, tip, model) end)
 	local function crawl() -- one arc across the weapon, eased in and out, then a rest
 		if not tip.Parent then Kit.clean(trove); return end -- his body has left this client's world
 		local function edge(): Vector3 return Vector3.new((math.random() * 2 - 1) * reach.X, (math.random() * 2 - 1) * reach.Y, (math.random() * 2 - 1) * reach.Z) end
@@ -220,13 +261,18 @@ function Oath.begin(cue: any, state: any): { any }?
 	Kit.after(cast.Trove, hit - 0.35, function() -- a light may not snap on (Comfort.MinRamp), so it starts early and peaks on the hit
 		if tip.Parent then Fx.glow(cast, Fx.holder(cast, "OathGlow", tip.Position), light.Edge, 34, 2.4, 0.35, 1.1) end
 	end)
+	for _, row in CLIMBS do
+		Kit.after(cast.Trove, hit + row.At, function()
+			if taker.Root and taker.Root.Parent then climb(cast.Trove, cast.Bag.Folder, light, taker.Model, row, 0.8 + math.random() * 0.35, 1) end
+		end)
+	end
 	Kit.after(cast.Trove, hit, function()
 		if not taker.Root or not taker.Root.Parent then return end
 		if not tip.Parent then tip = weapon(taker) end
-		take(cast, light, chest(taker), tip, Fx.flatUnit(taker.Root.CFrame.LookVector, Vector3.zAxis), floor)
+		take(cast, light, chest(taker), Fx.flatUnit(taker.Root.CFrame.LookVector, Vector3.zAxis), floor)
 		local s = Audio.play(light.Hit, taker.Root, 0.9, false, 0.85)
 		if s then Kit.add(cast.Trove, s) end
-		carry(kept, light, tip)
+		carry(kept, light, tip, taker.Model)
 	end)
 	return { cast.Trove, kept }
 end

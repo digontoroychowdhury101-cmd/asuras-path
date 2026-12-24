@@ -81,7 +81,9 @@ function Duo.bind(view: View, members: { number }, lockKey: string): boolean
 			Size = UDim2.new(share, -10, 1, 0), BackgroundColor3 = C.Ink, BackgroundTransparency = 0.35, BorderSizePixel = 0 }) :: Frame
 		local stroke = Kit.make("UIStroke", row, { Color = C.Gold, Thickness = 1, Transparency = 0.6 }) :: UIStroke
 		local sigil = Duo.Sigils[(i - 1) % #Duo.Sigils + 1]
-		local name = Kit.label(row, "", 17, Enum.Font.Garamond, C.Ivory, { Position = UDim2.fromOffset(8, 2), Size = UDim2.new(1, -96, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.3 })
+		local name = Kit.label(row, "", 17, Enum.Font.Garamond, C.Ivory, { Position = UDim2.fromOffset(8, 2), Size = UDim2.new(1, -78, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.3,
+			TextScaled = true }) -- a long name shrinks a little; at full size FALLEN was printed over The Horned Bulwark
+		Kit.make("UITextSizeConstraint", name, { MaxTextSize = 17, MinTextSize = 9 })
 		local status = Kit.label(row, "", 12, Enum.Font.GothamBold, C.Gold, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 4), Size = UDim2.fromOffset(84, 16), TextXAlignment = Enum.TextXAlignment.Right })
 		local track = Kit.make("Frame", row, { Position = UDim2.fromOffset(8, 26), Size = UDim2.new(1, -16, 0, 12), BackgroundColor3 = C.Track, BorderSizePixel = 0 }) :: Frame
 		local recover = Kit.make("Frame", track, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Kit.Palette.Ember, BorderSizePixel = 0 }) :: Frame
