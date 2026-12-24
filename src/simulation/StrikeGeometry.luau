@@ -49,6 +49,13 @@ function Geometry.segment(shape: Shape, progress: number, bonus: number): (numbe
 	return 0, 0.6, -0.8, 0, 0.6, -extension
 end
 
+-- How far a tall foe's blows are lowered (StrikeLow): his root rides above a player's and the generic path sweeps at the root, over
+-- their heads, so it is swept where a standing player's root is (Cairn, 10 Dec 2026): R15 HipHeight 2 plus half the 2-stud root.
+Geometry.StandingRoot = 3
+function Geometry.drop(e: any): number
+	return if e.StrikeLow and e.Humanoid then math.max(0, e.Humanoid.HipHeight + e.Root.Size.Y * 0.5 - Geometry.StandingRoot) else 0
+end
+
 -- Tip positions (local x, z) at `count` + 1 even steps through the active window: the path drawn.
 function Geometry.sweep(shape: Shape, bonus: number, count: number): { { number } }
 	local points = table.create(count + 1)

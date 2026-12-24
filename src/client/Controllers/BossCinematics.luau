@@ -10,7 +10,8 @@ local SLOW_FROM = WorldState.DeathblowLands
 -- With: a pair to frame together instead of Target alone (the Twin Sentinels' entry, M4-05); Spans caches their heights.
 -- Side: which side of the pair the lens took.
 export type Shot = { Side: Vector3?, Target: number, Start: number, Duration: number, From: CFrame, Finish: boolean, Span: number, With: { number }?,
-	Spans: { [number]: number }?, Partner: number?, Slowed: { [number]: boolean }?, Ease: { From: CFrame, Fov: number, Start: number }? }
+	Spans: { [number]: number }?, Partner: number?, Slowed: { [number]: boolean }?, Ease: { From: CFrame, Fov: number, Start: number }?,
+	Scene: any? } -- Scene: an authored entrance that draws its own cuts (SkarnScene)
 local EASE_TIME = 0.4 -- a pair framing learned mid-shot is eased into over this long (at least a third of a second)
 -- Framing grows with the actor (batch 11): a scale-3 Titan or a winged Wyrm is framed whole
 -- instead of the camera sitting inside its body at the old fixed 14 studs.
@@ -189,6 +190,11 @@ function Cinematics.step(shot: Shot?, state: WorldState.WorldState, camera: Came
 	local elapsed = os.clock() - shot.Start
 	local entity = state:Get(shot.Target)
 	local own = state:Own()
+	if shot.Scene then
+		if elapsed >= shot.Duration or not own or not own.Snapshot or own.Snapshot.State == "KO" then return false end
+		shot.Scene:frame(camera)
+		return true
+	end
 	attachPair(shot, state, camera)
 	slow(shot, state)
 	if shot.With then

@@ -1,0 +1,309 @@
+{
+ "note": "Uploaded by tools/assets/upload_approved.py",
+ "audio": {
+  "Voice_Voss_Hit": {
+   "cueKey": "Voice_Voss_Hit",
+   "assetId": "rbxassetid://111341607276851",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Voice_Voss_Hit.ogg",
+   "sha256": "3d3726caaf6abeea5931e2274e76e789c8be736ede52ae3fb30006bce40b6a16",
+   "uploaded": "2026-12-24 17:18",
+   "moderationState": "Approved"
+  },
+  "Anselm_HitBreath": {
+   "cueKey": "Anselm_HitBreath",
+   "assetId": "rbxassetid://138555786414858",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Anselm_HitBreath.ogg",
+   "sha256": "646472cdb860823d3934c7dba6681df7287c97350eddb69668d7091edd3e2fcb",
+   "uploaded": "2026-12-24 17:18",
+   "moderationState": "Approved"
+  },
+  "GuardBreak_Anselm": {
+   "cueKey": "GuardBreak_Anselm",
+   "assetId": "rbxassetid://89756260557464",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/GuardBreak_Anselm.ogg",
+   "sha256": "828fb87737e8def988ff11bf13bae600278b7f754b898091fa9af1f5675b66d8",
+   "uploaded": "2026-12-24 17:18",
+   "moderationState": "Approved"
+  },
+  "GuardBreak_ClassArmoured": {
+   "cueKey": "GuardBreak_ClassArmoured",
+   "assetId": "rbxassetid://97897348601341",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/GuardBreak_ClassArmoured.ogg",
+   "sha256": "bec5d47f4b9eb3a671ea37c743fb906622fb4573e5962241bc2b0146d8e0a48c",
+   "uploaded": "2026-12-24 17:18",
+   "moderationState": "Approved"
+  },
+  "GuardBreak_ClassBeast": {
+   "cueKey": "GuardBreak_ClassBeast",
+   "assetId": "rbxassetid://136081284750697",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/GuardBreak_ClassBeast.ogg",
+   "sha256": "acee1dd6934abc9c0a93e0469d852d58f3a079fcffd5c2cf76eb5f45c3509f31",
+   "uploaded": "2026-12-24 17:18",
+   "moderationState": "Approved"
+  },
+  "GuardBreak_ClassHeavy": {
+   "cueKey": "GuardBreak_ClassHeavy",
+   "assetId": "rbxassetid://95464308378960",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/GuardBreak_ClassHeavy.ogg",
+   "sha256": "352d50177007e283261b12d903e02375eff6bc2015feae2e99ef97e34b48b365",
+   "uploaded": "2026-12-24 17:18",
+   "moderationState": "Approved"
+  },
+  "GuardBreak_ClassLight": {
+   "cueKey": "GuardBreak_ClassLight",
+   "assetId": "rbxassetid://133431838748269",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/GuardBreak_ClassLight.ogg",
+   "sha256": "b1f8c822f9bf2929f2201be604b864c4020e1bc60aa9657e81ca1e5c74ae3428",
+   "uploaded": "2026-12-24 17:18",
+   "moderationState": "Approved"
+  },
+  "StanceBreak_Anselm": {
+   "cueKey": "StanceBreak_Anselm",
+   "assetId": "rbxassetid://105716236703284",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/StanceBreak_Anselm.ogg",
+   "sha256": "46688d5cc84c6d136800ce90dda06326a30dcd815b5cecdec80b4a34d8548515",
+   "uploaded": "2026-12-24 17:18",
+   "moderationState": "Approved"
+  },
+  "StanceBreak_ClassArmoured": {
+   "cueKey": "StanceBreak_ClassArmoured",
+   "assetId": "rbxassetid://77748690404034",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/StanceBreak_ClassArmoured.ogg",
+   "sha256": "7de29bea2610cd1c02400dd3cc3f5beead99b121fde13bb761748fc76f1f0584",
+   "uploaded": "2026-12-24 17:18",
+   "moderationState": "Approved"
+  },
+  "StanceBreak_ClassBeast": {
+   "cueKey": "StanceBreak_ClassBeast",
+   "assetId": "rbxassetid://106094502199995",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/StanceBreak_ClassBeast.ogg",
+   "sha256": "20cdcbba00825b82637def9cfefc1f6babee4b712ebc8b4f7336678ee9e9cec5",
+   "uploaded": "2026-12-24 17:19",
+   "moderationState": "Approved"
+  },
+  "StanceBreak_ClassHeavy": {
+   "cueKey": "StanceBreak_ClassHeavy",
+   "assetId": "rbxassetid://113158419784830",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/StanceBreak_ClassHeavy.ogg",
+   "sha256": "6d385649ded57e77ea9c7ff69e80703c22e17e36e616bd34e81b3908b04cb309",
+   "uploaded": "2026-12-24 17:19",
+   "moderationState": "Approved"
+  },
+  "StanceBreak_ClassLight": {
+   "cueKey": "StanceBreak_ClassLight",
+   "assetId": "rbxassetid://81334020529049",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/StanceBreak_ClassLight.ogg",
+   "sha256": "f7cc5f1b6f9eef3dafe3f32c4c976f4688331b329b213a4f243c289d2091b4f7",
+   "uploaded": "2026-12-24 17:19",
+   "moderationState": "Approved"
+  },
+  "StanceBreak_Hester": {
+   "cueKey": "StanceBreak_Hester",
+   "assetId": "rbxassetid://103894019105821",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/StanceBreak_Hester.ogg",
+   "sha256": "d65e0375df893bf92e512284aff8ebb06309fc5a9e4d0fda7088361b40f474cb",
+   "uploaded": "2026-12-24 17:19",
+   "moderationState": "Approved"
+  },
+  "StanceBreak_Voss": {
+   "cueKey": "StanceBreak_Voss",
+   "assetId": "rbxassetid://83629461902601",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/StanceBreak_Voss.ogg",
+   "sha256": "a29b3113ff3179e117a099022d13b40c613c4bdb42fb62e5163a56ef012fd346",
+   "uploaded": "2026-12-24 17:19",
+   "moderationState": "Approved"
+  },
+  "Block_CorruptWanderingMonk": {
+   "cueKey": "Block_CorruptWanderingMonk",
+   "assetId": "rbxassetid://110956847126107",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Block_CorruptWanderingMonk.ogg",
+   "sha256": "750469e52b38fb3032d54c9e1f80ae98cc93c0632074cec7f8813d7873ebdb82",
+   "uploaded": "2026-12-24 17:19",
+   "moderationState": "Approved"
+  },
+  "Block_CursedSwordsman": {
+   "cueKey": "Block_CursedSwordsman",
+   "assetId": "rbxassetid://139108216617140",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Block_CursedSwordsman.ogg",
+   "sha256": "db779a8928355f71d23250218e43cd935927b925dc167e302a2c4b3ea7be8545",
+   "uploaded": "2026-12-24 17:19",
+   "moderationState": "Approved"
+  },
+  "Block_DeserterQuartermaster": {
+   "cueKey": "Block_DeserterQuartermaster",
+   "assetId": "rbxassetid://87755235422994",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Block_DeserterQuartermaster.ogg",
+   "sha256": "963ed6c8af8065ae2cad865299d1c08e72d9c0f3af3ab861ebc45fffa4767384",
+   "uploaded": "2026-12-24 17:19",
+   "moderationState": "Approved"
+  },
+  "Block_GraveRobberCaptain": {
+   "cueKey": "Block_GraveRobberCaptain",
+   "assetId": "rbxassetid://123495681957665",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Block_GraveRobberCaptain.ogg",
+   "sha256": "998d97882e517da32962f338e2b8b933ce9bc34ae10ffce3ed8589209684ba4d",
+   "uploaded": "2026-12-24 17:19",
+   "moderationState": "Approved"
+  },
+  "Block_GraveRobberDigger": {
+   "cueKey": "Block_GraveRobberDigger",
+   "assetId": "rbxassetid://122652579239985",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Block_GraveRobberDigger.ogg",
+   "sha256": "bfa1b2785825bbd49e5dc5e966223c4d71df755df519b4e7323275c493b628ea",
+   "uploaded": "2026-12-24 17:19",
+   "moderationState": "Approved"
+  },
+  "Block_HollowBellWarden": {
+   "cueKey": "Block_HollowBellWarden",
+   "assetId": "rbxassetid://102275987049109",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Block_HollowBellWarden.ogg",
+   "sha256": "e0ea9e71b0bf67c0907e7c6967f8852f1c2a0a16a50797a021082ad1b0b40549",
+   "uploaded": "2026-12-24 17:19",
+   "moderationState": "Approved"
+  },
+  "Block_SaltRoadBandit": {
+   "cueKey": "Block_SaltRoadBandit",
+   "assetId": "rbxassetid://76257921955616",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Block_SaltRoadBandit.ogg",
+   "sha256": "16c5332b7c7bfdeca82220124e6b8eae6ac222d821b00088e8ecfe6926aad5f5",
+   "uploaded": "2026-12-24 17:19",
+   "moderationState": "Approved"
+  },
+  "Block_SparringPhantom": {
+   "cueKey": "Block_SparringPhantom",
+   "assetId": "rbxassetid://116970992163311",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Block_SparringPhantom.ogg",
+   "sha256": "3e5dbfddbdf57e31cf53828d04d0ec3f11893ecb21d58af291a362d519914db9",
+   "uploaded": "2026-12-24 17:19",
+   "moderationState": "Approved"
+  },
+  "Block_StairDeserter": {
+   "cueKey": "Block_StairDeserter",
+   "assetId": "rbxassetid://138466967060469",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Block_StairDeserter.ogg",
+   "sha256": "e16fda2b4c38f1f5ec569938fdfdfba2ef6f6418c4caaba985596cb84275340d",
+   "uploaded": "2026-12-24 17:20",
+   "moderationState": "Approved"
+  },
+  "Block_TollCaptain": {
+   "cueKey": "Block_TollCaptain",
+   "assetId": "rbxassetid://106325759673778",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Block_TollCaptain.ogg",
+   "sha256": "73fc55f070d92c1f3bf05abc810a9605aae5b62ff920062f3adf2bb10c1d9a35",
+   "uploaded": "2026-12-24 17:20",
+   "moderationState": "Approved"
+  },
+  "Dodge_CorruptWanderingMonk": {
+   "cueKey": "Dodge_CorruptWanderingMonk",
+   "assetId": "rbxassetid://106410479912437",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Dodge_CorruptWanderingMonk.ogg",
+   "sha256": "f45860c13fdb5d70eacd1d4576996b0a754f3cd3e692937518080e753521c8bd",
+   "uploaded": "2026-12-24 17:20",
+   "moderationState": "Approved"
+  },
+  "Dodge_CursedSwordsman": {
+   "cueKey": "Dodge_CursedSwordsman",
+   "assetId": "rbxassetid://70986062589701",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Dodge_CursedSwordsman.ogg",
+   "sha256": "f0165cf36f1ac745ddf71f6c82cdb7820d77ccdd4fbd3b767de098e699413133",
+   "uploaded": "2026-12-24 17:20",
+   "moderationState": "Approved"
+  },
+  "Dodge_DeserterQuartermaster": {
+   "cueKey": "Dodge_DeserterQuartermaster",
+   "assetId": "rbxassetid://76658584905738",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Dodge_DeserterQuartermaster.ogg",
+   "sha256": "fa106505b18f2d38e8389c80fb52cbc8c8ee9b37e8e90e96f8f6d1d7cc616eec",
+   "uploaded": "2026-12-24 17:20",
+   "moderationState": "Approved"
+  },
+  "Dodge_GraveRobberCaptain": {
+   "cueKey": "Dodge_GraveRobberCaptain",
+   "assetId": "rbxassetid://119599916237751",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Dodge_GraveRobberCaptain.ogg",
+   "sha256": "7c6dc93f6b633f6a758a6a012e3dfd07ee9b349884e4704987605de4c86bfc46",
+   "uploaded": "2026-12-24 17:20",
+   "moderationState": "Approved"
+  },
+  "Dodge_GraveRobberDigger": {
+   "cueKey": "Dodge_GraveRobberDigger",
+   "assetId": "rbxassetid://100851408210011",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Dodge_GraveRobberDigger.ogg",
+   "sha256": "7b4c3a670eaee09ceaeee5c946985ba8313eba55764d7233f63bc3fbee860224",
+   "uploaded": "2026-12-24 17:20",
+   "moderationState": "Approved"
+  },
+  "Dodge_HollowBellWarden": {
+   "cueKey": "Dodge_HollowBellWarden",
+   "assetId": "rbxassetid://91925331103757",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Dodge_HollowBellWarden.ogg",
+   "sha256": "2e55c1b574c42beb1f6b87c64d76c72e94ddbdf5d6a1287f3ea4f11483f32a13",
+   "uploaded": "2026-12-24 17:20",
+   "moderationState": "Approved"
+  },
+  "Dodge_SaltRoadBandit": {
+   "cueKey": "Dodge_SaltRoadBandit",
+   "assetId": "rbxassetid://73746156000079",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Dodge_SaltRoadBandit.ogg",
+   "sha256": "0bc9fdfdd32b73db62ef2214baed7905d905c967c4c298d4a0929f7367837078",
+   "uploaded": "2026-12-24 17:20",
+   "moderationState": "Approved"
+  },
+  "Dodge_SparringPhantom": {
+   "cueKey": "Dodge_SparringPhantom",
+   "assetId": "rbxassetid://112038127464549",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Dodge_SparringPhantom.ogg",
+   "sha256": "270a2f4133977ca0cb18eed188625db6f4ea1b7301adcbd5a673bb1bee3f8eed",
+   "uploaded": "2026-12-24 17:20",
+   "moderationState": "Approved"
+  },
+  "Dodge_StairDeserter": {
+   "cueKey": "Dodge_StairDeserter",
+   "assetId": "rbxassetid://89877690067946",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Dodge_StairDeserter.ogg",
+   "sha256": "7332775dc4202e0b28fdf065e71ecd6b794f3fc6fb3f1c37269de37cb62c0bcb",
+   "uploaded": "2026-12-24 17:20",
+   "moderationState": "Approved"
+  },
+  "Dodge_TollCaptain": {
+   "cueKey": "Dodge_TollCaptain",
+   "assetId": "rbxassetid://135779581530746",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Dodge_TollCaptain.ogg",
+   "sha256": "aa4d623df98f2850b3fc41512ab9d867bc02ac870a30f89c0bab93b18c9ac99e",
+   "uploaded": "2026-12-24 17:20",
+   "moderationState": "Approved"
+  },
+  "Swing_CalamityBoneCleaver": {
+   "cueKey": "Swing_CalamityBoneCleaver",
+   "assetId": "rbxassetid://91165742577335",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Swing_CalamityBoneCleaver.ogg",
+   "sha256": "a0266cdeaee864144fcadbdd8852addb4727e04e3f97b746a8d7d1c102bd768e",
+   "uploaded": "2026-12-24 17:21",
+   "moderationState": "Approved"
+  },
+  "Swing_CalamityBoneCleaver_Heavy": {
+   "cueKey": "Swing_CalamityBoneCleaver_Heavy",
+   "assetId": "rbxassetid://104153426299661",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Swing_CalamityBoneCleaver_Heavy.ogg",
+   "sha256": "af3b5d4d282205c5496793511fd19d4dec293c49b0cce229c7c4b54910092abe",
+   "uploaded": "2026-12-24 17:21",
+   "moderationState": "Approved"
+  },
+  "Swing_HeavenPiercingGuandao": {
+   "cueKey": "Swing_HeavenPiercingGuandao",
+   "assetId": "rbxassetid://99849926924923",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Swing_HeavenPiercingGuandao.ogg",
+   "sha256": "9c5a2d80cb569b4bd25f48e6341e00661aa5669a38a29c6df5c86c916ea4a712",
+   "uploaded": "2026-12-24 17:21",
+   "moderationState": "Approved"
+  },
+  "Swing_HeavenPiercingGuandao_Heavy": {
+   "cueKey": "Swing_HeavenPiercingGuandao_Heavy",
+   "assetId": "rbxassetid://122710055123257",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/final/Swing_HeavenPiercingGuandao_Heavy.ogg",
+   "sha256": "fe17c7c95f0fd6f57b78f02333bc923fe40708e403c93f32b4a7c17ccabc9337",
+   "uploaded": "2026-12-24 17:21",
+   "moderationState": "Approved"
+  }
+ }
+}

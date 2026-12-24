@@ -177,6 +177,12 @@ do
 	r.Blink = 0.08; Layer.drive(r, 0.1, 0, STAND)
 	local x = rig.L_LidUpper.Transform:ToAxisAngle()
 	check("the upper lid shuts about -X, the lower about +X (Boss rigs, 24 Dec)", x.X < -0.99 and rig.L_LidLower.Transform:ToAxisAngle().X > 0.99 and axis ~= nil)
+	local asleep = {} -- whatever the clip put there
+	rig.L_LidUpper.Transform = asleep
+	for _ = 1, 30 do Layer.drive(r, 1 / 60, 0, STAND, nil, nil, true) end
+	check("in his arrival the clip owns his lids", rig.L_LidUpper.Transform == asleep)
+	Layer.drive(r, 1 / 60, 0, STAND)
+	check("and the layer takes them back after it", rig.L_LidUpper.Transform ~= asleep)
 	r.Blink = -100
 	for _ = 1, 60 do Layer.drive(r, 1 / 60, 0, STAND) end
 end

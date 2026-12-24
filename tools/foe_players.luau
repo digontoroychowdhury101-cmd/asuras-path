@@ -288,7 +288,7 @@ function Players.Reader(state, skill, sim)
 			if not plan.Done or now < plan.Impact + 0.1 then return end
 		end
 		if finish(fight, player, target, gap, x, z) then return end
-		stand(fight, player, target, gap, 5.6)
+		stand(fight, player, target, gap, if skill.Stand and now < (state.Probe or 0) and not (state.PunishAt and now >= state.PunishAt) then skill.Stand else 5.6)
 		-- An opening is something on screen: the foe reels, or is still recovering from a swing that missed.
 		local s = target.Fighter
 		local open = s.State == "GuardBroken" or s.State == "StaminaBroken" or (s.State == "Blockstun" and sim.Combat.recoiling(s, now))
@@ -328,6 +328,9 @@ end
 Players.Skills = {
 	-- Reads, and picks a different answer for each attack.
 	Mixed = { Reaction = 0.25, ReactionSd = 0.035, Timing = 0.035, Misread = 0.08, UseHeavy = 1,
+		Answers = { Any = "Deflect", Unarmed_HangingPalm = "Heavy", Unarmed_RaisedElbow = "Dodge", Unarmed_Running = "Dodge" } },
+	-- The same player, who keeps the length of the blade between them and steps in to strike.
+	Spaced = { Reaction = 0.25, ReactionSd = 0.035, Timing = 0.035, Misread = 0.08, UseHeavy = 1, Stand = 8.2,
 		Answers = { Any = "Deflect", Unarmed_HangingPalm = "Heavy", Unarmed_RaisedElbow = "Dodge", Unarmed_Running = "Dodge" } },
 	-- As sharp as Mixed, with one answer to everything and lights only.
 	OnlyDeflect = { Reaction = 0.25, ReactionSd = 0.035, Timing = 0.035, Misread = 0.08, Answers = { Any = "Deflect" } },

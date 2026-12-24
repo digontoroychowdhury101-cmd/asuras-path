@@ -311,6 +311,7 @@ type Fields = {
 	BossMembers: { number },
 	BossFallen: { number }?,
 	BossScore: BossMusic.Score,
+	ScoreHeld: boolean?, -- an entrance scene keeps the boss's score back until its roar
 	MinibossSource: number?, -- the miniboss whose theme is playing
 	Duo: DuoBars.View,
 	Tags: VitalsTags.View,
@@ -1281,6 +1282,12 @@ function Controller.BossVoice(self: Interface, cue: Cue, data: any)
 		say(BossVoiceCues.pick(boss, beat, if boss == "TwinSentinels" then twin(cue.Source) else data.phase), cue.Source, 0)
 	end
 end
+-- The scene's roar, its skip or its end: the held score starts, if the fight is still on.
+function Controller.ReleaseScore(self: Interface)
+	self.ScoreHeld = nil
+	if self.BossId and self.BossFrame.Visible then BossMusic.set(self.BossScore, self.BossId, 1) end
+end
+
 function Controller.MinibossScore(self: Interface, kind: string, source: number)
 	local playing, change = EncounterRules.minibossScore(self.MinibossSource, self.BossId ~= nil, kind, source)
 	self.MinibossSource = playing
@@ -1356,7 +1363,8 @@ function Controller.OnCue(self: Interface, cue: Cue)
 		end
 		self.BossPhase.Text = tostring(data.name or "")
 		self.BossFrame.Visible = true
-		BossMusic.set(self.BossScore, self.BossId :: string, 1)
+		if data.arrival then self.ScoreHeld = true end -- Skarn's arrival: his score waits for the roar (EncounterHandoffController)
+		if not self.ScoreHeld then BossMusic.set(self.BossScore, self.BossId :: string, 1) end
 	elseif cue.Kind == "BossPhase" or cue.Kind == "BossEnrage" then
 		self.BossPhase.Text = tostring(data.name or "")
 		if data.survivor and #self.Duo.Rows == 0 then self.BossTitle.Text = Forge.tracked(tostring(data.survivor)) end

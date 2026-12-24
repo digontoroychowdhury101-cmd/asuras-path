@@ -16,7 +16,7 @@ local function same(a: { string }, b: { string }): boolean
 end
 
 local roster = fs.readFile("src/shared/BossRoster.luau")
-local prefixes = { "Voice_", "Cairn_", "Bulwark_", "Hester_", "Drust_", "Skarn_" }
+local prefixes = { "Anselm_", "Voice_", "Cairn_", "Bulwark_", "Hester_", "Drust_", "Skarn_" }
 for boss, rows in VoiceCues.Cues do
 	check(boss .. " is a roster boss", roster:find('boss("' .. boss .. '"', 1, true) ~= nil or roster:find("Bosses." .. boss, 1, true) ~= nil)
 	for beat, cue in rows do
@@ -42,7 +42,7 @@ check("the twins' survivor dies silent", #VoiceCues.pick("TwinSentinels", "Defea
 check("a twin beat with no qualifier gives nothing", #VoiceCues.pick("TwinSentinels", "Fall") == 0)
 check("Anselm opens on the sixth bead", same(VoiceCues.pick("GrandmasterShen", "Intro"), { "Voice_Anselm_Intro" }))
 check("Anselm taunts in phase 1, the Host does not yet", #VoiceCues.pick("GrandmasterShen", "Taunt", 1) == 1 and #VoiceCues.pick("GrandmasterShen", "Taunt", 2) == 0)
-check("Anselm has no plain hit sound", #VoiceCues.pick("GrandmasterShen", "Hit") == 0)
+check("Anselm breathes when hit, the Host does not yet", same(VoiceCues.pick("GrandmasterShen", "Hit", 1), { "Anselm_HitBreath" }) and #VoiceCues.pick("GrandmasterShen", "Hit", 2) == 0)
 check("an unknown boss gives nothing", #VoiceCues.pick("Nobody", "Intro") == 0)
 check("Skarn's marker-driven roar is not doubled here", #VoiceCues.pick("AzureWyrm", "Intro") == 0)
 
@@ -93,7 +93,7 @@ check("the break is heard inside the hit gap", same(VoiceCues.hit(body({ AsuraEn
 check("Drust hisses with crystal in phase 2", same(VoiceCues.hit(body({ AsuraEncounter = "VenerableBaize", AsuraBossPhase = 2 }), 909, 50), { "Drust_HitHissP2" }))
 check("Drust keeps his phase-1 hiss", same(VoiceCues.hit(body({ AsuraEncounter = "VenerableBaize", AsuraBossPhase = 1 }), 910, 50), { "Drust_Hiss" }))
 check("the Host (phase 2) is silent on a break", #VoiceCues.hit(body({ AsuraEncounter = "GrandmasterShen", AsuraBossPhase = 2 }), 909, 5, "Break") == 0)
-check("a plain hit on Anselm stays silent", #VoiceCues.hit(body({ AsuraEncounter = "GrandmasterShen", AsuraBossPhase = 1 }), 910, 5) == 0)
+check("a plain hit on Anselm is one sharp breath", same(VoiceCues.hit(body({ AsuraEncounter = "GrandmasterShen", AsuraBossPhase = 1 }), 912, 5), { "Anselm_HitBreath" }))
 check("a boss with no break row says nothing on a break", #VoiceCues.hit(drust, 911, 5, "Break") == 0)
 
 print(string.format("test_boss_voice_cues: %d passed, %d failed", passed, failed))

@@ -3,6 +3,7 @@ local Debris=game:GetService("Debris")
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 local Settings=require(Shared.Shared.CombatSettings)
 local Combat=require(Shared.Simulation.CombatRules)
+local World=require(Shared.Shared.WorldDefinitions)
 local Characters=require(script.Parent.CharacterService)
 local Magic=require(script.Parent.MagicService)
 local Geometry=require(script.Parent.SpellGeometry)
@@ -12,6 +13,7 @@ local telegraphs: {[number]: number}={}
 local waiting: {[number]: string}={} -- an effect telegraphed and not yet released
 local disconnect: (() -> ())?=nil
 local landed: {[number]: number}={} -- the swing whose pull or launch has taken hold: one foe a swing
+local side: {[number]: number}={} -- which way a foe was thrown last
 local unheard: (() -> ())?=nil
 local removed: (() -> ())?=nil
 local function pull(e: any,point: Vector3)
@@ -40,10 +42,24 @@ local function throw(e: any,target: any,move: any)
  elseif target.Boss then pull(e,from-delta.Unit*4)
  else pull(target,e.Root.Position+e.Root.CFrame.LookVector*4) end
 end
+-- A deflected foe that has room to give (FoeTactics Room) is thrown back off its line, to either side in turn. Not when that deflect broke
+-- its stance: it stays where the finish can reach it.
+local function turnedAside(event: any)
+ local by,foe=Characters.GetEntity(event.Source),Characters.GetEntity(event.Target)
+ if not by or not foe or foe.Kind~="Enemy" or foe.Boss or foe.Fighter.State=="StanceBroken" or not foe.Model:GetAttribute("AsuraFoeTactics") then return end
+ local mob: any=World.Mobs[foe.Model:GetAttribute("AsuraDefinition")]
+ local room=if mob and mob.Tactics then mob.Tactics.Room else nil
+ local away=(foe.Root.Position-by.Root.Position)*Vector3.new(1,0,1)
+ if not room or away.Magnitude<=0.1 then return end
+ side[foe.Id]=-(side[foe.Id] or 1)
+ local d,a=away.Unit,math.rad(room.Off)*side[foe.Id]
+ pull(foe,Geometry.footing(foe,Vector3.new(d.X*math.cos(a)-d.Z*math.sin(a),0,d.X*math.sin(a)+d.Z*math.cos(a)),room.Given))
+end
 -- A heavy shoves the ordinary foe it hurt (CombatSettings.Flow), never through a wall and never off an edge. Asked of the blow
 -- itself: a burn that ticks while a heavy is only winding up shoves nobody. Up close the blade lands before the step below
 -- looks for a foe, so a pull or a launch follows from that blow too.
 local function struck(event: any)
+ if event.Kind=="DeflectSpark" then turnedAside(event) return end
  if event.Kind~="Hit" and event.Kind~="CounterHit" and event.Kind~="Armored" then return end
  local e,foe,move=Characters.GetEntity(event.Source),Characters.GetEntity(event.Target),event.Move
  if not e or not foe or not move then return end
@@ -58,7 +74,7 @@ local function struck(event: any)
 end
 function Effects.Start()
  assert(not disconnect,"WeaponEffects already started")
- removed=Characters.OnEntityRemoved(function(id: number) seen[id]=nil;telegraphs[id]=nil;waiting[id]=nil;landed[id]=nil end)
+ removed=Characters.OnEntityRemoved(function(id: number) seen[id]=nil;telegraphs[id]=nil;waiting[id]=nil;landed[id]=nil;side[id]=nil end)
  unheard=Characters.Subscribe(struck)
  disconnect=Characters.OnStep(function(now: number,_dt: number)
   for id,e in Characters.Entities() do
@@ -93,6 +109,6 @@ function Effects.Destroy()
  if disconnect then disconnect();disconnect=nil end
  if unheard then unheard();unheard=nil end
  if removed then removed();removed=nil end
- table.clear(seen);table.clear(telegraphs);table.clear(waiting);table.clear(landed)
+ table.clear(seen);table.clear(telegraphs);table.clear(waiting);table.clear(landed);table.clear(side)
 end
 return Effects

@@ -457,6 +457,8 @@ World.Mobs = {
 			CoverAfter = 3,
 			Hand = { Chance = 0.3, LeanLight = 0.08, LeanHeavy = 0.25, Hold = { 0.6, 1.1 }, Keep = { 1.4, 2.2 }, OpenAfter = 0.45, After = 1, Tell = 0.3, Reach = 0.8, Show = 0.3, Steady = 80 },
 			Open = { Dodged = 0.9, Broken = 0.5, Countered = 0.6, Enough = 0.33 },
+			Leap = 2, -- his knee flies: he reaches whom it hits, instead of striking the air five studs short of them
+			Room = { Given = 3, Off = 35, Rest = 7.5, Step = 3.5 },
 			Last = { Health = 0.3, Phrase = "LastHand" },
 		},
 		Essence = 45,

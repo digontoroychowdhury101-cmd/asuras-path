@@ -18,9 +18,9 @@ function Handoff.shot(kind: string): number
 	return Handoff.Shots[kind] or Handoff.Shots.Phase
 end
 
--- A new window opening at `now`: locked until Lock, protected until Ends (= Lock + Blend).
-function Handoff.window(kind: string, now: number): Window
-	local lock = now + Handoff.shot(kind)
+-- A new window opening at `now`: locked until Lock, protected until Ends (= Lock + Blend). seconds: a shot of its own length.
+function Handoff.window(kind: string, now: number, seconds: number?): Window
+	local lock = now + (seconds or Handoff.shot(kind))
 	return { Kind = kind, Start = now, Lock = lock, Ends = lock + Handoff.Blend, Skipped = false }
 end
 

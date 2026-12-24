@@ -32,7 +32,7 @@ type Layered = { State: Layer.State, Turn: GaitVelocity.State, Bones: { [string]
 	HeadRest: CFrame?, Wrote: { [Bone]: { CFrame } }, At: Vector3?, Look: Model?, Next: Model?, NextAt: number, Rerig: Layer.Rerig? }
 local LAYERED = { AsuraBoss_AzureWyrm_P1 = true }
 -- clips whose contact the layer must not bend (Strike's bite, the breath, the dives, StormVanish's hidden window, death)
-local CONTACT = { "_Strike", "_HeavenlyBreathRun", "_DescendingThunder", "_StormVanish", "_Death" }
+local CONTACT = { "_Strike", "_HeavenlyBreathRun", "_DescendingThunder", "_StormVanish", "_Arrival", "_Death" }
 local sessions: { [Model]: Session } = {}
 local waiting: { [Model]: boolean } = {}
 local clock = 0
@@ -184,7 +184,7 @@ local function layer(s: Session, l: Layered, dt: number)
 		local stand = if humanoid then humanoid.HipHeight + root.Size.Y * 0.5 else 3
 		local strike = type(key) == "string" and string.find(key, "_Strike", 1, true) ~= nil
 		Layer.drive(l.Rerig, dt, if airborne then -math.huge else at.Y - stand, stand, if strike then to else nil,
-			humanoid ~= nil and humanoid.Health <= 0 or type(key) == "string" and string.find(key, "_Death", 1, true) ~= nil) -- aloft his claws stay open: the heave would twitch them
+			humanoid ~= nil and humanoid.Health <= 0 or type(key) == "string" and string.find(key, "_Death", 1, true) ~= nil, type(key) == "string" and string.find(key, "_Arrival", 1, true) ~= nil) -- aloft his claws stay open: the heave would twitch them
 	end
 end
 

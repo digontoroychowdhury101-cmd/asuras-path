@@ -40,10 +40,23 @@ local function queuesWaves(a: Types.Attack): boolean
 	return (a.Repeats or 1) > 1 and a.Kind ~= "Breath" and a.Kind ~= "Gravity" and a.Kind ~= "Ritual" and a.Kind ~= "Pattern"
 		and not (a.Kind == "Leap" and a.Element == "Frost")
 end
+-- A Firm move (Hester's spells; Combat's yes, 24 Dec 2026): while it is warned a single blow no longer stops it. A broken stance, a finisher, a
+-- spell that interrupts (the palm) and the fight's end still do. Combat reads fighter.Firm only where a blow is weighed against poise, so her stance
+-- breaks as easily as ever. It is worked out anew from the move and the clock, so nothing can leave it on. AsuraFirm tells the clients to show it.
+local FIRM = 0.9 -- CombatSettings.Poise.HeavyThreshold
+local function brace(id: number, current: Active?, now: number)
+	local e = Characters.GetEntity(id)
+	if not e then return end
+	local firm = current ~= nil and now < current.Impact
+	local fighter = e.Fighter :: any
+	fighter.Firm = if firm then FIRM else nil
+	e.Model:SetAttribute("AsuraFirm", if firm then true else nil)
+end
 -- Ends the attack in progress and nothing else: hazards already released keep running. `spent`: it ran its course. Cut short, its marks go too.
 local function finish(id: number, spent: boolean?)
 	local current = active[id]
 	active[id] = nil
+	if current and (current.Attack :: any).Firm then brace(id, nil, 0) end
 	Motion.cancel(id)
 	local e = Characters.GetEntity(id)
 	if e then e.Model:SetAttribute("AsuraBossAttack", nil) end
@@ -320,13 +333,21 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	end
 	-- run: the charge runs before its bound (BossMotion.begin), so the client plays the running clip (IronChargeRun) over the planted one.
 	local feet = if AROUND[attack.Kind] and not ahead then (if attack.Motion then Motion.standing(e) else origin) else nil
+	-- Every blow of a move of several, from its first warning on: the warning of a later one leaves only as the one before it lands, too late for a
+	-- sound on a slow connection (24 Dec 2026). Waves and bolts have their own cues.
+	local cuts = nil
+	if Rules.pulseCount(attack) > 1 and (string.find(attack.Kind, "^Perilous") or attack.Kind == "Tail") then
+		cuts = {}
+		for n = 0, Rules.pulseCount(attack) - 1 do cuts[n + 1] = impact + Rules.pulseOffset(attack, n) end
+	end
 	Characters.Cue("Telegraph", id, { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = release or impact,
 		radius = if ahead then (attack :: any).Front else attack.Radius, ox = (active[id].From or origin).X, oz = (active[id].From or origin).Z, x = mark.X, y = ground(active[id]), z = mark.Z,
 		cx = feet and feet.X, cz = feet and feet.Z, yaw = feet and math.atan2(look.X, look.Z), arc = feet and (attack.Arc or if attack.Kind == "PerilousCut" then 150 else nil), duration = attack.Duration, element = attack.Element,
-		motion = attack.Motion, pulse = 1, land = if release then impact else nil, run = if running then true else nil,
+		motion = attack.Motion, pulse = 1, cuts = cuts, land = if release then impact else nil, run = if running then true else nil,
 		height = if attack.Kind == "Shockwave" then (attack.Height or 6) - (ground(active[id]) - (rootY - 3)) else nil, -- over the mark, where the wave stops hurting
 		parts = if attack.Kind == "Pattern" then Hazards.partsCue(attack, origin, aim, release or impact) else nil, -- every spot and lane, warned from the cast
 		finale = if (attack :: any).Finale then true else nil }) -- a phase's Once move (BossTactics): BossEffects flashes before contact
+	if (attack :: any).Firm then brace(id, active[id], now) end
 end
 -- A body feint or a flourish of the glaive: the motion only, no warning, no impact. He stands for it and any hit interrupts it like a real move.
 function Service.feint(id: number, name: string, now: number)
@@ -594,6 +615,7 @@ function Service.step(id: number, now: number): boolean
 	if not current then return false end
 	if not e or e.Fighter.State == "KO" or e.Fighter.State == "StanceBroken" or e.Fighter.State == "DeathblowVictim"
 		or e.Fighter.State == "Hitstun" or e.Fighter.State == "GuardBroken" then finish(id); return false end
+	if (current.Attack :: any).Firm then brace(id, current, now) end -- it ends as the spell lands
 	if not (current.BrakeUntil and now < current.BrakeUntil) then Characters.StopMoving(id) end -- the lead-in brake runs its course
 	Motion.step(id, now)
 	if current.Wyrm then

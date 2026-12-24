@@ -75,7 +75,7 @@ local mods = {
 	WorldDefinitions = World, Overworld = Overworld, CombatSettings = Settings, Tempo = Tempo,
 	WeaponSchema = require("../src/simulation/WeaponSchema"), MoveSchema = require("../src/simulation/MoveSchema"),
 	CombatRules = Combat, PartyScaling = require("../src/shared/PartyScaling"), DamageShare = DamageShare,
-	BossEncounterRules = require("../src/shared/BossEncounterRules"), BossHandoff = require("../src/shared/BossHandoff"),
+	BossEncounterRules = require("../src/shared/BossEncounterRules"), BossHandoff = require("../src/shared/BossHandoff"), SkarnArrival = require("../src/shared/SkarnArrival"),
 	BossBodies = require("../src/shared/BossBodies"), BossTargeting = require("../src/shared/BossTargeting"), BossAnimationRules = require("../src/shared/BossAnimationRules"),
 	MonasteryZones = require("../src/shared/MonasteryZones"), CampaignZones = require("../src/shared/CampaignZones"),
 	MobSpacing = require("../src/shared/MobSpacing"), FoeTactics = require("../src/shared/FoeTactics"), GuardRoster = Roster, ThreatCode = require("../src/shared/ThreatCode"), ProgressionRules = require("../src/shared/ProgressionRules"), -- P-02

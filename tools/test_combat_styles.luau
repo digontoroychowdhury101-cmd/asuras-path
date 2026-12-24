@@ -263,6 +263,50 @@ do
 	check("a burn tick dodged pays nothing", Combat.applyArea(source, burned, burnAt, 4, 0, true, true, {}) == "Whiff"
 		and burned.MaxStamina - burned.Stamina == burnSpent and burned.Qi == 0)
 	check("a zero-damage probe pays nothing", Combat.applyArea(source, burned, burnAt, 0, 0, false, true, {}) == "Whiff" and burned.Qi == 0)
+	-- A body whose weapon is drawn shorter than its blow reaches may reach less than the weapon's own (the Horned Bulwark).
+	local short = Combat.new(-7, "IronBullMaul", T0)
+	Combat.applyStats(short, { ReachBonus = -1 }, true)
+	check("a boss's reach can be trimmed below his weapon's", short.ReachBonus == -1)
+	Combat.applyStats(short, { ReachBonus = -9 }, true)
+	check("but not to nothing", short.ReachBonus == -4)
+	-- What a pulse stops. A burn's tick hurts and stops nothing (it held a burning boss in stagger half the time); a spell with weight
+	-- staggers, unless the one it meets is firm, and being firm never shields the stance.
+	local function struck(poise, firm, how)
+		local a, d = Combat.new(1, "Jian", T0), Combat.new(-1, "Jian", T0)
+		d.PoiseArmor, d.Firm = poise, firm
+		assert(Combat.tryAttack(d, "Heavy", T0))
+		Combat.step(d, T0 + 1 / 60, 1 / 60, {})
+		local before = d.ActiveHP
+		how(a, d, T0 + 1 / 60)
+		return d.State, before - d.ActiveHP, d.Posture
+	end
+	local function tick(a, d, now) Combat.applyArea(a, d, now, 4, 0, true, true, {}) end
+	local function spell(a, d, now) Combat.applyArea(a, d, now, 20, 30, true, true, {}) end
+	local state, hurt = struck(0.5, nil, tick)
+	check("a burn's tick hurts and stops nothing", state == "Startup" and hurt > 0)
+	check("a spell with weight to it staggers", (struck(0.5, nil, spell)) == "Hitstun")
+	local free, _, bare = struck(0.5, nil, spell)
+	local held, _, firm = struck(0.5, 0.9, spell)
+	check("a firm one goes on with what it does", free == "Hitstun" and held == "Startup")
+	check("and its stance pays the same", bare > 0 and math.abs(bare - firm) < 1e-6)
+	local function heavy(a, d, now)
+		assert(Combat.tryAttack(a, "Heavy", now))
+		Combat.step(a, a.StateEnd + 1e-4, 1 / 60, {})
+		Combat.resolveHit(a, d, now, { Facing = true, Region = "Torso" }, {})
+	end
+	free, _, bare = struck(0.5, nil, heavy)
+	held, hurt, firm = struck(0.5, 0.9, heavy)
+	check("a heavy blow does not stop a firm one either, and hurts it", free == "Hitstun" and held == "Startup" and hurt > 0)
+	check("and takes as much of its stance, less only what a counter adds", firm > 0 and math.abs(bare - firm * Settings.Counter.PostureMultiplier) < 1e-6)
+	for _, turning in { "Heavy", false } do -- the reaching hand is still out while its owner steps back
+		local foe, striker = Combat.new(-3, "Unarmed", T0), Combat.new(3, "Jian", T0)
+		foe.Turning = turning or nil
+		assert(Combat.tryDash(foe, "Dash", T0, 1, 0, nil))
+		assert(Combat.tryAttack(striker, "Heavy", T0))
+		Combat.step(striker, striker.StateEnd + 1e-4, 1 / 60, {})
+		local outcome = Combat.resolveHit(striker, foe, T0 + 0.15, { Facing = true, Region = "Torso" }, {})
+		check("a heavy into a foe stepping back" .. (if turning then " with his hand out is turned" else " lands"), outcome == (if turning then "Deflected" else "Hit"))
+	end
 	local paidTicks = 0
 	local zone = Combat.new(11, "Jian", T0)
 	defender(60 + 6 * 48, function(f, k, t)

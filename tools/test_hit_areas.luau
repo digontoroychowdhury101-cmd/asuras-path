@@ -188,6 +188,22 @@ do
 	local e = cast(ANSELM, grab, 12, { { 5, 0 }, { 12, 9 } })
 	check("Crimson Embrace: he seizes nobody behind him or nine studs to the side", hits(2) == 0 and hits(3) == 0, hits(2) .. " " .. hits(3))
 end
+do -- the first warning names every cut to come: on a slow connection the warning of the next one arrives too late to be heard
+	local blows = { FlowingJian = 4, WheelOfHeaven = 2, RendingArc = 3 }
+	for id, count in blows do
+		cast(ANSELM, find("Shen", id) or find("Chimera", id), 6)
+		local first, landed = nil, {}
+		for _, cue in cues do
+			if cue.Kind == "Telegraph" and not first then first = cue.Data end
+			if cue.Kind == "BossStrike" then table.insert(landed, cue.Data.at) end
+		end
+		local right = first ~= nil and type(first.cuts) == "table" and #first.cuts == count and #landed == count
+		for n, at in landed do if right and math.abs(first.cuts[n] - at) > 2 / 60 then right = false end end
+		check(id .. ": the first warning gives the moment of every cut", right, first and first.cuts and #first.cuts)
+	end
+	cast(ANSELM, sweep, 6)
+	check("a move of one blow sends none", (function() for _, cue in cues do if cue.Kind == "Telegraph" then return cue.Data.cuts == nil end end return false end)())
+end
 check("Flowing Glaive: four cuts, none past his light", (function() cast(ANSELM, glaive, 6, { { 6 + 17, 0 } }); return hits(1) == 4 and hits(2) == 0 end)(), hits(1) .. " " .. hits(2))
 for _, list in Catalog do -- he never starts a move from a stand at a foe it cannot reach
 	for _, m in if type(list) == "table" then list else {} do

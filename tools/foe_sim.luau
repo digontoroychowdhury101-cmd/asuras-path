@@ -117,7 +117,7 @@ function Sim.fight(opts)
 	function Characters.SetSprint(id, on) return Combat.setSprint(entities[id].Fighter, on, now) end
 	function Characters.MoveTo(id, point) entities[id].Goal = point end
 	function Characters.StopMoving(id) entities[id].Goal = nil end
-	function Characters.SetPace(id, pace) entities[id].Pace = math.clamp(pace, 0, 1) end
+	function Characters.SetPace(id, pace) entities[id].Pace = math.clamp(pace, 0, 2) end
 	function Characters.Cue(kind, id, data) if opts.Trace then table.insert(record.Log, { now - 100, "Cue", kind, id, data }) end end
 	function Characters.CueTo() end
 	function Characters.RestoreFighter() end
@@ -228,7 +228,7 @@ function Sim.fight(opts)
 		table.clear(events)
 		for _, agent in agents do
 			mind.update(agent, now)
-			Characters.SetPace(agent.Id, if agent.Mind and agent.Mind.Rush then (if agent.Pending and agent.Pending.Run then 1 else 0.85) else Spacing.pace(agent.Mode, (player.Root.Position - entities[agent.Id].Root.Position).Magnitude, 4))
+			Characters.SetPace(agent.Id, (if agent.Mind then Tactics.pace(agent.Mind, entities[agent.Id].Fighter, agent.Pending ~= nil and agent.Pending.Run == true) else nil) or Spacing.pace(agent.Mode, (player.Root.Position - entities[agent.Id].Root.Position).Magnitude, 4))
 			local tell = entities[agent.Id].Model.Attributes.AsuraTelegraph
 			if not tell then warned[agent.Id] = nil end -- withdrawn
 			if tell and tell ~= (warned[agent.Id] and warned[agent.Id].Raw) then
@@ -290,6 +290,15 @@ function Sim.fight(opts)
 			end
 		end
 		for _, event in events do
+			local by, thrown = entities[event.Source], entities[event.Target]
+			local mind_ = thrown and agents[thrown.Id] and agents[thrown.Id].Mind
+			if event.Kind == "DeflectSpark" and by and mind_ and mind_.Spec.Room and thrown.Fighter.State ~= "StanceBroken" then -- WeaponEffects.turnedAside
+				local away, room = (thrown.Root.Position - by.Root.Position).Unit, mind_.Spec.Room
+				thrown.Side = -(thrown.Side or 1)
+				local a = math.rad(room.Off) * thrown.Side
+				thrown.Thrown = Vector3.new(away.X * math.cos(a) - away.Z * math.sin(a), 0, away.X * math.sin(a) + away.Z * math.cos(a)) * (room.Given / 0.18)
+				thrown.ThrownUntil = now + 0.18
+			end
 			mind.tacticsEvent(event)
 			if opts.OnEvent then opts.OnEvent(fight, event) end
 			if opts.Flow and event.Source == 1 and (event.Kind == "Hit" or event.Kind == "CounterHit") and event.Move and event.Move.Kind == "Heavy" and entities[event.Target].Ordinary then
@@ -302,7 +311,9 @@ function Sim.fight(opts)
 			local f = e.Fighter
 			if f.State == "Active" and now >= f.StateEnd then Combat.step(f, now, TICK, events) end
 			local from, velocity = e.Root.Position, Vector3.zero
-			if f.State == "Dashing" then
+			if e.ThrownUntil and now < e.ThrownUntil then
+				velocity = e.Thrown
+			elseif f.State == "Dashing" then
 				velocity = Vector3.new(f.DashDirX, 0, f.DashDirZ) * (f.DashDistance / f.DashDuration)
 			elseif e.Goal and f.State ~= "KO" then
 				local to = Vector3.new(e.Goal.X - from.X, 0, e.Goal.Z - from.Z)

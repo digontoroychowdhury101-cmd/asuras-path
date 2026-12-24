@@ -21,10 +21,10 @@ function Service.SetHolder(holder: (bossId: string, untilTime: number) -> ())
 end
 
 -- Opens a handoff of `kind` for `participants`; `members` (boss actors) are locked with them when
--- given (an entry); a phase transition keeps its own longer boss cinematic. Returns the window.
-function Service.begin(bossId: string, kind: string, participants: { number }, members: { number }?): HandoffRules.Window
+-- given (an entry); a phase transition keeps its own longer boss cinematic. seconds: a shot of its own length. Returns the window.
+function Service.begin(bossId: string, kind: string, participants: { number }, members: { number }?, seconds: number?): HandoffRules.Window
 	local now = Characters.Now()
-	local window = HandoffRules.window(kind, now)
+	local window = HandoffRules.window(kind, now, seconds)
 	local set: { [number]: boolean } = {}
 	for _, id in participants do
 		local e = Characters.GetEntity(id)
@@ -58,29 +58,36 @@ local function find(userId: number): (string?, Open?)
 	return nil, nil
 end
 
+-- Once everyone still in it has skipped, the boss's hold ends with theirs and the lead counts from now.
+local function skipped(bossId: string, entry: Open, now: number)
+	for id in entry.Participants do
+		if not entry.Skipped[id] then return end
+	end
+	entry.Window = HandoffRules.skip(entry.Window, now)
+	for _, id in entry.Members do Characters.Cinematic(id, HandoffRules.Blend) end
+	if holdBoss then (holdBoss :: any)(bossId, entry.Window.Ends) end
+end
+
 function Service.skip(userId: number): (boolean, string)
 	local bossId, entry = find(userId)
 	local now = Characters.Now()
 	if not bossId or not entry or now >= entry.Window.Lock or entry.Skipped[userId] then return false, "NoCinematic" end
 	entry.Skipped[userId] = true
 	Characters.Cinematic(userId, HandoffRules.Blend)
-	for id in entry.Participants do
-		if not entry.Skipped[id] then return true, "CinematicSkipped" end
-	end
-	-- Everyone has skipped: the boss's hold ends with theirs and the lead counts from now.
-	entry.Window = HandoffRules.skip(entry.Window, now)
-	for _, id in entry.Members do Characters.Cinematic(id, HandoffRules.Blend) end
-	if holdBoss then (holdBoss :: any)(bossId, entry.Window.Ends) end
+	skipped(bossId, entry, now)
 	return true, "CinematicSkipped"
 end
 
 -- Death, leaving or reset: the player's lock ends now (a KO keeps its own state).
 function Service.release(userId: number)
-	local _, entry = find(userId)
-	if not entry then return end
+	local bossId, entry = find(userId)
+	if not bossId or not entry then return end
 	entry.Participants[userId] = nil
 	local e = Characters.GetEntity(userId)
-	if e and e.Fighter.State ~= "KO" and Characters.Now() < entry.Window.Ends then Characters.Cinematic(userId, 0) end
+	local now = Characters.Now()
+	if e and e.Fighter.State ~= "KO" and now < entry.Window.Ends then Characters.Cinematic(userId, 0) end
+	-- the last one still watching has gone: a friend who had skipped waits no longer
+	if now < entry.Window.Lock and next(entry.Participants) ~= nil then skipped(bossId, entry, now) end
 end
 
 function Service.forget(bossId: string)

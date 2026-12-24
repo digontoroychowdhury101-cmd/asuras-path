@@ -333,6 +333,7 @@ local function prewarm(model: Model)
 	-- glided 0.7-2 s (Drust take 4, 15 Dec 2026). Then its attacks: a first play froze on frame 0 for 0.45-1.0 s and its
 	-- contact landed that late (w29s, 11 Dec 2026: Skarn's DescendingThunder, Orbit and StormVanish).
 	queueMotion(phase)
+	if model:GetAttribute("AsuraBossAnimation_" .. look .. "_P" .. phase .. "_Arrival") then queue(phase, "Arrival") end -- his entrance scene, in no list of moves
 	for _, action in Rules.slots(look, phase) do queue(phase, action) end
 	for action in Rules.Contacts[look] or {} do queue(phase, action) end -- a running charge's clip is no slot of its own
 	if nextPhase then

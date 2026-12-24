@@ -21,6 +21,7 @@ export type Step = {
 export type Hand = "Listening" | "Reach"
 export type Phrase = { Id: string, Steps: { string }, Weight: number, Lean: { [string]: number }? }
 export type Spec = {
+	Leap: number?, -- its pace while a running blow winds up, as a share of the wind-up's own speed: its body arrives with the blow. nil: it creeps
 	Hover: number, -- studs kept from the player between phrases
 	Rest: { number }, -- seconds between phrases, least and most
 	Notice: number, -- seconds before it answers anything it sees
@@ -42,6 +43,10 @@ export type Spec = {
 	-- posture it sheds by turning a blow. Against a player who has thrown a heavy and hardly a light the reaching hand stays out,
 	-- through its own blows too: one light goes under it and ends that.
 	Hand: { Chance: number, LeanLight: number, LeanHeavy: number, Hold: { number }, Keep: { number }, OpenAfter: number, After: number, Tell: number, Reach: number, Show: number, Steady: number },
+	-- Room between exchanges. Given: studs a deflect throws it back, Off degrees beside the line, to either side in turn (WeaponEffects).
+	-- Rest: closer than this when it goes back to its guard, it takes one step of Step studs away. A player whose blow its hand turns
+	-- is not thrown: out of reach of its answer, every lazy loop got cheaper (simulated 24 Dec).
+	Room: { Given: number, Off: number, Rest: number, Step: number }?,
 	-- Seconds it stands open. Countered: after the stagger, when a heavy met one of its own wind-ups; not after a single blow that took
 	-- `Enough` of its health, or a great weapon would be paid twice for it.
 	Open: { Dodged: number, Broken: number, Countered: number, Enough: number },
@@ -74,6 +79,8 @@ export type Mind = {
 	OpenUntil: number,
 	OpenedFor: number,
 	Hits: number,
+	Parting: boolean, -- it is going back to its guard, and may want a step more room first
+	Side: number, -- of its last step, -1 or 1
 	Backed: boolean, -- it has just slipped back out of a blow
 	Seen: number, -- seconds the player has had it in view
 	SeenAt: number, -- when that was last long enough
@@ -111,6 +118,7 @@ export type Act = {
 	Hand: (turns: ("Light" | "Heavy")?) -> (), -- the weight of blow its hand turns now
 	Stance: (name: string?) -> (), -- what it is doing, for the client: Guard, Listening, Reach, Open or nil
 	SlipBack: () -> (),
+	StepBack: (studs: number, side: number) -> (), -- a short step away from the player, a little to one side (-1, 1)
 	Break: () -> (), -- its stance breaks
 	Hurt: (hurt: boolean) -> (), -- for the client: it stands and walks like a wounded man
 	Approach: () -> (),
@@ -129,7 +137,7 @@ function Tactics.new(spec: Spec, act: Act, poise: number, random: () -> number, 
 		NextAt = now, DropAt = NEVER, GuardAt = now, Hand = "Listening" :: Hand, HandFrom = NEVER, HandUntil = -NEVER, Shown = false, Held = nil,
 		Hurry = false, Firm = false, Landed = false,
 		OpenUntil = -NEVER, OpenedFor = -NEVER, Hits = 0, Heard = false, HitAt = -NEVER, Slip = false, Countered = false,
-		Struck = 0, StruckAt = -NEVER, Backed = false, Seen = 0, AwayFor = 0, Rush = false, SeenAt = now,
+		Struck = 0, StruckAt = -NEVER, Backed = false, Parting = false, Side = 1, Seen = 0, AwayFor = 0, Rush = false, SeenAt = now,
 		Offered = false, Bare = false, Begun = false, Ended = false, Hurt = false, Health = 0,
 	}
 end
@@ -210,7 +218,7 @@ end
 
 -- Between phrases it stands behind its guard.
 local function rest(mind: Mind, now: number, free: number?)
-	mind.Phrase, mind.GuardAt = nil, now
+	mind.Phrase, mind.GuardAt, mind.Parting = nil, now, mind.Spec.Room ~= nil
 	mind.NextAt = now + between(mind, mind.Spec.Rest)
 	local hand = mind.Spec.Hand
 	if mind.Held == "Heavy" or (onlyHeavies(mind) and mind.Hand == "Reach" and mind.HandUntil == NEVER and mind.Shown and now >= mind.HandFrom) then return end -- it is out already
@@ -248,6 +256,13 @@ function Tactics.stop(mind: Mind, self: any, now: number)
 	mind.Bare, mind.Ended = false, false
 	mind.GuardAt, mind.NextAt, mind.Backed, mind.Seen, mind.SeenAt = now, now + mind.Spec.Rest[1], false, 0, now
 	self.PoiseArmor = mind.Poise
+end
+
+-- It takes a finish instead of the blow it had warned of: only that blow is dropped. The hand that was out stays out, or a player who
+-- lives through the finish would meet him without it.
+function Tactics.withdraw(mind: Mind, self: any)
+	unsaid(mind, self)
+	mind.Act.Cancel()
 end
 
 -- Its player is gone, or it has turned to another: what it had begun and what it had learned go with the old one. A swing
@@ -436,6 +451,16 @@ function Tactics.tick(mind: Mind, view: View)
 		mind.Landed = false
 		rest(mind, now)
 	end
+	local room = spec.Room
+	if room and mind.Parting and now >= mind.GuardAt and not view.Pending and (self.State == "Idle" or self.State == "Blocking") then
+		mind.Parting = false
+		if view.Gap < room.Rest then
+			if self.GuardHeld then act.Guard(false) end
+			mind.Side = -mind.Side
+			act.StepBack(room.Step, mind.Side)
+			return -- its guard, and the hand it shows, come up when it has landed
+		end
+	end
 	if now >= mind.GuardAt and not self.GuardHeld and not view.Pending and not (phrase and mind.Index > 1)
 		and (self.State == "Idle" or self.State == "Recovery" or Combat.lightHitstunDefendable(self, now)) then
 		act.Guard(true)
@@ -459,7 +484,7 @@ function Tactics.tick(mind: Mind, view: View)
 		end
 		local handOpen = now >= mind.HandFrom and now < mind.HandUntil
 		act.Hand(if not handOpen then nil elseif mind.Hand == "Reach" then "Heavy" else "Light")
-		act.Stance(if now >= mind.HandFrom - spec.Hand.Show and now < mind.HandUntil then mind.Hand else "Guard")
+		act.Stance(if mind.Shown and now < mind.HandUntil then mind.Hand else "Guard") -- the word and the count of how long it has been read start on one tick
 		if now >= mind.HandUntil and mind.HandFrom < NEVER then
 			mind.HandFrom, mind.Hits, mind.Shown = NEVER, 0, false
 		end
@@ -550,6 +575,12 @@ function Tactics.think(mind: Mind, view: View)
 		mind.Rush = true
 		act.Approach()
 	end
+end
+
+-- Its pace while it has somewhere to be, for Characters.SetPace; nil: as any foe.
+function Tactics.pace(mind: Mind, self: any, running: boolean): number?
+	if self.State == "Startup" and self.Move and self.Move.Kind == "RunningAttack" and mind.Spec.Leap then return mind.Spec.Leap end
+	return if mind.Rush then (if running then 1 else 0.85) else nil
 end
 
 return table.freeze(Tactics)

@@ -7,7 +7,7 @@ through the listening hand), under (a light under the reaching hand), hands (the
 the plate hidden: can a watcher still name each blow before it lands?), pair (two, mixed answers, with the client's frame
 times), behind (two swordsmen strike a player whose back is turned: do the marks at the screen's edge show?). --dry does all of it but the recording.
 The clips are shot from further off through a long lens, 55 to 85 degrees off the line between the two, wherever the low
-sun lights him, with nothing on screen but his damage bar. "behind" and "own" (the deflect fight again) are seen
+sun lights him from behind, with nothing on screen but his damage bar. "behind" and "own" (the deflect fight again) are seen
 through the game's own camera; --own-camera shoots every clip that way. A clip where less than 60% of him shows within 6 studs is marked void and the next one is shot. take.json, beside the clips, holds each clip's tally, whether the Monk was in
 frame, and the load. Player feel's clips show before their upload if its tools/qa/tell_clips.py is in the checkout."""
 import json, os, re, subprocess, sys, threading, time
@@ -18,6 +18,7 @@ CLIPS = {  # name: (what rises, the pilot's answer, seconds)
     "deflect": ("new", "Deflect", 22), "dodge": ("new", "Dodge", 22),
     "heavy": ("new", "Heavy", 22), "under": ("new", "Under", 24),
     "hands": ("new", "Deflect", 22), "pair": ("two", "Mixed", 24), "behind": ("rear", "", 16), "own": ("new", "Deflect", 22),
+    "knee": ("new", "Knee", 18),  # his flying knee, square from the side: at a player running away, then at one standing close
     "new_lights": ("new", "LightsOnly", 20),  # last: here the player may fall
 }
 GAME_CAMERA = ("behind", "own")  # through the camera the player has
@@ -168,9 +169,11 @@ run:BindToRenderStep("MonkFilm", Enum.RenderPriority.Last.Value, function(dt)
 	local line = (foe.PrimaryPart.Position - at) * Vector3.new(1, 0, 1)
 	if line.Magnitude < 0.1 then return end
 	local along, sun = math.atan2(line.X, line.Z), lighting:GetSunDirection()
-	-- From the player's side to square on the two: the angle that keeps the low sun out of the lens, and on him.
-	local function glare(d) local a = along + math.rad(d) return math.sin(a) * sun.X + math.cos(a) * sun.Z + (math.abs(d) - 55) * 0.01 end
-	for _, d in { -85, -70, -55, 55, 70, 85 } do if glare(d) < glare(turn) - 0.35 then turn = d end end
+	-- From the player's side to square on the two: the angle nearest to the low sun 50 degrees off the lens and beyond him, so its light
+	-- draws his edge. His new body is grey on grey, and with the sun behind the lens he went into the ground.
+	local function glare(d) local a = along + math.rad(d) return math.abs(math.sin(a) * sun.X + math.cos(a) * sun.Z - 0.6) + (math.abs(d) - 55) * 0.01 end
+	if workspace:GetAttribute("MonkClip") == "knee" and math.abs(turn) ~= 85 then turn = 85 end
+	for _, d in if workspace:GetAttribute("MonkClip") == "knee" then { -85, 85 } else { -85, -70, -55, 55, 70, 85 } do if glare(d) < glare(turn) - 0.35 then turn = d end end
 	local want = along + math.rad(turn)
 	yaw = if yaw then yaw + math.atan2(math.sin(want - yaw), math.cos(want - yaw)) * math.min(1, dt * 4) else want
 	local middle = (at + foe.PrimaryPart.Position) * 0.5 - Vector3.new(0, 0.2, 0)

@@ -423,5 +423,47 @@ do
 	Characters.ApplyBossAttack = function() end
 end
 
+-- 9. Firm (Combat's conditions, 24 Dec 2026): Hester's warned spells hold, it ends however they end, and her poise number is never touched.
+do
+	local HESTER, OWN = -20, 0.5
+	local hester = actor(HESTER, "Boss", V3.new(0, 3, 0), "SovereignWu")
+	local function begin(attack): number
+		hester.Fighter.State, hester.Fighter.PoiseArmor = "Idle", OWN
+		return launch(HESTER, attack)
+	end
+	local function firm(): boolean return near(hester.Fighter.Firm or 0, 0.9) and hester.Model:GetAttribute("AsuraFirm") == true and hester.Fighter.PoiseArmor == OWN end
+	local function free(): boolean return hester.Fighter.Firm == nil and hester.Model:GetAttribute("AsuraFirm") == nil and hester.Fighter.PoiseArmor == OWN end
+	local listed, others = {}, 0
+	for list, moves in Catalog :: any do
+		if type(moves) ~= "table" then continue end
+		for _, m in moves do if type(m) == "table" and m.Firm then table.insert(listed, m); if list ~= "Wu" then others += 1 end end end
+	end
+	check("Firm is on Hester's three spells and nobody else's", #listed == 3 and others == 0, #listed)
+	for _, attack in listed do
+		local impact = begin(attack)
+		check(attack.Id .. ": firm from the warning on", firm())
+		stepAt(HESTER, impact - 0.05)
+		check(attack.Id .. ": still firm just before it lands", firm())
+		stepAt(HESTER, impact + 0.01)
+		check(attack.Id .. ": free once it has landed", free())
+		Attacks.cancel(HESTER)
+	end
+	local spell = listed[1]
+	for _, state in { "StanceBroken", "DeathblowVictim", "KO", "GuardBroken", "Hitstun" } do
+		local impact = begin(spell)
+		hester.Fighter.State = state
+		check(state .. " stops the spell and she is free", stepAt(HESTER, impact - 0.5) == false and free())
+	end
+	begin(spell); Attacks.cancel(HESTER)
+	check("cancelled (reset, change of form, target gone): free", free())
+	begin(spell); Attacks.start(HESTER, spell, PLAYER, allowed, now + 0.2); Attacks.cancel(HESTER)
+	check("two warnings over each other don't leave her firm", free())
+	begin(spell); Attacks.start(HESTER, spell, 999, allowed, now + 0.2)
+	check("a second one that finds nobody leaves her free", free())
+	begin(Catalog.Titan[1])
+	check("a move without Firm never makes anyone firm", free())
+	Attacks.cancel(HESTER)
+end
+
 print(string.format("boss hazard cancel: %d passed, %d failed", passed, failed))
 if failed > 0 then error("boss hazard cancel regression failed") end

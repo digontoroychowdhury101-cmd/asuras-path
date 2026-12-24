@@ -214,7 +214,7 @@ end
 -- A Bone's WorldCFrame leaves out its own turn (Roblox's Bone page): TransformedWorldCFrame is where it really is.
 -- Each frame, after the Animator: `floor` is the floor's world height under him (-math.huge aloft: the claws stay lifted), `stand` his root's height over it, `toHit`
 -- seconds to Strike's hit (nil outside a Strike), `dead` once he has fallen.
-function Layer.drive(r: Rerig, dt: number, floor: number, stand: number, toHit: number?, dead: boolean?)
+function Layer.drive(r: Rerig, dt: number, floor: number, stand: number, toHit: number?, dead: boolean?, scene: boolean?) -- scene: the clip moves the lids itself (his arrival)
 	dt = math.clamp(dt, 0, 0.1)
 	local now = r.Now
 	for _, k in SIDES do
@@ -239,6 +239,7 @@ function Layer.drive(r: Rerig, dt: number, floor: number, stand: number, toHit: 
 		now.Lids = if t <= 0 then 0 elseif t < SHUTS then t / SHUTS else math.max(1 - (t - SHUTS) / OPENS, 0)
 	end
 	for _, d in r.Driven do
+		if scene and d.From == "Lids" then continue end
 		d.Value = ease(d.Value, now[d.From], d.Lag, dt)
 		d.Bone.Transform = CFrame.fromAxisAngle(d.Axis, d.Lo + (d.Hi - d.Lo) * d.Value)
 	end

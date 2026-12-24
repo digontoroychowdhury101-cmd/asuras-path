@@ -680,6 +680,24 @@ check("AIService sets the limits from the boss definition at spawn",
 	string.find(ai, "local moveCap, turnRate, neutralTurn = (boss :: any).MoveSpeedCap, (boss :: any).TurnRate, (boss :: any).NeutralTurnRate", 1, true) ~= nil
 		and string.find(ai, "Characters.SetMotionLimits(id, moveCap, turnRate, (boss :: any).Colossal == true, neutralTurn, (boss :: any).MotionRamp, (boss :: any).StopRamp)", 1, true) ~= nil
 		and string.find(ai, "Characters.StopMoving(agent.Id, true) -- in reach, in neutral", 1, true) ~= nil)
+-- The Bulwark's six ordinary blows were swept a stud over his own root, above a player's head (HIT_AREAS.md, row 9): his partner's spawn
+-- lowers them as a colossus's are.
+do
+	local spawned = assert(string.find(ai, 'BossAppearance.apply(partnerEntity.Model, "IronBull", partner.Scale)', 1, true), "the partner's body")
+	local lowered = string.find(ai, "Characters.SetMotionLimits(partnerId, nil, nil, true)", spawned, true)
+	check("the partner strikes at a standing player's height, set once his body has its size", lowered ~= nil and lowered - spawned < 200)
+	local Strike = require("../src/simulation/StrikeGeometry")
+	local drop = Strike.drop
+	local tall = { StrikeLow = true, Humanoid = { HipHeight = 3.4 }, Root = { Size = { Y = 3.4 } } }
+	check("by as much as his root stands over a player's", math.abs(drop(tall) - 2.1) < 1e-6)
+	tall.StrikeLow = nil
+	check("and nobody else's blows move", drop(tall) == 0 and drop({ StrikeLow = true, Humanoid = { HipHeight = 1 }, Root = { Size = { Y = 2 } } }) == 0)
+	local _, hilt = Strike.segment({ Arc = 100, Reach = 9.5, Lunge = 1.5 }, 0.5, 0)
+	local root, standing = (2 + 1) * 1.7 + 0.33, 3 -- his root at scale 1.7 over the court, a player's over the same stone
+	check("from his own root it passes over them", root + hilt > standing + 2.5 + 0.3)
+	local body = { StrikeLow = true, Humanoid = { HipHeight = root - 1.7 }, Root = { Size = { Y = 3.4 } } }
+	check("lowered, it meets the chest", math.abs(root - drop(body) + hilt - standing) < 1.5)
+end
 local cs = fs.readFile("src/server/CharacterService.luau")
 check("CharacterService: a MotionRamp eases walk speed and turn rate up from a stand (text)",
 	string.find(cs, "e.MotionRamp = if type(ramp) == \"number\" and ramp > 0 then ramp else nil", 1, true) ~= nil

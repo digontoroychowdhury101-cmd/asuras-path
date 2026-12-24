@@ -50,16 +50,37 @@ for name, text in { ground = ground, actions = actions } do
 	end
 	check("the " .. name .. " ledger lists its batch", count == (if name == "ground" then 6 else 18))
 end
-check("Calamity Bone Cleaver swings like the Odachi", Audio.Swing_CalamityBoneCleaver == Audio.Swing_Odachi)
-check("Heaven-Piercing Guandao swings like the Guandao", Audio.Swing_HeavenPiercingGuandao == Audio.Swing_Guandao)
+for weapon, once in { CalamityBoneCleaver = "Odachi", HeavenPiercingGuandao = "Guandao" } do
+	local light, heavy = Audio["Swing_" .. weapon], Audio["Swing_" .. weapon .. "_Heavy"]
+	check(weapon .. " swings with its own light and heavy", light ~= nil and heavy ~= nil and light ~= heavy and light ~= Audio["Swing_" .. once])
+end
 local DEFENDERS = { "Unarmed", "Jian", "Dao", "Guandao", "Odachi", "TwinDaggers", "ChainScythe", "WarFan", "Catalyst",
 	"PrayerOfTheDefiled", "CalamityBoneCleaver", "HeavenPiercingGuandao", "CorruptWanderingMonk", "CursedSwordsman",
 	"GraveRobberDigger", "SaltRoadBandit", "StairDeserter", "SparringPhantom", "HollowBellWarden", "GraveRobberCaptain",
 	"TollCaptain", "DeserterQuartermaster", "GrandmasterShen", "VenerableBaize", "SlumberingTitan", "SovereignWu",
 	"TwinSentinels", "AzureWyrm" }
-for _, actor in DEFENDERS do
-	check("GuardBreak_" .. actor .. " plays the guard-break shatter", Audio["GuardBreak_" .. actor] == Audio.GuardBreakShatter)
-	check("StanceBreak_" .. actor .. " plays the stance-break stumble", Audio["StanceBreak_" .. actor] == Audio.StanceBreakStumble)
+-- Breaks by body (24 Dec); whoever is not named keeps the shatter and the stumble.
+local BODY = {
+	GuardBreak = { Unarmed = "ClassLight", CorruptWanderingMonk = "ClassLight", CursedSwordsman = "ClassArmoured", StairDeserter = "ClassArmoured",
+		DeserterQuartermaster = "ClassArmoured", HollowBellWarden = "ClassArmoured", GrandmasterShen = "Anselm", TwinSentinels = "ClassArmoured",
+		VenerableBaize = "ClassBeast", AzureWyrm = "ClassBeast", SlumberingTitan = "ClassHeavy" },
+	StanceBreak = { CorruptWanderingMonk = "ClassLight", SaltRoadBandit = "ClassLight", GraveRobberDigger = "ClassLight", CursedSwordsman = "ClassArmoured",
+		StairDeserter = "ClassArmoured", DeserterQuartermaster = "ClassArmoured", HollowBellWarden = "ClassArmoured", GrandmasterShen = "Anselm",
+		SovereignWu = "Hester", TwinSentinels = "ClassArmoured", VenerableBaize = "ClassBeast", AzureWyrm = "ClassBeast", SlumberingTitan = "ClassHeavy" },
+}
+local STOCK = { GuardBreak = Audio.GuardBreakShatter, StanceBreak = Audio.StanceBreakStumble }
+for kind, bodies in BODY do
+	for _, actor in DEFENDERS do
+		local want = if bodies[actor] then Audio[kind .. "_" .. bodies[actor]] else STOCK[kind]
+		check(kind .. "_" .. actor .. " plays the break of its body", want ~= nil and Audio[kind .. "_" .. actor] == want and (bodies[actor] == nil) == (want == STOCK[kind]))
+	end
+end
+check("the player's posture breaks by armour", Audio.StanceBreak_CinnabarGuard == Audio.StanceBreak_ClassArmoured and Audio.StanceBreak_IronOath == Audio.StanceBreak_ClassArmoured
+	and Audio.StanceBreak_AshenPilgrim == nil)
+check("Marshal Voss breaks as himself, before the Twins' shared slot", Audio.StanceBreak_Voss ~= nil and Audio.StanceBreak_Bulwark == nil
+	and string.find(fs.readFile("src/client/Controllers/GameFeelController.luau"), "table.insert(chain,1,kind..\"_\"..who)", 1, true) ~= nil)
+for _, foe in { "CorruptWanderingMonk", "CursedSwordsman", "DeserterQuartermaster", "GraveRobberCaptain", "GraveRobberDigger", "HollowBellWarden", "SaltRoadBandit", "SparringPhantom", "StairDeserter", "TollCaptain" } do
+	check(foe .. " blocks and dodges with its own sound", Audio["Block_" .. foe] ~= nil and Audio["Dodge_" .. foe] ~= nil)
 end
 check("the stock StanceBreak sound is untouched (the named cue's fallback)", Audio.StanceBreak == "rbxassetid://100901454652715")
 
@@ -165,7 +186,9 @@ local function has(path: string, text: string): boolean
 end
 check("the Deflect mark sounds TelegraphDeflect", ThreatCode.Marks.Deflect.SoundKey == "TelegraphDeflect")
 check("an enemy sounds a mark at most once per MarkGap",
-	SfxCues.MarkGap == 0.3 and has("src/client/Controllers/ThreatMarks.luau", "now - last >= SfxCues.MarkGap"))
+	SfxCues.MarkGap == 0.3 and has("src/client/Controllers/ThreatMarks.luau", "view.Clock - last < SfxCues.MarkGap"))
+check("a mark that comes back while it fades is heard again",
+	has("src/client/Controllers/ThreatMarks.luau", "sound(view, entity, root, mark, answer)"))
 check("a Deathblow event plays Deathblow in place of the generic hit",
 	has("src/client/Controllers/GameFeelController.luau", 'or (kind=="Deathblow" and playSlice(self,"Deathblow",1.0,point))'))
 check("ActorPose reports landings, never on a release",

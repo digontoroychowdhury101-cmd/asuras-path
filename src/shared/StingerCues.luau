@@ -53,11 +53,53 @@ Cues.Volume = 0.7 -- spec 6.1: stingers sit under the theme's level, AudioGain o
 Cues.Perilous = table.freeze({ Key = "TelegraphPerilous", Lead = 0.5, Volume = 1.2, DuckDb = 7, Hold = 0.3, Release = 0.3 })
 -- each later cut of a multi-cut move (FlowingJian, WheelOfHeaven, RendingArc, LightningSpear): the same sting, lighter, no duck
 Cues.PerilousLater = table.freeze({ Key = "TelegraphPerilous", Lead = 0.5, Volume = 0.8 })
+-- The blows a Perilous Telegraph is to be heard for. The first one of a move of several names them all (`cuts`, server times), so each
+-- later sting has its full lead; `told` holds, per attacker, the last blow so named, and the later pulses' own Telegraphs then add nothing.
+-- Without `cuts` (an older server, a player who came in the middle) every Telegraph speaks for its own blow.
+export type Blow = { At: number, First: boolean }
+function Cues.blows(told: { [number]: number }, source: number, data: { [string]: any }): { Blow }
+	local impact, pulse = tonumber(data.impact), tonumber(data.pulse) or 1
+	if not impact then return {} end
+	if pulse > 1 then
+		return if told[source] and impact <= told[source] + 0.1 then {} else { { At = impact, First = false } }
+	end
+	told[source] = nil
+	if type(data.cuts) ~= "table" or #data.cuts < 2 then return { { At = impact, First = true } } end
+	local list = {}
+	for n, at in ipairs(data.cuts) do
+		if type(at) == "number" then
+			table.insert(list, { At = at, First = n == 1 })
+			told[source] = at
+		end
+	end
+	return list
+end
+-- "DEFLECT EACH ONE" (Hester's Soul Spears; orchestrator, 24 Dec): each spear flying at you sounds the parry mark's cue once, Lead
+-- seconds before it arrives. Her BossProjectile cues also come while a spear still hangs at her hand, so it must have moved first.
+Cues.Arrival = table.freeze({ SoulSpears = table.freeze({ Key = "TelegraphDeflect", Speed = 36, Lead = 0.5, Reach = 3, Volume = 1 }) })
+export type Flight = { [string]: { X: number, Y: number, Z: number, Told: boolean } }
+local function apart(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number
+	return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2 + (az - bz) ^ 2)
+end
+function Cues.arrives(flight: Flight, data: { [string]: any }, x: number, y: number, z: number): any
+	local cue = Cues.Arrival[tostring(data.move)]
+	if not cue or data.state ~= "fly" or type(data.x) ~= "number" or type(data.y) ~= "number" or type(data.z) ~= "number" then return nil end
+	local id = tostring(data.attack) .. ":" .. tostring(data.index)
+	local spear = flight[id]
+	if not spear then
+		flight[id] = { X = data.x, Y = data.y, Z = data.z, Told = false }
+		return nil
+	end
+	if spear.Told or apart(data.x, data.y, data.z, spear.X, spear.Y, spear.Z) < 0.5 then return nil end
+	if apart(data.x, data.y, data.z, x, y, z) > cue.Speed * cue.Lead + cue.Reach then return nil end
+	spear.Told = true
+	return cue
+end
 Cues.Gap = 3 -- one play per event: a key heard again inside this many seconds (a repeat Telegraph pulse) is skipped
 
 -- The key and the shape's server time (nil: at once) for a boss cue in the player's own fight.
 function Cues.boss(kind: string, boss: string, data: { [string]: any }): (string?, number?)
-	if kind == "BossIntro" then return Cues.Intro[boss], nil end
+	if kind == "BossIntro" then return if data.arrival then nil else Cues.Intro[boss], nil end -- an arrival plays it on the roar (SkarnScene)
 	if kind == "BossPhase" then return Cues.Phase[boss], nil end
 	if kind == "BossEnrage" then return Cues.Enrage[boss], nil end
 	if kind == "BossDefeated" then return Cues.Own.BossDefeated, nil end

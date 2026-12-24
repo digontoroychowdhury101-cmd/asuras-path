@@ -68,6 +68,10 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	boss("AzureWyrm", "Skarn", "Wyrm of the Ashen Stair", "SkyCitadel", 0, -2830, 1600, "Unarmed", Attacks.Wyrm, "Dragon", 5.8, "Aerial")
 	-- Hester's spells in no fixed order, never the same twice running. She has no clip for a feint, so both chances stay 0.
 	for _, phase in world.Bosses.SovereignWu.Phases do phase.MixUp = { Jitter = 0.3, Feint = 0, Flourish = 0 } end
+	-- Her stance, 140 and not 300 (Firm, 24 Dec 2026): blows no longer knock her out of a spell, and nobody broke her any more. At 140 a player who
+	-- strikes her in her warnings breaks her as often as before, and one who only throws heavies still wins 4 fights in 100 (simulated, 120 each, one player;
+	-- a party's bar grows with it: 168, 196, 224).
+	for _, phase in world.Bosses.SovereignWu.Phases do phase.Stats.PostureCapacity = 140 end
 	local wyrm = world.Bosses.AzureWyrm
 	local opening = wyrm.Phases[1]
 	wyrm.Phases = { opening }

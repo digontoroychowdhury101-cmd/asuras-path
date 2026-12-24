@@ -13,6 +13,7 @@ local Cues: { [string]: { [string]: Cue } } = {
 		Intro = { "Voice_Anselm_Intro" },
 		Phase = { "Voice_Anselm_Phase" },
 		["Taunt:1"] = { "Voice_Anselm_Taunt1", "Voice_Anselm_Taunt2", "Voice_Anselm_Taunt3" }, -- the Host (phase 2) is not voiced yet
+		["Hit:1"] = { "Anselm_HitBreath" }, -- a sharp breath through the nose, never a cry; the Host waits for his six voices
 		["Break:1"] = { "Voice_Anselm_Hit" }, -- "No.", on a posture break only (sfx 19 Dec)
 		Defeat = { "Voice_Anselm_Defeat" },
 		Victory = { "Voice_Anselm_Victory" },

@@ -22,10 +22,15 @@ for _, e in C.Entities() do
 end
 return "nobody" """
 
+ALONE = """local C = require(game:GetService("ServerScriptService"):FindFirstChild("CharacterService", true))
+for id, e in table.clone(C.Entities()) do if e.Kind == "Enemy" and not string.find(e.Model.Name, "Monk", 1, true) then C.DespawnEnemy(id) end end
+return "alone" """
+
 with Take() as take:
     failed = []
     # Until the old Monk is gone from the place, /monk alone takes turns between the two; after that there is one name.
     for typed, wanted in (("/monk", 1), ("/monk two", 2), ("/monk", 1)):
+        take.luau(ALONE, "Server")  # the glade's training phantom strikes too, and would be counted as his
         take.focus()
         take.tool("user_keyboard_input", datamodel_type="Client", actions=[
             {"action": "keyPress", "key_code": "Slash"}, {"action": "wait", "wait_time_ms": 700},

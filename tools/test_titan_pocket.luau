@@ -139,7 +139,8 @@ local cs = fs.readFile("src/server/CharacterService.luau")
 check("AIService: a colossus walks no further than BossMotion.clamp", string.find(ai, "local inside = BossMotion.clamp(agent.Id, Vector3.new(x, to.Y, z))", 1, true) ~= nil)
 local _, uses = string.gsub(ai, "local distance = apart%(agent, self, target%)", "")
 check("AIService: both the mode switch and the swing decision measure him on the ground", uses == 2, uses)
-check("CharacterService: his sweep drops to a standing player's root", string.find(cs, "rootBefore, rootCFrame = rootBefore - drop, rootCFrame - drop", 1, true) ~= nil)
+check("CharacterService: his sweep drops to a standing player's root", string.find(cs, "rootBefore, rootCFrame = rootBefore - Vector3.yAxis * low, rootCFrame - Vector3.yAxis * low", 1, true) ~= nil
+	and string.find(cs, "local low = if attacker.StrikeLow then Strike.drop(attacker) else 0", 1, true) ~= nil)
 
 print(string.format("titan pocket: %d passed, %d failed; hull %.1f studs off the east row; of %d points the tremor reaches %d, the wake %d, the grab %d",
 	passed, failed, margin, total, reach.WorldTremor, reach.MagmaWake, reach.CryptHand))

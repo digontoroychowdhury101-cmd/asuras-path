@@ -518,6 +518,9 @@
           "BossHandoff": {
             "$path": "src/shared/BossHandoff.luau"
           },
+          "SkarnArrival": {
+            "$path": "src/shared/SkarnArrival.luau"
+          },
           "CostumeSchema": {
             "$path": "src/shared/CostumeSchema.luau"
           },
@@ -1424,6 +1427,9 @@
             "TwinsPresentation": {
               "$path": "src/client/Controllers/TwinsPresentation.luau"
             },
+            "SkarnScene": {
+              "$path": "src/client/Controllers/SkarnScene.luau"
+            },
             "TwinOath": {
               "$path": "src/client/Controllers/TwinOath.luau"
             },
@@ -1561,6 +1567,9 @@
             },
             "HeavyFx": {
               "$path": "src/client/Controllers/HeavyFx.luau"
+            },
+            "FirmLook": {
+              "$path": "src/client/Controllers/FirmLook.luau"
             },
             "FrameArt": {
               "$path": "src/client/Controllers/FrameArt.luau"

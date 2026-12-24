@@ -60,6 +60,11 @@ WyrmSounds.Cues = table.freeze({
 		cue("Skarn_LandImpact", 2.25, 1.0) },
 	StormVanish = { cue("Skarn_TakeoffBeat", 0.26, 0.8), cue("WingBeat", 0.77, 0.8), cue("Skarn_VanishWrap", 1.45, 0.8),
 		cue("Skarn_VanishArrive", 2.68, 1.0) },
+	-- His entrance (wyrm_arrival.py): two sleeping breaths, thunder in the throat as the eye opens, the in-breath as he rears; the
+	-- take-off's, landing's and roar's cues sit where those clips' own do.
+	Arrival = { cue("Skarn_IdleBreath", 0.35, 0.9), cue("Skarn_Rumble", 2.9, 0.9), cue("Skarn_BreathInhale", 4.5, 0.7), cue("Skarn_WingBeatCruise", 5.4, 0.7),
+		cue("Skarn_TakeoffCrouch", 6.1, 0.7), cue("Skarn_TakeoffBeat", 6.45, 1.0), cue("Skarn_LandFlare", 7.3, 0.6), cue("Skarn_LandImpact", 7.63, 1.1),
+		cue("Skarn_BreathInhale", 7.95, 0.8), cue("Skarn_Roar", 8.65, 1.2) },
 	Strike = { cue("Skarn_Bite", 0.5, 0.8) },
 	PostureBreak = { cue("Skarn_PostureGroan", 0.08, 0.9) },
 	Death = { cue("Skarn_DeathCry", 0.3, 1.0) },

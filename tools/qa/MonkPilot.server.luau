@@ -1,13 +1,14 @@
 --!nonstrict
 -- Studio-only pilot for tools/qa/monk_take.py: plays the player's side of an Oath-Bound Monk fight with one answer, so each
 -- film shows that answer paying off. Injected as a Script during Play (the live modules), never saved.
--- Workspace attribute MonkPilot: Deflect, Dodge, Heavy, Under, Mixed, LightsOnly; empty stands still. MonkTally: what landed; MonkLog: every
+-- Workspace attribute MonkPilot: Deflect, Dodge, Heavy, Under, Mixed, Knee, LightsOnly; empty stands still. MonkTally: what landed; MonkLog: every
 -- blow in order (second, who > whom, what came of it, the move), to lay beside tools/foe_sim.luau.
 -- It reads only what the screen shows (the warning on every Monk, the stance on the nearest) after 0.25 s, as a player would.
 if not game:GetService("RunService"):IsStudio() then return end
 local Players = game:GetService("Players")
 local Characters = require(game:GetService("ServerScriptService"):FindFirstChild("CharacterService", true))
 local REACTION = 0.25
+local knees, ranAt = 0, nil
 local tally, seen, plans, nextProbe = {}, {}, {}, 0 -- seen and plans by the Monk they are about
 local openFrom, stance, stanceAt = nil, nil, 0
 local began, lines = 0, {}
@@ -58,10 +59,19 @@ while true do
 		local function toward(e) return Vector3.new(e.Root.Position.X - me.Root.Position.X, 0, e.Root.Position.Z - me.Root.Position.Z).Unit end
 		local to = toward(foe)
 		local function press(action, d) Characters.PushIntent(me.Id, action, nil, (d or to).X, (d or to).Z) end
-		if gap > 6 then
-			me.Humanoid:MoveTo(foe.Root.Position - to * 5.4)
+		-- A sword's length off while he waits, as a player stands; in close to strike.
+		local want = if mode == "LightsOnly" or openFrom or now >= nextProbe or s.State == "StanceBroken" then 5.4 else 8.2
+		if gap > want + 0.6 then
+			me.Humanoid:MoveTo(foe.Root.Position - to * want)
 		elseif me.Humanoid.MoveDirection.Magnitude > 0 then
 			me.Humanoid:MoveTo(me.Root.Position)
+		end
+		if mode == "Knee" then -- run from him and he comes with the flying knee: once the player runs on, once turns back and stands close, in turn
+			local tell = foe.Model:GetAttribute("AsuraTelegraph")
+			if tell and tell ~= seen[foe.Id] and string.find(tell, "Unarmed_Running", 1, true) then seen[foe.Id], knees, ranAt = tell, knees + 1, now + REACTION end
+			local back = ranAt and now >= ranAt and now < ranAt + 1.4 and knees % 2 == 0
+			me.Humanoid:MoveTo(foe.Root.Position - to * (if back then 3.5 else 30))
+			continue
 		end
 		-- the warning, a reaction later
 		for _, e in all do

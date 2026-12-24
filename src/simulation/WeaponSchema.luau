@@ -361,7 +361,7 @@ local UNARMED: WeaponSpec = {
 		Startup = 14, Active = 5, Recovery = 20, ComboWindow = 0, CancelFrom = 12,
 		BaseDamage = 10, PostureDamage = 18, Bleed = 0, DeflectVulnerability = 0.8,
 		Deflectable = true, Unblockable = false, HyperArmor = false,
-		StaminaCost = 6.0, QiCost = 0, Reach = 4.8, Arc = 30, Lunge = 6.0,
+		StaminaCost = 6.0, QiCost = 0, Reach = 3.4, Arc = 30, Lunge = 6.0,
 		DamageType = "Blunt", Trauma = trauma(0.09, 0.04, 0, 0), Animation = "Unarmed.FlyingKnee",
 	},
 	WeaponArt = {
@@ -369,7 +369,7 @@ local UNARMED: WeaponSpec = {
 		Startup = 20, Active = 4, Recovery = 26, ComboWindow = 0, CancelFrom = 18,
 		BaseDamage = 12, PostureDamage = 42, Bleed = 0, DeflectVulnerability = 0.9,
 		Deflectable = true, Unblockable = true, Answer = "Deflect", HyperArmor = true,
-		StaminaCost = 10.0, QiCost = 35, Reach = 5.0, Arc = 25, Lunge = 2.5,
+		StaminaCost = 10.0, QiCost = 35, Reach = 4.5, Arc = 25, Lunge = 2.5,
 		DamageType = "Blunt", Trauma = trauma(0.04, 0.12, 0, 0), Animation = "Unarmed.SunderingQiPalm",
 	},
 	Alternates = {

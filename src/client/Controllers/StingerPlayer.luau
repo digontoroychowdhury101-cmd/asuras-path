@@ -18,9 +18,13 @@ local CUT, CUT_DB = 0.045, 12
 function Player.start(state: any, ui: any): () -> ()
 	local player = Players.LocalPlayer
 	local own = state.LocalId
+	Audio.preload({ Cues.Perilous.Key }) -- a cold clip comes up to 0.8 s late, and this one leads by 0.5
 	local heard: { [string]: number } = {}
 	local fetched: { [string]: boolean } = {}
 	local playing: Sound? = nil
+	local told: { [number]: number } = {} -- Cues.blows
+	local casts: { [number]: number } = {} -- a new move silences what the last one had still to say
+	local flight: any, volley = {}, nil -- the spears in the air, and whose cast they are
 	local function play(key: string, peakAt: number?)
 		local now = Workspace:GetServerTimeNow()
 		if heard[key] and now - heard[key] < Cues.Gap then return end
@@ -40,7 +44,14 @@ function Player.start(state: any, ui: any): () -> ()
 	end
 	local offCue = state:OnCue(function(cue: any)
 		local data = if type(cue.Data) == "table" then cue.Data else {}
-		if cue.Kind == "SpellStartup" and cue.Source == own then
+		if cue.Kind == "BossProjectile" then
+			if data.target ~= own then return end
+			if data.attack ~= volley then flight, volley = {}, data.attack end
+			local me = state:Own()
+			local at = me and me.Root and me.Root.Position
+			local arrival = if at then Cues.arrives(flight, data, at.X, at.Y, at.Z) else nil
+			if arrival then Audio.play(arrival.Key, SoundService, arrival.Volume, false, 1, "ClipLength") end
+		elseif cue.Kind == "SpellStartup" and cue.Source == own then
 			local key = Cues.Ultimate[tostring(data.spell)]
 			if key then play(key, tonumber(data.release)) end
 		elseif (cue.Kind == "SignatureFinisher" or cue.Kind == "MinibossReward") and cue.Source == own then
@@ -56,13 +67,16 @@ function Player.start(state: any, ui: any): () -> ()
 			if not fetched[boss] and Cues.Preload[boss] then fetched[boss] = true; Audio.preload(Cues.Preload[boss]) end
 			if cue.Kind == "Telegraph" and data.class == "Perilous" then
 				-- every cut is heard; the first carries the duck, later ones a lighter sting so a flurry doesn't crowd the score
-				local p: any = if (tonumber(data.pulse) or 1) <= 1 then Cues.Perilous else Cues.PerilousLater
-				local impact = tonumber(data.impact)
-				local delay = if impact then impact - p.Lead - Workspace:GetServerTimeNow() else -1
 				local model = entity and entity.Model
 				local boss = model and model:GetAttribute("AsuraBossAttack") ~= nil
-				if delay >= -0.25 then
+				if (tonumber(data.pulse) or 1) <= 1 then casts[cue.Source] = (casts[cue.Source] or 0) + 1 end
+				local cast = casts[cue.Source]
+				for _, blow in Cues.blows(told, cue.Source, data) do
+					local p: any = if blow.First then Cues.Perilous else Cues.PerilousLater
+					local delay = blow.At - p.Lead - Workspace:GetServerTimeNow()
+					if delay <= -p.Lead then continue end -- it has landed; before that a late warning still beats none
 					task.delay(math.max(delay, 0), function()
+						if casts[cue.Source] ~= cast then return end
 						-- skipped if the move was cancelled meanwhile: the server clears these when it stops (staggered, killed)
 						local tell = model and model.Parent and model:GetAttribute("AsuraTelegraph")
 						if type(tell) ~= "string" or not string.find(tell, "|" .. tostring(data.move) .. "|", 1, true) then return end

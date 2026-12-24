@@ -101,6 +101,7 @@ export type Entity = {
 	PivotSince: number?, -- when a turn-limited body began standing to turn onto its path (applyLocomotion)
 	JumpHeight: number,
 	AppliedDashSeq: number,
+	Carried: boolean?, -- on its way through a step of its own (applyDash)
 	WeaponPart: BasePart?,
 	Connections: { RBXScriptConnection },
 	RespawnAt: number,
@@ -463,9 +464,6 @@ local function strikeFrame(e: Entity): CFrame
 	end
 	return CFrame.new(root.Position) * CFrame.Angles(0, Strike.delta(yawOf(root), omni.Yaw :: number), 0) * root.Rotation
 end
-
--- A standing player's root above the floor: R15 HipHeight 2 plus half the 2-stud root.
-local STANDING_ROOT = 3
 
 local function weaponRadius(f: Fighter): number
 	return if f.Weapon == "Unarmed" then 0.55 else 0.3
@@ -1090,7 +1088,12 @@ end
 
 local function applyDash(e: Entity)
 	local f = e.Fighter
-	if f.DashSeq == e.AppliedDashSeq then
+	-- A foe that fights by a list is moved on every tick of its step or leap back, or its legs, which stand still through a dash, would
+	-- brake it short. A blow that stops the dash stops the body with it, and so does the end of the floor.
+	local carried = e.Kind == "Enemy" and f.State == "Dashing" and e.Model:GetAttribute("AsuraFoeTactics") == true
+	if e.Carried and not carried then e.Root.AssemblyLinearVelocity *= Vector3.yAxis end
+	e.Carried = carried
+	if f.DashSeq == e.AppliedDashSeq and not carried then
 		return
 	end
 	e.AppliedDashSeq = f.DashSeq
@@ -1103,6 +1106,10 @@ local function applyDash(e: Entity)
 		direction = -flatUnit(e.Root.CFrame.LookVector)
 	end
 	local velocity = direction * (f.DashDistance / f.DashDuration)
+	if carried then
+		airParams.FilterDescendantsInstances = { e.Model }
+		if not Workspace:Raycast(e.Root.Position + velocity * TICK + direction, Vector3.new(0, -6 * e.Model:GetScale(), 0), airParams) then velocity = Vector3.zero end
+	end
 	e.Root.AssemblyLinearVelocity = Vector3.new(velocity.X, e.Root.AssemblyLinearVelocity.Y, velocity.Z)
 end
 
@@ -1345,6 +1352,8 @@ local function commitStrike(e: Entity)
 		e.Root.CFrame = strikeFrame(e)
 	end
 	if not Combat.RangedEffects[move.Effect or ""] then
+		local low = if e.StrikeLow then Strike.drop(e) else 0
+		e.Model:SetAttribute("AsuraStrikeDrop", if low > 0 then low else nil) -- studs below his root, for whoever draws the blade's path
 		e.Model:SetAttribute("AsuraStrike", Strike.encode({ Arc = move.Arc, Reach = move.Reach + f.ReachBonus, Lunge = move.Lunge,
 			Yaw = omni.Yaw :: number, Start = f.MoveStart + move.Timing.StartupSeconds, Active = move.Timing.ActiveSeconds, Weapon = f.Weapon,
 			Bonus = f.ReachBonus, Scale = omni.BladeScale, Move = move.Id, Baked = omni.Blade ~= nil }))
@@ -1462,12 +1471,8 @@ local function resolveContacts(attacker: Entity, now: number, found: { Contact }
 		end
 		omni.SweepFor, omni.SweepAt = f.MoveStart, rootCFrame.Position
 	end
-	if attacker.StrikeLow and attacker.Humanoid then
-		-- His root rides far above a player's and the generic path sweeps at the root, over their heads: lower it to where a
-		-- standing player's root is (Cairn, 10 Dec 2026).
-		local drop = Vector3.yAxis * math.max(0, attacker.Humanoid.HipHeight + attacker.Root.Size.Y * 0.5 - STANDING_ROOT)
-		rootBefore, rootCFrame = rootBefore - drop, rootCFrame - drop
-	end
+	local low = if attacker.StrikeLow then Strike.drop(attacker) else 0
+	if low > 0 then rootBefore, rootCFrame = rootBefore - Vector3.yAxis * low, rootCFrame - Vector3.yAxis * low end
 	local prevA, prevB = weaponSegment(rootBefore, move, previous, f.ReachBonus, omni)
 	local curA, curB = weaponSegment(rootCFrame, move, progress, f.ReachBonus, omni)
 	-- A baked blade starts at its hilt, ahead of the body: the arm behind it is swept too, so a foe standing inside
@@ -2128,7 +2133,7 @@ end
 function Service.SetPace(id: number, pace: number)
 	local e = entities[id]
 	if e and e.Kind == "Enemy" then
-		e.Pace = math.clamp(pace, 0, 1)
+		e.Pace = math.clamp(pace, 0, 2) -- past 1: a leap (FoeTactics Leap)
 	end
 end
 

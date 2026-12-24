@@ -88,6 +88,7 @@ function Characters.ApplyStats(id, stats, refill) Combat.applyStats(actors[id].F
 function Characters.Tint() end
 function Characters.IsInDuel() return false end
 function Characters.RefreshProgression() end
+function Characters.SetMotionLimits(id, _, _, low) actors[id].Low = low end
 function Characters.SpawnEnemy(spec)
 	nextEnemy -= 1
 	local e = body(nextEnemy, "Enemy", spec.Name, spec.Weapon, spec.CFrame.Position)
@@ -153,7 +154,7 @@ do
 		AIService = AIService, agents = agents, bossSpawns = bossSpawns, bossAgents = bossAgents, bossLedgers = bossLedgers,
 		bossListeners = bossListeners, noises = {}, sheltered = {}, spawnAgents = {},
 		Characters = Characters, World = World, PartyScaling = PartyScaling, DamageShare = DamageShare, BossAttacks = Attacks,
-		BossTactics = Tactics, BossDuo = Duo, Handoff = Handoff, HandoffRules = HandoffRules, Bodies = Bodies, BossRules = BossRules,
+		BossTactics = Tactics, BossDuo = Duo, Handoff = Handoff, HandoffRules = HandoffRules, Arrival = { from = function() return nil end, Key = "" }, arrivalSeen = {}, Bodies = Bodies, BossRules = BossRules,
 		GuardRoster = {}, SCALE_INTERVAL = 0.25, scalingMembers = function() return {} end,
 		BossAppearance = { apply = function() end, phase = function(m, set) m:SetAttribute("AsuraAnimationSet", set) end },
 		Random = { new = function() return { NextNumber = function() return 0.5 end, NextInteger = function(_, a) return a end } end },
@@ -266,6 +267,7 @@ local ok, why = enter(1)
 check("a flagged player opens the court and the fight seals", ok and why == "FogTraversed" and fights[court.Id] ~= nil and sealed[court.Id] == true)
 local zhao, ox = twins()
 check("both Twins spawn: Zhao first in the member list, the Ox second", zhao and ox and zhao.Model.Name == boss.Name and ox.Model.Name == boss.Partner.Name)
+check("the Ox strikes at a standing player's height; Zhao, no taller than his polearm needs, does not", ox.Low == true and not zhao.Low)
 check("both start at full base health for one fighter", zhao.Fighter.ActiveHP == baseZhao and zhao.Fighter.MaxHP == baseZhao
 	and ox.Fighter.ActiveHP == baseOx and ox.Fighter.MaxHP == baseOx)
 check("both Twins target the same roster", table.concat(allowedList(zhao.Id), ",") == "1" and table.concat(allowedList(ox.Id), ",") == "1"

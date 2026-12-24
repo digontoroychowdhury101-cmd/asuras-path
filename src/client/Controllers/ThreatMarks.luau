@@ -155,6 +155,14 @@ function ThreatMarks.new(state: WorldState.WorldState): View
 		SoundedAt = setmetatable({}, { __mode = "k" }) :: any }
 end
 
+-- Every red blow is heard, also one whose mark comes back before the last one's has faded.
+local function sound(view: View, entity: any, root: BasePart, mark: Mark, answer: Answer)
+	local last = view.SoundedAt[entity]
+	if last and view.Clock - last < SfxCues.MarkGap then return end
+	view.SoundedAt[entity] = view.Clock
+	mark.Sound = Audio.play(ThreatCode.Marks[answer].SoundKey, root, 0.45, false, 1, 2)
+end
+
 function ThreatMarks.update(view: View, dt: number)
 	view.Clock += dt
 	local own = view.State:Own()
@@ -193,6 +201,7 @@ function ThreatMarks.update(view: View, dt: number)
 				mark.Retiring = false
 				if root then
 					mark.Position = root.Position
+					sound(view, entity, root, mark, answer)
 				end
 			elseif tracked and root then
 				mark.Position = root.Position
@@ -204,12 +213,7 @@ function ThreatMarks.update(view: View, dt: number)
 		end
 		if desired and root and not marks[desired] then
 			local mark = build(entity, root, desired)
-			local now = view.Clock
-			local last = view.SoundedAt[entity]
-			if not last or now - last >= SfxCues.MarkGap then
-				view.SoundedAt[entity] = now
-				mark.Sound = Audio.play(ThreatCode.Marks[desired].SoundKey, root, 0.45, false, 1, 2)
-			end
+			sound(view, entity, root, mark, desired)
 			marks[desired] = mark
 		end
 	end

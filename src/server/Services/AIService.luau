@@ -28,6 +28,7 @@ local BossMotion = require(script.Parent.BossMotion)
 local BossRules = require(Shared.Shared.BossEncounterRules)
 local Handoff = require(script.Parent.EncounterHandoff)
 local HandoffRules = require(Shared.Shared.BossHandoff)
+local Arrival = require(Shared.Shared.SkarnArrival)
 local Bodies = require(Shared.Shared.BossBodies)
 local Targeting = require(Shared.Shared.BossTargeting)
 local AnimationRules = require(Shared.Shared.BossAnimationRules)
@@ -545,6 +546,10 @@ local function stands(agent: Agent, self: Entity): boolean
 	return agent.Boss ~= nil and agent.Pending ~= nil and AnimationRules.MeleeLead[self.Model:GetAttribute("AsuraLookKey")] ~= nil
 end
 
+-- A finish is asked for only while its victim stays broken this much longer: on the tick they stand up the same press is a heavy
+-- nobody was warned of.
+local FINISH_SPARE = 0.05
+
 -- True when the target's back is turned on this foe.
 local function unseen(agent: Agent): boolean
 	local self, target = Characters.GetEntity(agent.Id), Characters.GetEntity(agent.Target)
@@ -708,7 +713,7 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 
 	if tf.State == "StanceBroken" and distance <= Settings.Deathblow.Range then
 		-- Only a finish that will take, and only one foe a tick: refused, the same press is a heavy nobody was warned of.
-		if finishes[target.Id] ~= now and Characters.DeathblowTarget(agent.Id) then
+		if finishes[target.Id] ~= now and tf.StateEnd - now > FINISH_SPARE and Characters.DeathblowTarget(agent.Id) then
 			finishes[target.Id] = now
 			Characters.PushIntent(agent.Id, "Heavy")
 		end
@@ -875,7 +880,15 @@ local function tacticsAct(agent: Agent): Tactics.Act
 		SlipBack = function()
 			local self, target = bodies()
 			local back = if self and target then flatUnit(self.Root.Position - target.Root.Position) else Vector3.zero
+			if self then self.Fighter.StepScale = nil end -- left by a step that was refused, it would cut this leap short
 			Characters.PushIntent(agent.Id, "Dash", nil, back.X, back.Z)
+		end,
+		StepBack = function(studs, side)
+			local self, target = bodies()
+			if not self or not target then return end
+			local back = flatUnit(self.Root.Position - target.Root.Position)
+			self.Fighter.StepScale = studs / Settings.Movement.DashDistance
+			Characters.PushIntent(agent.Id, "Dash", nil, back.X - back.Z * 0.45 * side, back.Z + back.X * 0.45 * side)
 		end,
 		Break = function() Characters.BreakStance(agent.Id, agent.Target) end,
 		Hurt = function(hurt)
@@ -948,8 +961,9 @@ local function tacticsThink(agent: Agent, mind: Tactics.Mind, self: Entity, targ
 		local turn = turns[target.Id]
 		local mine = turn == nil or turn.Holder == agent.Id or now >= turn.Until
 		-- Only when the finish itself will start: a Heavy with no victim in front would be a swing nobody was warned of.
-		if mine and Characters.DeathblowTarget(agent.Id) == target then
+		if mine and target.Fighter.StateEnd - now > FINISH_SPARE and Characters.DeathblowTarget(agent.Id) == target then
 			turns[target.Id] = { Holder = agent.Id, Since = now, Until = now + Spacing.TurnGap }
+			if agent.Pending then Tactics.withdraw(mind, self.Fighter) end -- what it had warned of is not coming any more
 			Characters.PushIntent(agent.Id, "Heavy")
 		end
 		return
@@ -968,6 +982,8 @@ local function tacticsEvent(event: Combat.Event)
 			-- A deflect or a dodge names the defender as its Source; every other blow names the striker.
 			local defended = event.Kind == "DeflectSpark" or event.Kind == "Evade"
 			local dealt = (id == event.Source) ~= defended
+			-- A burn's tick, or a spell its poise bore: it teaches nothing and stops nothing. One that staggered it did so this very step.
+			if event.Kind == "Hit" and not event.Move and not dealt and not (self.Fighter.State == "Hitstun" and self.Fighter.StateStart == Characters.Now()) then continue end
 			local move = event.Move or (if dealt then self.Fighter.Move else other.Fighter.Move) -- the striker may have begun another since
 			local now = Characters.Now()
 			Tactics.event(mind, self.Fighter, event.Kind, if dealt then "Dealt" else "Took", if move then move.Kind else nil, now)
@@ -1550,12 +1566,16 @@ local function update(agent: Agent, now: number)
 	local fired = pending ~= nil and now >= pending.At
 	if pending and fired then
 		agent.Pending = nil
-		-- Too winded to run: the warned knee is dropped, never swapped for a jab nobody was shown.
+		-- Too winded to run and then strike: the warned knee is dropped, never swapped for a jab nobody was shown.
 		if agent.Boss and Schema.isStunned(f.State) then
 			self.Model:SetAttribute("AsuraTelegraph", nil) -- struck out of it: pressed now, it would land after its mark
-		elseif not pending.Run or Characters.SetSprint(agent.Id, true) then
+		elseif not pending.Run or (f.Stamina >= Combat.attackStaminaCost(f, Weapons.get(f.Weapon).RunningAttack) + Settings.Stamina.SprintCostPerSecond * Tempo.TickSeconds
+			and Characters.SetSprint(agent.Id, true)) then
 			Characters.PushIntent(agent.Id, pending.Action)
 			agent.SubmittedThreat = pending.Answer
+		else
+			Characters.SetSprint(agent.Id, false)
+			self.Model:SetAttribute("AsuraTelegraph", nil)
 		end
 	end
 
@@ -2059,6 +2079,7 @@ local function spawnBoss(bossId: string, awaitingEntry: boolean): number?
 			applyPhase(ally, partnerBoss, 1, partnerEntity)
 			partnerEntity.Model:SetAttribute("AsuraEncounter", boss.Id)
 			BossAppearance.apply(partnerEntity.Model, "IronBull", partner.Scale)
+			Characters.SetMotionLimits(partnerId, nil, nil, true) -- at his height a blow from his own shoulder passes over a player's head
 		end
 		table.insert(members, partnerId)
 	end
@@ -2074,6 +2095,8 @@ function AIService.PreviewBoss(bossId: string): number?
 	-- The prior KO corpse can finish its dissolve while a new summon waits.
 	return BossDuo.alive(bossId) or spawnBoss(bossId, true)
 end
+
+local arrivalSeen: { [number]: boolean } = {} -- players who have watched Skarn's arrival on this server
 
 function AIService.SpawnBoss(bossId: string, participants: { number }?): number?
 	local id = BossDuo.alive(bossId)
@@ -2103,9 +2126,17 @@ function AIService.SpawnBoss(bossId: string, participants: { number }?): number?
 	local members = BossDuo.members(bossId)
 	if participants then AIService.SetBossTargets(bossId, participants) end
 	-- Entry handoff: everyone locked and protected through the framing shot and the camera's return.
-	local shot = if participants and #participants > 0 then HandoffRules.shot("Intro") else nil
-	if participants and shot then Handoff.begin(boss.Id, "Intro", participants, members) end
-	Characters.Cue("BossIntro", id, { boss = boss.Id, title = boss.Title, phase = 1, name = boss.Phases[1].Name, members = members, participants = participants, shot = shot })
+	local body = Characters.GetEntity(id)
+	local arrival = if body and participants
+		then Arrival.from(boss.Id, body.Model:GetAttribute("AsuraBossAnimation_" .. Arrival.Key) ~= nil, participants, arrivalSeen) else nil
+	local shot = if participants and #participants > 0 then (if arrival then Arrival.Shot - arrival else HandoffRules.shot("Intro")) else nil
+	if participants and shot then Handoff.begin(boss.Id, "Intro", participants, members, shot) end
+	if arrival and participants then
+		for _, userId in participants do arrivalSeen[userId] = true end
+	end
+	Characters.Cue("BossIntro", id, { boss = boss.Id, title = boss.Title, phase = 1, name = boss.Phases[1].Name, members = members, participants = participants,
+		roar = if arrival then Characters.Now() + Arrival.Times.Roar - arrival else nil, -- one server time for the scene and his storm
+		arrival = arrival, shot = shot })
 	return id
 end
 
@@ -2388,7 +2419,7 @@ function AIService.Start()
 				syncThreat(agent, self, now)
 				local target = if self and agent.Target ~= 0 then Characters.GetEntity(agent.Target) else nil
 				local distance = if self and target then flat(target.Root.Position - self.Root.Position).Magnitude else math.huge
-				Characters.SetPace(agent.Id, if agent.Mind and agent.Mind.Rush then (if agent.Pending and agent.Pending.Run then 1 else 0.85) else Spacing.pace(agent.Mode, distance, if self then reachOf(agent, self.Fighter) else 1))
+				Characters.SetPace(agent.Id, (if agent.Mind and self then Tactics.pace(agent.Mind, self.Fighter, agent.Pending ~= nil and agent.Pending.Run == true) else nil) or Spacing.pace(agent.Mode, distance, if self then reachOf(agent, self.Fighter) else 1))
 			end
 			if agent.Boss then
 				-- the server owns every boss root (BossMotion.holdOwner counts any catch in AsuraOwnerReasserts)

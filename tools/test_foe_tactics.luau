@@ -285,11 +285,11 @@ local function stage()
 	mind = Tactics.new(spec, {
 		Attack = function(step, ready) s.Ready = ready; table.insert(calls, step.Action .. (step.Move or "")) end, CanPay = function() return not s.Winded end, Cancel = note("Cancel"),
 		Guard = function(up) Combat.setGuard(self, up, s.Now) end, Hand = function(turns) self.Turning = turns end, Stance = function(name) if name ~= s.Stance then s.Stance = name; table.insert(s.Stances, name or "none") end end,
-		SlipBack = note("SlipBack"), Break = note("Break"), Hurt = function(hurt) s.Hurt = hurt end, Approach = note("Approach"), Hover = note("Hover"), Hold = note("Hold"),
+		SlipBack = note("SlipBack"), StepBack = note("StepBack"), Break = note("Break"), Hurt = function(hurt) s.Hurt = hurt end, Approach = note("Approach"), Hover = note("Hover"), Hold = note("Hold"),
 	}, 0, function() return 0.1 end, s.Now)
 	s.Mind = mind
 	mind.Seen = 1 -- the player has been looking at him
-	function s.view() return { Now = s.Now, Dt = Sim.TICK, Self = self, Foe = foe, Gap = 5, Reach = 4, Away = 0, InView = true, Turn = s.Turn or "Open", Pending = false } end
+	function s.view() return { Now = s.Now, Dt = Sim.TICK, Self = self, Foe = foe, Gap = s.Gap or 5, Reach = 4, Away = 0, InView = true, Turn = s.Turn or "Open", Pending = false } end
 	function s.run(seconds, each)
 		for _ = 1, math.floor(seconds / Sim.TICK + 0.5) do
 			s.Now += Sim.TICK
@@ -474,6 +474,122 @@ do -- one hand, one sound: the hand that turned a light is shown again once, not
 	local times = 0
 	for n = from + 1, #s.Stances do times += if s.Stances[n] == "Listening" then 1 else 0 end
 	assert(times <= 1, "his hand is shown " .. times .. " times for one light")
+end
+do -- a burn's tick, or a spell his poise bore, neither teaches him nor makes him drop what he had warned of; one that staggers him does
+	local tried = 0
+	for _, stagger in { false, true } do
+		local done = false
+		Sim.fight({ Source = SOURCE, New = true, Count = 1, Seed = 1, Seconds = 8, Policy = function(f)
+			local agent, foe = f.Agents[-1001], f.Entities[-1001]
+			if done or not agent.Pending then return end
+			done = true
+			tried += 1
+			-- Every pulse finds him staggered; only this one's own stagger is its doing, not that of a heavy a moment ago.
+			foe.Fighter.State, foe.Fighter.StateStart = "Hitstun", if stagger then f.Now else f.Now - 0.2
+			f.TacticsEvent({ Kind = "Hit", Source = 1, Target = -1001, Value = 4 })
+			assert((agent.Pending ~= nil) ~= stagger and (agent.Mind.Habits.Light == nil) ~= stagger, "a pulse that staggers him: " .. tostring(stagger))
+			foe.Fighter.State = "Idle"
+			if not stagger then
+				f.TacticsEvent({ Kind = "Hit", Source = 1, Target = -1001, Value = 4 })
+				assert(agent.Pending and agent.Mind.Habits.Light == nil, "nor does one that staggers nobody")
+			end
+			foe.Fighter.State = "Idle"
+		end })
+	end
+	assert(tried == 2)
+end
+do -- the word is over his hand on the very tick he begins to count how long it has been read; a rounding error once left it a tick behind, and a
+	-- step away on that tick hid it for the whole count
+	for ticks = 1, 60 do
+		local s = stage()
+		s.run(ticks * Sim.TICK)
+		s.Mind.Hand, s.Mind.HandFrom, s.Mind.HandUntil, s.Mind.Shown, s.Mind.NextAt = "Listening", s.Now - 0.1, s.Now + 5, false, s.Now + 60
+		s.run(Sim.TICK)
+		assert(s.Mind.Shown and s.Stance == "Listening", "he counts, and nothing shows it")
+	end
+end
+do -- room between exchanges: back at his guard and too close, he takes one step away
+	local room = spec.Room
+	assert(room.Rest > 5.6 and room.Given >= 2, "a sword's length, not a fist's")
+	for _, case in { { room.Rest - 1, 1 }, { room.Rest + 1, 0 } } do
+		local s = stage()
+		s.Mind.NextAt = s.Now + 60
+		s.Gap = case[1]
+		Tactics.event(s.Mind, s.Self, "DeflectSpark", "Dealt", "Heavy", s.Now)
+		s.Mind.NextAt = s.Now + 60
+		s.run(0.5)
+		local steps = 0
+		for _, call in s.Calls do steps += if call == "StepBack" then 1 else 0 end
+		assert(steps == case[2], string.format("%d steps away from %.1f studs", steps, case[1]))
+		assert(s.Self.GuardHeld, "and his guard is up again")
+	end
+end
+do -- that step goes the studs the list says, away from the player, and can be struck; a leap back is a whole dash, even after a step that was refused
+	local steps, leaps = 0, 0
+	for seed = 1, 6 do
+		for _, name in { "OnlyDeflect", "HeavyOneLight" } do
+			local walk = Players.make(name, Sim, seed)
+			Sim.fight({ Source = SOURCE, New = true, Mob = "CorruptWanderingMonk", Seed = seed, Seconds = 25, Policy = function(f, player, now)
+				if f.Agents[-1001].Mind.Slip then f.Entities[-1001].Fighter.StepScale = 0.25 end
+				return walk(f, player, now)
+			end, OnEvent = function(f, event)
+				if event.Kind ~= "Dash" or event.Source ~= -1001 then return end
+				local foe, away = f.Entities[-1001], f.Entities[-1001].Root.Position - f.Entities[1].Root.Position
+				assert(foe.Fighter.DashDirX * away.X + foe.Fighter.DashDirZ * away.Z > 0, "he steps toward the player")
+				if f.Agents[-1001].Mind.Backed then
+					leaps += 1
+					assert(event.Value > 2 * spec.Room.Step, string.format("he leaps back %.1f studs", event.Value))
+				else
+					steps += 1
+					assert(event.Value <= spec.Room.Step + 1e-6 and foe.Fighter.IFrameEnd < foe.Fighter.IFrameStart and foe.Fighter.StepScale == nil, "a step, not a dodge")
+				end
+			end })
+		end
+	end
+	assert(steps > 0 and leaps > 0, string.format("%d steps, %d leaps", steps, leaps))
+end
+do -- on the tick a broken player stands up there is no finish to take: no foe asks for one, or it would be a heavy nobody was warned of
+	for _, mob in { "CorruptWanderingMonk", "CursedSwordsman" } do
+		local broken = 0
+		for seed = 1, 8 do
+			local r = Sim.fight({ Source = SOURCE, New = mob == "CorruptWanderingMonk", Mob = mob, Seed = seed, Seconds = 20, Policy = function(f, player, now)
+				local agent, foe = f.Agents[-1001], f.Entities[-1001]
+				player.Fighter.ActiveHP = 100
+				f.Characters.MoveTo(1, foe.Root.Position)
+				if player.Fighter.State ~= "Idle" or foe.Fighter.State ~= "Idle" and foe.Fighter.State ~= "Blocking" or agent.Pending or (foe.Root.Position - player.Root.Position).Magnitude > 4.5 or now % 0.5 > Sim.TICK then return end
+				broken += 1
+				player.Fighter.State, player.Fighter.StateStart, player.Fighter.StateEnd, agent.NextThink = "StanceBroken", now, now + (broken % 6 * 0.5 + 0.25) * Sim.TICK, now
+			end })
+			local loose = r.Unwarned + (if mob == "CorruptWanderingMonk" then r.Astray else 0) -- his: begun is enough, hit or not
+			assert(loose == 0, string.format("%s %d: %d unwarned blows", mob, seed, loose))
+		end
+		assert(broken >= 8, mob .. " was asked " .. broken .. " times")
+	end
+end
+do -- asking for a finish, he drops what he had warned of, mark and all, and a last offer not yet begun is still to make
+	local asked = 0
+	for seed = 1, 6 do
+		local set = nil
+		Sim.fight({ Source = SOURCE, New = true, Mob = "CorruptWanderingMonk", Seed = seed, Seconds = 12, Policy = function(f, player, now)
+			local agent, foe = f.Agents[-1001], f.Entities[-1001]
+			if set then
+				if now > set and foe.Fighter.State == "DeathblowAttacker" then
+					asked += 1
+					assert(agent.Pending == nil and foe.Model.Attributes.AsuraTelegraph == nil and not agent.Mind.Offered, "he still means the blow he warned of")
+					assert(foe.Fighter.Turning == "Heavy" and agent.Mind.Held == "Heavy", "the hand he had out went down with it")
+					set = math.huge
+				end
+				return
+			end
+			if agent.Pending and foe.Fighter.State == "Idle" and agent.Pending.At - now > 0.2 and (foe.Root.Position - player.Root.Position).Magnitude < 4.5 then
+				set = now
+				agent.Mind.Bare, agent.Mind.Offered = true, true
+				agent.Mind.Habits.Heavy, agent.Mind.Habits.Light, agent.Mind.Held, foe.Fighter.Turning = 3, nil, "Heavy", "Heavy" -- to a player of heavies alone
+				player.Fighter.State, player.Fighter.StateStart, player.Fighter.StateEnd, agent.NextThink = "StanceBroken", now, now + 1, now
+			end
+		end })
+	end
+	assert(asked > 0, "no finish was asked for over a warned blow")
 end
 do -- run down after a chase, he does not stand out a wait that began before it
 	local s = stage()
@@ -733,6 +849,38 @@ do -- winded, he warns of nothing
 	s.Winded = true
 	Tactics.think(s.Mind, s.view())
 	assert(s.Ready == nil, "he warned of a blow he has no breath for")
+end
+do -- his knee carries him in: without the leap, one light and out again costs a player nothing, and he strikes from where he stands
+	local lost = 0
+	for seed = 1, 12 do
+		lost += (100 - Sim.fight({ Source = SOURCE, New = true, Mob = "CorruptWanderingMonk", Seed = seed, Seconds = 60, Policy = Players.make("BackAwayAndPoke", Sim, seed) }).Health) / 12
+	end
+	assert(lost >= 15, string.format("one light and out again costs %.0f health", lost))
+	local s = stage()
+	assert(Tactics.pace(s.Mind, s.Self, false) == nil, "at rest he walks as any foe")
+	Combat.setGuard(s.Self, false, s.Now)
+	s.Self.Sprinting = true
+	assert(Combat.tryAttack(s.Self, "RunningAttack", s.Now) and Tactics.pace(s.Mind, s.Self, false) == spec.Leap, "winding up the knee, he flies")
+end
+do -- breath enough to run but not to strike: the warned knee is dropped, never swapped for a jab nobody was shown
+	local tried = 0
+	for seed = 1, 12 do
+		local walk, dropped = Players.make("CircleQuick", Sim, seed), nil
+		local r = Sim.fight({ Source = SOURCE, New = true, Mob = "CorruptWanderingMonk", Seed = seed, Seconds = 25, Policy = function(f, player, now)
+			local foe, pending = f.Entities[-1001], f.Agents[-1001].Pending
+			if dropped and not pending then
+				assert(foe.Model.Attributes.AsuraTelegraph == nil and not foe.Fighter.Sprinting, "the mark of a dropped blow stays up")
+			end
+			dropped = pending and pending.Run and pending.At - now < 1.5 * Sim.TICK
+			if dropped then
+				foe.Fighter.Stamina = 5.7
+				tried += 1
+			end
+			return walk(f, player, now)
+		end })
+		assert(r.Astray == 0, "a winded running blow came out as something else: " .. r.Astray)
+	end
+	assert(tried > 0, "he never ran")
 end
 do -- after slipping back he covers up, and that step is not mistaken for the player's flight later on
 	local s = stage()

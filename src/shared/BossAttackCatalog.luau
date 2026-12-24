@@ -75,14 +75,15 @@ local Catalog = {
 		-- in its path takes it instead: a radius-8 burst there for Burst damage only (BossAttackService).
 		move("HeaveStone", "Hurl", 10, 30, 3, { Flight = 1, Travel = 120, Burst = 15, Element = "Earth", MinRange = 34, DisplayName = "Pass the Bowl" }),
 	},
+	-- Firm: warned, they are not stopped by a single heavy blow (BossAttackService). Without it a player of heavies let her finish none.
 	Wu = {
 		-- One spear after another, as her five chimes: a beat to deflect or dash. All at once they came as one blow from the north or
 		-- south and as a stance break from the west, because they started along the world's X; Fan lays them across her aim (24 Dec 2026).
 		-- Measured in the simulator: a dash brings the player nearer until the next can't be dodged (2% unhurt), a deflect answers each (42%).
-		move("SoulSpears", "Barrage", 140, 19, 1.25, { Count = 5, Speed = 36, Each = 0.65, Fan = true, Rise = 8, Counter = "Deflect Each", Element = "Void" }),
-		move("StarlessSingularity", "Gravity", 32, 18, 1.8, { Duration = 4, Height = 10, Element = "Void" }),
+		move("SoulSpears", "Barrage", 140, 19, 1.25, { Count = 5, Speed = 36, Each = 0.65, Fan = true, Rise = 8, Counter = "Deflect Each", Element = "Void", Firm = true }),
+		move("StarlessSingularity", "Gravity", 32, 18, 1.8, { Duration = 4, Height = 10, Element = "Void", Firm = true }),
 		-- The banner says GLIDE OVER IT: a glide stays above 9 for about a second and this burned for 3.5. Now as the Titan's MagmaWake.
-		move("BloodflameRitual", "Ritual", 130, 27, 2.5, { Duration = 1, Height = 4, Element = "Bloodflame" }),
+		move("BloodflameRitual", "Ritual", 130, 27, 2.5, { Duration = 1, Height = 4, Element = "Bloodflame", Firm = true }),
 	},
 	-- The Twins' Recovery: one stands in his follow-through while the other may already press, so a right answer earns a blow.
 	Zhao = {

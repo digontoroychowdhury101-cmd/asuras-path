@@ -63,8 +63,52 @@ for boss, keys in Cues.Preload do
 	check(boss .. " preload is a roster boss", isBoss(boss))
 	for _, key in keys do check(key .. " preload key is an uploaded sound", assets:find(key .. ' = "rbxassetid://', 1, true) ~= nil) end
 end
+-- A move of several blows: heard once each, whether or not the first warning names them all
+do
+	local function heard(cues: { any }): { number }
+		local told, out = {}, {}
+		for _, data in cues do for _, blow in Cues.blows(told, 5, data) do table.insert(out, if blow.First then blow.At else -blow.At) end end
+		return out
+	end
+	local function same(a: { number }, b: { number }): boolean return table.concat(a, " ") == table.concat(b, " ") end
+	local first = { impact = 10, pulse = 1, cuts = { 10, 10.5, 11 } }
+	check("the first warning speaks for every cut; later ones add nothing", same(heard({ first, { impact = 10.5, pulse = 2 }, { impact = 11.05, pulse = 3 } }), { 10, -10.5, -11 }))
+	check("without the list every warning speaks for itself", same(heard({ { impact = 10, pulse = 1 }, { impact = 10.5, pulse = 2 } }), { 10, -10.5 }))
+	check("a player who came in the middle hears the rest", same(heard({ { impact = 10.5, pulse = 2 }, { impact = 11, pulse = 3 } }), { -10.5, -11 }))
+	check("the next move is heard afresh", same(heard({ first, { impact = 14, pulse = 1 }, { impact = 14.5, pulse = 2 } }), { 10, -10.5, -11, 14, -14.5 }))
+	check("a new move silences the last one's leftover stings", player:find("if casts[cue.Source] ~= cast then return end", 1, true) ~= nil)
+	check("no time, no sound", #heard({ { pulse = 1 }, { impact = "x", pulse = 1 } }) == 0)
+end
+-- Hester's Soul Spears: one warning a spear, half a second before it arrives, never while it still hangs at her hand
+do
+	local A = Cues.Arrival.SoulSpears
+	local catalog = fs.readFile("src/shared/BossAttackCatalog.luau")
+	check("the spears' speed is the catalog's", catalog:find('move("SoulSpears", "Barrage", 140, 19, 1.25, { Count = 5, Speed = ' .. A.Speed .. ",", 1, true) ~= nil)
+	local function fly(distance: number, spears: number): { number }
+		local flight, told = {}, {}
+		for tick = 0, 80 do
+			local t = tick / 10
+			for i = 1, spears do
+				local gone = math.max(0, t - (i - 1) * 0.65) * A.Speed
+				if gone < distance - A.Reach then
+					local cue = Cues.arrives(flight, { move = "SoulSpears", attack = 7, index = i, state = "fly", x = gone, y = 0, z = 0 }, distance, 0, 0)
+					if cue then table.insert(told, (distance - A.Reach - gone) / A.Speed) end
+				end
+			end
+		end
+		return told
+	end
+	local far, near = fly(60, 5), fly(12, 5)
+	check("five spears, five warnings", #far == 5 and #near == 5)
+	for i, lead in far do check("spear " .. i .. " is heard 0.4 to 0.5 s before it arrives", lead >= 0.39 and lead <= 0.51) end
+	for i, lead in near do check("close to her, spear " .. i .. " is heard as it leaves her hand", lead > 0.1 and lead <= (12 - A.Reach) / A.Speed) end
+	check("another move's bolt is silent", Cues.arrives({}, { move = "PrayerBeads", attack = 1, index = 1, state = "fly", x = 0, y = 0, z = 0 }, 1, 0, 0) == nil)
+	check("the player hears only the spears meant for them", player:find("if data.target ~= own then return end", 1, true) ~= nil)
+end
 local P = Cues.Perilous
 check("the perilous sting is an uploaded sound", assets:find(P.Key .. ' = "rbxassetid://', 1, true) ~= nil)
+check("the perilous sting is fetched before the first fight", player:find("Audio.preload({ Cues.Perilous.Key })", 1, true) ~= nil)
+check("a red cut is heard as long as its blow has not landed", player:find("if delay <= -p.Lead then continue end", 1, true) ~= nil)
 check("the perilous sting leads the hit by about 0.5 s", P.Lead >= 0.4 and P.Lead <= 0.6)
 check("the perilous duck is 6-8 dB for about 0.6 s", P.DuckDb >= 6 and P.DuckDb <= 8 and math.abs(P.Hold + P.Release - 0.6) <= 0.15)
 check("StingerPlayer sounds every perilous pulse, not just the first", player:find('data.class == "Perilous"', 1, true) ~= nil and player:find("data.pulse == 1", 1, true) == nil)

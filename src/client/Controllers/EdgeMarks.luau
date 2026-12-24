@@ -48,7 +48,8 @@ local function weak(): any
 end
 
 function Edge.new(gui: ScreenGui, state: any): View
-	Audio.preload({ ThreatCode.Marks.Deflect.SoundKey }) -- fetched when first played, it would come after the blow
+	local marks = ThreatCode.Marks
+	Audio.preload({ marks.Deflect.SoundKey, marks.Dodge.SoundKey, marks.Clear.SoundKey }) -- fetched when first played, a warning would come after the blow
 	return { Gui = gui, State = state, Marks = {}, Free = {}, Cues = weak(), Told = weak() }
 end
 

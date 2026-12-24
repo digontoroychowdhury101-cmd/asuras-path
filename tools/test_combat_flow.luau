@@ -255,7 +255,7 @@ do
 		Subscribe = function(listener) hear = listener; return function() hear = nil end end,
 		Now = function() return 0 end, Cue = function(kind, _, data) table.insert(thrown, kind .. data.effect .. data.target) end,
 	}
-	local modules = { Settings = Settings, Combat = Combat, World = {}, Characters = characters, Magic = {} }
+	local modules = { Settings = Settings, Combat = Combat, World = require("../src/shared/WorldDefinitions"), Characters = characters, Magic = {} }
 	local function load(path, name)
 		return luau.load(fs.readFile(path), { debugName = name, environment = {
 			game = { GetService = function(_, service)
@@ -327,6 +327,26 @@ do
 		blow("Hit")
 		check(#pulls == 0, "one caught at the edge of the swing is hit, and the pull is kept for the foe in front")
 	end
+	-- Deflected, a foe that has room to give is thrown off his line, to either side in turn; one without a list stays where he is, and so
+	-- does a player whose blow was turned.
+	do
+		local room = modules.World.Mobs.CorruptWanderingMonk.Tactics.Room
+		local function turned(source, target, definition, state)
+			table.clear(pulls)
+			local attributes = { AsuraFoeTactics = definition == "CorruptWanderingMonk" or nil, AsuraDefinition = definition }
+			people[1] = { Id = 1, Kind = "Player", Fighter = {}, Model = { GetScale = function() return 1 end }, Root = { Position = Vector3.new(0, 3, 0), AssemblyMass = 10 } }
+			people[-5] = { Id = -5, Kind = "Enemy", Fighter = { State = state or "Blockstun" }, Model = { GetScale = function() return 1 end, GetAttribute = function(_, k) return attributes[k] end },
+				Root = { Position = Vector3.new(5, 3, 0), AssemblyMass = 10 } }
+			hear({ Kind = "DeflectSpark", Source = source, Target = target, Value = 0 })
+			return if pulls[1] then pulls[1].VectorVelocity * 0.18 else Vector3.zero
+		end
+		local one, two = turned(1, -5, "CorruptWanderingMonk"), turned(1, -5, "CorruptWanderingMonk")
+		check(is(one.Magnitude, room.Given) and one.X > 0, "deflected, he is thrown back")
+		check(is(one.Z, -two.Z) and math.abs(one.Z) > 1, "off his line, to the other side the next time")
+		check(turned(1, -5, "CorruptWanderingMonk", "StanceBroken").Magnitude == 0, "his stance broken by it, he stays where the finish can reach him")
+		check(turned(-5, 1, "CorruptWanderingMonk").Magnitude == 0, "his hand turns the player's blade and leaves the player where they stand")
+		check(turned(1, -5, "SaltRoadBandit").Magnitude == 0, "a foe without a list stands as before")
+	end
 	edge = 6.5
 	check(is(carried("Hit", heavy, true), 1), "at an edge he stops on the last stud of floor")
 	edge = 5.5
@@ -335,6 +355,43 @@ do
 	check(is(carried("Hit", heavy, true), 0), "nor into a wall")
 	Effects.Destroy()
 	check(hear == nil, "and it stops listening when the service does")
+	-- A foe that fights by a list goes the whole of its step or leap back, stops when it is struck and never leaves the floor; a launch in
+	-- the middle of it still lifts it. Any other foe gets one push, as before.
+	do
+		local source = fs.readFile("src/server/CharacterService.luau")
+		local from = assert(string.find(source, "local function applyDash(e: Entity)", 1, true))
+		local to = assert(string.find(source, "-- Press aim for a swing that just started", from, true))
+		local floorEnds = math.huge
+		local applyDash = luau.load(string.sub(source, from, to - 1) .. "\nreturn applyDash", { debugName = "applyDash", environment = {
+			Vector3 = Vector3, TICK = 1 / 60, airParams = {}, flatUnit = function(v) return v.Unit end,
+			Workspace = { Raycast = function(_, at) return if at.X < floorEnds then {} else nil end },
+		} })()
+		local function travel(studs, listed, struckAt, lift)
+			local e = { Kind = "Enemy", AppliedDashSeq = 0, Root = { Position = Vector3.new(0, 3, 0), AssemblyLinearVelocity = Vector3.zero, CFrame = { LookVector = Vector3.new(0, 0, -1) } },
+				Model = { GetAttribute = function() return listed end, GetScale = function() return 1 end },
+				Fighter = { State = "Dashing", DashSeq = 1, DashDirX = 1, DashDirZ = 0, DashDistance = studs, DashDuration = 0.22 } }
+			local pushes = 0
+			for tick = 1, 30 do
+				if tick > 0.22 * 60 then e.Fighter.State = "Idle" end
+				if struckAt and tick >= struckAt then e.Fighter.State = "Hitstun" end
+				if lift and tick == struckAt then e.Root.AssemblyLinearVelocity += Vector3.new(0, 40, 0) end
+				local before = e.Root.AssemblyLinearVelocity
+				applyDash(e)
+				if e.Root.AssemblyLinearVelocity ~= before or e.Carried then pushes += 1 end
+				e.Root.Position += Vector3.new(e.Root.AssemblyLinearVelocity.X, 0, 0) / 60
+			end
+			return e.Root.Position.X, pushes, e.Root.AssemblyLinearVelocity.Y
+		end
+		check(math.abs(travel(3.5, true) - 3.5) < 0.3 and math.abs(travel(14, true) - 14) < 1.1, "a step of 3.5 studs, a leap of 14")
+		check(travel(14, true, 4) < 14 * 4 / 13, "struck on the fourth tick, it goes no further")
+		check(select(3, travel(14, true, 4, true)) == 40, "and a launch lifts it")
+		floorEnds = 5
+		check(travel(14, true) < 5, "it stops before the floor ends")
+		floorEnds = 0.5
+		check(travel(14, true) == 0, "and does not start at an edge")
+		floorEnds = math.huge
+		check(select(2, travel(14, nil)) == 1, "any other foe is pushed once, as before")
+	end
 	-- The server says which blow it was.
 	local a, d = person(1, "Player", "Jian"), person(-5, "Enemy", "Unarmed")
 	a.Fighter.Move, a.Fighter.State = heavy, "Active"

@@ -6,12 +6,14 @@
 -- server agree). Any key, button or the Skip pill ends the shot here and sends the Skip intent, so
 -- the server ends the lock at the same moment. Reset, leaving, victory and death restore the
 -- follow camera and input immediately. The Twin Sentinels' entry frames both fighters and plays their
--- entrance clips and move sounds through TwinsPresentation (M4-05); every other boss is unchanged.
+-- entrance clips and move sounds through TwinsPresentation (M4-05). Skarn's arrival (SkarnScene) is long, and players run into it
+-- with keys down, so only the Skip pill and its own key end it; every other boss is unchanged.
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 local InputMap = require(Shared.Shared.InputMap)
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local TwinsPresentation = require(script.Parent:WaitForChild("TwinsPresentation") :: ModuleScript) :: any
+local SkarnScene = require(script.Parent:WaitForChild("SkarnScene") :: ModuleScript) :: any
 
 local Controller = {}
 Controller.__index = Controller
@@ -31,7 +33,7 @@ function Controller.new(state: any, camera: any, input: any, ui: any, send: (str
 	self.Pill = pill
 	self.Twins = if type(TwinsPresentation) == "table" then TwinsPresentation.new(state) else nil
 	input.OnCommand = function(command: string)
-		if self.Active and command ~= "Cursor" then self:Skip() end
+		if self.Active and command ~= "Cursor" and (not self.Scene or command == "Interact") then self:Skip() end
 		if self.PreviousCommand then self.PreviousCommand(command) end
 	end
 	table.insert(self.Links, state:OnCue(function(cue: any) self:OnCue(cue) end))
@@ -50,6 +52,15 @@ function Controller.OnCue(self: any, cue: any)
 		self.Camera:BossShot(cue.Source, data.shot)
 		local pair = self.Twins and if cue.Kind == "BossIntro" then self.Twins:begin(cue) elseif cue.Kind == "BossEnrage" then self.Twins:pair(cue) else nil
 		if pair and self.Camera.BossShotState then self.Camera.BossShotState.With = pair end
+		if self.Scene then self.Scene:finish(true) end
+		self.Scene = if data.arrival then SkarnScene.begin(cue, self.State, self.Layer) else nil
+		if data.arrival and not self.Scene then -- his body or his clip is not here: no eleven seconds of nothing
+			self.Camera:EndBossShot()
+			self.Send("Skip")
+			return
+		end
+		if self.Scene and self.Camera.BossShotState then self.Camera.BossShotState.Scene = self.Scene end
+		self.Company = type(data.participants) == "table" and #data.participants > 1
 		self.Active = true
 		if not self.Blocked then self.Blocked = true; self.Input:SetMenu(true, "Handoff") end
 		self.Pill.Text = "Skip ›  " .. self:Key()
@@ -69,6 +80,7 @@ end
 function Controller.Skip(self: any)
 	if not self.Active then return end
 	self.Send("Skip")
+	if self.Scene and self.Company and self.Ui.ShowToast then self.Ui:ShowToast("He stirs when your companions are ready.") end -- the server holds him, unhurt, until all have seen or skipped it
 	self:Finish(true)
 	if self.Twins then self.Twins:ready() end
 end
@@ -76,6 +88,7 @@ end
 -- Restores the follow camera and combat input; `cut` ends the shot now.
 function Controller.Finish(self: any, cut: boolean)
 	if cut then self.Camera:EndBossShot() end
+	if self.Scene then self.Scene:finish(cut); self.Scene = nil end
 	self.Active = false
 	self.Pill.Visible = false
 	self.Ui.Gui.Enabled = true
@@ -86,7 +99,11 @@ function Controller.Finish(self: any, cut: boolean)
 end
 
 function Controller.Update(self: any)
-	if not self.Active then return end
+	if not self.Active then
+		if self.Ui.ScoreHeld then self.Ui:ReleaseScore() end -- the scene is over, was skipped or never began
+		return
+	end
+	if self.Scene and self.Camera.BossShotState and not self.Scene:update(function() self.Ui:ReleaseScore() end) then self:Skip(); return end
 	local own = self.State:Own()
 	local dead = own and own.Snapshot and own.Snapshot.State == "KO"
 	if dead or self.Camera.BossShotState == nil then

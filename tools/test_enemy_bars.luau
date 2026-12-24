@@ -110,11 +110,11 @@ check(view.Plates[foe].OpenMark.Visible == true, "the OPEN mark holds steady whi
 foe.Snapshot.Open = nil
 Bars.step(view, 1 / 12, nil, nil)
 check(view.Plates[foe].OpenMark.Visible == false, "the OPEN mark clears with the flag (and stays off before the field exists)")
--- HAND OPEN: a foe that will turn light attacks aside says so; OPEN wins over it.
+-- LISTENING: a foe that will turn light attacks aside says so; OPEN wins over it.
 -- A thinking foe's words stand over its head, large; everyone else's OPEN stays small beside the bar.
 stance, thinks = "Listening", true
 Bars.step(view, 1 / 12, nil, nil)
-check(view.Plates[foe].Hand.Visible == true and view.Plates[foe].Hand.Text == "HAND OPEN" and not view.Plates[foe].OpenMark.Visible, "a listening hand shows on the plate")
+check(view.Plates[foe].Hand.Visible == true and view.Plates[foe].Hand.Text == "LISTENING" and not view.Plates[foe].OpenMark.Visible, "a listening hand shows on the plate")
 stance = "Reach"
 Bars.step(view, 1 / 12, nil, nil)
 check(view.Plates[foe].Hand.Text == "REACHING", "and so does one reaching for a heavy")

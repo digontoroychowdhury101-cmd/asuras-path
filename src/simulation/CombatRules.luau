@@ -197,6 +197,10 @@ export type Fighter = {
 	DexterityScale: number,
 	PoiseArmor: number,
 	ReachBonus: number,
+	-- Its poise against being knocked out of what it does, while a warned spell is firm (BossAttackService); the larger of the two counts.
+	-- Never a shield for its stance: posture is still weighed by PoiseArmor alone.
+	Firm: number?,
+	StepScale: number?, -- its next dash is only this share of one (FoeTactics Room: a step away, not a flight)
 	-- A hand shown behind a raised guard (FoeTactics): it turns that weight of blow aside like a timed deflect. Reaching for a
 	-- heavy, it leaves the body bare to a light.
 	Turning: ("Light" | "Heavy")?,
@@ -526,7 +530,7 @@ function Rules.applyStats(f: Fighter, stats: Stats, refill: boolean?)
 	f.StrengthScale = math.clamp(stats.StrengthScale or f.StrengthScale, 0.1, 5)
 	f.DexterityScale = math.clamp(stats.DexterityScale or f.DexterityScale, 0.1, 5)
 	f.PoiseArmor = math.clamp(stats.PoiseArmor or f.PoiseArmor, 0, 1)
-	f.ReachBonus = math.clamp(stats.ReachBonus or f.ReachBonus, 0, 8)
+	f.ReachBonus = math.clamp(stats.ReachBonus or f.ReachBonus, -4, 8) -- below 0: a weapon drawn shorter on this body than its blow reaches
 	if stats.HeavyMove ~= nil then
 		local heavy = weaponOf(f).Moves[stats.HeavyMove]
 		assert(heavy ~= nil and heavy.Kind == "Heavy", "Unknown heavy move " .. tostring(stats.HeavyMove) .. " for " .. f.Weapon)
@@ -1182,18 +1186,20 @@ function Rules.tryDash(f: Fighter, kind: "Roll" | "Dash", now: number, dirX: num
 	end
 	f.LastDashAt = now
 	local distanceScale = math.max(decay.MinDistanceScale, 1 - decay.DecayPerUse * f.DashChain)
-	local iframeScale = math.max(decay.MinIFrameScale, 1 - decay.IFrameDecayPerUse * f.DashChain)
+	-- A step (StepScale) is a change of distance, not a dodge: it can be struck.
+	local iframeScale = if f.StepScale then 0 else math.max(decay.MinIFrameScale, 1 - decay.IFrameDecayPerUse * f.DashChain)
 	local roll = kind == "Roll"
 	local baseDistance = if roll then movement.RollDistance else movement.DashDistance
 	local duration = if roll then movement.RollDuration else movement.DashDuration
 	local window = if roll then movement.RollInvulnerable else movement.DashInvulnerable
-	Rules.spendStamina(f, Schema.staminaCost(kind, nil), now)
+	Rules.spendStamina(f, Schema.staminaCost(kind, nil) * (f.StepScale or 1), now)
 	clearMove(f)
 	f.Sprinting = false
 	local magnitude = math.sqrt(dirX * dirX + dirZ * dirZ)
 	f.DashDirX = if magnitude > 1e-6 then dirX / magnitude else 0
 	f.DashDirZ = if magnitude > 1e-6 then dirZ / magnitude else 0
-	f.DashDistance = baseDistance * distanceScale * f.Penalties.DashDistanceMultiplier
+	f.DashDistance = baseDistance * distanceScale * f.Penalties.DashDistanceMultiplier * (f.StepScale or 1)
+	f.StepScale = nil
 	f.DashDuration = duration
 	f.DashPressedAt = math.min(pressedAt or now, now)
 	f.IFrameStart = now + window.Start
@@ -1397,7 +1403,9 @@ function Rules.applyArea(source: Fighter, target: Fighter, now: number, damage: 
 	if Rules.addPosture(target, posture * (1 - target.PoiseArmor * Settings.Poise.PostureReduction), now, events, source.Id) then
 		return "Hit"
 	end
-	if target.PoiseArmor < Settings.Poise.HeavyThreshold then
+	-- A pulse with no weight to it (posture 0: a burn's tick) hurts and stops nothing: once a second, it held a burning boss in stagger
+	-- half the time.
+	if posture > 0 and math.max(target.PoiseArmor, target.Firm or 0) < Settings.Poise.HeavyThreshold then
 		clearMove(target)
 		target.Sprinting = false
 		enter(target, "Hitstun", now, Settings.Stun.HitstunHeavy)
@@ -1570,7 +1578,7 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 	local weight = if move.Kind == "Light" or move.Kind == "RunningAttack" then "Light" else "Heavy"
 	local turned = defender.Turning == weight and not move.Unblockable
 		and (defenderState == "Blocking" or defenderState == "Idle" -- and a hand that stays out through its owner's own blow (FoeTactics)
-			or defenderState == "Startup" or defenderState == "Active" or defenderState == "Recovery"
+			or defenderState == "Startup" or defenderState == "Active" or defenderState == "Recovery" or defenderState == "Dashing"
 			or (defenderState == "Blockstun" and not Rules.recoiling(defender, at)))
 	if hit.Facing and move.Deflectable and (turned or if move.Unblockable then Rules.isPerilousDeflectTimed(defender, at) else Rules.isDeflectTimed(defender, at)) then
 		local outcome = Weapons.deflectOutcome(move, attackerWeapon, defenderWeapon)
@@ -1647,7 +1655,7 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 	local poise = Settings.Poise
 	local poiseThreshold = if move.Kind == "Light" then poise.LightThreshold else poise.HeavyThreshold
 	local armored = (defenderMove ~= nil and defenderMove.HyperArmor and (defenderState == "Startup" or defenderState == "Active"))
-		or snap.DefenderPoise >= poiseThreshold
+		or math.max(snap.DefenderPoise, defender.Firm or 0) >= poiseThreshold
 	-- Counter-hit: struck during Startup, or struck by the fighter who dodged this same attack before it ends.
 	local dodged = defender.EvadedBy == attacker.Id and Rules.dodgedOpen(defender)
 		and (defenderState == "Active" or defenderState == "Recovery")

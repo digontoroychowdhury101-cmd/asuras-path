@@ -85,6 +85,16 @@ local function actorOf(e: any, body: boolean?): string?
  return if type(d)=="string" then d else nil
 end
 
+-- What a blow meets, most exact name first: one twin's own body, a player's armour when the posture breaks, then the actor.
+local function defended(kind: string, e: any): { string }
+ local actor=actorOf(e)
+ local chain=Names.chain(kind,actor)
+ local who=if actor=="TwinSentinels" then BossVoiceCues.twinOf(e.Model:GetAttribute("AsuraLookKey"))
+  elseif kind=="StanceBreak" and e and e.Kind=="Player" then e.Model:GetAttribute("AsuraArmorSet") else nil
+ if type(who)=="string" then table.insert(chain,1,kind.."_"..who) end
+ return chain
+end
+
 -- The first named sound in `chain` plays in place of the stock one, at the same moment and gain.
 local function named(self: GameFeel, chain: { string }, gain: number, point: Vector3?): boolean
  for _,key in chain do if playSlice(self,key,gain,point) then return true end end
@@ -378,7 +388,7 @@ function Controller.OnEvent(self: GameFeel, event: any)
    Audio.at("ParryBass",point,0.65)
   end
  elseif kind=="Block" or kind=="GuardBreak" or kind=="StanceBreak" then
-  local chain=Names.chain(kind,actorOf(target))
+  local chain=defended(kind,target)
   if not namedEffect(chain,context) then self.Vfx:burst(point,-direction,Color3.fromRGB(247,196,127),if kind=="Block" then 12 else 30,34) end
   local gain=if kind=="Block" then 0.5 else 0.9
   if not named(self,chain,gain,point) and not playSlice(self,if kind=="StanceBreak" then "StanceBreak" else "BladeClash",gain,point) then

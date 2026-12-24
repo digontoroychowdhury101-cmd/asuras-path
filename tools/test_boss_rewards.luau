@@ -225,6 +225,7 @@ do
 		return nextEnemy
 	end
 	Characters.Removed = {}
+	function Characters.SetMotionLimits() end
 	function Characters.DespawnEnemy(id)
 		local e = actors[id]
 		if not e then return end
@@ -277,7 +278,7 @@ do
 			AIService = AIService, agents = agents, bossSpawns = bossSpawns, bossAgents = bossAgents, bossLedgers = bossLedgers,
 			bossListeners = bossListeners, noises = {}, sheltered = {}, spawnAgents = {},
 			Characters = Characters, World = World, PartyScaling = PartyScaling, DamageShare = DamageShare, BossAttacks = Attacks,
-			BossTactics = Tactics, BossDuo = Duo, Handoff = Handoff, HandoffRules = HandoffRules, Bodies = Bodies, BossRules = BossRules,
+			BossTactics = Tactics, BossDuo = Duo, Handoff = Handoff, HandoffRules = HandoffRules, Arrival = require("../src/shared/SkarnArrival"), arrivalSeen = {}, Bodies = Bodies, BossRules = BossRules,
 			GuardRoster = {}, SCALE_INTERVAL = 0.25, scalingMembers = function() return {} end,
 			BossAppearance = { apply = function() end, phase = function(m, set) m:SetAttribute("AsuraAnimationSet", set) end },
 			Random = { new = function() return { NextNumber = function() return 0.5 end, NextInteger = function(_, a) return a end } end },

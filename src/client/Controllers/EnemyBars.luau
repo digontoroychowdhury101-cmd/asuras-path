@@ -109,10 +109,10 @@ function Bars.step(view: View, dt: number, locked: any?, focus: any?)
 				plate.Posture.BackgroundColor3 = postureColor
 			end
 			KnotPips.draw(plate.Knots, entity.Model)
-			-- OPEN: hit it now. HAND OPEN, REACHING: a foe that fights by FoeTactics will turn lights, or heavies. NO GUARD: its last
+			-- OPEN: hit it now. LISTENING, REACHING: a foe that fights by FoeTactics will turn lights, or heavies. NO GUARD: its last
 			-- blow is coming and a heavy that lands first ends it.
 			local stance = entity.Model:GetAttribute("AsuraFoeStance")
-			local mark = if placement.Mode == "Hidden" then "" elseif snapshot.Open == true then "OPEN" elseif stance == "Listening" then "HAND OPEN" elseif stance == "Reach" then "REACHING" elseif stance == "Last" then "NO GUARD" else ""
+			local mark = if placement.Mode == "Hidden" then "" elseif snapshot.Open == true then "OPEN" elseif stance == "Listening" then "LISTENING" elseif stance == "Reach" then "REACHING" elseif stance == "Last" then "NO GUARD" else ""
 			if mark ~= plate.MarkShown then
 				plate.MarkShown = mark
 				local word = if entity.Model:GetAttribute("AsuraFoeTactics") then plate.Hand else plate.OpenMark
