@@ -32,9 +32,6 @@ local Settings = require(Shared.Shared.CombatSettings)
 local Comfort = require(Shared.Shared.EffectsPreference)
 local PlaybackScale = require(script.Parent.PlaybackScale)
 local ActorPose = require(script.Parent.ActorPose)
--- Optional: test scenes hand this module a Parent table without it.
-local followSource: any = if typeof(script.Parent) == "Instance" then (script.Parent :: Instance):FindFirstChild("RootFollow") else (script.Parent :: any).RootFollow
-local RootFollow: any = if followSource then require(followSource) else nil
 
 local Animations = {}
 Animations.__index = Animations
@@ -836,14 +833,8 @@ function Animations.new(state: any): any
 	end)
 	local self = setmetatable({
 		State = state, Actors = {} :: { [Model]: Actor }, Near = {}, Stats = { Seats = 0, Unloaded = 0 },
-		OnRelease = nil :: ((model: Model, move: string, key: string, at: Vector3) -> ())?, Follow = nil :: any,
+		OnRelease = nil :: ((model: Model, move: string, key: string, at: Vector3) -> ())?,
 	}, Animations)
-	-- NPC and boss bodies drawn smoothly between root updates (RootFollow, dark until switched on); a fighter under a pose
-	-- writer is left to it.
-	self.FollowSkip = function(model: Model): boolean
-		local actor = self.Actors[model]
-		return actor ~= nil and actor.Pose ~= nil
-	end
 	return self
 end
 
@@ -1173,9 +1164,6 @@ local function stockLegs(actor: Actor, state: string, already: boolean): boolean
 end
 
 function Animations.Update(self: any, dt: number)
-	if RootFollow then
-		RootFollow.gate(self, self.State, self.FollowSkip) -- returns at once while the switch is off
-	end
 	local seen: { [Model]: boolean } = {}
 	local now = os.clock()
 	for _, entity in self.State.Entities do
@@ -1285,7 +1273,6 @@ function Animations.AssignPoses(self: any)
 				actor.Stepper:Destroy()
 				actor.Stepper = nil
 			end
-			if self.Follow then pcall(self.Follow.Release, self.Follow, actor.Model) end -- the pose writer reads the joints' rest frames, so hand them back first
 			actor.Pose = ActorPose.attach(actor.Model, actor.Root, own ~= nil and own.Model == actor.Model)
 			if actor.Pose then
 				actor.Pose:SetStep(actor.Step)
@@ -1329,10 +1316,6 @@ function Animations.Destroy(self: any)
 		release(actor)
 	end
 	table.clear(self.Actors)
-	if self.Follow then
-		pcall(self.Follow.Destroy)
-		self.Follow = nil
-	end
 end
 
 return Animations

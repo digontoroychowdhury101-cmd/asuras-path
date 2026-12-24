@@ -93,7 +93,7 @@ local function server()
 		end })
 	end
 	local servers = {
-		CharacterService = Characters, PartyService = { PartyIdOf = function() return nil end },
+		CharacterService = Characters, PartyService = { PartyIdOf = function() return nil end }, EnvironmentService = { Sight = function() return 1 end },
 		BossAttackService = { lastImpact = function() return nil end },
 		BossTactics = { reset = noop, step = function() return false end, hold = noop },
 		BossDuo = { members = function() return {} end, alive = function() return nil end },

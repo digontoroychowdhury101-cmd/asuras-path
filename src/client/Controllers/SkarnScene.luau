@@ -19,6 +19,37 @@ local DRIFT = 0.12 -- seconds the clip may stray from the camera's clock (a clip
 local PATIENCE = 1.6 -- seconds the dark waits for a clip still on its way; without it by then the scene is off
 local SHAKE = 0.5 -- studs the lens jumps as he lands
 local STING = "Stinger_Intro_Wyrm"
+local LATEST = 3 -- seconds a cue may come late and the scene still catches up with the server
+
+local function sting()
+	Audio.group(Audio.play(STING, SoundService, Stings.Volume, false, 1, "ClipLength"), "Music")
+end
+Scene.toll = sting -- for a player whose body or clip of him is missing: the cue sounds no sting of its own on an arrival
+
+-- Fetches his clip while he still sleeps: a first play loads for up to a second, and the scene is told of only as it begins. Once a second.
+local warmed, looked = false, 0
+function Scene.warm(state: any)
+	if warmed or os.clock() - looked < 1 or not Rules.on() then return end
+	looked = os.clock()
+	for _, entity in state.Entities do
+		local model = entity.Model
+		local id = model and model:GetAttribute("AsuraBossAwaiting") == true and model:GetAttribute("AsuraBossAnimation_" .. Rules.Key)
+		if type(id) == "string" then
+			warmed = true
+			local clip = Instance.new("Animation")
+			clip.AnimationId = id
+			task.spawn(function()
+				local got = false
+				pcall(function()
+					game:GetService("ContentProvider"):PreloadAsync({ clip }, function(_, status) got = status == Enum.AssetFetchStatus.Success end)
+				end)
+				warmed = got -- not fetched: tried again
+				clip:Destroy()
+			end)
+			return
+		end
+	end
+end
 
 -- nil when this is not his arrival, or his body or his clip is not here to play it.
 function Scene.begin(cue: any, state: any, layer: ScreenGui): any
@@ -31,7 +62,7 @@ function Scene.begin(cue: any, state: any, layer: ScreenGui): any
 	local track = Anim.present(model, Rules.Action, data.arrival, "Action4")
 	if not track then return nil end
 	-- the cue took a moment to come: his roar falls at the server's time for it, the same instant on every screen
-	local late = if type(data.roar) == "number" then math.clamp(workspace:GetServerTimeNow() - (data.roar - Rules.Times.Roar + data.arrival), 0, 0.5) else 0
+	local late = if type(data.roar) == "number" then math.clamp(workspace:GetServerTimeNow() - (data.roar - Rules.Times.Roar + data.arrival), 0, LATEST) else 0
 	local dark = Instance.new("Frame")
 	dark.Name, dark.Size, dark.BackgroundColor3, dark.BorderSizePixel, dark.ZIndex = "Dark", UDim2.fromScale(1, 1), Color3.new(), 0, -1
 	dark.Parent = layer
@@ -75,7 +106,7 @@ end
 function Scene.sting(self: any)
 	if self.Stung then return end
 	self.Stung = true
-	Audio.group(Audio.play(STING, SoundService, Stings.Volume, false, 1, "ClipLength"), "Music")
+	sting()
 end
 
 -- Each frame of the shot; `score` starts his music. False: his clip never came, so there is nothing to watch.

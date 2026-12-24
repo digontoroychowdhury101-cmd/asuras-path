@@ -18,11 +18,15 @@ local Effects = require(Shared.Shared.EffectsPreference)
 local Aftermath = require(Shared.Shared.CourtAftermath) :: any
 local Atmosphere = require(script.Parent.VesperholdAtmosphere) :: any
 local Ambience = require(script.Parent.OverworldAmbience) :: any
+local StormSky = require(script.Parent.StormSky) :: any
 
 local wyrmCourt = Overworld.Courts.AzureWyrm
 local wyrmArena = wyrmCourt.Arena.Center
 local WYRM_CENTER = Vector3.new(wyrmArena.X, wyrmCourt.Floor, wyrmArena.Z)
 local wyrmModule = script.Parent:FindFirstChild("WyrmApexAtmosphere")
+-- The light of Skarn's court sinks while his weather hangs still (Conducted.Still), stays down while the rain then falls on spots only (his
+-- marks and bolts), and comes back slowly with the wind. HUSH_AFTER: seconds after the last spot. Without a conductor nothing changes.
+local HUSH_DOWN, HUSH_BACK, HUSH_AFTER = 0.5, 1.2, 0.5
 local starCourt = Overworld.Courts.SovereignWu
 local STAR_CENTER = Vector3.new(starCourt.Arena.Center.X, starCourt.Floor, starCourt.Arena.Center.Z)
 -- What a boss's rest does to the sky over the court, for the player who laid them to rest: Skarn's storm eases to the share EASED,
@@ -53,12 +57,14 @@ local KINDS: { [string]: any } = {
 local FX_SIZE, FX_LIFT = Vector3.new(40, 44, 40), 22
 local SNOW_SIZE, SNOW_LIFT = Vector3.new(40, 12, 40), 4
 local SNOW_EASE_SECONDS = 1
+local FIGHT_EASE = 1.5 -- seconds the living weather's rain takes to leave a fight and to come back after it
 local Controller = {}
 Controller.__index = Controller
 Controller.Kinds, Controller.Budget = KINDS, 600
 
 function Controller.new(state: any): any
-	return setmetatable({ State = state, Elapsed = 1, Rest = {}, Active = false, Fx = nil, Emitters = {}, Wind = nil, Composed = nil, Info = nil }, Controller)
+	Controller.Current = setmetatable({ State = state, Elapsed = 1, Rest = {}, Active = false, Fx = nil, Emitters = {}, Wind = nil, Composed = nil, Info = nil }, Controller)
+	return Controller.Current -- a fight's effects reach this player's one weather as WeatherController.Current:Conduct
 end
 
 -- Rock overhead counts as cover too: halls cut into terrain (the Underhall, ceiling about 67 studs over a standing player)
@@ -97,20 +103,33 @@ local function drop(self: any, kind: string)
 	end
 end
 
+local function stopConducted(self: any)
+	if self.Conducted then
+		for _, b in self.Conducted do b.Part:Destroy() end
+		self.Conducted, self.Conducting = nil, false
+		if not self.Live then self.Falling = nil end
+	end
+end
+
 -- Idle state: no FX, no profile, no wind, no attributes. Lobby, respawn, shelter-less domain and Destroy all land here.
 function Controller.Reset(self: any)
 	if self.Clouds then self.Clouds:Destroy(); self.Clouds = nil end
 	if self.Ambience then self.Ambience:Destroy(); self.Ambience = nil end
 	if self.Atmos then self.Atmos:Destroy(); self.Atmos = nil end
 	if self.WyrmAtmos then self.WyrmAtmos:Destroy(); self.WyrmAtmos = nil end
+	if self.StormSky then self.StormSky:Destroy(); self.StormSky = nil end
 	self.WyrmLightning = false
+	self.Falling, self.Open = nil, nil
 	self.Ridge, self.Basin, self.Cavern, self.Stars = 0, 0, 0, 0
 	for kind in table.clone(self.Emitters) do drop(self, kind) end
+	stopConducted(self)
 	if self.Fx then self.Fx:Destroy() end
-	self.Fx, self.Active, self.Composed, self.Info, self.Wind = nil, false, nil, nil, nil
+	self.Fx, self.Active, self.Composed, self.Info, self.Wind, self.Live = nil, false, nil, nil, nil, nil
 	local player = Players.LocalPlayer
 	player:SetAttribute("AsuraWeather", nil)
 	player:SetAttribute("AsuraSheltered", nil)
+	if self.Wetted then player:SetAttribute("AsuraWetness", nil) end
+	self.Wetted = false
 end
 
 local function makeAnchor(name: string, size: Vector3): Part
@@ -212,6 +231,104 @@ local function updateSnow(self: any, dt: number)
 	end
 end
 
+-- Rain in a boss fight, conducted by the fight (Skarn is the weather itself; outputs/concepts/boss-study/SKARN_STORM_PLAN.md). Without a
+-- conductor no weather falls in a fight. `sample(at, now)`, for a player standing at `at` and the server's time, returns nil (dry) or
+--   Wind: studs per second, flat: the rain leans with it, and grass, cloth and sound follow the same wind    Rain: 0..1 of the full rate
+--   Still: every drop slows down and hangs where it is    Spots, SpotRadius: floor points; rain falls only there, upright (one spot is a column)
+-- It is asked every frame and only in its own fight; it does its own easing.
+export type Conducted = { Wind: Vector3, Rain: number, Still: boolean?, Spots: { Vector3 }?, SpotRadius: number? }
+function Controller.Conduct(self: any, encounter: string?, sample: ((Vector3, number) -> Conducted?)?)
+	self.Conductor = if encounter and sample then { Encounter = encounter, Sample = sample } else nil
+end
+local SPOT_HEIGHT = 44
+local STILL_IN, STILL_OUT = 0.25, 0.1 -- seconds from falling to hanging and back: dead still in one frame looks like a dropped one
+local DROP_SPEED = KINDS.Rain.Fall * 0.6 -- a drop's mean speed at birth: against it the wind sets the lean
+
+local function rainEmitter(): ParticleEmitter
+	local spec = KINDS.Rain
+	local e = Instance.new("ParticleEmitter")
+	e.Name, e.EmissionDirection, e.LockedToPart, e.Rate = "Rain", Enum.NormalId.Bottom, false, 0
+	e.Lifetime, e.SpreadAngle = NumberRange.new(spec.Life), Vector2.new(2, 2)
+	e.Size, e.Transparency = NumberSequence.new(spec.Size), NumberSequence.new(spec.Alpha)
+	e.Color = ColorSequence.new(Color3.fromRGB(spec.Color[1], spec.Color[2], spec.Color[3]))
+	e.Speed, e.LightEmission, e.LightInfluence = NumberRange.new(spec.Fall * 0.5, spec.Fall * 0.7), spec.Glow, spec.Influence
+	e.Orientation, e.Squash = Enum.ParticleOrientation.VelocityParallel, NumberSequence.new(spec.Squash)
+	return e
+end
+
+local function box(size: Vector3, shape: Enum.ParticleEmitterShape): any
+	local rain = rainEmitter()
+	rain.Shape, rain.ShapeStyle = shape, Enum.ParticleEmitterShapeStyle.Volume
+	local part = makeAnchor("AsuraConductedRain", size)
+	rain.Parent = part
+	return { Part = part, Rain = rain, Scale = 1, Idle = 0 }
+end
+
+local function conduct(self: any, dt: number, root: BasePart)
+	local conductor = self.Conductor
+	local now = workspace:GetServerTimeNow()
+	if self.Covered then return stopConducted(self) end
+	local is: Conducted? = if conductor and Players.LocalPlayer:GetAttribute("AsuraEncounter") == conductor.Encounter
+		then conductor.Sample(root.Position, now) else nil
+	if not is and not self.Conducted then return end
+	local boxes = self.Conducted or {}
+	self.Conducted, self.Conducting = boxes, is ~= nil
+	local spec = KINDS.Rain
+	local change = if is and is.Still then -dt / STILL_IN else dt / STILL_OUT
+	local fed: { [any]: boolean } = {}
+	local function rain(key: any, size: Vector3, shape: Enum.ParticleEmitterShape, cf: CFrame, rate: number)
+		local b = boxes[key]
+		if not b then
+			b = box(size, shape)
+			boxes[key] = b
+		end
+		if b.Part.Size ~= size then b.Part.Size = size end
+		b.Part.CFrame, b.Rain.Rate, b.Idle, fed[key] = cf, rate, 0, true
+		b.Rain.Acceleration = cf.UpVector * -spec.Fall * 0.2 -- gravity's pull along the same line, so a drop keeps its lean to the ground
+	end
+	if not is then -- over: the drops in the air finish their way, and the sky's own rain takes it from there
+		if not self.Live then self.Falling = nil end
+	else
+		if self.Fx then -- the sky's own rain hands over: no new drops, those in the air finish as well
+			boxes[self.Fx] = { Part = self.Fx, Rain = self.Emitters.Rain or self.Fx:FindFirstChildOfClass("ParticleEmitter"), Scale = 1, Idle = 0 }
+			self.Fx, self.Emitters.Rain, self.Emitters.Dust = nil, nil, nil
+		end
+		local wind, spots, share = is.Wind, is.Spots, math.clamp(is.Rain, 0, 1)
+		if is.Still then self.HushUntil = now + HUSH_DOWN + Effects.MoodMinHold
+		elseif spots and self.HushUntil and now < self.HushUntil then self.HushUntil = math.max(self.HushUntil, now + HUSH_AFTER) end -- spots alone sink nothing
+		self.Wind = { X = wind.X, Y = 0, Z = wind.Z, Speed = wind.Magnitude }
+		self.Open, self.Falling = share, if is.Still then 0 else share
+		local full = math.min(spec.Rate, Controller.Budget / spec.Life) * share
+		if spots then
+			local width = 2 * (is.SpotRadius or 10)
+			for _, spot in spots do -- known by its place, so the others stay as they are when one is struck
+				rain(spot, Vector3.new(width, SPOT_HEIGHT, width), Enum.ParticleEmitterShape.Cylinder, CFrame.new(spot + Vector3.yAxis * SPOT_HEIGHT / 2), full / #spots)
+			end
+		else
+			local tilt = CFrame.identity
+			if wind.Magnitude > 0.5 then tilt = CFrame.fromAxisAngle(wind.Unit:Cross(Vector3.yAxis), math.atan2(wind.Magnitude, DROP_SPEED)) end
+			-- Reduced effects thin the open rain. Spots stay whole: there the rain is the warning.
+			rain("open", FX_SIZE, Enum.ParticleEmitterShape.Box, CFrame.new(root.Position + Vector3.new(0, FX_LIFT, 0)) * tilt, full * (if self.Comfort then 0.35 else 1))
+		end
+	end
+	for key, b in boxes do
+		local scale = math.clamp(b.Scale + change, 0, 1)
+		if b.Scale ~= scale then
+			b.Scale = scale
+			b.Rain.TimeScale = scale -- 0 freezes every drop where it is
+		end
+		if not fed[key] then -- the drops already in the air finish their way, no new ones come
+			b.Rain.Rate = 0
+			b.Idle += dt * b.Scale
+			if b.Idle > spec.Life then
+				b.Part:Destroy()
+				boxes[key] = nil
+			end
+		end
+	end
+	if not is and next(boxes) == nil then self.Conducted = nil end
+end
+
 function Controller.Sample(self: any)
 	local own = self.State:Own()
 	if not own or not own.Root then return self:Reset() end
@@ -238,9 +355,13 @@ function Controller.Sample(self: any)
 	-- inside the Hollow's vault (LandmarkWorld flags it): a cave grade and no rain; the doorway band eases it at the wall
 	local cavern = if workspace:GetAttribute("AsuraCavern") == true then basin else 0
 	local covered = sheltered(position, if ridge > 0 then 230 else 60) or cavern > 0.5
-	local mix = Profiles.weatherBlend(weights, t)
+	local live = Profiles.weatherAt(weights, t)
+	if live then live = Profiles.toward(self.Live, live, Profiles.Living.Ease * SAMPLE) end
+	self.Live = live -- .Wet is the ground's wetness here
+	local mix = if live then live.Light else Profiles.weatherBlend(weights, t)
+	local skyMix = if live then live.Sky else mix
 	-- One volumetric deck over the whole overworld; the ridge thickens the same instance (Profiles.clouds), never a second one.
-	local sky = Profiles.clouds({ Weights = weights, Mix = mix, Time = t, Vesperhold = ridge, WyrmApex = storm, Stars = stars })
+	local sky = Profiles.clouds({ Weights = weights, Mix = skyMix, Time = t, Vesperhold = ridge, WyrmApex = storm, Stars = stars })
 	if sky then
 		if not self.Clouds then
 			local clouds = Instance.new("Clouds")
@@ -249,7 +370,7 @@ function Controller.Sample(self: any)
 			self.Clouds = clouds
 		end
 		self.Clouds.Cover, self.Clouds.Density, self.DeckColor = sky.Cover * (1 - cavern), sky.Density, sky.Color -- no cloud deck under the vault
-		if not self.Atmos then self.Clouds.Color = sky.Color end
+		if not self.Atmos and not self.StormSky then self.Clouds.Color = sky.Color end -- with either of them Update writes it, every frame
 	end
 	self.Rates = Profiles.ambience({ Weights = weights, Mix = mix, Time = t, Stars = stars, Sheltered = covered,
 		Comfort = Effects.reducedMotion() or Effects.reduced() })
@@ -283,11 +404,11 @@ function Controller.Sample(self: any)
 	self.Basin, self.Cavern = basin, cavern
 	self.Ridge, self.Comfort = ridge, Effects.reducedMotion() or Effects.reduced()
 	if ridge > 0 and not self.Atmos then self.Atmos = Atmosphere.new() end
-	local profile, info = Profiles.compose({ Weights = weights, Time = t, Mix = mix,
+	local profile, info = Profiles.compose({ Weights = weights, Time = t, Mix = mix, Sky = skyMix, Fall = if live then live.Fall else nil,
 		Sheltered = covered, Comfort = Effects.reducedMotion() or Effects.reduced(),
 		Vesperhold = ridge, Basin = basin, Canopy = canopy, Lane = lane, Cavern = cavern, WyrmApex = storm, Stars = stars })
-	self.Active, self.Composed, self.Info = true, profile, info
-	self.Wind = Wind.sample(true, Config.Workspace.GlobalWind, info.WindGain)
+	self.Active, self.Composed, self.Info, self.Covered = true, profile, info, covered
+	if not self.Conducting then self.Wind = Wind.sample(true, Config.Workspace.GlobalWind, info.WindGain) end
 	self.WyrmLightning = false
 	if summit > 0 then
 		if not self.WyrmAtmos and wyrmModule and wyrmModule:IsA("ModuleScript") then
@@ -311,23 +432,48 @@ function Controller.Sample(self: any)
 	end
 	-- Weather stays out of a fight: the arena look and readability floor belong to the encounter.
 	local fighting = type(encounter) == "string" and encounter ~= ""
-	precipitation(self, position, if fighting then {} else info.Precip, fighting or covered)
-	local best, share = "Clear", 0
+	if not live then self.Open = if fighting then 0 else 1
+	elseif not self.Conducting then
+		local step = SAMPLE / FIGHT_EASE
+		self.Open = if self.Open then self.Open + math.clamp((if fighting then 0 else 1) - self.Open, -step, step) elseif fighting then 0 else 1
+	end
+	local share = if self.Conducting then 0 else self.Open -- of the sky's own rain, snow and dust
+	local rates = {}
+	for kind, rate in info.Precip do rates[kind] = rate * share end
+	precipitation(self, position, rates, share == 0 or covered)
+	-- how much rain SoundscapeController lets you hear, 0..1; nil leaves it to the keep's own rule
+	if not self.Conducting then self.Falling = if live then (live.Fall.Rain or 0) * share * (if covered then 0.5 else 1) else nil end
+	-- lightning over the open land; the keep and a fight have their own
+	if live and not self.StormSky then self.StormSky = StormSky.new() end
+	self.Strikes = { Region = region, Storm = if fighting or ridge > 0 then 0 else live and live.Sky.Storm or 0, Day = info.Daylight }
+	local best, most = "Clear", 0
 	for state, w in mix do
-		if w > share then best, share = state, w end
+		if w > most then best, most = state, w end
 	end
 	player:SetAttribute("AsuraWeather", best)
 	player:SetAttribute("AsuraSheltered", covered)
+	-- how wet the ground underfoot is (WetSlip); nil while dry, under a roof, in a fight and with the living weather off
+	local wet = if live and not covered and not fighting then math.floor(live.Wet * 20 + 0.5) / 20 else 0
+	if live or self.Wetted then -- with the living weather off nobody here touches it, so a test may set it by hand
+		player:SetAttribute("AsuraWetness", if wet > 0 then wet else nil)
+		self.Wetted = wet > 0
+	end
 end
 
 function Controller.Profile(self: any, boss: any?): any?
 	if boss and self.Active and Players.LocalPlayer:GetAttribute("AsuraEncounter") == wyrmCourt.Id then
-		return Profiles.get("Combat:AzureWyrm")
+		return Profiles.hushed(Profiles.get("Combat:AzureWyrm"), self.Hush or 0)
 	end
-	return if boss then nil else self.Composed
+	return if boss or not self.Composed then nil else Profiles.hushed(self.Composed, self.Hush or 0) -- struck down in the hush: no jump
 end
 
 function Controller.Update(self: any, dt: number)
+	if (self.Conductor or self.Conducted) and self.Active then
+		local own = self.State:Own()
+		if own and own.Root then conduct(self, dt, own.Root) else stopConducted(self) end
+	else
+		stopConducted(self)
+	end
 	if self.Fx or self.SnowFx then
 		local own = self.State:Own()
 		if own and own.Root then
@@ -344,7 +490,21 @@ function Controller.Update(self: any, dt: number)
 			self.Clouds.Color = self.DeckColor:Lerp(Color3.fromRGB(214, 224, 255), 0.85 * self.Atmos.Flash)
 		end
 	end
+	if self.StormSky then
+		local own, epoch, S = self.State:Own(), workspace:GetAttribute("AsuraWorldEpoch"), self.Strikes
+		if own and own.Root and type(epoch) == "number" then
+			self.StormSky:Update(dt, workspace:GetServerTimeNow() - epoch, S.Region, S.Storm, own.Root.Position, S.Day, self.Covered)
+			if self.Clouds and self.DeckColor and self.Ridge == 0 then -- over the keep its own lightning pales them, above
+				self.Clouds.Color = self.DeckColor:Lerp(StormSky.Pale, StormSky.Deck * self.StormSky.Flash)
+			end
+		end
+	end
+	if self.HushUntil then
+		self.Hush = math.clamp((self.Hush or 0) + (if workspace:GetServerTimeNow() < self.HushUntil then dt / HUSH_DOWN else -dt / HUSH_BACK), 0, 1)
+		if self.Hush == 0 then self.HushUntil = nil end
+	end
 	if self.WyrmAtmos then
+		if self.HushUntil then self.WyrmAtmos.UntilStrike = math.max(self.WyrmAtmos.UntilStrike, 1) end -- no new far flash meanwhile
 		self.WyrmAtmos:Update(dt, self.WyrmLightning and not Effects.reducedMotion() and not Effects.reduced())
 	end
 	if self.Ambience then

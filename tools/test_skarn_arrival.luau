@@ -134,8 +134,10 @@ local Audio = { play = function(key) table.insert(played, { Key = key, At = cloc
 local motion, toasts = 1, 0
 local modules = { SkarnArrival = Arrival, StingerCues = Stings, BossAnimations = Anim, SpatialAudio = Audio, EffectsPreference = { motion = function(v) return v * motion end } }
 local Players = { LocalPlayer = { GetAttribute = function() return "AzureWyrm" end } }
-local function services(shared) return { GetService = function(_, n) if n == "Players" then return Players end; return { WaitForChild = function() return { Shared = shared } end } end } end
-local env = { game = services({ WaitForChild = function(_, m) return m end, InputMap = InputMap }), script = { Parent = { WaitForChild = function(_, n) return n end } }, os = { clock = function() return clock end }, workspace = { GetServerTimeNow = function() return clock + 5000 end } }
+local fetched, serve = {}, true
+local Content = { PreloadAsync = function(_, list, done) for _, a in list do table.insert(fetched, a.AnimationId); done(a.AnimationId, if serve then roblox.Enum.AssetFetchStatus.Success else roblox.Enum.AssetFetchStatus.Failure) end end }
+local function services(shared) return { GetService = function(_, n) if n == "Players" then return Players end; if n == "ContentProvider" then return Content end; return { WaitForChild = function() return { Shared = shared } end } end } end
+local env = { game = services({ WaitForChild = function(_, m) return m end, InputMap = InputMap }), script = { Parent = { WaitForChild = function(_, n) return n end } }, os = { clock = function() return clock end }, workspace = { GetServerTimeNow = function() return clock + 5000 end }, task = { spawn = function(f) f() end } }
 env.require = function(m) return modules[m] or m end
 modules.SkarnScene = load("src/client/Controllers/SkarnScene.luau", env)
 modules.TwinsPresentation = "none"
@@ -155,7 +157,7 @@ end
 local entities = { [-5] = skarn() }
 local own = { Root = { Position = Vector3.new(-6400, 1626, -8049) }, Snapshot = { State = "Recovery" } }
 local listener
-local state = { LocalId = 7, Get = function(_, id) return entities[id] end, Own = function() return own end, OnCue = function(_, f) listener = f; return function() end end }
+local state = { LocalId = 7, Entities = entities, Get = function(_, id) return entities[id] end, Own = function() return own end, OnCue = function(_, f) listener = f; return function() end end }
 local lens = { CFrame = CFrame.new(), Focus = CFrame.new(), FieldOfView = 70 }
 local camera = {}
 function camera:BossShot(id, d) self.BossShotState = Cinematics.begin(lens, state, id, d, false) end
@@ -165,11 +167,11 @@ local ui = { Gui = { IgnoreGuiInset = true, DisplayOrder = 10, Enabled = true, P
 function ui:ShowToast() toasts += 1 end
 function ui:ReleaseScore() self.ScoreHeld = nil; scores += 1 end
 local handoff = Controller.new(state, camera, input, ui, function(a) table.insert(sent, a) end)
-local function enter(from, late)
+local function enter(from, late, others)
 	played, scores, sent, idled, clock = {}, 0, {}, 0, 100
 	own.Snapshot.State = "Recovery"
 	ui.ScoreHeld = true -- InterfaceController, on the same cue
-	listener({ Kind = "BossIntro", Source = -5, Data = { boss = "AzureWyrm", participants = { 7 }, members = { -5 }, arrival = from, shot = Arrival.Shot - from,
+	listener({ Kind = "BossIntro", Source = -5, Data = { boss = "AzureWyrm", participants = others or { 7 }, members = { -5 }, arrival = from, shot = Arrival.Shot - from,
 		roar = if late then clock + 5000 - late + T.Roar - from else nil } })
 end
 local function run(seconds)
@@ -207,13 +209,13 @@ enter(0); run(1); pillPressed(); check("the Skip pill works", sent[1] == "Skip" 
 enter(Arrival.Again)
 check("a return visit starts his clip at the landing", track.TimePosition == Arrival.Again)
 run(Arrival.Shot - Arrival.Again + 0.1); check("and has its roar", #played == 1 and scores == 1 and not handoff.Active)
-for _, from in { 0, Arrival.Again } do
-	enter(from, 0.3)
-	run(T.Roar - from - 0.3 + 0.05) -- the server's roar, on a screen whose cue came 0.3 s late
+for _, from in { 0, Arrival.Again } do for _, late in { 0.3, 1.1 } do
+	enter(from, late)
+	run(T.Roar - from - late + 0.05) -- the server's roar, on a screen whose cue came late
 	check("a late cue: the roar still falls at the server's time, from " .. from, math.abs(track.TimePosition - T.Roar) < 0.12 and #played == 1
-		and math.abs(played[1].At - 100 + Stings.Lead.Stinger_Intro_Wyrm - (T.Roar - from - 0.3)) < 0.03, track.TimePosition)
+		and math.abs(played[1].At - 100 - math.max(T.Roar - from - late - Stings.Lead.Stinger_Intro_Wyrm, 0)) < 0.03, track.TimePosition)
 	run(4)
-end
+end end
 enter(0); run(1); own.Snapshot.State = "KO"; run(0.1)
 check("a fall ends it", not handoff.Active and camera.BossShotState == nil)
 check("fallen, no sting", #played == 0)
@@ -228,11 +230,48 @@ check("alone, no word about companions", toasts == 0)
 entities[-5].Model.NoClip = true
 enter(0); run(0.1)
 check("no clip on this client: skipped at once, nobody waits", sent[1] == "Skip" and not handoff.Active and camera.BossShotState == nil and scores == 1)
+check("he is heard all the same, and alone nobody is waited for", #played == 1 and played[1].Key == "Stinger_Intro_Wyrm" and toasts == 0)
+enter(0, nil, { 7, 8 })
+check("with friends still watching, the player is told why he stands still", toasts == 1 and #played == 1)
 entities[-5] = nil
 enter(0); run(0.1); check("no body on this client: the same", sent[1] == "Skip" and not handoff.Active)
 entities[-5], motion = skarn(), 0.25
 enter(0); run(1); local a = lens.CFrame.Position; run(1)
 check("reduced motion: the lens stands still", (lens.CFrame.Position - a).Magnitude < 1e-3)
+
+-- his clip is fetched while he sleeps, once
+do
+	local Scene, sleeper = modules.SkarnScene, skarn()
+	local marks = { AsuraBossAwaiting = true, ["AsuraBossAnimation_" .. Arrival.Key] = "rbxassetid://5" }
+	sleeper.Model.GetAttribute = function(_, n) return marks[n] end
+	local near = { Entities = { sleeper } }
+	studio, tested = true, true
+	fetched, serve, marks.AsuraBossAwaiting = {}, false, nil
+	clock += 1000; Scene.warm(near); check("awake or not yet there: nothing to fetch", #fetched == 0)
+	marks.AsuraBossAwaiting = true
+	clock += 0.5; Scene.warm(near); check("it looks once a second", #fetched == 0)
+	clock += 1; Scene.warm(near); check("asleep, his clip is fetched", #fetched == 1 and fetched[1] == "rbxassetid://5")
+	serve = true; clock += 2; Scene.warm(near); check("a fetch that failed is tried again", #fetched == 2)
+	clock += 2; Scene.warm(near); check("and once it is here, never again", #fetched == 2)
+	tested, fetched = nil, {}; local fresh = load("src/client/Controllers/SkarnScene.luau", env)
+	clock += 2; fresh.warm(near); check("switched off, nothing is fetched", #fetched == 0)
+end
+-- his sounds, through the real player: a clip set forward does not empty its past into one frame
+do
+	local heard, sleeper = {}, skarn().Model
+	local clip = { TimePosition = 0, Length = T.Length, Looped = false, WeightTarget = 1, Animation = { AnimationId = "rbxassetid://5" }, Stopped = { Once = function() end } }
+	local animator = { GetPlayingAnimationTracks = function() return { clip } end }
+	local body = { GetAttributes = function() return { AsuraBossAnimation_AzureWyrm_P1_Arrival = "rbxassetid://5" } end, Destroying = { Once = function() end }, FindFirstChild = function() return sleeper end,
+		FindFirstChildOfClass = function() return { FindFirstChildOfClass = function() return animator end } end }
+	local Sounds = load("src/shared/WyrmSounds.luau", {})
+	local Step = load("src/client/Controllers/WyrmSoundPlayer.luau", { Random = { new = function() return { NextNumber = function() return 0 end } end }, script = { Parent = { SpatialAudio = { id = function() return "x" end, stop = function() end,
+		play = function(key) table.insert(heard, key); return {} end } } }, game = { GetService = function() return { AsurasPath = { Shared = { WyrmSounds = Sounds } } } end } })
+	Step.step(body); clip.TimePosition = 7.7; Step.step(body)
+	check("leaping to the landing plays none of the seven seconds before it", #heard == 0, table.concat(heard, " "))
+	for t = 7.72, 9, 1 / 60 do clip.TimePosition = t; Step.step(body) end
+	check("from there he draws breath and roars", table.concat(heard, " ") == "Skarn_BreathInhale Skarn_Roar", table.concat(heard, " "))
+end
+check("the menu cannot open unseen during an entrance", string.find(src("src/client/Controllers/PauseMenu.luau"), "if self.Input.MenuOwners.Handoff then return true end", 1, true) ~= nil)
 
 -- 7. Two players: one skips, the other goes
 do

@@ -61,6 +61,7 @@ local BONFIRE_ALTAR = World.startingAltar()
 local DESTINATION = World.Altars[LAYOUT.PortalDestination]
 
 local PORTAL_FADE = 0.5
+local PORTAL_STREAM = 1 -- seconds the portal waits at most for its far end to stream in
 local PORTAL_COOLDOWN = 4
 local PORTAL_READY_WAIT = 20 -- bounded wait for the overworld glade terrain (Overworld.Active only)
 local CATCH_DEPTH = 40
@@ -326,33 +327,40 @@ local function onPortal(hit: BasePart)
 	-- While the glade is unwritten the veil waits too: its cue ends in an "Arrived" banner that would sit over the lobby.
 	local waiting = overworld ~= nil and not overworld.Ready("Glade")
 	transit[userId] = clock + PORTAL_COOLDOWN + (if gated then PORTAL_READY_WAIT else 0)
-	Characters.Cinematic(userId, PORTAL_FADE * 2)
-	if not waiting then
-		-- The glade streams in behind the fade (PreStream; perf-lag 8 Dec), so the pivot lands in loaded space.
-		PreStream.start(player, e.Root.Position, arrivalCFrame(DESTINATION).Position)
-		Characters.Cue("PortalTransit", userId, { to = DESTINATION.Id, name = DESTINATION.Name, fade = PORTAL_FADE })
+	-- Asked again after every wait. A fighter who fell or entered a duel meanwhile is no longer the portal's to hold or
+	-- release: a hold would stand a fallen one up, or cut a duel's countdown short.
+	local function able(): boolean
+		local now = Characters.GetEntity(userId)
+		return running and now ~= nil and now.Fighter.State ~= "KO" and not now.Respawning and not Characters.IsInDuel(userId)
 	end
+	Characters.Cinematic(userId, if waiting then PORTAL_READY_WAIT else PORTAL_STREAM + PORTAL_FADE)
+	if waiting then
+		local written = overworld.WaitReady(PORTAL_READY_WAIT, "Glade")
+		transit[userId] = os.clock() + PORTAL_COOLDOWN
+		if able() then
+			Characters.Cinematic(userId, if written then PORTAL_STREAM + PORTAL_FADE else 0)
+		end
+		if not written then
+			local refused = Players:GetPlayerByUserId(userId)
+			if refused then
+				result(refused, false, "The glade is not ready")
+			end
+			return
+		end
+	end
+	-- The far end streams in before the veil falls: the client lifts the veil by its own clock, so a wait behind it would show the lobby.
+	PreStream.start(player, if waiting then nil else e.Root.Position, arrivalCFrame(DESTINATION).Position)(PORTAL_STREAM)
+	if not able() then
+		transit[userId] = nil
+		return
+	end
+	Characters.Cinematic(userId, PORTAL_FADE * 2)
+	Characters.Cue("PortalTransit", userId, { to = DESTINATION.Id, name = DESTINATION.Name, fade = PORTAL_FADE })
 	task.delay(PORTAL_FADE, function()
 		if overworld then
-			if waiting then
-				Characters.Cinematic(userId, PORTAL_READY_WAIT + PORTAL_FADE)
-				if not overworld.WaitReady(PORTAL_READY_WAIT, "Glade") then
-					transit[userId] = os.clock() + PORTAL_COOLDOWN
-					Characters.Cinematic(userId, 0)
-					local refused = Players:GetPlayerByUserId(userId)
-					if refused then
-						result(refused, false, "The glade is not ready")
-					end
-					return
-				end
-				PreStream.start(player, nil, arrivalCFrame(DESTINATION).Position) -- the glade is written now: stream it behind the fade
-				Characters.Cue("PortalTransit", userId, { to = DESTINATION.Id, name = DESTINATION.Name, fade = PORTAL_FADE })
-				task.wait(PORTAL_FADE)
-			end
 			transit[userId] = os.clock() + PORTAL_COOLDOWN
 		end
-		local current = Characters.GetEntity(userId)
-		if running and current and current.Fighter.State ~= "KO" and not Characters.IsInDuel(userId) then
+		if able() then
 			Characters.Teleport(userId, arrivalCFrame(DESTINATION))
 		end
 	end)

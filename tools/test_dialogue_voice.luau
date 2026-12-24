@@ -36,13 +36,14 @@ local function new(class: string): any
  return item
 end
 local soundService=new("SoundService")
+local cancelled=0 -- bus fades stopped by a hush
 local assets={Audio={} :: {[string]: string},Limits={Voices=8}}
 local shared={Shared={PresentationAssets=assets,InputMap={get=function() return {Keys={}} end}}}
 local services: {[string]: any}={
  SoundService=soundService,
  ReplicatedStorage={AsurasPath=shared,WaitForChild=function() return shared end},
  Players={},UserInputService={},GuiService={},CollectionService={},
- TweenService={Create=function(_,group: any,_,goal: any) return {Play=function() group.Volume=goal.Volume end} end},
+ TweenService={Create=function(_,group: any,_,goal: any) return {Play=function() group.Volume=goal.Volume end,Cancel=function() cancelled+=1 end} end},
 }
 local game={GetService=function(_,name: string) return assert(services[name],name) end}
 local enum={KeyCode={},RollOffMode={InverseTapered="InverseTapered"}}
@@ -122,6 +123,57 @@ Audio.stop(line)
 check(music.Volume==0.8 and ambience.Volume==0.7*boss,"the voice duck lifts and the boss duck holds")
 Audio.bossScore(false)
 check(music.Volume==0.8 and ambience.Volume==0.7,"the boss duck lifts when the score ends")
+
+-- While nobody calls Audio.hush, the buses do exactly what they did before it existed: the same fades, lengths, levels and order.
+do
+ local log: {string}={}
+ local quietEnvironment=table.clone(audioEnvironment)
+ quietEnvironment.TweenInfo={new=function(seconds: number) return seconds end}
+ quietEnvironment.game={GetService=function(_,name: string)
+  if name~="TweenService" then return services[name] end
+  return {Create=function(_,group: any,seconds: number,goal: any) return {
+   Play=function() table.insert(log,string.format("%s %.2fs %.6f",group.Name,seconds,goal.Volume));group.Volume=goal.Volume end,
+   Cancel=function() table.insert(log,group.Name.." cancelled") end} end}
+ end}
+ local plain=load("SpatialAudio",quietEnvironment)
+ plain.bossScore(true)
+ local said=assert(plain.play(key,soundService,nil,false,1))
+ plain.stop(said)
+ plain.bossScore(false)
+ plain.bossScore(false)
+ plain.destroy()
+ local v,b=10^(-5/20),10^(-4/20)
+ local function both(seconds: number,m: number,a: number): string return string.format("Music %.2fs %.6f|Ambience %.2fs %.6f",seconds,m,seconds,a) end
+ check(table.concat(log,"|")==table.concat({both(0.8,0.8,0.7*b),both(0.25,0.8*v,0.7*v*b),both(0.8,0.8,0.7*b),both(0.8,0.8,0.7)},"|"),
+  "uncalled, the hush changes no fade, length, level or order: "..table.concat(log,"|"))
+end
+
+-- Skarn's hush
+local function near(a: number,b: number) return math.abs(a-b)<1e-9 end
+local deep=10^(-30/20)
+Audio.bossScore(true)
+local before30=cancelled
+Audio.hush(1)
+check(near(music.Volume,0.8*deep) and near(ambience.Volume,0.7*boss*deep),"a hush takes music and ambience 30 dB under their levels")
+check(cancelled==before30+2,"a hush stops the bus fades still running")
+check(soundService:FindFirstChild("Effects").Volume==1 and soundService:FindFirstChild("Dialogue").Volume==1,"a hush leaves effects and speech alone")
+line=assert(Audio.play(key,soundService,nil,false,1))
+check(near(music.Volume,0.8*deep*ducked),"a voice line during a hush stacks and does not lift it")
+Audio.stop(line)
+check(near(music.Volume,0.8*deep),"the line's end does not lift the hush")
+Audio.hush(0.5)
+check(near(music.Volume,0.8*10^(-15/20)),"half a hush is 15 dB")
+for _=1,4 do clock.wait(0.2);Audio.hush(0.5) end
+check(near(music.Volume,0.8*10^(-15/20)),"a hush holds while it is called")
+Audio.hush(0)
+check(music.Volume==0.8 and ambience.Volume==0.7*boss,"a hush of 0 brings the levels straight back")
+Audio.hush(1)
+clock.wait(1.2)
+check(music.Volume==0.8 and ambience.Volume==0.7*boss,"a hush nobody calls any more lifts by itself")
+Audio.hush(5)
+check(near(music.Volume,0.8*deep),"a hush never goes past 1")
+Audio.hush(0)
+Audio.bossScore(false)
 
 local unknown=assert(Audio.play(key,soundService,nil,false,1,"ClipLength"))
 local long=assert(Audio.play(key,soundService,nil,false,1,"ClipLength"))

@@ -193,7 +193,8 @@ local function duel(self: any, position: Vector3): boolean
 end
 
 local function updateEnvironment(self: any, position: Vector3, region: string, insideKeep: boolean, ridgeWeight: number)
-	local rain = Players.LocalPlayer:GetAttribute("AsuraWeather") == "Rain"
+	local weather = Players.LocalPlayer:GetAttribute("AsuraWeather")
+	local rain = weather == "Rain" or weather == "Storm"
 	local ellipse = LandmarkLayout.basinEllipse(bellwood, position.X, position.Z)
 	local nearBasin = region == "Forest" and ellipse <= 1 and position.Y >= basinBed - basin.Deep - 8
 	local tunnelAt = if region == "Forest" and rain then tunnelSource(position) else nil
@@ -233,7 +234,10 @@ local function updateEnvironment(self: any, position: Vector3, region: string, i
 		elseif insideKeep and ridgeWeight > 0 and Audio.id("VesperChoir") ~= "" then "VesperChoir"
 		elseif ridgeWeight > 0.3 then "ThemeVesperhold" elseif dark then "ThemeNight" else "ThemeDay"
 	score(self, theme)
-	setLoop(self, "VesperRain", ridgeWeight > 0 and rain, 0.24)
+	local falling = self.Weather and self.Weather.Falling -- 0..1 with the living weather or a fight that conducts the rain, else nil
+	setLoop(self, "VesperRain", if falling then falling > 0.05 else ridgeWeight > 0 and rain, 0.24)
+	local rainLoop = self.EnvironmentLoops.VesperRain
+	if falling and rainLoop then rainLoop.Volume = 0.3 * falling end
 	local torch = if ridgeWeight > 0 then nearestTorch(position) else nil
 	setLoop(self, "VesperTorch", torch ~= nil, 0.30, torch, 6, 45)
 	setLoop(self, "VesperCryptDrips", region == "Snowfields" and (position - crypt).Magnitude < 60, 0.34, crypt, 8, 60)

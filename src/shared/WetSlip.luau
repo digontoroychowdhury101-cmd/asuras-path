@@ -44,7 +44,7 @@ function Slip.step(state: State, wanted: Vector3, wetness: number, dt: number): 
 	end
 	local reach = (if speed < 1 then Slip.Stop else Slip.Turn) * math.min(wetness, 1)
 	-- The frame gets the leftover's mean over its own length, so the studs are the same at any frame rate.
-	local fade = dt * Slip.Sprint / reach
+	local fade = math.max(dt, 1e-6) * Slip.Sprint / reach
 	local body = wanted + carry * ((1 - math.exp(-fade)) / fade)
 	if body.Magnitude > top then body = body.Unit * top end
 	local slipping = carry ~= Vector3.zero

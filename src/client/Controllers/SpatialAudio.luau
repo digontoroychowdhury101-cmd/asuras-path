@@ -37,11 +37,22 @@ local DUCK = 10 ^ (-5 / 20)
 local BOSS_DUCK = 10 ^ (-4 / 20)
 local speaking: {[Sound]: boolean} = {}
 local ducked, bossScore = false, false
+-- A hush (Audio.hush) takes both buses down a further HUSH dB at 1; it lifts by itself once nobody has called for HUSH_LAPSE seconds.
+local HUSH, HUSH_LAPSE = 30, 0.5
+local hushed, hushKept = 0, false
+local fades: {Tween} = {}
 local function mix(seconds: number)
-	local voice = if ducked then DUCK else 1
+	local gain = (if ducked then DUCK else 1) * 10 ^ (-HUSH * hushed / 20)
+	local music, ambience = MUSIC_LEVEL * gain, AMBIENCE_LEVEL * gain * (if bossScore then BOSS_DUCK else 1)
+	if seconds <= 0 or hushed > 0 then -- the hush is set frame by frame: a fade still running would write over it
+		for _, tween in fades do tween:Cancel() end
+		table.clear(fades)
+		musicGroup.Volume, ambienceGroup.Volume = music, ambience
+		return
+	end
 	local fade = TweenInfo.new(seconds)
-	TweenService:Create(musicGroup, fade, { Volume = MUSIC_LEVEL * voice }):Play()
-	TweenService:Create(ambienceGroup, fade, { Volume = AMBIENCE_LEVEL * voice * (if bossScore then BOSS_DUCK else 1) }):Play()
+	fades = { TweenService:Create(musicGroup, fade, { Volume = music }), TweenService:Create(ambienceGroup, fade, { Volume = ambience }) }
+	for _, tween in fades do tween:Play() end
 end
 local function duck()
 	local down = next(speaking) ~= nil
@@ -166,6 +177,24 @@ function Audio.bossScore(active: boolean)
 	bossScore = active
 	mix(0.8)
 end
+-- Skarn's hush: music and ambience sink to almost nothing at 1 and stand at their own levels at 0. Call it every frame while it
+-- lasts (`quiet` is SkarnStorm's Quiet); tracks play on, so the score returns in time. Effects and speech are untouched.
+function Audio.hush(quiet: number)
+	hushKept = true
+	quiet = math.clamp(quiet, 0, 1)
+	if quiet == hushed then return end
+	local fresh = hushed == 0
+	hushed = quiet
+	mix(0)
+	if not fresh then return end
+	task.spawn(function() -- the caller may vanish mid-hush (he dies, streams out, the player leaves): never stay silent
+		while hushed > 0 do
+			hushKept = false
+			task.wait(HUSH_LAPSE)
+			if hushed > 0 and not hushKept then hushed = 0; mix(0.8) end
+		end
+	end)
+end
 function Audio.voiceKey(npc: string, node: string): string
 	return "Voice_" .. npc .. "_" .. node
 end
@@ -210,6 +239,6 @@ function Audio.stats(): {Voices: number, Sources: number}
 end
 function Audio.destroy()
 	for i = #voices, 1, -1 do release(voices[i]) end
-	table.clear(voices); table.clear(speaking); duck(); Audio.bossScore(false); zone = "Open"
+	table.clear(voices); table.clear(speaking); duck(); Audio.bossScore(false); Audio.hush(0); zone = "Open"
 end
 return Audio

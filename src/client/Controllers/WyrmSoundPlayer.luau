@@ -72,6 +72,8 @@ function Player.step(model: Model)
 				for _, s in beds do Audio.stop(s) end
 			end)
 		end
+		-- his entrance clip is set to the scene's clock when it loads late: what it leapt over is past, not one heap of sound
+		if now - was > 0.5 and map[track.Animation and track.Animation.AnimationId or ""] == "Arrival" then was = now end
 		seen[track] = now
 		local cues = track.WeightTarget > 0.5 and Sounds.Cues[map[track.Animation and track.Animation.AnimationId or ""] or ""]
 		if cues then

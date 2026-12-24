@@ -149,7 +149,17 @@ byKey["Combat:AzureWyrm"] = wyrmStorm
 Profiles.WyrmApex = table.freeze({
 	Cover = 0.96, Density = 0.81, Cloud = rgb(70, 81, 97), WindGain = 1.7, -- light B: 70% of rgb(100, 116, 138)
 	Sea = rgb(181, 197, 218), Lightning = rgb(176, 180, 188), LightningCore = rgb(242, 245, 250), -- white-hot core, iron-grey arcs, never blue (BOSS_SHEETS 6)
+	Hush = 0.2, -- stops of exposure lost while his weather hangs still: a grey card's camera face goes from 101 to about 93 (from the two
+	-- card readings of light B; not measured itself), and the limit is 90
 })
+-- `p` with its light sunk by `share` (0..1). Only the exposure moves, so everything keeps its contrast to everything else.
+function Profiles.hushed(p: any, share: number): any
+	if share <= 0 then return p end
+	local out = table.clone(p)
+	out.Lighting = table.clone(p.Lighting)
+	out.Lighting.ExposureCompensation -= Profiles.WyrmApex.Hush * share
+	return out
+end
 Profiles.Biomes = table.freeze(table.clone(combat))
 
 function Profiles.get(key: string): any
@@ -232,13 +242,23 @@ local weather: { [string]: any } = {
 	-- colour. No precipitation and no particles of its own; the only magic is lavender light at the ravine's holy sites (Profiles.Gloam).
 	Gloam = { Density = 0.03, Haze = 0.7, Rays = 0.3, Fill = 0.95, Sat = -0.04, Wind = 0.6, Tint = rgb(196, 222, 238), Amount = 0.4,
 		Mist = rgb(112, 170, 214), Decay = rgb(74, 108, 150), Shadow = rgb(30, 48, 78) },
+	Storm = { Density = 0.16, Haze = 1.1, Rays = 0, Fill = 0.78, Sat = -0.22, Wind = 1.9, Tint = rgb(172, 184, 204), Amount = 0.55, Precip = "Rain" },
+	Fog = { Density = 0.3, Haze = 1.4, Rays = 0, Fill = 1, Sat = -0.2, Wind = 0.4, Tint = rgb(206, 212, 216), Amount = 0.45 },
 }
-Profiles.WeatherStates = table.freeze({ "Clear", "Overcast", "Rain", "Snow", "Dust", "Gloam" })
+-- Storm and Fog fall only with Profiles.Living on. The dice step 0.133 of the way round this list each slot, so its order is the
+-- weather's story: clear, overcast, rain, storm (or snow), fog, clear, one round in about 38 minutes.
+Profiles.WeatherStates = table.freeze({ "Clear", "Overcast", "Rain", "Storm", "Snow", "Dust", "Gloam", "Fog" })
 -- Lavender light at Amberfall's holy sites while Gloam holds (OverworldAmbience, by ambience().Lavender). Sites are altar or node ids.
 Profiles.Gloam = table.freeze({ Color = rgb(184, 156, 240), Range = 36, Brightness = 1.3, Lift = 8,
 	Sites = table.freeze({ "Altar_RavineOverlook", "G5_MonasteryRim", "G3_Grotto" }) })
 Profiles.Weather = weather
 -- Odds per slot. Bellwood is the humid windward side; Amberfall and the Saltreach sit in the rain shadow (no rain).
+-- What each state adds to the cloud deck (Profiles.clouds): cover, density, colour.
+local deckWeather: { [string]: any } = {
+	Clear = { 0, 0, rgb(255, 255, 255) }, Overcast = { 0.12, 0.15, rgb(206, 211, 220) }, Rain = { 0.18, 0.3, rgb(150, 156, 168) },
+	Snow = { 0.14, 0.2, rgb(214, 220, 232) }, Dust = { -0.08, -0.1, rgb(240, 216, 182) }, Gloam = { 0.06, 0.08, rgb(170, 196, 224) },
+	Storm = { 0.24, 0.42, rgb(104, 110, 124) }, Fog = { 0.1, 0.1, rgb(212, 216, 220) },
+}
 local climate: { [string]: { [string]: number } } = {
 	Forest = { Clear = 0.4, Overcast = 0.25, Rain = 0.35 },
 	GoldenRavine = { Clear = 0.5, Overcast = 0.2, Dust = 0.15, Gloam = 0.15 }, -- Gloam: the cool alternate look, Amberfall only
@@ -252,6 +272,25 @@ local function smooth(t: number): number
 	t = math.clamp(t, 0, 1)
 	return t * t * (3 - 2 * t)
 end
+
+-- Weather that comes, stays and leaves (creator, 24 Dec 2026; evidence/cloud-gpu/WEATHER_PLAN.md). One switch, off: the old one-minute
+-- blend and the old climate then hold exactly. Windows are seconds after a slot begins: clouds and wind first, then the light, then the
+-- drops; leaving, the drops stop first and the clouds open last. All of it follows from the shared clock, so a late joiner is in step.
+Profiles.Living = {
+	Enabled = false,
+	Close = { 0, 40 }, Open = { 35, 90 }, Light = { 20, 65 }, Start = { 45, 90 }, Stop = { 0, 35 },
+	Wet = { 45, 105 }, Dry = { 35, 215 }, -- the ground: soaked a minute after the first drops, dry three minutes after the last (inside one slot)
+	Fall = { Rain = 0.6, Storm = 1, Snow = 1, Dust = 1 } :: { [string]: number }, -- share of WeatherController's full rate
+	FogSight = 0.4, -- share of an ordinary foe's sight that full fog takes (Combat, 24 Dec); hearing, bosses and a fight already begun keep theirs
+	Ease = 1 / 8, -- the most a share may move per second for one player (a border at a sprint, a teleport)
+	Strike = { From = 60, Every = 26, Within = 14 }, -- one strike per Every seconds, somewhere in the first Within: 12 to 40 s apart
+	Climate = {
+		Forest = { Clear = 0.34, Overcast = 0.18, Rain = 0.2, Storm = 0.16, Fog = 0.12 },
+		Snowfields = { Clear = 0.28, Overcast = 0.18, Snow = 0.42, Fog = 0.12 },
+		MountainAscent = { Clear = 0.24, Overcast = 0.24, Storm = 0.14, Snow = 0.26, Fog = 0.12 }, -- Skarn's mountain: the most storms with the least rain
+	} :: { [string]: { [string]: number } },
+}
+local Living = Profiles.Living
 
 -- Added on top of the deep wood along a sunken lane (compose input.Lane). The 16 Dec take sank trunks and ferns to near-black at
 -- noon: the lane lifts the shade fill and exposure, and its haze is pale, so the second and third rows of trunks fade lighter than the first.
@@ -304,7 +343,7 @@ local function roll(region: string, slot: number): string
 	for i = 1, #region do seed = (seed * 31 + string.byte(region, i)) % 1000003 end
 	local x = (slot * 73856093 + seed * 19349663) % 2147483647
 	x = (x * 48271) % 2147483647
-	local r, odds, acc = x / 2147483647, climate[region], 0
+	local r, odds, acc = x / 2147483647, (if Living.Enabled then Living.Climate[region] else nil) or climate[region], 0
 	for _, state in Profiles.WeatherStates do
 		acc += if odds then odds[state] or 0 else 0
 		if r <= acc then return state end
@@ -337,6 +376,98 @@ function Profiles.weatherBlend(weights: { [string]: number }, t: number): { [str
 		end
 	end
 	return mix
+end
+
+-- The living weather: this slot's state, the one before it and the seconds since the change.
+local function change(region: string, t: number): (string, string, number)
+	local length = Profiles.Clock.SlotLength
+	local slot = math.floor(math.max(t, 0) / length)
+	return roll(region, slot), roll(region, math.max(slot - 1, 0)), math.max(t, 0) - slot * length
+end
+local function window(u: number, w: { number }): number
+	return smooth((u - w[1]) / (w[2] - w[1]))
+end
+local function living(region: string, t: number): { Sky: { [string]: number }, Light: { [string]: number }, Fall: { [string]: number }, Wet: number }
+	local now, before, u = change(region, t)
+	local function mix(s: number): { [string]: number }
+		local out = { [now] = s }
+		out[before] = (out[before] or 0) + (1 - s)
+		return out
+	end
+	local closing = deckWeather[now][1] >= deckWeather[before][1]
+	local fall: { [string]: number } = {}
+	for _, state in { before, now } do
+		local kind = weather[state].Precip
+		if kind and not fall[kind] then
+			local from = if weather[before].Precip == kind then Living.Fall[before] else 0
+			local to = if weather[now].Precip == kind then Living.Fall[now] else 0
+			fall[kind] = from + (to - from) * window(u, if to >= from then Living.Start else Living.Stop)
+		end
+	end
+	local wetNow, wetBefore = weather[now].Precip == "Rain", weather[before].Precip == "Rain"
+	local wet = if wetNow then (if wetBefore then 1 else window(u, Living.Wet)) elseif wetBefore then 1 - window(u, Living.Dry) else 0
+	return { Sky = mix(window(u, if closing then Living.Close else Living.Open)), Light = mix(window(u, Living.Light)), Fall = fall, Wet = wet }
+end
+
+-- What the weather is at a place (region weights from Overworld.blendAt): state shares for the sky and for the light, 0..1 of each kind
+-- falling, and how wet the ground is. nil while the switch is off.
+function Profiles.weatherAt(weights: { [string]: number }, t: number): any?
+	if not Living.Enabled then return nil end
+	local out: any = { Sky = {}, Light = {}, Fall = {}, Wet = 0 }
+	for region, w in weights do
+		local at = living(region, t)
+		for _, part in { "Sky", "Light", "Fall" } do
+			for key, share in (at :: any)[part] do out[part][key] = (out[part][key] or 0) + w * share end
+		end
+		out.Wet += w * at.Wet
+	end
+	return out
+end
+
+-- One player's weather, moved from what they saw toward what is, by `step` at most in its fastest share: nothing jumps at a border or after
+-- a teleport, and shares that sum to 1 still do.
+function Profiles.toward(seen: any?, is: any, step: number): any
+	if not seen then return is end
+	local out: any = { Wet = seen.Wet + math.clamp(is.Wet - seen.Wet, -step, step) }
+	for _, part in { "Sky", "Light", "Fall" } do
+		local keys: { [string]: boolean }, far = {}, 0
+		for _, side in { seen[part], is[part] } do
+			for key in side do keys[key] = true end
+		end
+		for key in keys do far = math.max(far, math.abs((is[part][key] or 0) - (seen[part][key] or 0))) end
+		local k = if far > step then step / far else 1
+		out[part] = {}
+		for key in keys do
+			local a, b = seen[part][key] or 0, is[part][key] or 0
+			local v = if k == 1 then b else a + (b - a) * k
+			if v > 1e-4 then out[part][key] = v end
+		end
+	end
+	return out
+end
+
+-- The storm's strikes over `region` in (from, to], the same for every player: the world time of each and its place as 0..1 across and along
+-- the region's box.
+function Profiles.strikes(region: string, from: number, to: number): { { Time: number, U: number, V: number } }
+	local out = {}
+	if not Living.Enabled then return out end
+	local S = Living.Strike
+	local function dice(cell: number, salt: number): number -- squared twice, or two salts would only ever differ by a constant
+		local prime = 67108859
+		local h = (cell * 8 + salt) * 48271 % prime
+		h = (h * h + cell + salt * 16807) % prime
+		return h * h % prime / prime
+	end
+	for cell = math.max(math.floor(from / S.Every), 0), math.floor(to / S.Every) do
+		local at = (cell + dice(cell, 1) * S.Within / S.Every) * S.Every
+		if at > from and at <= to then
+			local now, before, u = change(region, at)
+			if now == "Storm" and (before == "Storm" or u >= S.From) then
+				table.insert(out, { Time = at, U = dice(cell, 2), V = dice(cell, 3) })
+			end
+		end
+	end
+	return out
 end
 
 -- Weighted average of whole profiles (every profile() has the same shape; numbers and colours only).
@@ -451,7 +582,7 @@ local function folded(time: number, stars: number): number
 	return if stars > 0 then (hour + ((12 - hour) % 24 - 12) * stars) % 24 else hour
 end
 -- input: { Weights = Overworld.blendAt(...) or nil outside the overworld, Time = world seconds, Mix = weather mix,
---          Sheltered, Comfort, Vesperhold, Basin, Canopy, Lane, Cavern, WyrmApex, Stars (0..1 weights), Boss = { Phase, Arena } }.
+--          Sky and Fall = weatherAt's (living weather only), Sheltered, Comfort, Vesperhold, Basin, Canopy, Lane, Cavern, WyrmApex, Stars (0..1 weights), Boss = { Phase, Arena } }.
 -- Returns the Lighting-child profile (nil = not the open overworld: lobby and domain keep their own path) and
 -- { Hour, Daylight, Precip = { Rain/Snow/Dust = 0..1 }, WindGain }.
 function Profiles.compose(input: any): (any?, any)
@@ -473,6 +604,11 @@ function Profiles.compose(input: any): (any?, any)
 	local mix = if input.Sheltered or stars > 0.5 then { Clear = 1 } else (input.Mix or { Clear = 1 })
 	local density, haze = p.CB_Atmosphere.Density, p.CB_Atmosphere.Haze
 	local precip, gain = applyWeather(p, mix, input.Comfort == true)
+	if input.Fall and not (input.Sheltered or stars > 0.5) then -- the living weather: drops and wind keep their own time, not the light's
+		precip, gain = {}, 0
+		for kind, share in input.Fall do precip[kind] = share * (if input.Comfort then 0.35 else 1) end
+		for state, w in input.Sky do gain += weather[state].Wind * w end
+	end
 	local ridge = input.Vesperhold or 0
 	if ridge > 0 then
 		local fog = p.CB_Atmosphere
@@ -594,10 +730,6 @@ local deck: { [string]: { number } } = {
 	-- Studio win-80: the engine draws almost nothing below ~0.55 cover and a closed lid near 0.9; 0.68 / 0.45 is broken cumulus.
 	Forest = { 0.67, 0.45 }, GoldenRavine = { 0.62, 0.4 }, AridBasin = { 0.57, 0.34 }, Snowfields = { 0.67, 0.48 }, MountainAscent = { 0.72, 0.52 },
 }
-local deckWeather: { [string]: any } = {
-	Clear = { 0, 0, rgb(255, 255, 255) }, Overcast = { 0.12, 0.15, rgb(206, 211, 220) }, Rain = { 0.18, 0.3, rgb(150, 156, 168) },
-	Snow = { 0.14, 0.2, rgb(214, 220, 232) }, Dust = { -0.08, -0.1, rgb(240, 216, 182) }, Gloam = { 0.06, 0.08, rgb(170, 196, 224) },
-}
 Profiles.RidgeDeck = table.freeze({ Density = 0.82, Color = rgb(88, 90, 99) })
 function Profiles.clouds(input: any): { Cover: number, Density: number, Color: Color3 }?
 	if not input.Weights then return nil end
@@ -611,7 +743,11 @@ function Profiles.clouds(input: any): { Cover: number, Density: number, Color: C
 		local m = deckWeather[state]
 		if m and w > 0 then
 			cover += m[1] * w; density += m[2] * w
-			color = color:Lerp(m[3], w)
+			if Living.Enabled then -- the weighted mean; the older chain of blends depends on the table's order, and so jumped at borders
+				color = Color3.new(color.R + (m[3].R - 1) * w, color.G + (m[3].G - 1) * w, color.B + (m[3].B - 1) * w)
+			else
+				color = color:Lerp(m[3], w)
+			end
 		end
 	end
 	local ridge = input.Vesperhold or 0
@@ -654,7 +790,7 @@ function Profiles.ambience(input: any): { [string]: number }?
 	local day = smooth((s + 0.15) / 0.4)
 	local dark = smooth((-s + 0.02) / 0.25)
 	local mix = input.Mix or { Clear = 1 }
-	local wet = math.clamp((mix.Rain or 0) + (mix.Snow or 0), 0, 1)
+	local wet = math.clamp((mix.Rain or 0) + (mix.Storm or 0) + (mix.Snow or 0), 0, 1)
 	local clear = mix.Clear or 0
 	local out: { [string]: number } = {}
 	for _, kind in Profiles.AmbienceKinds do
@@ -668,7 +804,7 @@ function Profiles.ambience(input: any): { [string]: number }?
 		elseif kind == "Leaves" then v *= 1 - 0.3 * wet
 		elseif kind == "Fireflies" then v *= dark * (1 - wet) * (1 - (mix.Dust or 0))
 		elseif kind == "Glitter" then v *= day * clear * (1 - (mix.Snow or 0)) -- diamond dust needs clear cold sun; in snowfall it read as big star flakes
-		elseif kind == "Wisps" then v *= dark * (1 - 0.5 * (mix.Rain or 0)) -- spirits keep to the snow and the salt pan
+		elseif kind == "Wisps" then v *= dark * (1 - 0.5 * ((mix.Rain or 0) + (mix.Storm or 0))) -- spirits keep to the snow and the salt pan
 		elseif kind == "Spores" then v *= dark * (1 - 0.8 * wet) end
 		if input.Sheltered and (kind == "Leaves" or kind == "Glitter") then v = 0 end
 		if input.Comfort then v *= 0.4 end

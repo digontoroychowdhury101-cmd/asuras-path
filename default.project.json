@@ -1526,6 +1526,9 @@
             "MasteryEffects": {
               "$path": "src/client/Controllers/MasteryEffects.luau"
             },
+            "StormSky": {
+              "$path": "src/client/Controllers/StormSky.luau"
+            },
             "WeatherController": {
               "$path": "src/client/Controllers/WeatherController.luau"
             },
@@ -1594,9 +1597,6 @@
             },
             "FighterAnimations": {
               "$path": "src/client/Controllers/FighterAnimations.luau"
-            },
-            "RootFollow": {
-              "$path": "src/client/Controllers/RootFollow.luau"
             },
             "QiVfx": {
               "$path": "src/client/Controllers/QiVfx.luau"

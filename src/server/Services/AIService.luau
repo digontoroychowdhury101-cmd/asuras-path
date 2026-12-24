@@ -38,6 +38,7 @@ local Spacing = require(Shared.Shared.MobSpacing)
 local Tactics = require(Shared.Shared.FoeTactics)
 local GuardRoster = require(Shared.Shared.GuardRoster)
 local ThreatCode = require(Shared.Shared.ThreatCode)
+local Environment = require(script.Parent.EnvironmentService)
 
 type Entity = Characters.Entity
 type MobDef = World.MobDef
@@ -430,6 +431,8 @@ local function perceive(agent: Agent, self: Entity, now: number): (Entity?, Vect
 	local origin = self.Root.Position
 	local look = flatUnit(self.Root.CFrame.LookVector)
 	local cosHalf = math.cos(math.rad(profile.FieldOfView) * 0.5)
+	-- Fog shortens the noticing, never a fight that has begun (a foe on the alert already has a target, so the mode decides).
+	local sight = profile.SightRange * (if agent.Boss or agent.Mode == "Engage" or agent.Mode == "Combat" then 1 else Environment.Sight(origin))
 	local best: Entity? = nil
 	local bestDistance = math.huge
 	local heard: Vector3? = nil
@@ -437,7 +440,7 @@ local function perceive(agent: Agent, self: Entity, now: number): (Entity?, Vect
 		if isTargetable(agent, e) and e.Model.Parent and not spared(agent, e) then
 			local offset = e.Root.Position - origin
 			local distance = offset.Magnitude
-			if distance <= profile.SightRange then
+			if distance <= sight then
 				local inCone = profile.FieldOfView >= 360 or distance <= CLOSE_DETECT or look:Dot(flatUnit(offset)) >= cosHalf
 				if inCone and distance < bestDistance and lineOfSight(origin + LOS_HEIGHT, e.Root.Position + LOS_HEIGHT) then
 					best, bestDistance = e, distance

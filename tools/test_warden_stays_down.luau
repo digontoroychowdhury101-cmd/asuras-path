@@ -156,7 +156,7 @@ local function server(cleared: { [number]: boolean }, wired: boolean?)
 		end })
 	end
 	local servers = {
-		CharacterService = Characters, PartyService = { PartyIdOf = function() return nil end },
+		CharacterService = Characters, PartyService = { PartyIdOf = function() return nil end }, EnvironmentService = { Sight = function() return 1 end },
 		BossAttackService = { lastImpact = function() return nil end },
 		BossTactics = { reset = noop, step = function() return false end, hold = noop },
 		BossDuo = { members = function() return {} end, alive = function() return nil end },
@@ -518,7 +518,7 @@ do
 	local handlers = luau.load(string.sub(world, first, after) .. "\nreturn { onPartyKill, onEvent }", { environment = {
 		PartyScaling = mods.PartyScaling,
 		Progression = mods.ProgressionRules,
-		PartyService = { PartyIdOf = function() return nil end },
+		PartyService = { PartyIdOf = function() return nil end }, EnvironmentService = { Sight = function() return 1 end },
 		Characters = { GetEntity = function(id) return bodies[id] end, GetFighter = function(id) return bodies[id].Fighter end,
 			IsInDuel = function() return false end, Cue = function(kind, id) table.insert(cues, kind .. ":" .. tostring(id)) end },
 		AI = { GetAgent = function() return agent end, Earned = function(_, userId, killerId) return ledger:earned(userId, killerId) end },

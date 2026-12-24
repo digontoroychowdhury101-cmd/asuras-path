@@ -16,9 +16,6 @@ local Portrait = require(script.Parent.PortraitCamera)
 local Effects = require(Shared:WaitForChild("Shared"):WaitForChild("EffectsPreference") :: ModuleScript) :: any
 local Strike = require(Shared:WaitForChild("Simulation"):WaitForChild("StrikeGeometry") :: ModuleScript)
 local Clearance = require(script.Parent.CameraClearance)
--- Optional, as in FighterAnimations: a test scene passes a Parent without RootFollow.
-local followSource: any = if typeof(script.Parent) == "Instance" then (script.Parent :: Instance):FindFirstChild("RootFollow") else nil
-local RootFollow: any = if followSource then require(followSource) else nil
 
 type WorldState = WorldState.WorldState
 type Entity = WorldState.Entity
@@ -240,23 +237,13 @@ end
 -- Lock-on
 -------------------------------------------------------------------------------------------------
 
--- Where this client draws a fighter. An NPC's or boss's root arrives about 25 times a second; with RootFollow on its
--- body is drawn between and ahead of those updates, and the lock point, the target pick and the aim follow the body the
--- player sees. With the follow off, out of range or for a player, this is the replicated root. Lock range and break
--- range stay on the replicated root.
-local function drawnPosition(entity: Entity): Vector3
-	local drawn = if RootFollow then RootFollow.drawnPosition(entity.Model) else nil
-	return drawn or (entity.Root :: BasePart).Position
-end
-Controller.drawnPosition = drawnPosition
-
 local function targetPoint(entity: Entity): Vector3?
 	local root = entity.Root
 	if not root then
 		return nil
 	end
 	local height = if entity.Boss then 2.4 else 1.2
-	return drawnPosition(entity) + Vector3.new(0, height, 0)
+	return root.Position + Vector3.new(0, height, 0)
 end
 
 function Controller.Candidates(self: CameraController): { Entity }
@@ -267,7 +254,7 @@ function Controller.Candidates(self: CameraController): { Entity }
 		if self.State:IsHostile(entity) and self.State:IsAlive(entity) and entity.Root then
 			local root = entity.Root :: BasePart
 			if (root.Position - origin).Magnitude <= LOCK_RANGE then
-				local at, onScreen = self.Camera:WorldToViewportPoint(drawnPosition(entity))
+				local at, onScreen = self.Camera:WorldToViewportPoint(root.Position)
 				if onScreen or (self.Locked and at.Z > 0) then -- locked on, a foe just past the picture's edge can still be switched to
 					table.insert(list, entity)
 				end
@@ -298,7 +285,7 @@ function Controller.ToggleLock(self: CameraController)
 	local best: Entity? = nil
 	local bestScore = math.huge
 	for _, entity in self:Candidates() do
-		local screen = self.Camera:WorldToViewportPoint(drawnPosition(entity))
+		local screen = self.Camera:WorldToViewportPoint((entity.Root :: BasePart).Position)
 		local score = (Vector2.new(screen.X, screen.Y) - center).Magnitude + screen.Z * 4
 		if score < bestScore then
 			best, bestScore = entity, score
@@ -319,12 +306,12 @@ function Controller.SwitchTarget(self: CameraController, side: number)
 	if now - self.LastSwitch < SWITCH_COOLDOWN then
 		return
 	end
-	local origin = self.Camera:WorldToViewportPoint(drawnPosition(current))
+	local origin = self.Camera:WorldToViewportPoint(current.Root.Position)
 	local best: Entity? = nil
 	local bestGap = math.huge
 	for _, entity in self:Candidates() do
 		if entity.Id ~= current.Id then
-			local screen = self.Camera:WorldToViewportPoint(drawnPosition(entity))
+			local screen = self.Camera:WorldToViewportPoint((entity.Root :: BasePart).Position)
 			local dx = screen.X - origin.X
 			if dx * side > 0 and math.abs(dx) < bestGap then
 				best, bestGap = entity, math.abs(dx)
@@ -550,8 +537,8 @@ function Controller.Update(self: CameraController, dt: number)
 	local sprinting = snap ~= nil and snap.Sprinting and snap.State == "Idle" and Vector3.new(pace.X, 0, pace.Z).Magnitude > SPRINT_PACE
 	stepSpring(self.MovementFov, if self.Gliding then 10 elseif sprinting then Effects.motion(SPRINT_FOV) else 0, 10, dt)
 	local finishing = snap ~= nil and snap.State == "DeathblowAttacker" and snap.StateElapsed + (own.Age or 0) + os.clock() - (own.UpdatedAt or 0) < FINISH_BACK
-	local apart = if target and target.Root then (drawnPosition(target) - root.Position) * Vector3.new(1, 0, 1) else nil
-	local above = apart and target and drawnPosition(target).Y - root.Position.Y > BIG_ABOVE * target.Model:GetScale()
+	local apart = if target and target.Root then ((target.Root :: BasePart).Position - root.Position) * Vector3.new(1, 0, 1) else nil
+	local above = apart and target and (target.Root :: BasePart).Position.Y - root.Position.Y > BIG_ABOVE * target.Model:GetScale()
 	self.Aloft = if above then self.Aloft or self.Clock else nil
 	if self.Aloft and self.Clock - self.Aloft > LEAP then apart = nil end -- flying over, not close
 	local close = if apart then math.clamp((DUEL_FAR - apart.Magnitude) / (DUEL_FAR - DUEL_NEAR), 0, 1) else 0
@@ -618,7 +605,7 @@ function Controller.Update(self: CameraController, dt: number)
 			local foes, move = {}, humanoid.MoveDirection
 			for _, entity in self.State.Entities do
 				if entity.Root and entity ~= own and self.State:IsHostile(entity) and self.State:IsAlive(entity) then
-					local offset = Controller.drawnPosition(entity) - root.Position
+					local offset = (entity.Root :: BasePart).Position - root.Position
 					if math.abs(offset.Y) < GUARD_HEIGHT then table.insert(foes, { entity.Id, offset.X, offset.Z }) end
 				end
 			end
@@ -694,7 +681,7 @@ function Controller.Update(self: CameraController, dt: number)
 
 	local turn = 0
 	if target and target.Root then
-		local a, b = rotation:VectorToObjectSpace(root.Position - position), rotation:VectorToObjectSpace(drawnPosition(target) - position)
+		local a, b = rotation:VectorToObjectSpace(root.Position - position), rotation:VectorToObjectSpace((target.Root :: BasePart).Position - position)
 		if a.Z < -1 and b.Z < -1 then
 			turn = math.clamp(-(math.atan2(a.X, -a.Z) + math.atan2(b.X, -b.Z)) / 2, -CENTRE_MAX / CENTRE_SHARE, CENTRE_MAX / CENTRE_SHARE)
 			turn *= CENTRE_SHARE * Effects.motion(1) * self.Duel.Value
@@ -736,7 +723,7 @@ function Controller.Heading(self: CameraController): CFrame
 	local own, target = self.State:Own(), self:LockedEntity()
 	local root, look = own and own.Root, view.LookVector * Vector3.new(1, 0, 1)
 	if not root or look.Magnitude < 1e-3 or self.BossShotState or self.DialogueFrame then return view end
-	local to = if target and target.Root then (drawnPosition(target) - root.Position) * Vector3.new(1, 0, 1) else Vector3.zero
+	local to = if target and target.Root then ((target.Root :: BasePart).Position - root.Position) * Vector3.new(1, 0, 1) else Vector3.zero
 	local yaw: number? = if to.Magnitude >= 1 then yawOf(to)
 		elseif self.Return or math.abs(self.SideYaw.Value) + math.abs(self.Centre.Value) > 0.01 then self.Yaw.Value else nil
 	if not yaw then return view end

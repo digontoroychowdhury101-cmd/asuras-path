@@ -296,10 +296,13 @@ local atmosCalls = {}
 local atmosphereStub = { new = function() return { Flash = 0, Update = function(_, weight) table.insert(atmosCalls, weight) end, Destroy = function() table.insert(atmosCalls, "destroyed") end } end }
 local ambienceCalls = {}
 local ambienceStub = { new = function() return { Update = function(_, _dt, _at, rates) if rates then table.insert(ambienceCalls, rates) end end, Destroy = function() table.insert(ambienceCalls, "destroyed") end } end }
-local modules = { CourtAftermath = load("src/shared/CourtAftermath.luau"), LandmarkLayout = load("src/shared/LandmarkLayout.luau"), VesperholdAtmosphere = atmosphereStub, OverworldAmbience = ambienceStub, Config = Config, Overworld = Overworld, EnvironmentProfiles = Profiles, Wind = Wind, EffectsPreference = { reducedMotion = function() return reducedMotion end, reduced = function() return reducedEffects end } }
+local modules = { CourtAftermath = load("src/shared/CourtAftermath.luau"), LandmarkLayout = load("src/shared/LandmarkLayout.luau"), VesperholdAtmosphere = atmosphereStub, OverworldAmbience = ambienceStub, Config = Config, Overworld = Overworld, EnvironmentProfiles = Profiles, Wind = Wind, EffectsPreference = { MoodMinHold = 1, reducedMotion = function() return reducedMotion end, reduced = function() return reducedEffects end } }
 local services = { Players = { LocalPlayer = player }, CollectionService = CollectionService, ReplicatedStorage = { WaitForChild = function() return shared end } }
 local controllers = newInstance("Folder")
-controllers.VesperholdAtmosphere, controllers.OverworldAmbience = "VesperholdAtmosphere", "OverworldAmbience"
+controllers.VesperholdAtmosphere, controllers.OverworldAmbience, controllers.StormSky = "VesperholdAtmosphere", "OverworldAmbience", "StormSky"
+local stormCalls, stormFlash = {}, 0
+modules.StormSky = { Deck = 0.5, Pale = roblox.Color3.fromRGB(214, 224, 255), new = function() return { Flash = 0, Destroy = function() table.insert(stormCalls, "destroyed") end,
+	Update = function(self, _dt, _t, region, storm, _at, _day, roofed) self.Flash = stormFlash; table.insert(stormCalls, { Region = region, Storm = storm, Roofed = roofed }) end } end }
 local wyrmScript = newInstance("ModuleScript")
 wyrmScript.Name, wyrmScript.Parent = "WyrmApexAtmosphere", controllers
 local wyrmEffects = load("src/shared/EffectsPreference.luau", { task = require("@lune/task") })
@@ -413,6 +416,222 @@ weather:Sample()
 weather:Reset()
 parts, emitters = counts(weather)
 check("Reset leaves nothing behind", parts == 0 and emitters == 0 and not weather.Active)
+-- Rain in a boss fight, conducted by the fight (Controller.Conduct): only in its own fight, leaning, hanging, on spots, gone afterwards.
+do
+	local V = roblox.Vector3
+	local fight = Weather.new({ Own = state.Own, Entities = {} })
+	local court = Overworld.Courts.AzureWyrm
+	local C, floor = court.Arena.Center, court.Floor
+	place(C.X, floor + 3, C.Z + 40) -- the player stands south of him
+	player:SetAttribute("AsuraEncounter", "AzureWyrm")
+	local is, asked = nil, nil
+	local function sample(at, time) asked = { at, time }; return is end
+	local function run(seconds) for _ = 1, math.floor(seconds * 60 + 0.5) do now += 1 / 60; fight:Update(1 / 60) end end
+	local function dry() local a, b = counts(fight); return a == 0 and b == 0 end
+	fight:Sample()
+	run(0.5)
+	check("a fight without a conductor stays dry", dry())
+	is = { Wind = V.new(0, 0, 14), Rain = 1 }
+	fight:Conduct("SovereignWu", sample)
+	run(0.3)
+	check("another fight's conductor is not even asked here", dry() and asked == nil)
+	fight:Conduct("AzureWyrm", sample)
+	run(0.1)
+	local full = Weather.Kinds.Rain.Rate
+	local function all() local n, rate, list = 0, 0, {}; for _, b in fight.Conducted or {} do n += 1; rate += b.Rain.Rate; table.insert(list, b) end; return n, rate, list end
+	local _, rate, list = all()
+	local open = list[1]
+	check("asked for where he stands, in server time", asked[1] == own.Root.Position and near(asked[2], now, 1e-9))
+	check("his fight: one rain at the full rate, inside the budget", #list == 1 and near(rate, full, 1e-6) and full * Weather.Kinds.Rain.Life <= Weather.Budget)
+	check("it leans with his wind, away from him", open.Rain.Acceleration.Z > 1 and near(open.Rain.Acceleration.X, 0, 1e-6) and open.Rain.Acceleration.Y < 0)
+	local mild = open.Rain.Acceleration.Z
+	is = { Wind = V.new(0, 0, 45), Rain = 1 }
+	run(0.1)
+	check("a stronger wind leans it more; grass and cloth follow the same wind", open.Rain.Acceleration.Z > mild * 2 and near(fight.Wind.Speed, 45, 1e-6) and near(fight.Wind.Z, 45, 1e-6))
+	fight:Sample()
+	check("and the sky's own sample does not take the wind back", near(fight.Wind.Speed, 45, 1e-6))
+	is = { Wind = V.new(0, 0, -30), Rain = 0.2 }
+	run(0.1)
+	check("breathing in: thinner, leaning to him, the same drops", open.Rain.Acceleration.Z < -1 and near(open.Rain.Rate, full * 0.2, 1e-6) and (all()) == 1)
+	is = { Wind = V.zero, Rain = 1, Still = true }
+	run(0.1)
+	check("the hush: every drop slows down", open.Rain.TimeScale > 0.5 and open.Rain.TimeScale < 0.7)
+	run(0.2)
+	check("and hangs", open.Rain.TimeScale == 0)
+	local spots = {}
+	for k = 1, 7 do spots[k] = V.new(C.X + k * 12, floor, C.Z) end
+	is = { Wind = V.zero, Rain = 1, Spots = spots, SpotRadius = 10 }
+	run(0.1)
+	local n
+	n, rate = all()
+	check("seven spots, together no more than one rain; the open rain falls on and only finishes", n == 8 and near(rate, full, 1e-6) and open.Rain.TimeScale > 0.9 and open.Rain.Rate == 0)
+	run(1.5)
+	local seventh = fight.Conducted[spots[7]]
+	check("then nothing falls outside them", (all()) == 7 and open.Part.Dead)
+	check("a spot stands on its place, as wide as it was told, and falls straight", near(seventh.Part.CFrame.X, spots[7].X) and near(seventh.Part.CFrame.Y, floor + 22)
+		and seventh.Part.Size.X == 20 and near(seventh.Rain.Acceleration.Z, 0, 1e-9))
+	local struck = fight.Conducted[spots[1]]
+	table.remove(spots, 1)
+	run(0.1)
+	check("one struck: no new drops there, the others stay the same", struck.Rain.Rate == 0 and fight.Conducted[spots[6]] == seventh and near(seventh.Rain.Rate, full / 6, 1e-6))
+	reducedEffects = true
+	fight:Sample()
+	run(1.5)
+	check("reduced effects leave the warning whole", near(select(2, all()), full, 1e-6))
+	is = { Wind = V.zero, Rain = 1 }
+	run(1.5)
+	check("and thin the open rain", (all()) == 1 and near(select(2, all()), full * 0.35, 1e-6))
+	reducedEffects = false
+	is = nil
+	run(0.1)
+	check("nothing from the conductor: no new drops, those in the air finish their way", (all()) == 1 and near(select(2, all()), 0))
+	run(1.5)
+	check("then nothing falls", dry() and fight.Conducted == nil)
+	is = { Wind = V.zero, Rain = 1 }
+	run(0.1)
+	player:SetAttribute("AsuraEncounter", nil)
+	run(1.5)
+	check("the fight over, nothing of it is left", dry() and fight.Conducted == nil)
+	fight:Sample()
+	check("and the world's own wind is back", near(fight.Wind.Speed, P.Speed * fight.Info.WindGain, 1e-6))
+	player:SetAttribute("AsuraEncounter", "AzureWyrm")
+	run(0.1)
+	fight:Destroy()
+	check("nor after Destroy", dry())
+	player:SetAttribute("AsuraEncounter", nil)
+	now = epoch + rainAt
+	place(-3000, 140, -2000)
+end
+-- The living weather (Profiles.Living, off by default; its rules are in test_living_weather) through this controller.
+do
+	Profiles.Living.Enabled = true
+	local before, stormAt = now, nil
+	for slot = 1, 1000 do
+		local t = slot * slotLength + slotLength * 0.7
+		if Profiles.weatherAt({ Forest = 1 }, t).Light.Storm == 1 and Profiles.weatherAt({ AridBasin = 1 }, t).Light.Clear == 1 then stormAt = t; break end
+	end
+	now = epoch + stormAt
+	local live = Weather.new(state)
+	live:Sample()
+	local drops = live.Fx and live.Fx:FindFirstChild("Rain")
+	check("a storm in the Bellwood: full rain within the budget, wet ground, its own name", drops ~= nil and near(drops.Rate, Weather.Kinds.Rain.Rate, 1e-6)
+		and drops.Rate * Weather.Kinds.Rain.Life <= Weather.Budget and live.Live.Wet == 1 and player:GetAttribute("AsuraWeather") == "Storm")
+	check("the storm's wind reaches the one wind sample", near(live.Wind.Speed, P.Speed * Profiles.Weather.Storm.Wind, 1e-6))
+	check("the ground underfoot is told as wet", player:GetAttribute("AsuraWetness") == 1)
+	live:Update(0.01)
+	local seen = stormCalls[#stormCalls]
+	check("lightning is told of the full storm, and the rain is loud", type(seen) == "table" and seen.Region == "Forest" and seen.Storm == 1 and not seen.Roofed and live.Falling == 1)
+	roofHit = true
+	live:Sample()
+	check("dry underfoot beneath a roof", player:GetAttribute("AsuraWetness") == nil)
+	check("and the rain is heard at half", live.Falling == 0.5)
+	roofHit = false
+	player:SetAttribute("AsuraEncounter", "SovereignWu")
+	live:Sample()
+	check("and in a boss fight", player:GetAttribute("AsuraWetness") == nil)
+	for _ = 1, 8 do live:Sample() end
+	live:Update(0.01)
+	check("no open-land lightning and no rain to hear in a fight", stormCalls[#stormCalls].Storm == 0 and live.Falling == 0)
+	player:SetAttribute("AsuraEncounter", nil)
+	for _ = 1, 20 do live:Sample() end
+	local late = Weather.new(state)
+	late:Sample()
+	check("a late joiner stands in the same storm", late.Live.Wet == 1 and late.Info.Precip.Rain == live.Info.Precip.Rain and late.Wind.Speed == live.Wind.Speed)
+	late:Destroy()
+	for _ = 1, 20 do live:Sample() end
+	-- Every drop's birth in the world, counted a frame at a time: a fight beginning and ending eases the rain, and never doubles it.
+	local function born() local n = 0; for inst, tag in tagged do if tag == "AsuraWeatherFx" and not inst.Dead then for _, e in inst:GetChildren() do if e.ClassName == "ParticleEmitter" then n += e.Rate end end end end; return n end
+	local function frames(seconds)
+		local worst, loud, most, last, was = 0, 0, 0, born(), live.Falling
+		for _ = 1, math.floor(seconds * 60 + 0.5) do
+			now += 1 / 60
+			live:Update(1 / 60)
+			local rate = born()
+			worst, loud, most = math.max(worst, math.abs(rate - last)), math.max(loud, math.abs((live.Falling or 9) - (was or 9))), math.max(most, rate)
+			last, was = rate, live.Falling
+		end
+		return worst, loud, most, last
+	end
+	local fullRain = Weather.Kinds.Rain.Rate
+	player:SetAttribute("AsuraEncounter", "SovereignWu")
+	local worst, loud, _, left = frames(3)
+	check(string.format("a fight begins: rain and its sound fade (steps of %.0f drops, %.2f loud) and end", worst, loud), worst <= fullRain * 0.2 and loud <= 0.2 and left == 0 and live.Falling == 0)
+	player:SetAttribute("AsuraEncounter", nil)
+	worst, loud, _, left = frames(3)
+	check(string.format("it ends: they come back the same way (%.0f, %.2f)", worst, loud), worst <= fullRain * 0.2 and loud <= 0.2 and near(left, fullRain, 1e-6))
+	player:SetAttribute("AsuraEncounter", "AzureWyrm")
+	live:Conduct("AzureWyrm", function() return { Wind = roblox.Vector3.zero, Rain = 1 } end)
+	local most
+	worst, loud, most = frames(3)
+	check(string.format("a conducted fight begins in the rain: never more than one rain (%.0f a second), as loud as before", most), most <= fullRain + 1e-6 and loud == 0)
+	player:SetAttribute("AsuraEncounter", nil)
+	_, _, most, left = frames(4)
+	check("and ends in it: its last drops finish, then the world's rain is whole again", most <= fullRain + 1e-6 and near(left, fullRain, 1e-6) and live.Falling == 1 and live.Conducted == nil)
+	live:Conduct(nil)
+	-- Lightning pales the clouds smoothly: held at full, no frame may differ from the next (a reader, 24 Dec: every fifth of a second fell back dark).
+	local function deckSteps()
+		local step, last = 0, nil
+		for _ = 1, 60 do
+			now += 1 / 60
+			live:Update(1 / 60)
+			local r = live.Clouds.Color.R
+			if last then step = math.max(step, math.abs(r - last)) end
+			last = r
+		end
+		return step * 255, last * 255
+	end
+	stormFlash = 0
+	local _, dark = deckSteps()
+	stormFlash = 1
+	live:Update(1 / 60)
+	local step, pale = deckSteps()
+	check(string.format("a strike holds the clouds pale without a flicker (step %.1f, %.0f to %.0f)", step, dark, pale), step < 1 and pale > dark + 20)
+	stormFlash = 0
+	local here = own.Root.Position
+	place(-4300, 535, -5800) -- a visit to the keep
+	deckSteps()
+	place(here.X, here.Y, here.Z)
+	for _ = 1, 60 do live:Sample() end
+	stormFlash = 1
+	live:Update(1 / 60)
+	step, pale = deckSteps()
+	check(string.format("also after a visit to the keep (step %.1f, %.0f)", step, pale), step < 1 and pale > dark + 20)
+	stormFlash = 0
+	place(-9500, 60, -1400) -- the Saltreach, by teleport
+	live:Sample()
+	check("a teleport into the dry does not cut the storm off in one step", live.Live.Wet > 0.9 and live.Live.Fall.Rain > 0.9)
+	for _ = 1, 45 do live:Sample() end
+	parts, emitters = counts(live)
+	check("eight seconds later it is dry there", live.Live.Wet == 0 and parts == 0 and emitters == 0 and player:GetAttribute("AsuraWeather") == "Clear")
+	live:Destroy()
+	check("nothing of it is left", live.Live == nil)
+	Profiles.Living.Enabled, now = false, before
+	place(-3000, 140, -2000)
+	player:SetAttribute("AsuraWetness", 0.7)
+	live = Weather.new(state)
+	live:Sample()
+	live:Destroy()
+	check("switched off, a wetness set by hand for a test stays", player:GetAttribute("AsuraWetness") == 0.7)
+	player:SetAttribute("AsuraWetness", nil)
+	-- The switch off, the whole way through: today's rain, today's fight, and nothing of the new weather anywhere.
+	now, stormCalls = epoch + rainAt, {}
+	local today = Weather.new(state)
+	local function today_(seconds) for _ = 1, seconds * 60 do now += 1 / 60; today:Update(1 / 60) end end
+	today_(1)
+	local fell = today.Emitters.Rain and today.Emitters.Rain.Rate
+	check("off: the rain falls at today's rate", fell ~= nil and near(fell, Weather.Kinds.Rain.Rate * today.Info.Precip.Rain, 1e-6))
+	check("off: no lightning, no wet ground, no rain sound of its own, nothing eased", today.StormSky == nil and #stormCalls == 0 and today.Live == nil
+		and today.Falling == nil and player:GetAttribute("AsuraWetness") == nil)
+	player:SetAttribute("AsuraEncounter", "AzureWyrm")
+	today_(0.25)
+	parts, emitters = counts(today)
+	check("off: a boss fight is dry at once, as today, and nobody conducts", parts == 0 and emitters == 0 and today.Conducted == nil and today.Falling == nil)
+	player:SetAttribute("AsuraEncounter", nil)
+	today_(0.25)
+	check("off: and the rain is back at once after it", today.Emitters.Rain ~= nil and near(today.Emitters.Rain.Rate, fell, 1e-6))
+	today:Destroy()
+	now = before
+end
 -- Join/leave: a second client on the same epoch composes the identical sky; leaving destroys everything.
 local second = Weather.new(state)
 weather:Sample()
@@ -1022,6 +1241,20 @@ do
 	position = roblox.Vector3.new(-4300, 535, -5800)
 	space:Update(0.2)
 	check("Frostmere replaces its wind bed with the blizzard", live("FrostmereBlizzard") and not live("Wind"))
+	region, position = "Forest", roblox.Vector3.new(-3000, 140, -2000)
+	local function rainVolume() for _, s in sounds do if s.Name == "VesperRain" and s.Parent then return s.Volume end end return nil end
+	space:Update(0.2)
+	check("with the living weather off the Bellwood's rain is as silent as before", rainVolume() == nil)
+	weather.Falling = 1
+	space:Update(0.2)
+	local loud = rainVolume()
+	weather.Falling = 0.5
+	space:Update(0.2)
+	check("falling rain is heard in the open land, and follows how much falls", loud ~= nil and near(rainVolume(), loud / 2))
+	weather.Falling = 0
+	space:Update(0.2)
+	check("and ends with it", rainVolume() == nil)
+	weather.Falling = nil
 	region = "Forest"
 	local basin = Layout.Landmarks.Bellwood
 	local centre = Layout.basinCentre(basin)
@@ -1267,7 +1500,63 @@ do
 	check("the sea of cloud stays under the court", not sea.Dead)
 	player:SetAttribute("AsuraEncounter", court.Id)
 	for _ = 1, 61 do crownWeather:Sample() end
-	check("a rematch raises it again", near(crownWeather.Clouds.Cover, Profiles.WyrmApex.Cover))
+	check("a rematch raises it again", near(crownWeather.Clouds.Cover, Profiles.WyrmApex.Cover));
+	(function() -- the hush; a function without a name: this file stands at the limit of 200 locals
+		local base, start = Profiles.get("Combat:AzureWyrm"), now
+		local calm = base.Lighting.ExposureCompensation
+		local low = calm - Profiles.WyrmApex.Hush
+		-- his storm: still from `from` for 0.8 s, 1.2 s of marks, seven bolts 0.24 s apart; spots until the last one
+		local function storm(from, still, spots)
+			return function(_, t)
+				return { Wind = V(14, 0, 0), Rain = 1, Still = t >= from and t < from + still, SpotRadius = 8,
+					Spots = if t >= from + still and t < from + still + spots then { crown } else nil }
+			end
+		end
+		local function run(sample, seconds, boss)
+			crownWeather:Conduct(court.Id, sample)
+			local seen, last, steepest, flashed = {}, nil, 0, false
+			for frame = 1, seconds * 60 do
+				now += 1 / 60
+				crownWeather:Update(1 / 60)
+				seen[frame] = crownWeather:Profile(if boss == false then nil else { Phase = 1 }).Lighting.ExposureCompensation
+				steepest = math.max(steepest, math.abs(seen[frame] - (last or seen[frame]))); last = seen[frame]
+				for _, b in crownWeather.WyrmAtmos.Beams do flashed = flashed or (b.Enabled and seen[frame] < calm) end
+			end
+			return seen, steepest, flashed
+		end
+		entity.Alive = true
+		crownWeather:Sample()
+		check("off: nobody conducts, so his court keeps the very same grade, the open land its own, and nothing counts", (function()
+			crownWeather:Conduct(nil)
+			for frame = 1, 180 do
+				local was = crownWeather.WyrmAtmos.UntilStrike
+				now += 1 / 60
+				crownWeather:Update(1 / 60)
+				if crownWeather:Profile({ Phase = 1 }) ~= base or crownWeather:Profile(nil) ~= crownWeather.Composed or crownWeather.HushUntil ~= nil or crownWeather.Hush ~= nil
+					or math.abs(was - crownWeather.WyrmAtmos.UntilStrike - 1 / 60) > 1e-6 then return false end
+			end
+			return true
+		end)())
+		crownWeather.WyrmAtmos.UntilStrike = 0.5 -- a far flash would be due in the middle of it
+		local seen, steepest, flashed = run(storm(now + 0.2, 0.8, 2.64), 7)
+		check("his light waits for the hush, then sinks with it", seen[10] == calm and near(seen[46], low))
+		check("it stays down over his marks and all seven bolts", near(seen[60], low) and near(seen[140], low) and near(seen[217], low))
+		check("then it comes all the way back", seen[290] > low and seen[290] < calm and seen[330] == calm and crownWeather:Profile({ Phase = 1 }) == base)
+		check("half a second down, longer back, never a jump", steepest <= Profiles.WyrmApex.Hush / 0.5 / 60 + 1e-6)
+		check("no new far flash falls into it", crownWeather.WyrmLightning and not flashed)
+		check("the shared grade itself is never written", base.Lighting.ExposureCompensation == calm)
+		seen = run(storm(now, 1, 0), 4) -- the first sight of him: still for a second, no spots
+		check("the first sight: down for more than a second, then back", near(seen[60], low) and near(seen[140], low) and seen[225] == calm)
+		local _, moved = run(storm(now - 1, 1, 9), 1)
+		check("rain on spots without a hush before it leaves the light alone", moved == 0)
+		run(storm(now, 0.8, 0), 1)
+		local open = crownWeather.Composed.Lighting.ExposureCompensation
+		seen, steepest = run(nil, 3, false) -- struck down in the middle: the fight's profile is gone, and so is its conductor
+		check("struck down in the hush, the light still comes back slowly", seen[1] < open - 0.1 and near(seen[180], crownWeather.Composed.Lighting.ExposureCompensation)
+			and steepest <= Profiles.WyrmApex.Hush / 0.5 / 60 + 0.002, steepest)
+		entity.Alive, now = false, start
+		crownWeather:Sample()
+	end)()
 	player:SetAttribute("AsuraEncounter", nil)
 	place(-3000, 140, -2000)
 	crownWeather:Sample()

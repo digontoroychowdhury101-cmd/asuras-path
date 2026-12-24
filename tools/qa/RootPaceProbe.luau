@@ -11,9 +11,9 @@
 --                                   With drive = true it walks the target with Humanoid:MoveTo between two points 30 studs
 --                                   either side of where it stood, turning every 3 s, so it moves for the whole window;
 --       Call:Invoke("read")         target, StreamingEnabled, the target's ModelStreamingMode, its root's network owner,
---                                   the distance to the first player and the track as "t,x,z;" rows (server time, ms).
+--                                   the distance to the first player and the track as "t,x,z,y,yaw;" rows (server time, ms; yaw in degrees).
 --   Client: run it with execute_luau (datamodel Client) with _G.RootPace_Step = "arm" (samples the tagged root every
---     RenderStepped for _G.RootPace_Seconds, default 20) or "read" (the samples as "t,x,z,v;" rows: server time ms,
+--     RenderStepped for _G.RootPace_Seconds, default 20) or "read" (the samples as "t,x,z,v,y,yaw;" rows: server time ms,
 --     position, the root's horizontal AssemblyLinearVelocity; "out" while the root is missing).
 -- Offline, a frame is a stall frame when the server track moved over STALL_STUDS in the last 0.15 s and the client
 -- position has not changed for 0.15 s. Evidence type: Studio single-client diagnostic.
@@ -24,6 +24,9 @@ if not Run:IsStudio() then return "refused: not Studio" end
 
 local function rootOf(model)
 	return model and (model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart)
+end
+local function heading(root)
+	return string.format("%.2f,%.1f;", root.Position.Y, math.deg(math.atan2(-root.CFrame.LookVector.X, -root.CFrame.LookVector.Z)))
 end
 
 if Run:IsClient() then
@@ -48,7 +51,7 @@ if Run:IsClient() then
 				local t = math.round(workspace:GetServerTimeNow() * 1000)
 				if root then
 					local p, v = root.Position, root.AssemblyLinearVelocity
-					table.insert(rows, string.format("%d,%.2f,%.2f,%.1f;", t, p.X, p.Z, Vector3.new(v.X, 0, v.Z).Magnitude))
+					table.insert(rows, string.format("%d,%.2f,%.2f,%.1f,", t, p.X, p.Z, Vector3.new(v.X, 0, v.Z).Magnitude) .. heading(root))
 				else
 					table.insert(rows, string.format("%d,out;", t))
 				end
@@ -108,7 +111,7 @@ local function start(name, seconds, drive)
 			side, turned = -side, os.clock()
 		end
 		local p = root.Position
-		table.insert(job.rows, string.format("%d,%.2f,%.2f;", math.round(workspace:GetServerTimeNow() * 1000), p.X, p.Z))
+		table.insert(job.rows, string.format("%d,%.2f,%.2f,", math.round(workspace:GetServerTimeNow() * 1000), p.X, p.Z) .. heading(root))
 		Run.Heartbeat:Wait()
 	end
 	local player = Players:GetPlayers()[1]

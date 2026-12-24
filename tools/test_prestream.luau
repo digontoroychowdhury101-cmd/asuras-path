@@ -86,8 +86,9 @@ check("altar travel checks again after the wait",
 	before("src/server/Services/WorldService.luau", "(TRAVEL_STREAM)", "refusal, origin = travelRefusal(s, altarId)"))
 check("transit (OverworldService.carry) streams behind its fade",
 	before("src/server/Services/OverworldService.luau", "PreStream.start(player, e.Root.Position, destination.Position)", "task.delay(FADE, function()"))
-check("Sanctuary portal streams behind its fade",
-	before("src/server/Services/SanctuaryService.luau", "PreStream.start(player, e.Root.Position, arrivalCFrame(DESTINATION).Position)", "task.delay(PORTAL_FADE, function()"))
+check("Sanctuary portal waits for the stream, then cues the fade and teleports",
+	before("src/server/Services/SanctuaryService.luau", "arrivalCFrame(DESTINATION).Position)(PORTAL_STREAM)", 'Characters.Cue("PortalTransit"')
+	and before("src/server/Services/SanctuaryService.luau", 'Characters.Cue("PortalTransit"', "Characters.Teleport(userId, arrivalCFrame(DESTINATION))"))
 check("PreStream is mapped in the Rojo tree", string.find(fs.readFile("default.project.json"), '"src/server/Services/PreStream.luau"', 1, true) ~= nil)
 
 print(string.format("prestream: %d passed, %d failed", passed, failed))

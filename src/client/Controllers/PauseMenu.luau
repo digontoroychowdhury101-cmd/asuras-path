@@ -175,6 +175,7 @@ end
 function Menu.Blocked(self: PauseMenu): boolean
 	local ui = self.Ui
 	-- One window at a time: Respite opened over Lin or the Codex stacked two translucent panels (F03).
+	if self.Input.MenuOwners.Handoff then return true end -- a boss's entrance: the HUD is off, the menu would open unseen
 	return ui.DeathShown or ui.PrologueActive == true or ui.TitleActive == true or ui.CreationOpen == true or ui.EndingActive == true or ui.DialogueOpen == true or ui.Altar.Visible or self.Arsenal.Visible
 end
 

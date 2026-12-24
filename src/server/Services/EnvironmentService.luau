@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Config") :: ModuleScript) :: any
 
 local Profiles = require(ReplicatedStorage.AsurasPath.Shared.EnvironmentProfiles)
+local Overworld = require(ReplicatedStorage.AsurasPath.Shared.Overworld) :: any
 local Environment = {}
 
 local function color(rgb: { number }): Color3
@@ -128,6 +129,17 @@ function Environment.Clock(): (number?, number?)
 	if type(epoch) ~= "number" then return nil, nil end
 	local t = Workspace:GetServerTimeNow() - epoch
 	return t, Profiles.hourAt(t)
+end
+
+-- How far a foe standing at `position` sees, as a share of its SightRange: fog takes up to Living.FogSight of it. 1 while the living
+-- weather is off, and outside the open overworld.
+function Environment.Sight(position: Vector3): number
+	if not Profiles.Living.Enabled then return 1 end
+	local t = Environment.Clock()
+	local region = Overworld.regionAt(position.X, position.Y, position.Z)
+	if not t or not region or region == "AshColosseum" then return 1 end
+	local fog = Profiles.weatherAt(Overworld.blendAt(position.X, position.Z, position.Y), t).Light.Fog or 0
+	return 1 - Profiles.Living.FogSight * fog
 end
 
 function Environment.Stop()

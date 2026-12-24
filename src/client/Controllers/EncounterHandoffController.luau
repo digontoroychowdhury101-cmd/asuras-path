@@ -57,6 +57,8 @@ function Controller.OnCue(self: any, cue: any)
 		if data.arrival and not self.Scene then -- his body or his clip is not here: no eleven seconds of nothing
 			self.Camera:EndBossShot()
 			self.Send("Skip")
+			SkarnScene.toll()
+			if type(data.participants) == "table" and #data.participants > 1 then self:Waits() end
 			return
 		end
 		if self.Scene and self.Camera.BossShotState then self.Camera.BossShotState.Scene = self.Scene end
@@ -77,10 +79,15 @@ function Controller.Key(self: any): string
 	return if key ~= "" then "[" .. key .. "]" else "[" .. InputMap.label("Interact", "Touch") .. "]"
 end
 
+-- The server holds him, unhurt, until all have seen or skipped it.
+function Controller.Waits(self: any)
+	if self.Ui.ShowToast then self.Ui:ShowToast("He stirs when your companions are ready.") end
+end
+
 function Controller.Skip(self: any)
 	if not self.Active then return end
 	self.Send("Skip")
-	if self.Scene and self.Company and self.Ui.ShowToast then self.Ui:ShowToast("He stirs when your companions are ready.") end -- the server holds him, unhurt, until all have seen or skipped it
+	if self.Scene and self.Company then self:Waits() end
 	self:Finish(true)
 	if self.Twins then self.Twins:ready() end
 end
@@ -100,6 +107,7 @@ end
 
 function Controller.Update(self: any)
 	if not self.Active then
+		SkarnScene.warm(self.State)
 		if self.Ui.ScoreHeld then self.Ui:ReleaseScore() end -- the scene is over, was skipped or never began
 		return
 	end

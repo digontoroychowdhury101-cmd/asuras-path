@@ -88,6 +88,12 @@ end
 local function stopFrom(speed) return run(function(t) return if t < 1 then X * speed else V.zero end, 1, 60, 3).X end
 check(string.format("a colossal weapon's sprint of 26.9 slips (%.2f)", stopFrom(26.9)), stopFrom(26.9) > 1.5 and stopFrom(26.9) <= 2.5)
 check("the fastest walk of 24.2 does not", stopFrom(24.2) == 0)
+do
+	local still = Slip.new()
+	Slip.step(still, X * S, 1, 1 / 60)
+	local got = Slip.step(still, V.zero, 1, 0)
+	check("a frame of no length gives a number, and no more than his sprint", got.Magnitude <= S + 1e-4)
+end
 
 local state = Slip.new()
 Slip.step(state, X * S, 1, 1 / 60)

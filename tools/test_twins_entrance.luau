@@ -188,6 +188,7 @@ local Controller = load("src/client/Controllers/EncounterHandoffController.luau"
 	end },
 	script = { Parent = { WaitForChild = function(_, n) return n end } },
 	require = function(m)
+		if m == "SkarnScene" then return { warm = function() end } end -- his scene has its own suite
 		if m == "UiKit" then return { button = function() return pill end } elseif m == "TwinsPresentation" then return Twins end
 		return m
 	end,
