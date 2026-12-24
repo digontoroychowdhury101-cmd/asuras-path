@@ -8,6 +8,14 @@ C=$1; TAG=$2
 TOOLS=$(cd "$(dirname "$0")" && pwd)
 M=$(cd "$(git -C "$TOOLS" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)
 Q=$M/work/orch_v/queue; WT=$Q/verify_copy; mkdir -p "$Q/places"; cd "$M" || exit 4
+# One run at a time in the copy: on 24 Dec a cancelled run went on beside the next one, and each spoiled the other's files.
+BUSY=$WT.busy
+until mkdir "$BUSY" 2>/dev/null; do
+  sleep 1; P=$(cat "$BUSY/pid" 2>/dev/null)
+  if [ -n "$P" ] && kill -0 "$P" 2>/dev/null; then echo "another run (pid $P) is still using $WT: nothing was changed"; exit 6; fi
+  rm -rf "$BUSY"        # its run is gone
+done
+echo $$ > "$BUSY/pid"; trap 'rm -rf "$BUSY"' EXIT
 links() { powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$TOOLS/$1_assets.ps1")" -RootDir "$(cygpath -w "$M")" -WorktreeDir "$(cygpath -w "$WT")"; }
 if [ -e "$WT/.git" ]; then
   links unlink || { echo "links left in $WT: nothing was changed, look at it by hand"; exit 5; }

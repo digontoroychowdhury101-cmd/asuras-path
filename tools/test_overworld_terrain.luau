@@ -16,12 +16,13 @@ do
 	local hash = 0
 	for x = -2328, -2072 do
 		for z = -1528, -1272 do
-			local bytes = string.pack("<d", O.heightAt(x, z))
+			-- to a millionth of a stud: Linux and Windows differ in a double's last digits (24 Dec, tests on Colab)
+			local bytes = string.pack("<d", math.round(O.heightAt(x, z) * 1e6))
 			for i = 1, 8 do hash = (hash * 131 + bytes:byte(i)) % 2147483647 end
 		end
 	end
-	-- HEAD 799a7802, all 66,049 double-precision heights in the perf-lag square.
-	check("Gateway height grid unchanged", hash == 541626429)
+	-- HEAD 799a7802, all 66,049 heights in the perf-lag square.
+	check("Gateway height grid unchanged", hash == 1130942840)
 	local compute = require("../src/server/Services/OverworldTerrainCompute")
 	local leafy, changes = 0, 0
 	for x = -2328, -2200, 128 do

@@ -16,6 +16,7 @@ Optional: "args" [..] (after -- for the script), "blender" "5.3.0", "memory_gb" 
 "gpu" "L4", "T4" or "G4" is asked for first. Without it: L4, or T4 when minutes is 5 or less or an L4 was refused in the last hour.
 L4 and T4 are the fallback for each other and for G4,
 "addons" true (use this PC's own Blender settings; never for the cloud).
+"blender" "none" runs the script with plain Python on a Colab machine without a graphics card (tools/verify_cloud.py uses it).
 Only the files named there are used, on both machines. The script runs with the job folder as its working folder and writes to
 out/. Cycles is already set to the machine's own graphics card. Results land in JOBDIR/out, with run.json saying where they were made.
 Exit codes: 0 all expected files exist, 1 the job failed, 75 this place is unavailable (the queue then tries the other one).
@@ -42,7 +43,7 @@ UNAVAILABLE = 75
 CHUNK = 32 * 2**20          # colab sends a file as one block of text, so nothing larger than this goes in one piece
 BATCH = 128 * 2**20         # finished results are fetched in lots of about this size
 LOT_EVERY = 45               # seconds between two lots while the job runs: each costs the PC about 5 s to fetch, however small
-SLOTS = 1                   # Colab machines on at once. Colab refused the second one on 24 Dec; the code and its tests are ready for 2
+SLOTS = 1                   # Colab machines with a card on at once; a job without Blender has a turn of its own beside them. Colab refused the second one on 24 Dec; the code and its tests are ready for 2
 PREFIX = "asura2-"          # must not begin with "asura-": older copies of this file stop every machine called that, whoever uses it
 MINE, LIVE, DEAD, UNSURE, OTHER = "this run's", "another live job's", "left by a dead job", "maybe ours, left alone", "not ours"   # whose a machine is
 RESERVE = 20.0              # units never touched: a tenth of the 200
@@ -105,6 +106,8 @@ def load_job(d: Path) -> dict:
         job[k] = [str(n).replace("\\", "/") for n in job[k]]
     if job["where"] not in ("pc", "cloud", "either"):
         wrong.append('"where" is pc, cloud or either')
+    if job["blender"] == "none" and job["where"] != "cloud":
+        wrong.append('"blender": "none" needs "where": "cloud"')
     if job["addons"] and job["where"] != "pc":
         wrong.append('"addons" needs "where": "pc", since the cloud Blender has no add-ons')
     job["send"] = sorted({"job.json", job["script"], *([job["blend"]] if job["blend"] else []), *job["files"]})
@@ -326,7 +329,10 @@ def blender_step(d: Path, blender: str, place: str) -> dict:
     for n in job["fill"]:
         (d / n).write_text((d / n).read_text(encoding="utf-8").replace("@JOB@", here), encoding="utf-8")
     cmd = [blender, "-b"] + ([] if job["addons"] else ["--factory-startup"]) + ([job["blend"]] if job["blend"] else [])
-    cmd += ["--python-exit-code", "1", "--python", str(HERE), "--python", job["script"], "--", *(str(a).replace("@JOB@", here) for a in job["args"])]
+    args = [str(a).replace("@JOB@", here) for a in job["args"]]
+    cmd += ["--python-exit-code", "1", "--python", str(HERE), "--python", job["script"], "--", *args]
+    if job["blender"] == "none":
+        cmd = [sys.executable, job["script"], *args]
 
     def outside() -> dict:
         return {p.relative_to(d).as_posix(): (p.stat().st_size, p.stat().st_mtime_ns) for p in d.rglob("*") if p.is_file() and out not in p.parents and "__pycache__" not in p.parts}
@@ -347,7 +353,7 @@ def blender_step(d: Path, blender: str, place: str) -> dict:
     if version and version[1] != job["blender"]:
         note = f"Blender {version[1]} ran, the job asks for {job['blender']}"
     elif code:
-        note = f"Blender ended with code {code}"
+        note = f"{'the script' if job['blender'] == 'none' else 'Blender'} ended with code {code}"
     elif missing:
         note = "not made: " + ", ".join(missing[:6])
     elif stray:                 # it would be lost: only out/ goes back
@@ -418,6 +424,11 @@ def remote() -> None:
         job = load_job(Path("job"))
         v = job["blender"]
         say(stage=f"fetching Blender {v}")
+        if v == "none":
+            ready = True
+            say(stage="blender")
+            r = blender_step(Path("job"), "", "cloud")
+            return say(stage="done", ok=r["ok"], note=r["note"], done=True)
         name = f"blender-{v}-linux-x64"
         base = f"https://download.blender.org/release/Blender{'.'.join(v.split('.')[:2])}/"
         libs = subprocess.Popen(f"apt-get install -y -qq {LIBS} > apt.log 2>&1", shell=True)
@@ -706,7 +717,9 @@ def cloud_worker(run: Path) -> None:
     log, name = colab.say, colab.name
     result, t0 = {"ok": False, "code": UNAVAILABLE, "note": ""}, time.time()
     home, slot = run.parent.parent, None
-    slots = [Lock(home / f"cloud{n if n > 1 else ''}.lock") for n in range(1, SLOTS + 1)]
+    cpu = job["blender"] == "none"
+    slots = [Lock(home / "cloud_cpu.lock")] if cpu else [Lock(home / f"cloud{n if n > 1 else ''}.lock") for n in range(1, SLOTS + 1)]
+    old_lock = None if cpu else slots[0]        # the one lock older copies of this file know
     starting = Lock(home / "starting.lock")     # one asks colab for a machine at a time, so a nameless new one has one possible owner
     # a ticket can go to the PC instead; 240 s is enough for a dead run's machine to be stopped
     end = t0 + (240 if ask["ticket"] else 3600)
@@ -728,6 +741,8 @@ def cloud_worker(run: Path) -> None:
     no_l4 = home / "l4_refused"         # touched at each refusal, read by both slots
 
     def cards() -> dict:
+        if cpu:
+            return {"CPU": None}
         # the creator's default is the L4; a short job is over before one is refused (3 minutes on 23 Dec)
         t4_first = job["minutes"] <= 5 or no_l4.exists() and time.time() - no_l4.stat().st_mtime < 3600
         usual = ["T4", "L4"] if t4_first else ["L4", "T4"]
@@ -737,7 +752,7 @@ def cloud_worker(run: Path) -> None:
         while True:
             for s in any_of:
                 if s.take():
-                    if s is slots[0] or None not in colab.live().values():      # older copies cannot share: while one is alive there is one turn, as before
+                    if s is old_lock or None not in colab.live().values():      # older copies cannot share: while one is alive there is one turn, as before
                         return s
                     s.free()
             if time.time() >= end:
@@ -749,10 +764,10 @@ def cloud_worker(run: Path) -> None:
         nonlocal slot, t0, before
         if not starting.take(max(0, end - time.time())):
             raise Unavailable("another job is still starting its Colab machine")
-        if slot is not slots[0] and slots[0].take():        # free by now: an older copy must not start beside us
+        if old_lock and slot is not old_lock and old_lock.take():        # free by now: an older copy must not start beside us
             slot.free()
-            slot = slots[0]
-        colab.first = slot is slots[0]
+            slot = old_lock
+        colab.first = slot is old_lock
         t0 = time.time()
         if time.time() - beat.stat().st_mtime > GONE:
             raise RuntimeError("whoever asked for this job is gone")
@@ -773,8 +788,8 @@ def cloud_worker(run: Path) -> None:
         ready()
         for gpu in (card for _ in range(2) for card in [*cards(), ""]):
             if not gpu:
-                if slot is slots[0]:
-                    raise Unavailable("no L4 or T4 is free")
+                if cpu or slot is old_lock:
+                    raise Unavailable("no machine is free")
                 log("no second machine to be had; waiting for the first one to end")
                 tried = False           # nothing of ours is on, that was just proved
                 colab.wants("")
@@ -789,7 +804,7 @@ def cloud_worker(run: Path) -> None:
             tried = True
             on_since = time.time()
             colab.wants(gpu)
-            rc, text = colab("new", "-s", name, "--gpu", gpu, timeout=240)
+            rc, text = colab("new", "-s", name, *([] if gpu == "CPU" else ["--gpu", gpu]), timeout=240)
             if rc == 0:
                 rc, text = colab("status", "-s", name)
                 if rc == 0 and re.search(rf"Hardware: {gpu}\b", text):

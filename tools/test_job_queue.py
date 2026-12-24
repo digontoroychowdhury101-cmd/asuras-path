@@ -10,7 +10,7 @@ from pathlib import Path
 
 TOOL = str(Path(__file__).with_name("job_queue.py"))
 D = Path(tempfile.mkdtemp(prefix="asura_queue_"))
-ENV = {**os.environ, "ASURA_QUEUE": str(D / "q"), "ASURA_LOCKROOT": str(D / "work"), "ASURA_QUEUE_TICK": "0.5"}
+ENV = {**{k: v for k, v in os.environ.items() if k != "ASURA_TICKET"}, "ASURA_QUEUE": str(D / "q"), "ASURA_LOCKROOT": str(D / "work"), "ASURA_QUEUE_TICK": "0.5"}
 HEAVY = D / "work" / "vesperhold-claude" / "heavy.lock"
 checks = [0, 0]
 
@@ -96,6 +96,18 @@ try:
     check("killed job: it runs again and finishes", q("wait", str(a))[0] == 0 and ticket(a)["tries"] == 2)
     time.sleep(9)
     check("killed job: the first try's commands died with it", text("k") == ["go", "go", "end"])
+
+    # a job that uses the queue does not start a runner of its own: that one would die with the job
+    r = subprocess.run([sys.executable, TOOL, "list"], env={**ENV, "ASURA_QUEUE": str(D / "q2"), "ASURA_TICKET": "1"}, capture_output=True, text=True)
+    time.sleep(2)
+    check("no runner is started from inside a job", r.returncode == 0 and not list((D / "q2").glob("runner-*.beat")))
+
+    # cancel stops everything the job started, also a script inside a script (24 Dec: a cancelled verify went on for 11 minutes)
+    a = add(f"bash -c 'bash -c \"echo go >> {w}/x; sleep 6; echo end >> {w}/x\"; true'; true")
+    until(lambda: text("x") == ["go"])
+    q("cancel", str(a))
+    time.sleep(9)
+    check("cancelled job: nothing it started goes on", text("x") == ["go"])
     a = add(f"echo go >> {w}/k2; sleep 90")
     for i in (1, 2):
         until(lambda: len(text("k2")) == i)
@@ -160,6 +172,32 @@ try:
     check("a long job the PC cannot do fails instead of waiting for ever", q("wait", str(a), "--minutes", "1")[0] == 1)
     # the cloud lane runs one job at a time, two once ASURA_CLOUD_JOBS says so; each of a pair ends only if the other is there too
     pair = [f"echo {me} >> {w}/{{0}}; for i in $(seq 40); do grep -q {other} {w}/{{0}} && exit 0; sleep 0.2; done; exit 1" for me, other in (("x", "y"), ("y", "x"))]
+    # a test run has a machine of its own there: it and a render meet, two test runs do not
+    both = [add(p.format("beside"), kind, "5", "--where", "cloud") for p, kind in zip(pair, ("render", "verify"))]
+    check("a test run goes beside a render on Colab", [q("wait", str(n))[0] for n in both] == [0, 0])
+    tests = [add(p.format("tests"), "verify", "5", "--where", "cloud") for p in pair]
+    check("but only one test run at a time", q("wait", str(tests[0]))[0] == 1)
+    q("wait", str(tests[1]))
+    def commit(**files):    # the newest commit GitHub has, with these files changed; nothing points at it
+        index = {**os.environ, "GIT_INDEX_FILE": str(D / "index")}
+        g = lambda *a, text="": subprocess.run(["git", "-C", str(Path(TOOL).parent), *a], env=index, input=text, capture_output=True, text=True, check=True).stdout.strip()
+        base = g("merge-base", "HEAD", "origin/ux/onboarding-overhaul")
+        g("read-tree", base)
+        for name in files.values():
+            g("update-index", "--add", "--cacheinfo", f"100644,{g('hash-object', '-w', '--stdin', text='x')},{name}")
+        return g("commit-tree", g("write-tree"), "-p", base, "-m", "x")
+    book = lambda sha: q("add", "--chat", "t", "--kind", "verify", "--commit", sha, "--where", "cloud")
+    code, out = book(commit(a="src/x.luau"))
+    check("a commit's test run for Colab is booked with its own command", code == 0 and "verify_cloud.py" in ticket(int(out.split()[1]))["command"]
+          and ticket(int(out.split()[1]))["minutes"] == 25)
+    q("cancel", out.split()[1])
+    for name in ("tools/job_queue.py", "tools/verify_cloud.py", "work/x/uploads.json", "assets/concept-art/x.txt", "assets/x.png", "keys/id_rsa"):
+        code, out = book(commit(a="src/x.luau", b=name))
+        check(f"but not with {name} in it", code == 2 and "test this one on the PC" in out and name in out)
+    a = add(f"[ -e {w}/colab ] || {{ touch {w}/colab; exit 75; }}", "verify", "5", "--where", "cloud")
+    check("a test that Colab had no machine for goes back in line", q("wait", str(a))[0] == 0 and ticket(a)["tries"] == 2)
+    a = add("exit 75", "verify", "5", "--where", "cloud")
+    check("but not for ever", q("wait", str(a), "--minutes", "1")[0] == 1 and ticket(a)["tries"] == 3)
     one = [add(p.format("one"), "render", "5", "--where", "cloud") for p in pair]
     check("one cloud job at a time by default", q("wait", str(one[0]))[0] == 1)
     q("wait", str(one[1]))

@@ -12,6 +12,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
 
+if os.name != "nt":      # the queue it shares locks with is Windows only
+    print("SKIP test_blender_job: it tests the PC side of the runner, run it on the PC")
+    raise SystemExit(0)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import blender_job as bj  # noqa: E402
 from job_queue import Lock  # noqa: E402
@@ -244,6 +247,13 @@ class Worker(unittest.TestCase):
             fake = FakeColab(new=new, sessions=sessions)
             fake.late = False
             self.assertEqual((self.go(fake)["code"], fake.on, fake.late), (75, [], False), f"HTTP {http}: a machine is left on")
+
+    def test_a_job_without_blender_gets_a_machine_without_a_card(self):
+        fake = FakeColab(exec=(1, "x"), status=(0, "[x] | Hardware: CPU | Shape: STANDARD"))
+        r = self.go(fake, job=lambda home: work(home, blender="none", where="cloud"))
+        self.assertEqual((r["gpu"], r["off"], [c for c in fake.calls if c[0] == "new"]), ("CPU", True, [("new", "-s", name(1))]))
+        fake = FakeColab(new=lambda f, a: f.on.append("?") or (1, "timed out"), sessions=lambda f, a: (0, line("?").replace("T4", "CPU")) if f.on else None)
+        self.assertEqual((self.go(fake, job=lambda home: work(home, blender="none", where="cloud"))["code"], fake.on), (75, []))     # nameless, still ours
 
     def test_wrong_card_is_given_back(self):
         fake = FakeColab(status=(0, "[x] | Hardware: A100 |"))
@@ -634,6 +644,27 @@ class TwoWorkers(unittest.TestCase):
         fake = FakeColab(on=[*mine, name(7), "?dead", "asura-1222-000000-3"])
         self.assertTrue(self.go(fake, job=job)["ok"])
         self.assertEqual(fake.on, mine)
+
+    def test_a_job_without_a_card_runs_beside_a_render(self):
+        cpu = {"blender": "none", "where": "cloud", "minutes": 30}
+        with mock.patch.object(bj, "SLOTS", 1):
+            fake = FakeColab(on=[name(9)], status=(0, "| Hardware: CPU |"), exec=(1, "x"))
+            r = self.beside(fake, **cpu)                                            # a render is on: its machine stays, ours comes and goes
+            self.assertEqual((r["gpu"], r["off"], fake.on), ("CPU", True, [name(9)]))
+            fake = FakeColab(on=[name(9)], exec=(1, "x"))
+            r = self.beside(fake, slot="cloud_cpu.lock", minutes=30)                # and the other way round
+            self.assertEqual((r["off"], fake.on), (True, [name(9)]))
+            fake = FakeColab(on=[name(9)])
+            r = self.beside(fake, slot="cloud_cpu.lock", **cpu)                     # two without a card take turns
+            self.assertEqual((r["note"], [c for c in fake.calls if c[0] == "new"]), ("another job is using the Colab machine", []))
+            fake = FakeColab(on=[name(9)], new=(1, "[colab] Allocation refused (precondition failed)."))
+            r = self.beside(fake, **cpu)                                            # Colab says no: the render is not touched
+            self.assertEqual((r["code"], fake.on), (75, [name(9)]))
+            old = "asura-1223-000000-9-t"[:21]
+            fake = FakeColab(on=[old])
+            with mock.patch.object(Clock, "sleep", lambda s, seconds: setattr(s, "skipped", s.skipped + 60)):
+                r = self.beside(fake, notes=None, **cpu)                            # an older copy would stop a machine it does not know: wait
+            self.assertEqual((r["code"], fake.on), (75, [old]))
 
     def test_two_that_end_together_tell_the_orchestrator_once(self):
         with tempfile.TemporaryDirectory() as tmp:

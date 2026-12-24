@@ -160,17 +160,23 @@ def fits(t: dict, lane: str) -> bool:
     return lane != "cloud" or t["minutes"] <= CLOUD_MINUTES
 
 
-def next_ticket(all_: list[dict], lane: str) -> dict | None:
+def place(t: dict, lane: str) -> str:
+    """Which machine a ticket takes. A test run on Colab has one of its own, without a graphics card, beside the renders (24 Dec)."""
+    return "tests" if lane == "cloud" and t["kind"] == "verify" else lane
+
+
+def next_ticket(all_: list[dict], lane: str, full: set[str] = frozenset()) -> dict | None:
     state, films = {t["n"]: t["state"] for t in all_}, lane == "pc" and BLOCK.exists()
     ready = [t for t in all_ if t["state"] == "ready" and t["where"] in (lane, "either") and fits(t, lane)
-             and (t["hold"] or (t["kind"] == "film") == films) and state.get(t["after"], "done") in OVER]
+             and place(t, lane) not in full and (t["hold"] or (t["kind"] == "film") == films) and state.get(t["after"], "done") in OVER]
     return min(ready, key=rank, default=None)
 
 
 # ---------------------------------------------------------------- the job's keeper
 
-def bind_children() -> int:
-    """Put this process in a job object that dies with it, so no part of a killed job is left running."""
+def bind(child: subprocess.Popen) -> int:
+    """Put a child that was started suspended in a job object that dies with this process, then let it run: no part of a stopped job is
+    left. Nothing may break away: Git Bash does so with every program it starts when it is allowed to (24 Dec: a cancelled test run went on)."""
     class Basic(ctypes.Structure):
         _fields_ = [("a", ctypes.c_int64), ("b", ctypes.c_int64), ("flags", wintypes.DWORD), ("c", ctypes.c_size_t), ("d", ctypes.c_size_t),
                     ("e", wintypes.DWORD), ("f", ctypes.c_size_t), ("g", wintypes.DWORD), ("h", wintypes.DWORD)]
@@ -178,15 +184,17 @@ def bind_children() -> int:
     class Extended(ctypes.Structure):
         _fields_ = [("basic", Basic), ("io", ctypes.c_uint64 * 6), ("mem", ctypes.c_size_t * 4)]
     k = ctypes.WinDLL("kernel32", use_last_error=True)
-    k.CreateJobObjectW.restype = k.GetCurrentProcess.restype = wintypes.HANDLE
+    k.CreateJobObjectW.restype = wintypes.HANDLE
     k.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
     k.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
     k.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
     job, info = k.CreateJobObjectW(None, None), Extended()
-    info.basic.flags = 0x2000 | 0x800  # KILL_ON_JOB_CLOSE | BREAKAWAY_OK (a runner started from inside a job must outlive it)
+    info.basic.flags = 0x2000  # KILL_ON_JOB_CLOSE
     if not (job and k.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info))
-            and k.AssignProcessToJobObject(job, k.GetCurrentProcess())):
+            and k.AssignProcessToJobObject(job, int(child._handle))):
+        child.kill()
         raise OSError(ctypes.get_last_error(), "job object")
+    ctypes.WinDLL("ntdll").NtResumeProcess(wintypes.HANDLE(int(child._handle)))
     return job
 
 
@@ -229,7 +237,6 @@ def execute(n: int, lane: str) -> None:
     lock = Lock(T / f"{n:04d}.lock")
     if not lock.take(5):
         return
-    job = bind_children()  # noqa: F841  held until this process ends
     t = load(n)
     if not t or t["state"] != "running":
         return
@@ -241,7 +248,8 @@ def execute(n: int, lane: str) -> None:
         env = {**os.environ, "ASURA_LANE": lane, "ASURA_TICKET": str(n), "PYTHONUTF8": "1"}
         start = time.time()
         child = None if t["hold"] else subprocess.Popen([bash(), "-c", t["command"]], cwd=t["cwd"], env=env, stdin=subprocess.DEVNULL,
-                                                        stdout=log, stderr=subprocess.STDOUT, creationflags=NOWINDOW)
+                                                        stdout=log, stderr=subprocess.STDOUT, creationflags=NOWINDOW | 4)  # suspended
+        job = bind(child) if child else None  # noqa: F841  held until this process ends
         state, note, code = None, "", None
         while state is None:
             time.sleep(min(TICK, 1))
@@ -257,6 +265,8 @@ def execute(n: int, lane: str) -> None:
     other = "cloud" if lane == "pc" else "pc"
     if code == UNAVAILABLE and t["where"] == "either" and not t.get("moved") and fits(t, other):
         update(n, ("running",), state="ready", where=other, moved=True, note=f"{lane} was unavailable, moved to {other}")
+    elif code == UNAVAILABLE and t["where"] == lane == "cloud" and t["tries"] < 3:     # Colab was slow or full, or another job was starting its machine
+        update(n, ("running",), state="ready", note=f"Colab was unavailable at {stamp()[11:16]}, back in line")
     elif code and t["kind"] == "film" and BUSY.search((LOGS / f"{n:04d}.log").read_bytes()[began:]):
         update(n, ("running",), state="ready", tries=t["tries"] - 1, note=f"the PC was too busy at {stamp()[11:16]}, back in line")
     else:
@@ -288,6 +298,8 @@ def beat_age(lane: str) -> float:
 
 def ensure(lane: str) -> None:
     """Start the lane's runner if none is alive; replace one whose heartbeat stopped for two minutes."""
+    if "ASURA_TICKET" in os.environ:    # inside a job a new runner would end with that job; the next call from outside starts it
+        return
     lock, beat = Q / f"runner-{lane}.lock", Q / f"runner-{lane}.beat"
     if (Q / "STOP").exists():
         return
@@ -303,23 +315,24 @@ def ensure(lane: str) -> None:
 
 def step(lane: str, blocked: str | None) -> str | None:
     """One look at the tickets: put dead jobs back, start the next one. Returns what it is waiting on, if anything."""
-    busy = 0
+    busy: list[str] = []
     for t in tickets():
         if t["state"] != "running" or t.get("lane") != lane:
             continue
         if held(T / f"{t['n']:04d}.lock") or time.time() - t["started_s"] < STARTUP and not t.get("seen"):
-            busy += 1
+            busy.append(place(t, lane))
             if not t.get("seen") and held(T / f"{t['n']:04d}.lock"):
                 update(t["n"], ("running",), seen=True)
         elif t["hold"] or t["tries"] >= 2:
             update(t["n"], ("running",), state="failed", note="its process died" + ("" if t["hold"] else " twice"), ended=stamp())
         elif update(t["n"], ("running",), state="ready", note="its process died, put back in line"):
             print(f"{stamp()} ticket {t['n']} died, back in line", flush=True)
-    if busy >= (CLOUD_JOBS if lane == "cloud" else 1):
+    full = {p for p in busy if busy.count(p) >= (CLOUD_JOBS if p == "cloud" else 1)}
+    if lane == "pc" and full:
         return None
     if lane == "pc":
         clear_folders()
-    pick = next_ticket(tickets(), lane)
+    pick = next_ticket(tickets(), lane, full)
     if not pick:
         if lane == "pc" and BLOCK.exists():  # nothing is running and no film can start
             BLOCK.unlink(missing_ok=True)
@@ -394,8 +407,16 @@ def add(o: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
         sha = subprocess.run(["git", "rev-parse", "--verify", o.commit + "^{commit}"], capture_output=True, text=True)
         if sha.returncode:
             ap.error(f"no such commit: {o.commit}")
-        command = f"bash '{(HERE.parent / 'verify_once.sh').as_posix()}' {sha.stdout.strip()} t$ASURA_TICKET"
-        o.what, o.minutes = o.what or f"full test run of {sha.stdout.strip()[:8]}", o.minutes or 20
+        if o.where == "either":
+            ap.error("a test run is for --where pc or --where cloud: they are two different commands")
+        if o.where == "cloud":
+            sys.path.insert(0, str(HERE.parent))
+            import verify_cloud
+            if why := verify_cloud.refusal(sha.stdout.strip()):
+                ap.error(f"{sha.stdout.strip()[:9]} is not for Colab: {why}")
+        how = "python '" + (HERE.parent / "verify_cloud.py").as_posix() if o.where == "cloud" else "bash '" + (HERE.parent / "verify_once.sh").as_posix()
+        command = f"{how}' {sha.stdout.strip()} t$ASURA_TICKET"
+        o.what, o.minutes = o.what or f"full test run of {sha.stdout.strip()[:8]}", o.minutes or (CLOUD_MINUTES if o.where == "cloud" else 20)
     if bool(command) == o.hold:
         ap.error("give a command after --, or --commit for a verify, or --hold")
     if not o.minutes or o.minutes <= 0 or not o.what:
