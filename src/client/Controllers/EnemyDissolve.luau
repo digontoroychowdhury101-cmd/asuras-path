@@ -8,6 +8,7 @@
 -- dissolving body as dead.
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
 local Assets = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.PresentationAssets)
 local BossRules = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossAnimationRules)
 local Settings = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.CombatSettings)
@@ -102,7 +103,10 @@ function Dissolve.Update(self: Controller, _dt: number)
 		-- An authored Death clip owns the body: the root stays pinned and only the burn-away is ours.
 		local t = (now - play.Started) / (if play.Authored then BossRules.DeathFadeAt else Dissolve.Collapse)
 		if not play.Authored then root.CFrame = Dissolve.pose(play.Base, t, play.Hip, play.Creature) end
-		if t >= 1 and not play.Faded then
+		-- BossDuo: a Twin lies there until his brother falls, for the players in that fight. Nobody drives his clip for anyone else (a
+		-- fighter who died and came back), and he would stand there dead.
+		local lies = model:GetAttribute("AsuraLies") and Players.LocalPlayer:GetAttribute("AsuraEncounter") == model:GetAttribute("AsuraEncounter")
+		if t >= 1 and not play.Faded and not lies then
 			play.Faded = true
 			fade(model, Dissolve.Fade)
 			emitAsh(root)

@@ -60,7 +60,7 @@ local Motion = { cancel = function() end, clamp = function(_, v) return v end, b
 local Hazards = Scene.load("src/server/Services/BossHazards.luau", { game = game, script = { Parent = { CharacterService = Characters } } })
 local Attacks = Scene.load("src/server/Services/BossAttackService.luau", { game = game, script = { Parent = { CharacterService = Characters,
 	BossMotion = Motion, BossHazards = Hazards, EncounterHandoff = { defer = function(_, impact) return impact end } } } })
-local Tactics = Scene.load("src/server/Services/BossTactics.luau", { game = game, script = { Parent = { CharacterService = Characters,
+local Tactics = Scene.load("src/server/Services/BossTactics.luau", { game = game, workspace = { GetAttribute = function() return nil end }, script = { Parent = { CharacterService = Characters,
 	BossAttackService = Attacks, BossMotion = Motion } } })
 
 -- The real AIService.SetBossTargets, run against this file's agents and boss roster.

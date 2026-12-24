@@ -68,7 +68,7 @@ local function environment(catalog: any, script: any?)
 	local shared = finder({
 		Simulation = finder({ CombatRules = Combat, LocalPrediction = Prediction, AnimationTiming = Timing, FootStep = Foot, WeaponSchema = Weapons,
 			MoveSchema = require("../src/simulation/MoveSchema"), StrikeGeometry = Strike }),
-		Shared = finder({ AnimationCatalog = catalog, WorldDefinitions = { Mobs = {} }, StrikeTrajectories = Trajectories, CombatSettings = Settings,
+		Shared = finder({ AnimationCatalog = catalog, WorldDefinitions = { Mobs = {} }, BossBodies = require("../src/shared/BossBodies"), StrikeTrajectories = Trajectories, CombatSettings = Settings,
 			EffectsPreference = Preference, QuestRules = { Guard = "Fo01_A" } }),
 	})
 	local services = {

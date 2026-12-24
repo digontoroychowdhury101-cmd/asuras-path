@@ -281,11 +281,17 @@ check("Zhao first: the Ox swears the oath", cueCount("BossEnrage") == 1 and oath
 check("Zhao first: the Ox is fully restored", ox.Fighter.ActiveHP == ox.Fighter.MaxHP and ox.Fighter.MaxHP == baseOx)
 check("Zhao first: the Ox carries the oath's marks", ox.Model:GetAttribute("AsuraBossEnraged") == true and ox.Model:GetAttribute("AsuraAffinity") == "Lightning+Iron")
 check("Zhao first: the oath opens its handoff for the fighter", Handoff.window(boss.Id) ~= nil)
+check("Zhao first: he lies where he fell, and the Ox does not", zhao.Model:GetAttribute("AsuraLies") == true and ox.Model:GetAttribute("AsuraLies") == nil)
+check("Zhao first: the Ox still holds the fight open", AIService.IsBossPresent(boss.Id))
+actors[ox.Id] = nil
+check("Zhao first: a survivor who vanished leaves no fight behind, though Zhao still lies there", not AIService.IsBossPresent(boss.Id))
+actors[ox.Id] = ox
 check("Zhao first: one fall does not end the fight", fights[court.Id] ~= nil and cueCount("BossDefeated") == 0 and log.Loot == 0)
 ox.Fighter.ActiveHP = 500
 ko(zhao.Id)
 check("Zhao first: a repeated KO event swears no second oath and heals nothing", cueCount("BossEnrage") == 1 and ox.Fighter.ActiveHP == 500)
 ko(ox.Id)
+check("Zhao first: with his brother down he may go too", zhao.Model:GetAttribute("AsuraLies") == nil and ox.Model:GetAttribute("AsuraLies") == nil)
 check("Zhao first: the Ox's fall completes the fight once", fights[court.Id] == nil and cueCount("BossDefeated") == 1 and log.Loot == 1
 	and sessions[1].Bosses.TwinSentinels == true and sealed[court.Id] == false and #log.Recorded == 1)
 ko(ox.Id)
@@ -320,6 +326,7 @@ zhao.Fighter.State, zhao.Fighter.ActiveHP = "KO", 0
 ox.Fighter.State, ox.Fighter.ActiveHP = "KO", 0
 AIService.onEvent({ Kind = "KO", Source = 1, Target = zhao.Id, Value = 0 }, nil)
 AIService.onEvent({ Kind = "KO", Source = 1, Target = ox.Id, Value = 0 }, nil)
+check("double fall in one step: nobody lies waiting", zhao.Model:GetAttribute("AsuraLies") == nil and ox.Model:GetAttribute("AsuraLies") == nil)
 check("double fall in one step: no oath", cueCount("BossEnrage") == 0 and ox.Model:GetAttribute("AsuraBossEnraged") == nil and ox.Fighter.ActiveHP == 0)
 check("double fall in one step: the fight completes once", fights[court.Id] == nil and cueCount("BossDefeated") == 1 and log.Loot == 1)
 -- b) The partner is already in a killing deathblow (PendingKO; the KO lands when the 1.6 s execution ends) when the

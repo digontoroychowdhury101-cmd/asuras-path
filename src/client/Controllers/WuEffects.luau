@@ -352,7 +352,7 @@ local function gather(ctx: Context, entity: Caster?, cast: Vector3, forward: Vec
 	end)
 end
 
-type Flight = { From: Vector3, To: Vector3, Direction: Vector3, At: number, Hit: boolean }
+type Flight = { From: Vector3, To: Vector3, Direction: Vector3, At: number, Hit: boolean, Loose: boolean? }
 local flights: { [Part]: Flight } = {}
 
 local function projectile(ctx: Context, cue: Cue, origin: Vector3, entity: Caster?, target: BasePart?)
@@ -367,7 +367,12 @@ local function projectile(ctx: Context, cue: Cue, origin: Vector3, entity: Caste
 	if core and flight then
 		if flight.Hit then return end
 		local direction = origin - flight.To
-		if direction.Magnitude > 0.001 then flight.Direction = direction.Unit end
+		if direction.Magnitude > 0.001 then
+			flight.Direction = direction.Unit
+			-- each spear that waited its beat is heard as it leaves; the first goes with the move's own sound
+			if not flight.Loose and data.index ~= 1 and Audio then Audio.at("GithubWhooshLight", origin, 0.6) end
+			flight.Loose = true
+		end
 		flight.From, flight.To, flight.At, flight.Hit = core.Position, origin, now, data.state == "hit"
 		return
 	end

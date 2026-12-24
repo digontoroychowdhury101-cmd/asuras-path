@@ -188,7 +188,7 @@ function Controller.new(state: any): any
 end
 
 -- The trail of a baked swing, on its clip's clock. `strike` is the server's record of this swing, if it has arrived.
-local function bakedTrail(self: any, id: number, root: BasePart, model: Model, data: any, clip: number, key: string, strike: Strike.Strike?, debug: boolean, move: string?)
+local function bakedTrail(self: any, id: number, root: BasePart, model: Model, data: any, clip: number, key: string, strike: Strike.Strike?, debug: boolean, move: string?, short: number?)
 	local ribbon = self.Ribbons[id]
 	if ribbon and (ribbon.Model ~= model or ribbon.Key ~= key) then
 		finish(ribbon)
@@ -211,7 +211,7 @@ local function bakedTrail(self: any, id: number, root: BasePart, model: Model, d
 	end
 	local span = math.max(data.ClipActiveEnd - data.ClipContact, 1e-3)
 	local reached = 1 + math.floor(math.clamp((clip - data.ClipContact) / span, 0, 1) * (#samples - 1) + 1e-6)
-	local frame = strikeFrame(root.CFrame, if strike then strike.Yaw else nil)
+	local frame = strikeFrame(root.CFrame, if strike then strike.Yaw else nil) * CFrame.new(0, 0, short or 0) -- a step cut short of a foe
 	local bonus = if strike then strike.Bonus else 0
 	local scale = if strike then strike.Scale else model:GetScale()
 	grow(ribbon, reached, #samples, function(index: number): (Vector3, Vector3)
@@ -282,9 +282,9 @@ local function updateTrails(self: any, now: number)
 			fresh = Strike.decode(record)
 			self.Strikes[id] = fresh
 		end
-		local data, clip, key, move = nil, 0, "", nil
+		local data, clip, key, move, short = nil, 0, "", nil, nil :: number?
 		if self.Animations then
-			data, clip, key, move = self.Animations:Swing(e.Model)
+			data, clip, key, move, short = self.Animations:Swing(e.Model)
 		end
 		-- The server's record of the swing on show, if it has one yet; its selection decides which path this is.
 		local latest = self.Strikes[id]
@@ -293,7 +293,7 @@ local function updateTrails(self: any, now: number)
 			data = nil
 		end
 		if data then
-			bakedTrail(self, id, root, e.Model, data, clip, key, strike, debug, move)
+			bakedTrail(self, id, root, e.Model, data, clip, key, strike, debug, move, short)
 			finishGeneric(self.Generic, id)
 		elseif self.Ribbons[id] then
 			finish(self.Ribbons[id])

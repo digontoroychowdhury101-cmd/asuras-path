@@ -27,6 +27,7 @@ local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local Style = require(script.Parent.CombatHudStyle)
 local BossHud = require(script.Parent.BossHud)
 local BossMusic = require(script.Parent.BossMusic)
+local DeathStroke = require(script.Parent:WaitForChild("DeathStroke") :: ModuleScript)
 local BossEffects = require(script.Parent.BossEffects)
 local BossImpacts = require(script.Parent.BossImpacts)
 local ShenPresentation = require(script.Parent.ShenPresentation)
@@ -341,6 +342,7 @@ type Fields = {
 	DeathTitle: TextLabel,
 	DeathSub: TextLabel,
 	DeathDetail: TextLabel,
+	DeathArt: any?, -- the Ash Stroke (DeathStroke); nil until its art is approved, and the plain screen shows
 	DeathShown: boolean,
 	-- Essence spilled by the current death; the EssenceLost cue can arrive before or after the KO.
 	DeathSpilled: number,
@@ -702,6 +704,7 @@ function Controller.new(state: WorldState, camera: CameraController, input: Inpu
 		DeathTitle = deathTitle,
 		DeathSub = deathSub,
 		DeathDetail = deathDetail,
+		DeathArt = if DeathStroke.ready() then DeathStroke.new(death, deathDetail) else nil,
 		DeathShown = false,
 		DeathSpilled = 0,
 		Telegraphs = {},
@@ -1168,6 +1171,7 @@ function Controller.ShowDeath(self: Interface)
 	frame.Visible = true
 	frame.BackgroundTransparency = 1
 	self:DeathNote(self.DeathSpilled)
+	if self.DeathArt and DeathStroke.on() then self.DeathArt:Play(); return end
 	local info = TweenInfo.new(1.6, Enum.EasingStyle.Sine)
 	TweenService:Create(frame, info, { BackgroundTransparency = 0.05 }):Play()
 	TweenService:Create(self.DeathTitle, TweenInfo.new(2.2, Enum.EasingStyle.Sine), { TextTransparency = 0, TextStrokeTransparency = 0.4 }):Play()
@@ -1182,7 +1186,10 @@ function Controller.DeathNote(self: Interface, spilled: number)
 	local altar = if type(altarId) == "string" then World.Altars[altarId] else nil
 	local lines = {}
 	if spilled > 0 then table.insert(lines, string.format("%d essence spilled — reclaim it from your bloodstain", spilled)) end
-	if altar then table.insert(lines, "You will wake at " .. altar.Name) end
+	if altar then
+		local wake = "You will wake at " .. altar.Name
+		table.insert(lines, if self.DeathArt and DeathStroke.on() then '<font color="#E1C391">' .. wake .. "</font>" else wake)
+	end
 	self.DeathDetail.Text = table.concat(lines, "\n")
 end
 
@@ -1192,6 +1199,7 @@ function Controller.HideDeath(self: Interface)
 	end
 	self.DeathShown = false
 	self.DeathSpilled = 0
+	if self.DeathArt then self.DeathArt:Stop() end
 	local info = TweenInfo.new(1.2, Enum.EasingStyle.Sine)
 	TweenService:Create(self.Death, info, { BackgroundTransparency = 1 }):Play()
 	for _, text in { self.DeathTitle, self.DeathSub, self.DeathDetail } do

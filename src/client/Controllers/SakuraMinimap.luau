@@ -9,6 +9,7 @@ local World = require(Shared:WaitForChild("Shared"):WaitForChild("WorldDefinitio
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
 local Sakura = require(script.Parent:WaitForChild("SakuraKit") :: ModuleScript)
 local RouteLayer = require(script.Parent:WaitForChild("MinimapRoute") :: ModuleScript)
+local FrameArt = require(script.Parent:WaitForChild("FrameArt") :: ModuleScript)
 
 local Map = {}
 local C = Sakura.Colors
@@ -32,9 +33,10 @@ local TOUCH_TARGET = 44
 
 -- Slot is the blossom's place in the radar-less row; MapOnly blossoms exist only without the radar.
 export type Button = { Glyph: string, Angle: number, Press: () -> (), Slot: number, MapOnly: boolean? }
-type Blossom = { Holder: GuiObject, Button: TextButton, Rim: UDim2, Row: UDim2, MapOnly: boolean }
+type Blossom = { Holder: GuiObject, Button: TextButton, Rim: UDim2, Row: UDim2, MapOnly: boolean, Slot: number, Seat: ImageLabel? }
 export type View = { Root: Frame, Disc: Frame, Letters: { [number]: TextLabel }, Dots: { Frame }, Altars: { Frame }, Region: TextLabel, State: any,
 	Route: RouteLayer.View, Blossoms: { Blossom }, Radar: boolean, Touch: boolean,
+	Ring: ImageLabel?, Framed: boolean, -- the bronze frame (FrameArt), off on touch and until its art is approved
 	LastLook: Vector3?, LastOrigin: Vector3?, UsedDots: number, UsedAltars: number }
 
 local function dot(parent: Instance, size: number, color: Color3, diamond: boolean): Frame
@@ -45,6 +47,33 @@ local function dot(parent: Instance, size: number, color: Color3, diamond: boole
 	if not diamond then HudKit.make("UICorner", d, { CornerRadius = UDim.new(1, 0) }) end
 	HudKit.make("UIStroke", d, { Color = C.Ink, Thickness = 1 })
 	return d
+end
+
+-- Radar (lobby) or radar-less row (open world). Touch grows the Map blossom to a 44 pt target the way DeviceLayout does for the others.
+-- With the bronze frame on, all three buttons sit in its seats, or each in a seat of its own along the row.
+local function arrange(view: View, radar: boolean, touch: boolean)
+	view.Radar, view.Touch = radar, touch
+	view.Disc.Visible = radar
+	local framed = view.Ring ~= nil and FrameArt.on() and not touch
+	if view.Framed ~= framed then view.LastLook = nil end -- the compass letters move in or out
+	view.Framed = framed
+	if view.Ring then view.Ring.Visible = framed and radar end
+	local scale = view.Root:FindFirstChildOfClass("UIScale")
+	for _, b in view.Blossoms do
+		if framed then
+			local seat = FrameArt.Seats[4 - b.Slot]
+			b.Holder.Position = if radar then UDim2.fromOffset(seat[1], seat[2]) else UDim2.fromOffset(CLUSTER.X + (b.Slot - 1) * FrameArt.RowStep, CLUSTER.Y)
+		else
+			b.Holder.Position = if radar then b.Rim else b.Row
+		end
+		local drawn = b.Holder:FindFirstChild("Disc")
+		if b.Seat and drawn and drawn:IsA("GuiObject") then b.Seat.Visible, drawn.Visible = framed, not framed end
+		if b.MapOnly then
+			b.Holder.Visible = framed or not radar
+			local grow = (b.Button:FindFirstChild("TouchGrow") :: UIScale?) or (HudKit.make("UIScale", b.Button, { Name = "TouchGrow" }) :: UIScale)
+			grow.Scale = if touch then math.max(1, TOUCH_TARGET / (30 * (if scale then scale.Scale else 1))) else 1
+		end
+	end
 end
 
 function Map.new(gui: ScreenGui, state: any, buttons: { Button }): View
@@ -86,26 +115,25 @@ function Map.new(gui: ScreenGui, state: any, buttons: { Button }): View
 		button.TextSize, button.Font = 15, Enum.Font.GothamBold
 		button.Activated:Connect(b.Press)
 		local holder = button.Parent :: GuiObject
-		holder.Visible = b.MapOnly ~= true
-		table.insert(blossoms, { Holder = holder, Button = button, Rim = rim, Row = UDim2.fromOffset(CLUSTER.X + (b.Slot - 1) * CLUSTER_STEP, CLUSTER.Y), MapOnly = b.MapOnly == true })
-	end
-	return { Root = root, Disc = disc, Letters = letters, Dots = dots, Altars = altars, Region = region, State = state, Route = route,
-		Blossoms = blossoms, Radar = true, Touch = false, UsedDots = 0, UsedAltars = 0 }
-end
-
--- Radar (lobby) or radar-less row (open world). Touch grows the Map blossom to a 44 pt target the way DeviceLayout does for the others.
-local function arrange(view: View, radar: boolean, touch: boolean)
-	view.Radar, view.Touch = radar, touch
-	view.Disc.Visible = radar
-	local scale = view.Root:FindFirstChildOfClass("UIScale")
-	for _, b in view.Blossoms do
-		b.Holder.Position = if radar then b.Rim else b.Row
-		if b.MapOnly then
-			b.Holder.Visible = not radar
-			local grow = (b.Button:FindFirstChild("TouchGrow") :: UIScale?) or (HudKit.make("UIScale", b.Button, { Name = "TouchGrow" }) :: UIScale)
-			grow.Scale = if touch then math.max(1, TOUCH_TARGET / (30 * (if scale then scale.Scale else 1))) else 1
+		local seat: ImageLabel? = nil
+		if FrameArt.ready() then
+			local inset = (30 - FrameArt.Button) / 2
+			local image = FrameArt.image(holder, "Seat", FrameArt.Ids.Button, UDim2.fromOffset(inset, inset), FrameArt.Button, FrameArt.Button, 1)
+			image.Visible, holder.ZIndex = false, 3 -- the buttons stand on the ring
+			FrameArt.focus(button, image)
+			seat = image
 		end
+		holder.Visible = b.MapOnly ~= true
+		table.insert(blossoms, { Holder = holder, Button = button, Rim = rim, Row = UDim2.fromOffset(CLUSTER.X + (b.Slot - 1) * CLUSTER_STEP, CLUSTER.Y), MapOnly = b.MapOnly == true, Slot = b.Slot, Seat = seat })
 	end
+	local view: View = { Root = root, Disc = disc, Letters = letters, Dots = dots, Altars = altars, Region = region, State = state, Route = route,
+		Blossoms = blossoms, Radar = true, Touch = false, Ring = nil, Framed = false, UsedDots = 0, UsedAltars = 0 }
+	if FrameArt.ready() then
+		local r = FrameArt.Ring
+		view.Ring = FrameArt.image(root, "Ring", FrameArt.Ids.Ring, UDim2.fromOffset(r.X, r.Y), r.W, r.H, 2)
+		arrange(view, true, false)
+	end
+	return view
 end
 
 -- Places `offset` (world, studs) on the disc relative to the camera's flat heading.
@@ -124,7 +152,7 @@ end
 -- `route` is ObjectiveController's staged route (ui.Route), nil when guidance is hidden. `radar`
 -- is false beyond the lobby: only the blossom row is arranged then.
 function Map.step(view: View, route: RouteLayer.Route?, radar: boolean, touch: boolean)
-	if radar ~= view.Radar or touch ~= view.Touch then arrange(view, radar, touch) end
+	if radar ~= view.Radar or touch ~= view.Touch or view.Framed ~= (view.Ring ~= nil and FrameArt.on() and not touch) then arrange(view, radar, touch) end
 	if not radar then return end
 	local camera = Workspace.CurrentCamera
 	local own = view.State:Own()
@@ -138,9 +166,10 @@ function Map.step(view: View, route: RouteLayer.Route?, radar: boolean, touch: b
 	if headingChanged then
 		view.LastLook = look
 		local heading = math.atan2(look.X, -look.Z)
+		local reach = DIAMETER * 0.5 - 13 - (if view.Framed then FrameArt.Letters else 0)
 		for bearing, letter in view.Letters do
 			local a = math.rad(bearing) - heading
-			letter.Position = UDim2.new(0.5, math.sin(a) * (DIAMETER * 0.5 - 13), 0.5, -math.cos(a) * (DIAMETER * 0.5 - 13))
+			letter.Position = UDim2.new(0.5, math.sin(a) * reach, 0.5, -math.cos(a) * reach)
 		end
 	end
 	RouteLayer.step(view.Route, route, origin, look, right, RANGE)

@@ -138,6 +138,8 @@ python3 tools/test_overworld_handoff.py
 python3 tools/lune_compat.py --all # includes test_vesperhold_massing / _loader / _atmosphere, test_slice_dressing, test_weather_composition
 python3 tools/lune_compat.py tools/test_landmark_layout.luau # no @lune/ import, so --all skips it
 python3 tools/lune_compat.py tools/test_boss_windup_brake.luau # Drust's lead-in brake; no @lune/ import, so --all skips it
+python3 tools/lune_compat.py tools/test_drust_true_blows.luau # Drust's claw and bite land where they look; the same
+python3 tools/lune_compat.py tools/test_wu_spells.luau # Hester's spears and fire can be answered; the same
 python3 tools/lune_compat.py tools/test_route_cues.luau # no @lune/ import, so --all skips it
 python3 tools/lune_compat.py tools/test_route_face.luau # no @lune/ import, so --all skips it
 python3 tools/lune_compat.py tools/test_wu_court.luau # no @lune/ import, so --all skips it

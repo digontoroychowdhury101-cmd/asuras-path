@@ -1415,6 +1415,9 @@
             "TwinsPresentation": {
               "$path": "src/client/Controllers/TwinsPresentation.luau"
             },
+            "TwinOath": {
+              "$path": "src/client/Controllers/TwinOath.luau"
+            },
             "CreatureMotion": {
               "$path": "src/client/Controllers/CreatureMotion.luau"
             },
@@ -1549,6 +1552,12 @@
             },
             "HeavyFx": {
               "$path": "src/client/Controllers/HeavyFx.luau"
+            },
+            "FrameArt": {
+              "$path": "src/client/Controllers/FrameArt.luau"
+            },
+            "DeathStroke": {
+              "$path": "src/client/Controllers/DeathStroke.luau"
             },
             "ScytheAura": {
               "$path": "src/client/Controllers/ScytheAura.luau"

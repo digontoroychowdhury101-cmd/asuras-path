@@ -15,8 +15,8 @@ end
 
 -- Keys with variants: the player picks an uploaded take at random, never the one it played last.
 WyrmSounds.Variants = table.freeze({
-	WingBeat = { "Skarn_WingBeatA", "Skarn_WingBeatB", "Skarn_WingBeatC" },
-	HitGrunt = { "Skarn_HitGruntA", "Skarn_HitGruntB", "Skarn_HitGruntC", "Skarn_HitGruntD" },
+	WingBeat = { "Skarn_WingBeatA", "Skarn_WingBeatB" },
+	HitGrunt = { "Skarn_HitGruntA", "Skarn_HitGruntB", "Skarn_HitGruntC" },
 	Footfall = { "Skarn_Footfall_1", "Skarn_Footfall_2", "Skarn_Footfall_3", "Skarn_Footfall_4" },
 	LopeLand = { "Skarn_LopeLand_1", "Skarn_LopeLand_2" },
 	DiveBeat = { "Skarn_DiveBeat_1", "Skarn_DiveBeat_2", "Skarn_DiveBeat_3" },

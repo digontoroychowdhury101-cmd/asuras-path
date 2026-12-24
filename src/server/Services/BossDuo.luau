@@ -9,6 +9,7 @@ type Encounter = { Members: { number }, Enraged: boolean, Finished: boolean, Bos
 
 -- The last Twin's body names its partner for one shared finish (R-02). BossCinematics reads the same name.
 local FINISH_PAIR = "AsuraFinishPair"
+local LIES = "AsuraLies" -- a fallen Twin stays where he fell until his brother falls too (CharacterService, EnemyDissolve)
 local encounters: { [string]: Encounter } = {}
 -- The oath cut on a pair's court (NarrativeCatalog.Carvings, found by its Court): the enrage banner's second line, so the
 -- survivor takes up the fallen one's moves under the words the player read at the gate. Nil for a boss without one.
@@ -35,10 +36,12 @@ function Duo.alive(bossId: string): number?
 	return nil
 end
 -- Any Twin still in the world, a corpse included. A killing blow landed outside the simulation step (an area hit) sets KO a
--- frame before its KO event arrives, so "nobody alive" alone must not read as the boss having gone away.
+-- frame before its KO event arrives, so "nobody alive" alone must not read as the boss having gone away. The one who lies
+-- by his brother (LIES) does not count: should the survivor vanish, the fight still resets.
 function Duo.present(bossId: string): boolean
 	for _, id in Duo.members(bossId) do
-		if Characters.GetEntity(id) then return true end
+		local e = Characters.GetEntity(id)
+		if e and not e.Model:GetAttribute(LIES) then return true end
 	end
 	return false
 end
@@ -72,6 +75,8 @@ function Duo.onKO(bossId: string, victim: number): (boolean, number?)
 			local e = Characters.GetEntity(survivor)
 			local boss = encounter.Boss
 			if e then
+				local fallen = Characters.GetEntity(victim)
+				if fallen then fallen.Model:SetAttribute(LIES, true) end
 				Characters.RestoreFighter(survivor)
 				Characters.Cinematic(survivor, 2)
 				e.Model:SetAttribute("AsuraBossEnraged", true)
@@ -86,6 +91,10 @@ function Duo.onKO(bossId: string, victim: number): (boolean, number?)
 		return false, nil
 	end
 	encounter.Finished = true
+	for _, id in encounter.Members do
+		local e = Characters.GetEntity(id)
+		if e then e.Model:SetAttribute(LIES, nil) end
+	end
 	if #encounter.Members == 2 and not encounter.Enraged then
 		pairFinish(encounter, bossId, victim, if encounter.Members[1] == victim then encounter.Members[2] else encounter.Members[1])
 	end

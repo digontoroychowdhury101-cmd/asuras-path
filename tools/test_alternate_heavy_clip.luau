@@ -92,7 +92,7 @@ local function environment(catalog: any, script: any?)
 	local shared = finder({
 		Simulation = finder({ CombatRules = Combat, LocalPrediction = Prediction, AnimationTiming = Timing, FootStep = Foot, WeaponSchema = Weapons,
 			MoveSchema = require("../src/simulation/MoveSchema"), StrikeGeometry = Strike }),
-		Shared = finder({ AnimationCatalog = catalog, WorldDefinitions = { Mobs = {} }, StrikeTrajectories = Trajectories, CombatSettings = Settings,
+		Shared = finder({ AnimationCatalog = catalog, WorldDefinitions = { Mobs = {} }, BossBodies = require("../src/shared/BossBodies"), StrikeTrajectories = Trajectories, CombatSettings = Settings,
 			EffectsPreference = Preference, QuestRules = { Guard = "Fo01_A" } }),
 	})
 	local services = {
@@ -412,6 +412,76 @@ do
 	check("E-13 without a clip he keeps his guard", if published then playing(before, published) else playing(before, guard))
 	before = stand(Catalog, { { "Blocking", "Guard" }, { "Blockstun", "Open", 0.5 } })
 	check("E-14 and his block recoil", Catalog.character(MONK, "OpenBack").Custom ~= nil or playing(before, Catalog.character(MONK, "GuardImpact").Custom))
+end
+
+-------------------------------------------------------------------------------------------------
+-- F. A body with a set of its own (AsuraClipSet): the new Monk wears his, wounded and at the last stand too
+-------------------------------------------------------------------------------------------------
+
+do
+	local NEW = "CorruptWanderingMonk_V1"
+	local ids, own = {}, {}
+	local count = 0
+	for key, slot in Catalog.Characters[NEW] do
+		count += 1
+		ids[key], own[key] = "rbxassetid://88" .. count, table.clone(slot)
+		own[key].Custom = ids[key]
+		LENGTHS[ids[key]] = 0.8
+	end
+	check("F-01 his set has the 31 moves", count == 31, count)
+	local dressed = setmetatable({ character = function(set, key)
+		return if set == NEW then own[key] else Catalog.character(set, key)
+	end }, { __index = Catalog })
+	local function monk(set, hurt, steps, speed)
+		local s = scene(dressed, MONK, nil)
+		s.Entity.Model:SetAttribute("AsuraClipSet", set)
+		s.Entity.Model:SetAttribute("AsuraFoeTactics", true)
+		s.Entity.Model:SetAttribute("AsuraFoeHurt", hurt)
+		for _, step in steps do
+			local f = s.Fighter
+			f.State, f.StateStart, f.StateEnd = step[1], clock, clock + 1
+			f.ActionSeq = (f.ActionSeq or 0) + 1
+			s.Entity.Model:SetAttribute("AsuraFoeStance", step[2])
+			s.Publish()
+			for _ = 1, 30 do
+				s.Entity.Root.CFrame *= CF.new(0, 0, -(speed or 0) / 60)
+				s.Frame()
+			end
+		end
+		return s
+	end
+	local old = Catalog.Characters[MONK]
+	local s = monk(NEW, nil, { { "Idle" } })
+	check("F-02 the new body stands in its own stance", playing(s, ids.Idle) and not playing(s, old.Idle.Custom))
+	s = monk(nil, nil, { { "Idle" } })
+	check("F-03 today's Monk in his", playing(s, old.Idle.Custom) and not playing(s, ids.Idle))
+	s = monk("NoSuchSet", nil, { { "Idle" } })
+	check("F-04 a set nobody has leaves him his own", playing(s, old.Idle.Custom))
+	s = monk(nil, true, { { "Idle" } })
+	check("F-05 wounded, today's Monk shows nothing new", playing(s, old.Idle.Custom))
+	s = monk(NEW, true, { { "Idle" } })
+	check("F-06 the new one stands wounded", playing(s, ids.HurtStance) and not playing(s, ids.Idle))
+	s = monk(NEW, true, { { "Blocking", "Guard" } })
+	check("F-07 and that is his guard too", playing(s, ids.HurtStance) and not playing(s, ids.Guard))
+	s = monk(NEW, true, { { "Blocking", "Guard" }, { "Blocking", "Listening" } })
+	check("F-08 the listening hand wins over it, and over the wounded stance", playing(s, ids.Listening) and not s.Tracks[ids.HurtStance].IsPlaying)
+	s = monk(NEW, nil, { { "Idle" } }, 6)
+	check("F-09 whole, he walks", playing(s, ids.Walk) and not playing(s, ids.HurtWalk))
+	s = monk(NEW, true, { { "Idle" } }, 6)
+	check("F-10 wounded, he limps", playing(s, ids.HurtWalk) and not playing(s, ids.Walk))
+	s = monk(NEW, true, { { "Blocking", "Guard" } }, 6)
+	check("F-11 behind his guard as well", playing(s, ids.HurtWalk) and not playing(s, ids.Guard))
+	s = monk(NEW, true, { { "Idle", "Last" } })
+	check("F-12 the last stand wins over the wounded stance", playing(s, ids.Last) and playing(s, ids.Idle) and not playing(s, ids.HurtStance))
+	s = monk(NEW, true, { { "Idle", "Last" } }, 6)
+	check("F-16 still walking in, his ordinary walk carries it", playing(s, ids.Last) and playing(s, ids.Walk) and not playing(s, ids.HurtWalk))
+	s = monk(NEW, true, { { "Idle", "Last" }, { "Idle" } })
+	check("F-13 and lets go when it is over, back to the wound", not s.Tracks[ids.Last].IsPlaying and playing(s, ids.HurtStance))
+	s = monk(NEW, true, { { "Idle", "Last" } })
+	swing(s, 3)
+	check("F-14 a blow wins over both", playing(s, ids.Heavy) and not playing(s, ids.Last))
+	s = monk(NEW, nil, { { "DeathblowVictim" } })
+	check("F-15 executed, he kneels in his own way", playing(s, ids.Deathblow_Victim))
 end
 
 print(("test_alternate_heavy_clip: %d passed, %d failed"):format(passed, failed))

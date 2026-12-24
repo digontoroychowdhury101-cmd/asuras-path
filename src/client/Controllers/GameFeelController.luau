@@ -231,7 +231,7 @@ local function watchBossSwings(self: GameFeel)
       end)
      end
      sound(wait)
-     if SfxCues.SwingAgain[key] then sound(wait+SfxCues.SwingAgain[key]) end
+     for _,later in SfxCues.SwingAgain[key] or {} do sound(wait+later) end
     end
    end
   end

@@ -12,7 +12,7 @@
     "slot": "GrandmasterShen_P1_Death"
   },
   "GrandmasterShen_P1_DeathblowVictim": {
-    "id": "rbxassetid://85017512173893",
+    "id": "rbxassetid://109486587090348",
     "keyframes": 63,
     "length": 2.2,
     "slot": "GrandmasterShen_P1_DeathblowVictim"
@@ -48,7 +48,7 @@
     "slot": "GrandmasterShen_P1_Guandao_Heavy"
   },
   "GrandmasterShen_P1_Guandao_L1": {
-    "id": "rbxassetid://82452802384684",
+    "id": "rbxassetid://96292225483961",
     "keyframes": 13,
     "length": 0.4,
     "slot": "GrandmasterShen_P1_Guandao_L1"
@@ -60,13 +60,13 @@
     "slot": "GrandmasterShen_P1_Guandao_L2"
   },
   "GrandmasterShen_P1_Guandao_L3": {
-    "id": "rbxassetid://72740295896401",
+    "id": "rbxassetid://79027532506870",
     "keyframes": 17,
     "length": 0.533333,
     "slot": "GrandmasterShen_P1_Guandao_L3"
   },
   "GrandmasterShen_P1_Guandao_Running": {
-    "id": "rbxassetid://106899674011534",
+    "id": "rbxassetid://133436894280807",
     "keyframes": 19,
     "length": 0.6,
     "slot": "GrandmasterShen_P1_Guandao_Running"
@@ -120,7 +120,7 @@
     "slot": "GrandmasterShen_P1_Idle"
   },
   "GrandmasterShen_P1_PostureBreak": {
-    "id": "rbxassetid://96557802605991",
+    "id": "rbxassetid://132893919106630",
     "keyframes": 31,
     "length": 1.0,
     "slot": "GrandmasterShen_P1_PostureBreak"
@@ -198,21 +198,21 @@
     "slot": "GrandmasterShen_P2_BloodWave"
   },
   "GrandmasterShen_P2_CrimsonEmbrace": {
-    "id": "rbxassetid://94064214080818",
+    "id": "rbxassetid://119754325552042",
     "keyframes": 72,
     "length": 2.4,
     "slot": "GrandmasterShen_P2_CrimsonEmbrace"
   },
   "GrandmasterShen_P2_Death": {
-    "id": "rbxassetid://93789511943941",
+    "id": "rbxassetid://83360089500634",
     "keyframes": 67,
-    "length": 3,
+    "length": 3.0,
     "slot": "GrandmasterShen_P2_Death"
   },
   "GrandmasterShen_P2_DeathblowVictim": {
-    "id": "rbxassetid://75680935571554",
-    "keyframes": 67,
-    "length": 2.200000047683716,
+    "id": "rbxassetid://101992390411425",
+    "keyframes": 66,
+    "length": 2.2,
     "slot": "GrandmasterShen_P2_DeathblowVictim"
   },
   "GrandmasterShen_P2_Feint": {
@@ -246,13 +246,13 @@
     "slot": "GrandmasterShen_P2_Guandao_Heavy"
   },
   "GrandmasterShen_P2_Guandao_L1": {
-    "id": "rbxassetid://76963503173184",
+    "id": "rbxassetid://98568664302730",
     "keyframes": 13,
     "length": 0.4,
     "slot": "GrandmasterShen_P2_Guandao_L1"
   },
   "GrandmasterShen_P2_Guandao_L2": {
-    "id": "rbxassetid://134978213577467",
+    "id": "rbxassetid://86038087599344",
     "keyframes": 14,
     "length": 0.433333,
     "slot": "GrandmasterShen_P2_Guandao_L2"
@@ -270,9 +270,9 @@
     "slot": "GrandmasterShen_P2_Guandao_Running"
   },
   "GrandmasterShen_P2_GuardHit": {
-    "id": "rbxassetid://72057663993967",
+    "id": "rbxassetid://103840851601217",
     "keyframes": 14,
-    "length": 0.4666700065135956,
+    "length": 0.466667,
     "slot": "GrandmasterShen_P2_GuardHit"
   },
   "GrandmasterShen_P2_GuardLoop": {
@@ -354,7 +354,7 @@
     "slot": "GrandmasterShen_P2_Strike"
   },
   "GrandmasterShen_P2_Transform": {
-    "id": "rbxassetid://134001631431533",
+    "id": "rbxassetid://75192475171781",
     "keyframes": 45,
     "length": 1.5,
     "slot": "GrandmasterShen_P2_Transform"

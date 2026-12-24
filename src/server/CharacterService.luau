@@ -1612,6 +1612,8 @@ local function handleDefeat(e: Entity, now: number)
 			e.DespawnAt = now + Settings.Respawn.EnemyCorpseTime
 			e.Humanoid:MoveTo(e.Root.Position)
 			settleCorpse(e)
+		elseif e.Model:GetAttribute("AsuraLies") then -- a Twin whose brother still stands (BossDuo): the time starts when that one falls
+			e.DespawnAt = now + Settings.Respawn.EnemyCorpseTime
 		elseif now >= e.DespawnAt then
 			removeEntity(e.Id, true)
 		end

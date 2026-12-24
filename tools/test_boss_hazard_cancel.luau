@@ -348,7 +348,7 @@ do
 	local effects = fs.readFile("src/client/Controllers/BossEffects.luau")
 	check("BossEffects: the finale flash is 0.6 s, white, and retracts with the attack (pendingWaves)",
 		string.find(effects, "local FINALE_FLASH = 0.6", 1, true) ~= nil
-		and string.find(effects, "boundary(center, tonumber(d.radius) or 15, math.min(FINALE_FLASH, duration), Color3.new(1, 1, 1))", 1, true) ~= nil
+		and string.find(effects, "boundary(center, tonumber(d.radius) or 15, math.min(FINALE_FLASH, duration), Color3.new(1, 1, 1), nil, nil, tonumber(d.yaw), tonumber(d.arc))", 1, true) ~= nil
 		and string.find(effects, "pending = task.delay(math.max(0, duration - FINALE_FLASH), function()", 1, true) ~= nil)
 	local mark = #cues + 1
 	for t = now + 4, now + 40, 0.25 do now = t; Attacks.step(TITAN, t); Tactics.step(TITAN, def, 1, PLAYER, allowed, t) end

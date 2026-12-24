@@ -278,6 +278,12 @@ function Profiles.wyrmApexWeight(position: Vector3, center: Vector3): number
 	local distance = math.sqrt(dx * dx + dz * dz)
 	return smooth((700 - distance) / 350) * smooth((position.Y - 1100) / 420)
 end
+-- Hester's court, where the stars come back for whoever has laid her to rest (WeatherController): whole inside the ring of ribs,
+-- gone 340 studs out and well below the shelf.
+function Profiles.starWeight(position: Vector3, center: Vector3): number
+	local dx, dz = position.X - center.X, position.Z - center.Z
+	return smooth((340 - math.sqrt(dx * dx + dz * dz)) / 180) * smooth((position.Y - center.Y + 120) / 80)
+end
 local function lum(c: Color3): number
 	return Profiles.luminance(c)
 end
@@ -439,8 +445,13 @@ local function guard(p: any, comfort: boolean)
 	a.Glare = math.min(a.Glare, G.Atmosphere)
 end
 
+-- The hour of a sky that folds down to midnight by `stars` (0..1), the short way round the dial.
+local function folded(time: number, stars: number): number
+	local hour = Profiles.hourAt(time)
+	return if stars > 0 then (hour + ((12 - hour) % 24 - 12) * stars) % 24 else hour
+end
 -- input: { Weights = Overworld.blendAt(...) or nil outside the overworld, Time = world seconds, Mix = weather mix,
---          Sheltered, Comfort, Vesperhold, Basin, Canopy, Lane, Cavern, WyrmApex (0..1 weights), Boss = { Phase, Arena } }.
+--          Sheltered, Comfort, Vesperhold, Basin, Canopy, Lane, Cavern, WyrmApex, Stars (0..1 weights), Boss = { Phase, Arena } }.
 -- Returns the Lighting-child profile (nil = not the open overworld: lobby and domain keep their own path) and
 -- { Hour, Daylight, Precip = { Rain/Snow/Dust = 0..1 }, WindGain }.
 function Profiles.compose(input: any): (any?, any)
@@ -455,10 +466,11 @@ function Profiles.compose(input: any): (any?, any)
 		if w > 0 then table.insert(entries, { P = (Profiles :: any)[region], W = w }) end
 	end
 	local p = average(entries)
-	local hour = Profiles.hourAt(input.Time)
+	local stars = input.Stars or 0 -- her sky: midnight, and the weather clears
+	local hour = folded(input.Time, stars)
 	local daylight = applyTime(p, hour)
 	-- Roofed shelter suppresses weather: no precipitation and no weather grading, the clock still applies.
-	local mix = if input.Sheltered then { Clear = 1 } else (input.Mix or { Clear = 1 })
+	local mix = if input.Sheltered or stars > 0.5 then { Clear = 1 } else (input.Mix or { Clear = 1 })
 	local density, haze = p.CB_Atmosphere.Density, p.CB_Atmosphere.Haze
 	local precip, gain = applyWeather(p, mix, input.Comfort == true)
 	local ridge = input.Vesperhold or 0
@@ -619,6 +631,7 @@ function Profiles.clouds(input: any): { Cover: number, Density: number, Color: C
 		color = color:Lerp(storm.Cloud, summit)
 		maxCover = math.max(maxCover, storm.Cover)
 	end
+	cover *= 1 - 0.7 * (input.Stars or 0) -- below about 0.55 the deck draws almost nothing, so the stars show
 	return { Cover = math.clamp(cover, 0, maxCover), Density = math.clamp(density, 0, 1), Color = color }
 end
 
@@ -636,7 +649,7 @@ local life: { [string]: { [string]: number } } = {
 Profiles.AmbienceKinds = table.freeze({ "Motes", "Leaves", "Fireflies", "Glitter", "Wisps", "Spores" })
 function Profiles.ambience(input: any): { [string]: number }?
 	if not input.Weights then return nil end
-	local hour = Profiles.hourAt(input.Time or 0)
+	local hour = folded(input.Time or 0, input.Stars or 0)
 	local s = math.sin(math.pi * 2 * (hour - 6) / 24)
 	local day = smooth((s + 0.15) / 0.4)
 	local dark = smooth((-s + 0.02) / 0.25)

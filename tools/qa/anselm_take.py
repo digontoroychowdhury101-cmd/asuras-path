@@ -3,8 +3,8 @@
 Run only through the job queue (work/orch_v/queue/README.md). Nothing is saved: everything here is made in Play.
 --lifts: raises the lake's invisible floor by each amount in studs and takes a still with a ruler beside the player, to see how high
 the water is really drawn over the feet. --film: one 28 s film of the fight at each of these lifts, the pilot answering him.
-Last come a still and a film with the dark glass water and step rings of the unlanded code laid over it (LakeLook.client.luau), and
---side: a low side view of the fighters and the ruler, a still in today's water and a still and 12 s film in the dark water.
+--side: a low side view of the fighters and the ruler, a still and a 12 s film. The dark water and the step rings are in the game since
+version 828, so LakeLook.client.luau is only the side camera now.
 take.json, beside the pictures, holds what landed and where both fighters' feet were."""
 import argparse, json, os, sys, time
 from pathlib import Path
@@ -92,13 +92,8 @@ with Take() as take:
         row["still"] = str(take.still(f"lift_{lift}"))
         keep(f"lift {lift}", row)
     attr("AnselmRuler", False)
-    for lift in [*args.film, "glass"]:
-        glass = lift == "glass"
-        row = {"floor": take.luau(LIFT % (0 if glass else lift), "Server")}
-        if glass:
-            attr("LakeLook", True)
-            time.sleep(3)
-            row["still"] = str(take.still("glass"))
+    for lift in args.film:
+        row = {"floor": take.luau(LIFT % lift, "Server")}
         if args.side:
             attr("LakeLookCam", True)
             attr("AnselmRuler", True)
@@ -106,16 +101,15 @@ with Take() as take:
             fighting()
             row["side"] = str(take.still(f"side_{lift}"))
             attr("AnselmRuler", False)
-            if glass:
-                attr("AnselmPilot", "Fight")
-                time.sleep(1)
-                row["side_video"] = str(take.film("side_glass", 12))
+            attr("AnselmPilot", "Fight")
+            time.sleep(1)
+            row["side_video"] = str(take.film("side", 12))
             attr("LakeLookCam", False)
         fighting()
         attr("AnselmPilot", "Fight")
         time.sleep(2)
         row["video"] = str(take.film(f"fight_lift_{lift}", 28))
         row["tally"], row["feet"] = take.luau('return tostring(workspace:GetAttribute("AnselmTally"))', "Server"), take.luau(FEET, "Server")
-        row["rings"] = take.luau('return tostring(workspace:GetAttribute("LakeLookRings"))')
         keep(f"film {lift}", row)
+        fighting()  # still up: a film that ends on the shrine shows no fight
         attr("AnselmPilot", "Stand")

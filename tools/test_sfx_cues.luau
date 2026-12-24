@@ -222,8 +222,13 @@ check("Anselm steps only while he walks: his second form floats", SfxCues.BossSt
 local swingKey, swingAt = SfxCues.bossSwing("TwinSentinels", "Perilous|ThunderQuickstep|100.527")
 check("ThunderQuickstep's sound starts 0.527 s before its impact", swingKey == "Swing_TwinSentinels_ThunderQuickstep"
 	and math.abs((swingAt or 0) - 100) < 1e-6)
-check("WorldTremor's second sound follows the catalog's interval", string.find(fs.readFile("src/shared/BossAttackCatalog.luau"),
-	string.format('move%%("WorldTremor".-Repeats = 2, Interval = %.1f,', SfxCues.SwingAgain.Swing_SlumberingTitan_WorldTremor)) ~= nil)
+for key, again in SfxCues.SwingAgain do
+	local move = string.match(key, "_([^_]+)$")
+	local source = fs.readFile("src/shared/BossAttackCatalog.luau")
+	check(move .. " sounds on every beat the catalog lands", string.find(source, string.format('move("%s"', move), 1, true) ~= nil
+		and (string.find(source, string.format("Pulses = { 0, %s }", table.concat(again, ", ")), 1, true) ~= nil
+			or string.find(source, string.format('move%%("%s"[^\n]-Repeats = %d, Interval = %.1f,', move, #again + 1, again[1])) ~= nil and math.abs(again[#again] - again[1] * #again) < 1e-6))
+end
 check("no mark, no sound", SfxCues.bossSwing("TwinSentinels", nil) == nil and SfxCues.bossSwing(nil, "Heavy|X|1.000") == nil)
 for key in SfxCues.SwingLead do check(key .. " is a sound the game holds", (Audio[key] or "") ~= "") end
 check("GameFeel plays boss specials from the mark and drops one called off",

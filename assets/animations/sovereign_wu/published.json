@@ -4,6 +4,12 @@
     "keyframes": 45,
     "length": 3.4000000953674316
   },
+  "SovereignWu_P1_GuardHit": {
+    "id": "rbxassetid://107047798494607",
+    "keyframes": 13,
+    "length": 0.4,
+    "slot": "SovereignWu_P1_GuardHit"
+  },
   "SovereignWu_P1_HitLightBack": {
     "id": "rbxassetid://104351433959027",
     "keyframes": 13,
@@ -28,6 +34,18 @@
     "id": "rbxassetid://128263602941632",
     "keyframes": 23,
     "length": 4
+  },
+  "SovereignWu_P1_PostureBreak": {
+    "id": "rbxassetid://93386442524705",
+    "keyframes": 31,
+    "length": 1.0,
+    "slot": "SovereignWu_P1_PostureBreak"
+  },
+  "SovereignWu_P1_RunForward": {
+    "id": "rbxassetid://73205396758830",
+    "keyframes": 61,
+    "length": 2.0,
+    "slot": "SovereignWu_P1_RunForward"
   },
   "SovereignWu_P1_SoulSpears": {
     "id": "rbxassetid://135684688039802",

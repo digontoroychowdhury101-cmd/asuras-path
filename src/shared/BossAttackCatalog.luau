@@ -15,6 +15,8 @@ type BossAttack = {
 	-- studs per second, so its reach is Radius + Run while the bound itself stays within Radius (BossMotion.begin).
 	-- RunSpeed must stay inside the look's run cycle (BossAnimationRules.Locomotion x scale x GaitRate.Max) or the feet slide.
 	Run: number?, RunSpeed: number?,
+	Each: number?, -- Barrage: seconds between one shot leaving the hand and the next (absent: all at once)
+	Front: number?, -- a beast's claw or bite: its hit is a ring of this radius centred on the front of the body it wears
 }
 type GapCloser = { Range: number, Delay: number, Cooldown: number, Motion: Motion, Depart: number? }
 local function move(id: string, kind: AttackKind, radius: number, damage: number, windup: number, options: { [string]: any }?): BossAttack
@@ -43,8 +45,10 @@ local Catalog = {
 	},
 	Baize = {
 		move("MeteorPounce", "Leap", 100, 32, 2.1, { Motion = "Pillar", Speed = 32, Height = 9, Duration = 2.6, Element = "Frost" }),
-		move("FeralClaws", "PerilousSweep", 18, 23, 0.9),
-		move("RidgeMaw", "PerilousGrab", 13, 38, 1.15),
+		-- Front: with the switch AsuraTrueBlows on, the blow lands that many studs round the front of his body, where the paw
+		-- and the mouth are, not in a circle round all of him (BossAttackService.start; 24 Dec 2026).
+		move("FeralClaws", "PerilousSweep", 18, 23, 0.9, { Front = 5.5 }),
+		move("RidgeMaw", "PerilousGrab", 13, 38, 1.15, { Front = 3.5 }),
 	},
 	Titan = {
 		-- Windups are his mass-pass clips' contacts (Titan session's bake, 10 Dec 2026): heavier and slower than the first set.
@@ -70,9 +74,12 @@ local Catalog = {
 		move("HeaveStone", "Hurl", 10, 30, 3, { Flight = 1, Travel = 120, Burst = 15, Element = "Earth", MinRange = 34, DisplayName = "Pass the Bowl" }),
 	},
 	Wu = {
-		move("SoulSpears", "Barrage", 140, 19, 1.25, { Count = 5, Speed = 26, Element = "Void" }),
+		-- One spear after another, as her five chimes: a beat to deflect or dash. All at once they came as one blow from the north or
+		-- south and as a stance break from the west, because they started along the world's X; Fan lays them across her aim (24 Dec 2026).
+		move("SoulSpears", "Barrage", 140, 19, 1.25, { Count = 5, Speed = 36, Each = 0.65, Fan = true, Rise = 8, Element = "Void" }),
 		move("StarlessSingularity", "Gravity", 32, 18, 1.8, { Duration = 4, Height = 10, Element = "Void" }),
-		move("BloodflameRitual", "Ritual", 130, 27, 2.5, { Duration = 3.5, Height = 9, Element = "Bloodflame" }),
+		-- The banner says GLIDE OVER IT: a glide stays above 9 for about a second and this burned for 3.5. Now as the Titan's MagmaWake.
+		move("BloodflameRitual", "Ritual", 130, 27, 2.5, { Duration = 1, Height = 4, Element = "Bloodflame" }),
 	},
 	-- The Twins' Recovery: one stands in his follow-through while the other may already press, so a right answer earns a blow.
 	Zhao = {

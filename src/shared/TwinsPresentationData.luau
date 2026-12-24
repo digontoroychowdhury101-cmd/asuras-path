@@ -40,14 +40,13 @@ export type Layer = { Key: string, Anchor: "Cue" | "Impact", Onset: number, Volu
 
 -- Windup layers play on a move's first warning; impact layers on every beat (Lightning Spear's three thrusts).
 -- Anchor "Cue" counts Onset from the warning, "Impact" from the server's impact time. No project sound is a
--- thunderclap, so lightning is a charged riser and a dry crack with a fast air tail; iron is the forge anvil
+-- thunderclap, so lightning is a charged riser and a dry crack (its air is in the move's own sound, SfxCues.bossSwing); iron is the forge anvil
 -- and heavy stone. No key is shared between the two.
 Data.Sfx = table.freeze({
 	Lightning = table.freeze({
 		Windup = { { Key = "NovaCharge", Anchor = "Impact", Onset = -0.75, Volume = 0.55, Pitch = 1.1, Rolloff = 110 } },
 		Impact = {
 			{ Key = "NovaInk", Anchor = "Impact", Onset = 0, Volume = 0.7, Pitch = 0.72, Rolloff = 130 },
-			{ Key = "GithubWhooshLight", Anchor = "Impact", Onset = -0.1, Volume = 0.45, Pitch = 1.3, Rolloff = 90 },
 		},
 	}),
 	Iron = table.freeze({

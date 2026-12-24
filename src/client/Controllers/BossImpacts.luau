@@ -228,7 +228,9 @@ local HAZARDS: { [string]: Draw } = { ColossalHammer = hammer :: any, MeteorPoun
 
 function Impacts.cue(cue: any, state: any)
 	local d = cue.Data
-	if type(d) ~= "table" or not workspace:GetAttribute("AsuraNewSpellLooks") then return end
+	if type(d) ~= "table" then return end
+	local ahead = tonumber(d.ahead) -- a claw or bite that lands at the front of his body (switch AsuraTrueBlows on the server) is always drawn
+	if not ahead and not workspace:GetAttribute("AsuraNewSpellLooks") then return end
 	local draw = if cue.Kind == "BossStrike" then STRIKES[tostring(d.move)] elseif cue.Kind == "BossHazard" then HAZARDS[tostring(d.move)] else nil
 	if not draw or type(d.x) ~= "number" or type(d.y) ~= "number" or type(d.z) ~= "number" then return end
 	if d.move == "ColossalHammer" and not workspace:GetAttribute("AsuraHammerImpact") then return end
@@ -239,7 +241,12 @@ function Impacts.cue(cue: any, state: any)
 	local cast = { Trove = Kit.trove(), Entity = entity, Own = false, Bag = {} :: any }
 	cast.Bag.Folder = Kit.folder(cast.Trove, "BossImpact")
 	Kit.after(cast.Trove, 3.2, function() Kit.clean(cast.Trove) end)
-	draw(cast, from, to, Fx.flatUnit(to - from, entity.Root.CFrame.LookVector), tonumber(d.radius) or 20)
+	local radius = tonumber(d.radius) or 20
+	if ahead then -- the drawings reach out from him: the rake through the paw, the jaws at the muzzle
+		to -= Fx.flatUnit(entity.Root.CFrame.LookVector, -Vector3.zAxis) * ahead
+		radius = if d.move == "RidgeMaw" then ahead * 1.6 else ahead + radius * 0.7 -- the rake runs out through most of the ring he warned
+	end
+	draw(cast, from, to, Fx.flatUnit(to - from, entity.Root.CFrame.LookVector), radius)
 end
 
 return table.freeze(Impacts)

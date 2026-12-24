@@ -40,7 +40,7 @@ while true do
 	local mode, me, foe = workspace:GetAttribute("AnselmPilot"), fighters()
 	ruler.Parent = if me and workspace:GetAttribute("AnselmRuler") then workspace else nil
 	if me and me.Fighter.State ~= "KO" then
-		me.Fighter.ActiveHP = me.Fighter.MaxHP
+		me.Fighter.ActiveHP, me.Fighter.KOProtected = me.Fighter.MaxHP, true -- injuries left 48 health on 24 Dec and one wave ended the film
 		if ruler.Parent then -- behind the player on the fighters' line, so the side camera sees it (24 Dec: at +X it stood hidden behind him)
 			local back = if foe then (me.Root.Position - foe.Root.Position) * Vector3.new(1, 0, 1) else Vector3.xAxis
 			local at = me.Root.Position + (if back.Magnitude > 0.1 then back.Unit else Vector3.xAxis) * 3

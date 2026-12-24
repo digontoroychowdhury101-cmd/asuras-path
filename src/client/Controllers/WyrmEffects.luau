@@ -918,6 +918,8 @@ local function breath(cue: Cue, at: Vector3, forward: Vector3, entity: Actor?, t
 		if age >= 0 and not roared then
 			roared = true
 			stream = sound("Skarn_BreathStream", at)
+			-- it bites 180 studs from him, and every sound ends at 120: heard as far as his body's own sounds (WyrmSoundPlayer)
+			if stream then stream.RollOffMinDistance, stream.RollOffMaxDistance = 80, 320 end
 			streamVolume = if stream then stream.Volume else 0
 		end
 		local t = math.clamp(age / duration, 0, 1)
@@ -1325,7 +1327,7 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		if not model then return end
 		local opacity0: { [BasePart]: number } = {}
 		local function capture(item: Instance)
-			if item:IsA("BasePart") and opacity0[item] == nil then opacity0[item] = item.LocalTransparencyModifier end
+			if item:IsA("BasePart") and opacity0[item] == nil then opacity0[item] = 0 end -- never the value it has now: a camera fade read here left him see-through for good
 		end
 		for _, item in model:GetDescendants() do capture(item) end
 		local added = model.DescendantAdded:Connect(capture)

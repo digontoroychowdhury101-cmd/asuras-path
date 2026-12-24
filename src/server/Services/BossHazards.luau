@@ -90,9 +90,10 @@ function Hazards.step(id: number, h: Hazard, now: number): boolean
 				if projectile.Hit or projectile.Target ~= e.Id then continue end
 				local old = projectile.Position
 				local direction = p - old
-				local travel = math.min(direction.Magnitude, speed * dt)
+				local held = elapsed < (i - 1) * ((a :: any).Each or 0) -- still at the hand, waiting for its beat
+				local travel = if held then 0 else math.min(direction.Magnitude, speed * dt)
 				projectile.Position += if direction.Magnitude > 0.01 then direction.Unit * travel else Vector3.zero
-				if (p - projectile.Position).Magnitude <= 3 then hit(id, h, e, tostring(i) .. ":" .. e.Id); projectile.Hit = true end
+				if not held and (p - projectile.Position).Magnitude <= 3 then hit(id, h, e, tostring(i) .. ":" .. e.Id); projectile.Hit = true end
 				if sendProjectiles or projectile.Hit then -- attack, move, target, state identify the projectile for a client that draws it (ShenPresentation)
 					Characters.Cue("BossProjectile", id, { index = i, x = projectile.Position.X, y = projectile.Position.Y, z = projectile.Position.Z,
 						attack = h.Instance, move = a.Id, target = e.Id, state = if projectile.Hit then "hit" else "fly" })

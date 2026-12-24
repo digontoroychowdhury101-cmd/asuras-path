@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 
 local Objectives = require(ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Shared"):WaitForChild("Objectives") :: ModuleScript)
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
+local FrameArt = require(script.Parent:WaitForChild("FrameArt") :: ModuleScript)
 local WaypointMarker = require(script.Parent:WaitForChild("WaypointMarker") :: ModuleScript)
 local Visibility = require(script.Parent:WaitForChild("HudVisibility") :: ModuleScript)
 local WorldState = require(script.Parent:WaitForChild("WorldStateController") :: ModuleScript)
@@ -41,6 +42,8 @@ export type ObjectiveController = typeof(setmetatable({} :: {
 	BossFelled: boolean,
 	PendingRegion: string?,
 	Elapsed: number,
+	Frame: ImageLabel?, -- the bronze frame (FrameArt); nil until its art is approved
+	Framed: boolean,
 	Meters: number?, -- the distance Distance.Text last showed
 	Cleanup: { () -> () },
 }, Controller))
@@ -61,9 +64,16 @@ function Controller.new(state: WorldState.WorldState, ui: any): ObjectiveControl
 		TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, TextScaled = true, TextTruncate = Enum.TextTruncate.AtEnd,
 	})
 	HudKit.make("UITextSizeConstraint", detail, { MaxTextSize = 16, MinTextSize = 14 })
+	local frame: ImageLabel? = nil
+	if FrameArt.ready() then -- the padding above moves children in, so the frame's corner is set back by it
+		local t = FrameArt.Tracker
+		frame = FrameArt.image(panel, "Frame", FrameArt.Ids.Tracker, UDim2.fromOffset(t.X - 14, t.Y - 8), t.W, t.H, 0)
+		frame.Visible = false
+	end
 
 	local self = setmetatable({
 		Player = player, Ui = ui, Panel = panel, Header = header, Title = title, Detail = detail, Distance = distance,
+		Frame = frame, Framed = false,
 		Marker = WaypointMarker.new(ui.Gui), Current = nil, Rested = false, BossFelled = false, PendingRegion = nil,
 		Elapsed = REFRESH, Cleanup = {},
 	}, Controller)
@@ -140,8 +150,13 @@ function Controller.Show(self: ObjectiveController, objective: Objectives.Object
 	self.Detail.Text = objective.Detail
 	if previous and previous.Key ~= objective.Key then
 		self.Header.Text = "New objective"
-		self.Panel.BackgroundTransparency = 0
-		TweenService:Create(self.Panel, TweenInfo.new(1.2, Enum.EasingStyle.Sine), { BackgroundTransparency = 0.15 }):Play()
+		if self.Framed then -- no plain panel to darken: the title warms to gold and settles
+			self.Title.TextColor3 = P.Gold
+			TweenService:Create(self.Title, TweenInfo.new(1.6, Enum.EasingStyle.Sine), { TextColor3 = P.Ivory }):Play()
+		else
+			self.Panel.BackgroundTransparency = 0
+			TweenService:Create(self.Panel, TweenInfo.new(1.2, Enum.EasingStyle.Sine), { BackgroundTransparency = 0.15 }):Play()
+		end
 		HudKit.cue(HudKit.Sounds.Objective, 0.5, 1.2)
 		task.delay(3, function()
 			if self.Panel.Parent and self.Current == objective then
@@ -151,7 +166,24 @@ function Controller.Show(self: ObjectiveController, objective: Objectives.Object
 	end
 end
 
+-- The bronze frame stands in for the plain panel and its line; touch keeps the plain one.
+function Controller.Dress(self: ObjectiveController, framed: boolean)
+	local frame = self.Frame
+	if not frame then return end
+	if self.Ui.TouchHud ~= true then -- asked each frame: DeviceLayout puts back the place it first saw on every resize
+		local top = if framed then FrameArt.PanelTop else 64
+		if self.Panel.Position.Y.Offset ~= top then self.Panel.Position = UDim2.new(1, -20, 0, top) end
+	end
+	if framed == self.Framed then return end
+	self.Framed = framed
+	frame.Visible = framed
+	self.Panel.BackgroundTransparency = if framed then 1 else 0.15
+	local line = self.Panel:FindFirstChildOfClass("UIStroke")
+	if line then line.Enabled = not framed end
+end
+
 function Controller.Update(self: ObjectiveController, dt: number)
+	self:Dress(FrameArt.on() and self.Ui.TouchHud ~= true)
 	local guidance = Visibility.of(self.Ui).Guidance
 	-- Compared with the live property, not a cached value: Show also writes it.
 	local shown = self.Current ~= nil and guidance

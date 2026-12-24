@@ -5,7 +5,8 @@
 --     /monk window 0.15    the same fight again with a 0.15 s deflect window (his name shows it)    /monk window    the game's own
 --     /monk blind    Monk A, then Monk B, then A: the game's own window and 0.15 s, in an order nobody is told    /monk reveal    which was which
 -- A wider window never helps against a red attack, and a second press waits longer for its own (CombatRules.tryDeflect).
--- They rise 16 studs ahead of you, your health is filled, and the last ones go, as they do when you die. They pay nothing. Films set the
+-- They rise 14 studs ahead of you and stand for two seconds, your health and flask are filled, and the last ones go, as they do when
+-- you die. When either of you falls, a line says how to fight again. They pay nothing. Films set the
 -- Workspace attribute AsuraFoeTrial to what follows /monk during Play instead of typing. Refused outside Studio, here
 -- and again in AIService.SpawnTrial, so no player can reach it.
 local RunService = game:GetService("RunService")
@@ -14,13 +15,17 @@ local Workspace = game:GetService("Workspace")
 local TextChatService = game:GetService("TextChatService")
 local AI = require(script.Parent.AIService)
 local Characters = require(script.Parent.CharacterService)
+local World = require(script.Parent.WorldService)
 local BASE_WINDOW = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.CombatSettings).Posture.DeflectWindow
 
 local MOB = "CorruptWanderingMonk"
-local AHEAD, APART = 16, 3
+local AHEAD, APART = 14, 3
+local AGAIN = "Type /monk old or /monk new to fight again"
 local SHORTEST, LONGEST = 0.05, 0.3 -- seconds a deflect window may be tried at
 local FoeTrial = {}
 local standing: { number } = {}
+local fallen = 0 -- of those standing
+local fighting: Player? = nil
 local last = "new"
 local window = BASE_WINDOW
 local sealed: { number }? = nil -- the windows of Monk A and Monk B while the order is hidden
@@ -45,8 +50,25 @@ end
 local function dismiss()
 	for _, foe in standing do Characters.DespawnEnemy(foe) end
 	table.clear(standing)
+	fallen = 0
 	raising += 1
 	Workspace:SetAttribute("AsuraTrialWindow", nil)
+end
+
+-- One line on the player's screen, or none.
+local function line(player: Player, text: string?)
+	local gui = player:FindFirstChildOfClass("PlayerGui")
+	local old = if gui then gui:FindFirstChild("MonkTrialLine") else nil
+	if old then old:Destroy() end
+	if not gui or not text then return end
+	local screen = Instance.new("ScreenGui")
+	screen.Name, screen.ResetOnSpawn, screen.DisplayOrder = "MonkTrialLine", false, 50
+	local label = Instance.new("TextLabel")
+	label.AnchorPoint, label.Position, label.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.3), UDim2.fromOffset(620, 44)
+	label.BackgroundColor3, label.BackgroundTransparency, label.BorderSizePixel = Color3.new(), 0.45, 0
+	label.Font, label.TextSize, label.TextColor3, label.Text = Enum.Font.Garamond, 28, Color3.fromRGB(240, 232, 214), text
+	label.Parent = screen
+	screen.Parent = gui
 end
 
 -- `label` is his name while the window is hidden, or once it is told.
@@ -58,7 +80,10 @@ function FoeTrial.raise(player: Player, choice: string, label: string?)
 	dismiss()
 	last = choice
 	local mine = raising
+	fighting = player
+	line(player, nil)
 	Characters.RestoreFighter(id)
+	World.RefillElixirs(player.UserId)
 	local tried = if window == BASE_WINDOW then nil else window
 	entity.Fighter.DeflectScale = if tried then tried / BASE_WINDOW else nil
 	Workspace:SetAttribute("AsuraTrialWindow", tried) -- the gold ring opens with it (EnemyPlate)
@@ -101,8 +126,16 @@ function FoeTrial.Start()
 	end
 	-- A death ends the round: the new body has the game's own window, so he would be a different fight.
 	local function reborn(player: Player)
-		player.CharacterAdded:Connect(dismiss)
+		player.CharacterAdded:Connect(function()
+			if #standing > 0 and player == fighting then line(player, AGAIN) end
+			dismiss()
+		end)
 	end
+	Characters.Subscribe(function(event: any)
+		if event.Kind ~= "KO" or not table.find(standing, event.Target) then return end
+		fallen += 1
+		if fallen >= #standing and fighting then line(fighting, AGAIN) end
+	end)
 	Players.PlayerAdded:Connect(reborn)
 	for _, player in Players:GetPlayers() do reborn(player) end
 	if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then

@@ -55,7 +55,7 @@ end
 local cases = {
 	{ Move = "SoulSpears", Boundaries = { 0, 1, 1.25, 1.41, 2.01 }, States = { "Gather", "Aim", "Launch", "Return" } },
 	{ Move = "StarlessSingularity", Boundaries = { 0, 1.8, 5.8, 6.4 }, States = { "StarlessSingularity", "StarlessSingularity", "Return" } },
-	{ Move = "BloodflameRitual", Boundaries = { 0, 2.5, 6, 6.6 }, States = { "BloodflameRitual", "BloodflameRitual", "Return" } },
+	{ Move = "BloodflameRitual", Boundaries = { 0, 2.5, 3.5, 4.1 }, States = { "BloodflameRitual", "BloodflameRitual", "Return" } },
 	{ Move = "Transition", Boundaries = { 0, 0.55, 1.5 }, States = { "Transition", "Transition" } },
 }
 local function stateAt(move: string, elapsed: number): any
@@ -87,7 +87,7 @@ for _, case in cases do
 		for _, restPositions in rests do
 			for i, rest in restPositions do
 				local pose = positionAt(case.Move, frame / 20, i, rest)
-				bounded = bounded and V3.new(pose.X, 0, pose.Z).Magnitude <= 7.1
+				bounded = bounded and V3.new(pose.X, 0, pose.Z).Magnitude <= (if case.Move == "SoulSpears" then 8.3 else 7.1) -- the charms follow spears of 36 studs/s that far
 					and pose.Y >= anchors.Low - 0.001 and pose.Y <= anchors.Chest + 0.001
 			end
 			end
@@ -106,7 +106,7 @@ local starAdvance = ellipseAngle(positionAt("StarlessSingularity", 2.1, 1, rest)
 check("singularity advances faster than idle", starAdvance > 0.1 and starAdvance < 0.11)
 local ritual = positionAt("BloodflameRitual", 3, 1, rest)
 check("ritual uses the enlarged low ring", math.abs(V3.new(ritual.X, 0, ritual.Z).Magnitude - rest.X * 1.8) < 1e-5 and math.abs(ritual.Y - anchors.Low) < 1e-5)
-check("ritual holds each anchor still through its duration", near(ritual, positionAt("BloodflameRitual", 5.9, 1, rest), 1e-5))
+check("ritual holds each anchor still through its duration", near(ritual, positionAt("BloodflameRitual", 3.4, 1, rest), 1e-5))
 check("spears release forward from the aiming fan", positionAt("SoulSpears", 1.4, 3, rests[1][3]).Z < positionAt("SoulSpears", 1.25, 3, rests[1][3]).Z - 3)
 check("phase swap meets at the staff orb", near(anchors.StaffOrb, positionAt("Transition", 0.55, 1, rest), 1e-5))
 

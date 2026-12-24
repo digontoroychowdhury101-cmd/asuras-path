@@ -30,6 +30,12 @@ check("a held left turn bends the head left, about 12 deg", deg(yaw(held, "Head"
 check("and the tail follows it", yaw(held, "Tail9") > rad(10))
 check("aloft the spine and hips bend too", yaw(held, "Spine1") > 0 and yaw(held, "Hips") > 0)
 check("no bank while BANK is 0", held.Hips[3] == 0)
+local slow, most = Layer.new(), 0
+for _ = 1, 12 do
+	Layer.step(slow, 0.1, left)
+	most = math.max(most, slow.Rate)
+end
+check("at 10 frames a second he bends no further than at 60", most > 0.9 and most < 1.1)
 
 local lap = run(Layer.new(), 6, { YawRate = rad(19), Airborne = true, Contact = false }) -- 60 studs/s round 180 studs
 check("his lap bends the head 9 deg and the tail 13 deg or more", deg(yaw(lap, "Head")) > 9 and deg(yaw(lap, "Tail8")) > 13)

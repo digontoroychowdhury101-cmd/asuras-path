@@ -212,7 +212,7 @@ Catalog.Enemies = {
 -------------------------------------------------------------------------------------------------
 
 export type CharacterKey = WeaponKey | "Hitstun_Light" | "Hitstun_Heavy" | "StanceBroken" | "Death" | "Signature" | "Walk" | "Run" | "HangingPalm"
-	| "LongHand" | "RaisedElbow" | "Listening" | "Reach" | "OpenBack" | "OpenOver" | "LightLead" | "RunningLead" | "WeaponArtLead"
+	| "Deathblow_Victim" | "Last" | "HurtStance" | "HurtWalk" | "LongHand" | "RaisedElbow" | "Listening" | "Reach" | "OpenBack" | "OpenOver" | "LightLead" | "RunningLead" | "WeaponArtLead"
 
 local function character(definition: string, ids: { [string]: string }): { [CharacterKey]: Slot }
 	local function c(key: string, stock: StockName, looped: boolean, priority: Priority): Slot
@@ -246,6 +246,9 @@ local function character(definition: string, ids: { [string]: string }): { [Char
 	} :: any
 end
 
+-- The Monk's new body (AsuraClipSet on the model): the same moves solved for its own joints, and four more. Every id of his
+-- goes here by its key, as Idle = "rbxassetid://..."; none is uploaded yet.
+local NEW_MONK: { [string]: string } = {}
 -- Published ids per character (tools/animation/opening_cast/<key>/published.json mirrors these).
 Catalog.Characters = {
 	CorruptWanderingMonk = character("CorruptWanderingMonk", {
@@ -308,6 +311,7 @@ Catalog.Characters = {
 		Walk = "rbxassetid://92491485517905",
 		WeaponArt = "rbxassetid://105743978323726",
 	}),
+	CorruptWanderingMonk_V1 = character("CorruptWanderingMonk_V1", NEW_MONK),
 } :: { [string]: { [CharacterKey]: Slot } }
 -- The new Monk's tells (FighterAnimations tell; clips in monk_clips.py). LongHand is his own HangingPalm. A key without an id plays nothing new: it is not uploaded
 -- yet, and only a Studio review id shows it.
@@ -316,17 +320,33 @@ for key, tell in {
 	OpenBack = { Priority = "Action3" }, OpenOver = { Priority = "Action3" },
 	LightLead = { Priority = "Action" }, RunningLead = { Priority = "Action" }, WeaponArtLead = { Priority = "Action" },
 } :: { [string]: { Priority: Priority, Looped: boolean?, Id: string? } } do
-	(Catalog.Characters.CorruptWanderingMonk :: any)[key] =
-		slot("CorruptWanderingMonk." .. key, tell.Id, "ToolHold", tell.Looped == true, tell.Priority)
+	for _, set in { "CorruptWanderingMonk", "CorruptWanderingMonk_V1" } do
+		(Catalog.Characters[set] :: any)[key] =
+			slot(set .. "." .. key, if set == "CorruptWanderingMonk" then tell.Id else NEW_MONK[key], "ToolHold", tell.Looped == true, tell.Priority)
+	end
+end
+-- What the new body has besides: the optional moves, his own kneel, the last stand (arms and chest only) and the wounded
+-- stance and limp (whole body; FighterAnimations hurt).
+for key, move in {
+	Walk = { Priority = "Movement", Looped = true }, Run = { Priority = "Movement", Looped = true }, HangingPalm = { Priority = "Action2" },
+	Deathblow_Victim = { Priority = "Action4" }, Last = { Priority = "Action", Looped = true },
+	HurtStance = { Priority = "Idle", Looped = true }, HurtWalk = { Priority = "Movement", Looped = true },
+} :: { [string]: { Priority: Priority, Looped: boolean? } } do
+	(Catalog.Characters.CorruptWanderingMonk_V1 :: any)[key] =
+		slot("CorruptWanderingMonk_V1." .. key, NEW_MONK[key], "ToolHold", move.Looped == true, move.Priority)
 end
 -- Ground speed (studs/s at model scale 1) each gait cycle was authored for (monk_clips.py, swordsman_clips.py, warden_clips.py WALK_SPEED/RUN_SPEED).
 -- WalkDuty/RunDuty: the share of the cycle a foot is planted in that clip (the left lands at phase 0, the right at 0.5).
 -- WalkLean/RunLean: the forward lean the clip carries, degrees.
+-- Hurt: the limp's own speed and plants. Right.From is where in the cycle that foot lands.
 Catalog.Gaits = {
 	CorruptWanderingMonk = { Walk = 6.4, Run = 11.0, WalkDuty = 0.55, RunDuty = 0.36, WalkLean = 0, RunLean = 8 },
+	CorruptWanderingMonk_V1 = { Walk = 6.4, Run = 11.0, WalkDuty = 0.55, RunDuty = 0.36, WalkLean = 0, RunLean = 8,
+		Hurt = { Walk = 6.4, Duty = 0.44, Right = { From = 0.39, Duty = 0.67 } } },
 	CursedSwordsman = { Walk = 6.4, Run = 11.0, WalkDuty = 0.58, RunDuty = 0.36, WalkLean = 0, RunLean = 8 },
 	HollowBellWarden = { Walk = 5.6, Run = 9.5, WalkDuty = 0.62, RunDuty = 0.4, WalkLean = 0, RunLean = 8 },
-} :: { [string]: { Walk: number, Run: number?, WalkDuty: number, RunDuty: number?, WalkLean: number, RunLean: number? } }
+} :: { [string]: { Walk: number, Run: number?, WalkDuty: number, RunDuty: number?, WalkLean: number, RunLean: number?,
+	Hurt: { Walk: number, Duty: number, Right: { From: number, Duty: number } }? } }
 -- A player's own body movement, any weapon (tools/animation/locomotion/locomotion.py): Idle priority, so it covers
 -- Roblox's stock walk (Core) and sits under a weapon's stance and arms-only Move (Movement). A slot without an id plays
 -- nothing and the stock movement shows, as before.

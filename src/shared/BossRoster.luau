@@ -66,6 +66,8 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	-- Scale 5.8: the skinned template is 9.51 studs nose to tail at scale 1, so Skarn is about 55 studs long, 8-10 player
 	-- heights (creator 5 Dec 2026: at 2.2 "he is far too small"). Hurtboxes, hull and motion read the model scale.
 	boss("AzureWyrm", "Skarn", "Wyrm of the Ashen Stair", "SkyCitadel", 0, -2830, 1600, "Unarmed", Attacks.Wyrm, "Dragon", 5.8, "Aerial")
+	-- Hester's spells in no fixed order, never the same twice running. She has no clip for a feint, so both chances stay 0.
+	for _, phase in world.Bosses.SovereignWu.Phases do phase.MixUp = { Jitter = 0.3, Feint = 0, Flourish = 0 } end
 	local wyrm = world.Bosses.AzureWyrm
 	local opening = wyrm.Phases[1]
 	wyrm.Phases = { opening }

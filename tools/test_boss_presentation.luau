@@ -886,8 +886,8 @@ local function fakeActor(look, rig, attributes)
 	function a:SetAttribute(n, v) self.attributes[n] = v end
 	function a:FindFirstChild() return nil end
 	local animator = { LoadAnimation = function(_, animation)
-		local t = { Id = animation.AnimationId, IsPlaying = true, TimePosition = 0 }
-		function t:Play(_, _, speed) self.Speed = speed end
+		local t = { Id = animation.AnimationId, IsPlaying = true, TimePosition = 0, Length = 0 }
+		function t:Play(_, _, speed) self.Speed, self.IsPlaying = speed or 1, true end
 		function t:AdjustSpeed(speed) self.Speed = speed end
 		function t:Stop() self.IsPlaying = false end
 		function t:Destroy() end
@@ -954,6 +954,12 @@ check("a repeat pulse re-times the running track instead of restarting it", #spe
 	and near(spear.Speed, (1.5 - 0.9) / 0.8) and spearA.attributes.AsuraAnimationPlaying == "GeneralZhao_LightningSpear|Override")
 advance(0.8)
 check("the deferred second thrust lands on its server impact", near(spear.TimePosition, 1.5) and near(spear.Speed, 1))
+for _, lead in { 0.5, 0.6 } do -- a light through her one Strike clip: from the front, and longer when your back is turned
+	local wuL = fakeActor("SovereignWu", "Humanoid", { AsuraBossPhase = 1, AsuraBossAnimation_SovereignWu_P1_Strike = "rbxassetid://73" })
+	Dispatch.action(wuL, false, "Unarmed_L1", nil, clock + lead)
+	local swing = wuL.loads[#wuL.loads]
+	check(`a light warned {lead} s ahead meets its blow`, swing.Id == "rbxassetid://73" and near(swing.TimePosition + swing.Speed * lead, 0.5))
+end
 spearA.attributes.AsuraBossAnimation_GeneralZhao_PostureBreak = "rbxassetid://72"
 Dispatch.sync(spearA, "StanceBroken")
 check("a posture break stops the spear and plays the authored reaction", not spear.IsPlaying and #spearA.loads == 3 and spearA.loads[3].Id == "rbxassetid://72")
@@ -978,6 +984,118 @@ check("the fall holds its last frame instead of going back to idle", fall.Speed 
 fall.IsPlaying = false
 Dispatch.sync(fallen, "KO")
 check("a corpse never restarts a clip", #fallen.loads == loads)
+do -- no boss strikes out of his idle pose: his lights are cued, and a shared Strike clip has the time to reach its contact
+	for _, look in { "GrandmasterShen", "GeneralZhao", "IronBull", "SovereignWu", "SlumberingTitan", "VenerableBaize" } do -- Skarn has no ordinary swings
+		check(look .. "'s light swings are seen", AnimRules.Melee[look] ~= nil or AnimRules.MeleeLead[look] ~= nil)
+		if AnimRules.MeleeLead[look] then check(look .. "'s one strike clip lands on time", near(AnimRules.MeleeLead[look], AnimRules.Contacts[look].Strike[1])) end
+	end
+end
+do -- a broken stance: he stays down for as long as he can be finished, then gets up
+	local Stun = require("../src/shared/CombatSettings").Stun
+	-- Runs one boss's broken stance at 60 frames a second and returns his clip's place in the clip at each tenth of a second.
+	local function breaks(look: string, state: string)
+		local prefix = "AsuraBossAnimation_" .. look .. "_P1_"
+		local a = fakeActor(look, "Humanoid", { [prefix .. "Idle"] = "rbxassetid://90", [prefix .. "PostureBreak"] = "rbxassetid://91",
+			[prefix .. "StaggerLoop"] = if look == "IronBull" then "rbxassetid://92" else nil })
+		Dispatch.sync(a, "Idle")
+		local shown, last = {}, Stun[state]
+		for i = 0, math.floor(last * 60 + 0.5) - 1 do
+			Dispatch.sync(a, state, { ActionSeq = 1, StateDuration = last })
+			local track = a.loads[#a.loads]
+			track.Length = if track.Id == "rbxassetid://91" then 1 else 1.4
+			clock += 1 / 60
+			track.TimePosition += track.Speed / 60
+			if track.Id == "rbxassetid://91" and track.TimePosition >= 1 then track.IsPlaying = false end
+			if i % 6 == 0 then table.insert(shown, { Id = track.Id, At = track.TimePosition, Playing = track.IsPlaying }) end
+		end
+		Dispatch.sync(a, "Idle")
+		return shown, a.loads[#a.loads]
+	end
+	for _, state in { "StanceBroken", "GuardBroken" } do
+		local ticks = Stun[state] * 10
+		local bull, up = breaks("IronBull", state)
+		local loops = 0
+		for i = 11, #bull do if bull[i].Id == "rbxassetid://92" and bull[i].Playing then loops += 1 end end
+		check("the Bulwark kneels on in his own loop until the end: " .. state, loops == #bull - 10 and #bull >= ticks - 1, loops)
+		check("and then he is up again: " .. state, up.Id == "rbxassetid://90")
+		local shen, rise = breaks("GrandmasterShen", state)
+		local held = true
+		for i = 13, #shen do if shen[i].Id ~= "rbxassetid://91" or not shen[i].Playing or shen[i].At < 0.95 then held = false end end
+		check("Anselm stays on his knee until the end: " .. state, held, shen[#shen].At)
+		check("and then he is up again: " .. state, rise.Id == "rbxassetid://90")
+		local wu = breaks("SovereignWu", state)
+		local mid = wu[math.floor(#wu / 2)]
+		check("Hester hangs off balance through the middle: " .. state, mid.At > 0.3 and mid.At < 0.6 and mid.Playing, mid.At)
+		check("and closes her guard as it ends: " .. state, wu[#wu].At > 0.85, wu[#wu].At)
+	end
+end
+do -- a struck guard shows: 0.18 s of Blockstun, and the 0.4 s recoil plays out
+	local Guard = Scene.load("src/client/Controllers/BossAnimations.luau", {
+		game = { GetService = function() return { AsurasPath = { Shared = { BossAnimationRules = AnimRules, BossFlight = FLIGHT_STUB }, Simulation = { AnimationTiming = { MAX_RATE = 1.5 } } } } end },
+		script = { Parent = { PlaybackScale = { of = function() return 1, 1 end }, GaitVelocity = { step = function(gait) gait.Velocity, gait.YawRate = V3.zero, 0 end } } },
+		Instance = { new = function() return { Destroy = function() end } end },
+		Enum = { HumanoidRigType = { R6 = "R6" }, AnimationPriority = { Idle = 1, Movement = 2, Action = 3, Action3 = 3, Action4 = 4 } } })
+	Guard.now = function() return clock end
+	local ox = fakeActor("IronBull", "Humanoid", { AsuraBossAnimation_IronBull_P1_Idle = "rbxassetid://93", AsuraBossAnimation_IronBull_P1_GuardLoop = "rbxassetid://94",
+		AsuraBossAnimation_IronBull_P1_GuardHit = "rbxassetid://95" })
+	local root = { CFrame = CF.new(0, 3, 0), Position = V3.new(0, 3, 0), Anchored = false, IsA = function() return true end }
+	function ox:FindFirstChild(name) return if name == "HumanoidRootPart" then root else nil end
+	function ox:GetScale() return 1 end
+	Guard.sync(ox, "Blocking"); Guard.sync(ox, "Blocking")
+	Guard.sync(ox, "Blockstun")
+	local hit = ox.loads[#ox.loads]
+	check("a struck guard recoils", hit.Id == "rbxassetid://95" and hit.IsPlaying)
+	hit.TimePosition = 0.18
+	Guard.sync(ox, "Blocking")
+	check("the recoil outlasts the stun", ox.loads[#ox.loads] == hit and hit.IsPlaying)
+	Guard.sync(ox, "Blockstun")
+	check("the next blow starts it over", ox.loads[#ox.loads] == hit and hit.TimePosition == 0)
+	hit.IsPlaying = false
+	Guard.sync(ox, "Blocking")
+	check("then he holds his guard", ox.loads[#ox.loads].Id == "rbxassetid://94")
+end
+do -- a finisher: the body waits for the blade (0.46 s), and its clip still ends with the state
+	local Stun = require("../src/shared/CombatSettings").Stun
+	local held = fakeActor("GrandmasterShen", "Humanoid", { AsuraBossAnimation_GrandmasterShen_P1_PostureBreak = "rbxassetid://76",
+		AsuraBossAnimation_GrandmasterShen_P1_DeathblowVictim = "rbxassetid://77" })
+	Dispatch.sync(held, "StanceBroken", { ActionSeq = 1, StateDuration = 2 })
+	local kneel = held.loads[#held.loads]
+	local began = clock
+	Dispatch.sync(held, "DeathblowVictim", { ActionSeq = 2, StateDuration = Stun.DeathblowVictim })
+	clock = began + AnimRules.VictimWait - 0.02
+	Dispatch.sync(held, "DeathblowVictim", { ActionSeq = 2, StateDuration = Stun.DeathblowVictim })
+	check("he stays broken until the blade is nearly in", kneel.Id == "rbxassetid://76" and kneel.IsPlaying and held.loads[#held.loads] == kneel)
+	clock = began + AnimRules.VictimWait + 0.001
+	Dispatch.sync(held, "DeathblowVictim", { ActionSeq = 2, StateDuration = Stun.DeathblowVictim })
+	local jolt = held.loads[#held.loads]
+	check("then his own clip starts, a little faster", jolt.Id == "rbxassetid://77" and jolt.IsPlaying and near(jolt.Speed, AnimRules.VictimRate))
+	check("so the jolts, 0.15 to 0.24 s into it, meet the blade at 0.46 s", math.abs(AnimRules.VictimWait + 0.195 / AnimRules.VictimRate - 0.46) < 0.01)
+	check("and it stands where it always stood when the state ends", near((Stun.DeathblowVictim - AnimRules.VictimWait) * AnimRules.VictimRate, Stun.DeathblowVictim))
+	local count = #held.loads
+	clock += 0.5
+	Dispatch.sync(held, "DeathblowVictim", { ActionSeq = 2, StateDuration = Stun.DeathblowVictim })
+	check("once only", #held.loads == count)
+	jolt.IsPlaying = false
+	Dispatch.sync(held, "Idle")
+	Dispatch.sync(held, "DeathblowVictim", { ActionSeq = 3, StateDuration = Stun.DeathblowVictim })
+	check("the next finisher waits again", held.loads[#held.loads].Id ~= "rbxassetid://77" or not held.loads[#held.loads].IsPlaying)
+	-- A boss with no clip of his own for it (Hester) hangs broken through the whole finisher.
+	local bare = fakeActor("SovereignWu", "Humanoid", { AsuraBossAnimation_SovereignWu_P1_PostureBreak = "rbxassetid://78", AsuraBossAnimation_SovereignWu_P1_Idle = "rbxassetid://79" })
+	Dispatch.sync(bare, "StanceBroken", { ActionSeq = 1, StateDuration = 2.5 })
+	local hang = bare.loads[#bare.loads]
+	hang.Length = 1
+	local function run(state, seconds, duration, seq)
+		for _ = 1, math.floor(seconds * 60 + 0.5) do
+			Dispatch.sync(bare, state, { ActionSeq = seq, StateDuration = duration })
+			clock += 1 / 60
+			hang.TimePosition += hang.Speed / 60
+			if hang.TimePosition >= 1 then hang.IsPlaying = false end
+		end
+	end
+	run("StanceBroken", 1.5, 2.5, 1)
+	run("DeathblowVictim", 1.2, Stun.DeathblowVictim, 2)
+	check("a boss without a finisher clip stays broken while the blade is in", bare.loads[#bare.loads] == hang and hang.IsPlaying and hang.TimePosition < 0.8, hang.TimePosition)
+end
 do -- a heavy's longer stagger plays the heavy flinch; the next blow inside a stagger flinches again
 	local Stun = require("../src/shared/CombatSettings").Stun
 	local struck = fakeActor("GrandmasterShen", "Humanoid", { AsuraBossAnimation_GrandmasterShen_P1_HitLightFront = "rbxassetid://74",

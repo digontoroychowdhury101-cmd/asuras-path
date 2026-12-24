@@ -266,10 +266,11 @@ class Carry(Body):
             p = cycle_pose("Run", u)
             local, world, short = solve(p)
             swing, step = math.cos(TAU * (u - 0.08)), math.cos(2 * TAU * (u - 0.2))
-            # The sword arm hangs long and low behind the hip and only breathes with the stride; the free arm pumps.
+            # The sword arm hangs long and low behind the hip and only breathes with the stride; the free arm pumps. The blade
+            # trails close to level: any lower and its tip runs through the floor in the walk (film 204).
             S = rig.joint_world(world, "RightUpperArm")
             wrist = S + 1.44 * rig.unit(np.array([0.24, -1.0 + 0.03 * step, 0.30 - 0.20 * swing]))
-            RH, _ = rig.hand_frame((0, 0, 0), rig.unit(np.array([0.34 + 0.05 * swing, -0.34 - 0.03 * step, 0.88])), 0, np.array([0.25, 1.0, 0.3]))
+            RH, _ = rig.hand_frame((0, 0, 0), rig.unit(np.array([0.34 + 0.05 * swing, -0.06 - 0.03 * step, 0.88])), 0, np.array([0.25, 1.0, 0.3]))
             grip = wrist - RH @ J.HAND_UP
             world_, loc = dict(world), dict(local)
             over = rig.solve_limb(world_, loc, "RightUpperArm", "RightLowerArm", "RightHand", RH, grip, np.array([0.6, -0.3, 1.0]), -1)
@@ -326,6 +327,12 @@ def measure(clip, baked):
         for _, _, world, _, _ in baked:
             _, guard, tip = J.blade(world)
             w["blade"] = max(w["blade"], rig.GROUND + 0.35 - tip[1], *(-rig.segment_obb_distance(world, part, guard, tip, inflate=0.0) - 0.03 for part in J.BODY))
+        for kind in ("Walk", "Sprint"):  # the game lays these arms over the other cycles too, in step
+            for i, b in enumerate(baked):
+                over = dict(solve(cycle_pose(kind, i / (len(baked) - 1)))[0], **{part: b[1][part] for part in J.ARMS})
+                over = rig.fk(over)
+                _, guard, tip = J.blade(over)
+                w["blade"] = max(w["blade"], rig.GROUND + 0.35 - tip[1], *(-rig.segment_obb_distance(over, part, guard, tip, inflate=0.0) - 0.03 for part in J.BODY))
     w = {k: round(float(v), 3) for k, v in w.items()}
     limit = dict(short=0.03, sunk=0.03, skim=0.03, slide=0.6, pop=36, seam=0.5, blade=0.0)
     return w, ["%s %.3f" % (k, w[k]) for k in limit if w[k] > limit[k]]

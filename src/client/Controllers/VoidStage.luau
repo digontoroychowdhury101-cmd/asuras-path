@@ -43,7 +43,8 @@ local function fallen(model: Instance?, seen: { [Instance]: boolean }): boolean
 	if not model then return false end
 	local known = seen[model]
 	if known == nil then
-		known = model:GetAttribute("AsuraDissolve") ~= nil or fallen(model:FindFirstAncestorOfClass("Model"), seen)
+		-- a Twin who lies until his brother falls (AsuraLies) is not burning away, so he is shown again
+		known = (model:GetAttribute("AsuraDissolve") ~= nil and not model:GetAttribute("AsuraLies")) or fallen(model:FindFirstAncestorOfClass("Model"), seen)
 		seen[model] = known
 	end
 	return known

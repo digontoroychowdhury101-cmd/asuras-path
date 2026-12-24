@@ -88,7 +88,9 @@ Rules.Contacts = table.freeze({
 Rules.LightLead = table.freeze({ GrandmasterShen = 0.25, GeneralZhao = 0.25, IronBull = 0.25 } :: { [string]: number })
 -- Looks whose every melee swing (light, heavy, running, art) lands at least this long after its cue, so their one Strike clip
 -- plays at speed 1 to its contact (Contacts.<look>.Strike; Cairn's mass pass, 10 Dec 2026). Their lights get the BossSwing cue.
-Rules.MeleeLead = table.freeze({ SlumberingTitan = 1.47 } :: { [string]: number })
+-- Hester and Drust (24 Dec): without a row here a light of theirs sent no cue at all, so it struck out of the idle pose. A follow-up
+-- can't be warned this long inside its combo window, so AIService drops it: they strike single blows, as Cairn always has.
+Rules.MeleeLead = table.freeze({ SlumberingTitan = 1.47, SovereignWu = 0.5, VenerableBaize = 0.5 } :: { [string]: number })
 -- How far a track may be sped up or slowed to make its contact; beyond that it holds or skips ahead.
 Rules.SyncSpeed = table.freeze({ Min = 0.6, Max = 1.6 })
 
@@ -103,7 +105,7 @@ Rules.Reactions = table.freeze({ StanceBroken = "PostureBreak", GuardBroken = "P
 	DeathblowVictim = "DeathblowVictim", KO = "Death" } :: { [string]: string })
 local REACTION: { [string]: boolean } = {}
 for _, action in Rules.Reactions do REACTION[action] = true end
-REACTION.HitLightBack, REACTION.HitLightLeft, REACTION.HitLightRight = true, true, true
+REACTION.HitLightBack, REACTION.HitLightLeft, REACTION.HitLightRight, REACTION.StaggerLoop = true, true, true, true
 -- Everything but a light staggers for Stun.HitstunHeavy or longer (CombatRules.hitstunFor), and that length reaches the client, so a
 -- look with its own heavy flinch answers a heavy with it. A look without one keeps the light flinch.
 Rules.HeavyHits = table.freeze({ HitLightFront = "HitHeavyFront", HitLightBack = "HitHeavyBack", HitLightLeft = "HitHeavyLeft",
@@ -200,6 +202,16 @@ end
 -- An actor with an authored Death clip (AsuraAuthoredDeath) stays on its feet for the clip instead of being folded by EnemyDissolve;
 -- it burns away from this many seconds after the fall, so the fade ends before Settings.Respawn.EnemyCorpseTime removes the body.
 Rules.DeathFadeAt = 2.6
+-- A finisher's blade goes in 0.46 s after it begins, but a boss's own clip jolts 0.15 to 0.24 s in, before anything touched him (Player
+-- feel, 24 Dec). He keeps the pose he had for VictimWait, then plays the clip at VictimRate: the jolt meets the blade, and where the
+-- 1.6 s of the state end (CombatSettings Stun.DeathblowVictim) the clip stands where it always stood, for the fall or the rise after it.
+Rules.VictimWait = 0.3
+-- PostureBreak lasts 1 s and the broken stance 2.5 (a broken guard 1.4), so he stood up again while he could still be finished. Voss and
+-- the Bulwark go on into their StaggerLoop. A look without one hangs open instead: its PostureBreak runs slowly between these two
+-- seconds of the clip and only finishes as the state does. Anselm is on his knee at the end; Hester sways off balance in the
+-- middle; Drust is down from 0.55 s and heaves there.
+Rules.BreakOpen = table.freeze({ GrandmasterShen = { 0.99, 0.99 }, SovereignWu = { 0.3, 0.58 }, VenerableBaize = { 0.6, 1.58 } } :: { [string]: { number } })
+Rules.VictimRate = 1.6 / (1.6 - 0.3)
 
 -- Shen's original catalog slots (and their AsuraBossAnimation_<legacy> attributes) still count.
 local LEGACY: { [string]: { Slot: string, Speed: number } } = {
@@ -245,7 +257,7 @@ end
 
 -- rig: "R15" | "R6" | "Creature"; attribute reads the actor (nil-safe for pure use).
 function Rules.resolve(look: string, phase: number, action: string, kind: string?, rig: string, attribute: (string) -> any): Resolved
-	local looped = action == "Idle" or (GAIT[action] == true and action ~= "GuardHit")
+	local looped = action == "Idle" or action == "StaggerLoop" or (GAIT[action] == true and action ~= "GuardHit")
 	local priority = if action == "Idle" then "Idle" elseif GAIT[action] then "Movement" elseif action == "Transform" then "Action4" elseif REACTION[action] then "Action3" else "Action"
 	local oath = Rules.Oath[look] == true and attribute("AsuraBossEnraged") == true
 	for _, key in keys(look, phase, action, oath) do

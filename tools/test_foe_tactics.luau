@@ -532,8 +532,8 @@ local function trial(isStudio)
 		ReplicatedStorage = { AsurasPath = { Shared = { CombatSettings = "Settings" } } },
 	}
 	return luau.load(fs.readFile("src/server/Services/FoeTrial.luau"), { debugName = "FoeTrial", environment = {
-		game = { GetService = function(_, name) return services[name] end }, script = { Parent = { AIService = "AI", CharacterService = "Characters" } },
-		require = function(module) assert(module, "FoeTrial asks for a module that is not beside it"); return if module == "Settings" then Settings else {} end, Enum = { ChatVersion = { TextChatService = "New" } },
+		game = { GetService = function(_, name) return services[name] end }, script = { Parent = { AIService = "AI", CharacterService = "Characters", WorldService = "World" } },
+		require = function(module) assert(module, "FoeTrial asks for a module that is not beside it"); return if module == "Settings" then Settings else { Subscribe = function() touched += 1 end } end, Enum = { ChatVersion = { TextChatService = "New" } },
 	} })(), function() return touched end
 end
 local live, touchedLive = trial(false)
@@ -541,7 +541,7 @@ live.Start()
 assert(touchedLive() == 0, "the trial listens to nothing outside Studio")
 local studio, touchedStudio = trial(true)
 studio.Start()
-assert(touchedStudio() == 3, "in Studio it listens for the command, for the film's attribute and for a new body")
+assert(touchedStudio() == 4, "in Studio it listens for the command, for the film's attribute, for a new body and for a fall")
 assert(studio.choice("/monk old", "new") == "old" and studio.choice("/Monk TWO ", "old") == "two" and studio.choice("/monk", "old") == "new"
 	and studio.choice("/monk", "two") == "old" and studio.choice("/monk three", "old") == nil and studio.choice("monk old", "new") == nil, "what may be typed")
 assert(studio.window("/monk window 0.15") == 0.15 and studio.window("/Monk Window 0.2 ") == 0.2 and studio.window("/monk window") == Settings.Posture.DeflectWindow
@@ -551,7 +551,9 @@ do -- a sitting: what is typed, the fighter, his name and the marker's window go
 	local Roblox = require("@lune/roblox")
 	local heard, reborn, raised, attributes, gone = nil, nil, {}, {}, 0
 	local quiet = { Connect = function() end }
-	local player = { Character = "Body", Chatted = { Connect = function(_, f) heard = f end }, CharacterAdded = { Connect = function(_, f) reborn = f end } }
+	local shown, flask, happened = nil, 0, nil
+	local playerGui = { FindFirstChild = function() return if shown then { Destroy = function() shown = nil end } else nil end }
+	local player = { UserId = 7, FindFirstChildOfClass = function() return playerGui end, Character = "Body", Chatted = { Connect = function(_, f) heard = f end }, CharacterAdded = { Connect = function(_, f) reborn = f end } }
 	local fighter = {}
 	local services = {
 		RunService = { IsStudio = function() return true end },
@@ -564,11 +566,14 @@ do -- a sitting: what is typed, the fighter, his name and the marker's window go
 		Settings = Settings,
 		AI = { SpawnTrial = function(_, _, new, name) table.insert(raised, { New = new, Name = name, Scale = fighter.DeflectScale, Marker = attributes.AsuraTrialWindow }); return #raised end },
 		Characters = { GetEntityByModel = function() return 1 end, GetEntity = function() return { Fighter = fighter, Root = { Position = Roblox.Vector3.new(), CFrame = Roblox.CFrame.new() } } end,
-			DespawnEnemy = function() gone += 1 end, RestoreFighter = function() end },
+			DespawnEnemy = function() gone += 1 end, RestoreFighter = function() end, Subscribe = function(f) happened = f end },
+		World = { RefillElixirs = function(id) assert(id == 7); flask += 1 end },
 	}
 	luau.load(fs.readFile("src/server/Services/FoeTrial.luau"), { debugName = "FoeTrial", environment = {
-		game = { GetService = function(_, name) return services[name] end }, script = { Parent = { AIService = "AI", CharacterService = "Characters" } },
-		require = function(module) return modules[module] end, Enum = { ChatVersion = { TextChatService = "New" } },
+		game = { GetService = function(_, name) return services[name] end }, script = { Parent = { AIService = "AI", CharacterService = "Characters", WorldService = "World" } },
+		require = function(module) return modules[module] end, Enum = { ChatVersion = { TextChatService = "New" }, Font = {} },
+		Instance = { new = function(kind) return if kind == "TextLabel" then setmetatable({}, { __newindex = function(_, k, v) if k == "Text" then shown = v end end }) else {} end },
+		Vector2 = Roblox.Vector2, UDim2 = Roblox.UDim2, Color3 = Roblox.Color3,
 		Vector3 = { new = Roblox.Vector3.new, yAxis = Roblox.Vector3.new(0, 1, 0) }, CFrame = Roblox.CFrame, RaycastParams = { new = function() return {} end },
 	} })().Start()
 	local function say(text) heard(text); return raised[#raised] end
@@ -577,6 +582,20 @@ do -- a sitting: what is typed, the fighter, his name and the marker's window go
 	local wide = say("/monk window 0.15")
 	assert(wide.Name == "New Monk 0.15 s" and math.abs(wide.Scale - 1.5) < 1e-9 and wide.Marker == 0.15, "a tried window is on his name, on the fighter and on the marker")
 	assert(gone == 1, "the last one goes")
+	assert(flask == 2, "each fight starts with a full flask")
+	happened({ Kind = "Hit", Target = #raised }); happened({ Kind = "KO", Target = 99 })
+	assert(shown == nil, "nothing is said while he stands")
+	happened({ Kind = "KO", Target = #raised })
+	assert(shown == "Type /monk old or /monk new to fight again", "when he falls, a line says how to fight again")
+	say("/monk two")
+	assert(shown == nil, "and it goes with the next fight")
+	happened({ Kind = "KO", Target = #raised })
+	assert(shown == nil, "with one of two down the fight goes on")
+	happened({ Kind = "KO", Target = #raised - 1 })
+	assert(shown ~= nil, "with both down it is over")
+	say("/monk new")
+	gone, flask = 1, 2
+	say("/monk window 0.15")
 	local seen = {}
 	for _ = 1, 3 do table.insert(seen, say("/monk blind")) end
 	assert(seen[1].Name == "Monk A" and seen[2].Name == "Monk B" and seen[3].Name == "Monk A", "a hidden sitting names no number")
@@ -585,6 +604,7 @@ do -- a sitting: what is typed, the fighter, his name and the marker's window go
 	say("/monk window 0.15")
 	local before = gone
 	reborn()
+	assert(shown ~= nil, "a player who fell is told too")
 	assert(gone == before + 1 and attributes.AsuraTrialWindow == nil, "a death ends the round and the marker is the game's own again")
 end
 -- The window asked for is the window there is, against ordinary blows; red ones keep the game's own, and without the trial nothing changes.

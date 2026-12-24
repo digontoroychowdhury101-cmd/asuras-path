@@ -432,21 +432,21 @@
       "name": "IronBull_P1_ColossalHammer",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://94722941246062"
+        "AnimationId": "rbxassetid://92469390443013"
       }
     },
     {
       "name": "IronBull_P1_Death",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://77822460582233"
+        "AnimationId": "rbxassetid://97120483039860"
       }
     },
     {
       "name": "IronBull_P1_DeathblowVictim",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://101105147616440"
+        "AnimationId": "rbxassetid://99247862829406"
       }
     },
     {
@@ -523,21 +523,21 @@
       "name": "IronBull_P1_IronBullMaul_Art",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://84728894275312"
+        "AnimationId": "rbxassetid://121245310042146"
       }
     },
     {
       "name": "IronBull_P1_IronBullMaul_Heavy",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://126807319551241"
+        "AnimationId": "rbxassetid://90640004708032"
       }
     },
     {
       "name": "IronBull_P1_IronBullMaul_L1",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://93091478027124"
+        "AnimationId": "rbxassetid://125562866452015"
       }
     },
     {
@@ -551,7 +551,7 @@
       "name": "IronBull_P1_IronBullMaul_L3",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://101604086107464"
+        "AnimationId": "rbxassetid://82431201089656"
       }
     },
     {
@@ -579,7 +579,7 @@
       "name": "IronBull_P1_LightningSpear",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://126122517031956"
+        "AnimationId": "rbxassetid://122654812349299"
       }
     },
     {
@@ -600,21 +600,21 @@
       "name": "IronBull_P1_Oath_IronBullMaul_Art",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://130385166657547"
+        "AnimationId": "rbxassetid://82407010200827"
       }
     },
     {
       "name": "IronBull_P1_Oath_IronBullMaul_Heavy",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://139568843400797"
+        "AnimationId": "rbxassetid://89497164412846"
       }
     },
     {
       "name": "IronBull_P1_Oath_IronBullMaul_L1",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://130606237768312"
+        "AnimationId": "rbxassetid://133417682903676"
       }
     },
     {
@@ -628,7 +628,7 @@
       "name": "IronBull_P1_Oath_IronBullMaul_L3",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://122343696873444"
+        "AnimationId": "rbxassetid://134119491173318"
       }
     },
     {
@@ -642,7 +642,7 @@
       "name": "IronBull_P1_Oath_LightningSpear",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://108334904758017"
+        "AnimationId": "rbxassetid://75849013392344"
       }
     },
     {
@@ -663,7 +663,7 @@
       "name": "IronBull_P1_Oath_Strike",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://129063816358472"
+        "AnimationId": "rbxassetid://101075262334209"
       }
     },
     {
@@ -684,7 +684,7 @@
       "name": "IronBull_P1_PostureBreak",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://139689113713526"
+        "AnimationId": "rbxassetid://136771178767108"
       }
     },
     {
@@ -705,14 +705,14 @@
       "name": "IronBull_P1_StaggerLoop",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://105329016213854"
+        "AnimationId": "rbxassetid://136468734424746"
       }
     },
     {
       "name": "IronBull_P1_StaggerRecover",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://93705577388727"
+        "AnimationId": "rbxassetid://116230512807481"
       }
     },
     {
@@ -733,7 +733,7 @@
       "name": "IronBull_P1_Strike",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://132701809192559"
+        "AnimationId": "rbxassetid://86296914473119"
       }
     },
     {
@@ -747,7 +747,7 @@
       "name": "IronBull_P1_Transform",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://78875691933776"
+        "AnimationId": "rbxassetid://124578806219284"
       }
     },
     {
@@ -796,7 +796,7 @@
       "name": "GrandmasterShen_P1_DeathblowVictim",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://85017512173893"
+        "AnimationId": "rbxassetid://109486587090348"
       }
     },
     {
@@ -838,7 +838,7 @@
       "name": "GrandmasterShen_P1_Guandao_L1",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://82452802384684"
+        "AnimationId": "rbxassetid://96292225483961"
       }
     },
     {
@@ -852,14 +852,14 @@
       "name": "GrandmasterShen_P1_Guandao_L3",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://72740295896401"
+        "AnimationId": "rbxassetid://79027532506870"
       }
     },
     {
       "name": "GrandmasterShen_P1_Guandao_Running",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://106899674011534"
+        "AnimationId": "rbxassetid://133436894280807"
       }
     },
     {
@@ -922,7 +922,7 @@
       "name": "GrandmasterShen_P1_PostureBreak",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://96557802605991"
+        "AnimationId": "rbxassetid://132893919106630"
       }
     },
     {
@@ -1013,21 +1013,21 @@
       "name": "GrandmasterShen_P2_CrimsonEmbrace",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://94064214080818"
+        "AnimationId": "rbxassetid://119754325552042"
       }
     },
     {
       "name": "GrandmasterShen_P2_Death",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://93789511943941"
+        "AnimationId": "rbxassetid://83360089500634"
       }
     },
     {
       "name": "GrandmasterShen_P2_DeathblowVictim",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://75680935571554"
+        "AnimationId": "rbxassetid://101992390411425"
       }
     },
     {
@@ -1069,14 +1069,14 @@
       "name": "GrandmasterShen_P2_Guandao_L1",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://76963503173184"
+        "AnimationId": "rbxassetid://98568664302730"
       }
     },
     {
       "name": "GrandmasterShen_P2_Guandao_L2",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://134978213577467"
+        "AnimationId": "rbxassetid://86038087599344"
       }
     },
     {
@@ -1097,7 +1097,7 @@
       "name": "GrandmasterShen_P2_GuardHit",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://72057663993967"
+        "AnimationId": "rbxassetid://103840851601217"
       }
     },
     {
@@ -1195,7 +1195,7 @@
       "name": "GrandmasterShen_P2_Transform",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://134001631431533"
+        "AnimationId": "rbxassetid://75192475171781"
       }
     },
     {
@@ -1234,6 +1234,13 @@
       }
     },
     {
+      "name": "SovereignWu_P1_GuardHit",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://107047798494607"
+      }
+    },
+    {
       "name": "SovereignWu_P1_HitLightBack",
       "className": "Animation",
       "properties": {
@@ -1266,6 +1273,20 @@
       "className": "Animation",
       "properties": {
         "AnimationId": "rbxassetid://128263602941632"
+      }
+    },
+    {
+      "name": "SovereignWu_P1_PostureBreak",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://93386442524705"
+      }
+    },
+    {
+      "name": "SovereignWu_P1_RunForward",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://73205396758830"
       }
     },
     {

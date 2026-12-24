@@ -347,6 +347,11 @@ do
 	for call in string.gmatch(source, "(%a+)%(\"Skarn_%a+\", centre") do if call == "skySound" then sky += 1 else mute += 1 end end
 	check("the storm eye's four sounds carry at full strength to the court", sky == 4 and mute == 0
 		and carry ~= nil and carry >= math.sqrt(tonumber(dist) ^ 2 + tonumber(height) ^ 2) + 60, { sky = sky, mute = mute, carry = carry })
+	-- the second one (08:31): his breath began 150 to 200 studs off and was not heard either
+	local breathCarry = tonumber(string.match(source, "stream%.RollOffMinDistance, stream%.RollOffMaxDistance = %d+, (%d+)"))
+	local breathReach = 0
+	for _, m in (require("../src/shared/BossAttackCatalog") :: any).Wyrm do if m.Id == "HeavenlyBreathRun" then breathReach = m.Radius end end
+	check("his breath is heard as far as it bites, with room to spare", breathCarry ~= nil and breathReach > 0 and breathCarry >= breathReach * 1.5, breathCarry)
 	check("the storm eye stands in a player's view behind him and builds with the rear", up <= 25 and tonumber(height) >= 40
 		and tonumber(lead) == 0.25 and tonumber(hold) == 0.2, string.format("%.1f deg, %s/%s/%s", up, tostring(height), tostring(lead), tostring(hold)))
 	check("the heavy bolt is the volley's first", string.find(source, "local heavy = e ~= nil and cue.Time <= e.First + 0.05", 1, true) ~= nil)

@@ -88,9 +88,13 @@ function Layer.step(s: State, dt: number, input: Input): Pose
 	local now = s.Clock
 	-- the spring: quick to take up a turn (about 120 ms), slower to let it go (about 250 ms), damping 0.7
 	local target = math.clamp(input.YawRate / (if input.Airborne then Layer.AIR_RATE else Layer.FULL_RATE), -1.5, 1.5)
-	local w = if math.abs(target) > math.abs(s.Rate) then 14 else 8
-	s.Speed += (w * w * (target - s.Rate) - 2 * 0.7 * w * s.Speed) * dt
-	s.Rate += s.Speed * dt
+	-- in small steps: taken whole, a frame at 10 a second threw the bend to twice its size
+	local steps = math.ceil(dt * 120)
+	for _ = 1, steps do
+		local w = if math.abs(target) > math.abs(s.Rate) then 14 else 8
+		s.Speed += (w * w * (target - s.Rate) - 2 * 0.7 * w * s.Speed) * dt / steps
+		s.Rate += s.Speed * dt / steps
+	end
 	local h = s.History
 	table.insert(h, { now, math.clamp(s.Rate, -1.2, 1.2) })
 	while #h > 2 and h[2][1] < now - HISTORY do table.remove(h, 1) end

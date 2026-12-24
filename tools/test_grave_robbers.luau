@@ -597,7 +597,7 @@ do
 	local signatureTime = luau.load(string.sub(anim, first, after) .. "\nreturn signatureTime", { environment = env })()
 	local attributes: { [string]: any } = {}
 	local function actor(definition: string)
-		return { Definition = definition, Model = { GetAttribute = function(_, k) return attributes[k] end } }
+		return { Definition = definition, Set = definition, Model = { GetAttribute = function(_, k) return attributes[k] end } }
 	end
 	for _, sig in captain.Signatures do
 		local slot = Catalog.character(sig.Clip.Character, sig.Clip.Key)

@@ -362,7 +362,7 @@ local function newWorld(sources)
 	local services = {
 		Workspace = workspace, CollectionService = Collection, Players = { LocalPlayer = { Character = nil } },
 		PhysicsService = { IsCollisionGroupRegistered = function(_, group: string) return group == "CameraProbe" and w.Registered end },
-		ReplicatedStorage = folder({ AsurasPath = folder({ Config = Config, Shared = folder({ EffectsPreference = { motion = function(x) return x end } }),
+		ReplicatedStorage = folder({ AsurasPath = folder({ Config = Config, Shared = folder({ EffectsPreference = { motion = function(x) return if w.Calm then x * 0.25 else x end } }),
 			Simulation = folder({ StrikeGeometry = Strike }) }) }),
 	}
 	local Game = { GetService = function(_, name: string) return services[name] or error("no service " .. name) end }
@@ -372,6 +372,7 @@ local function newWorld(sources)
 	end
 	w.Clearance = load("CameraClearance", sources.Clearance, { Vector3 = V3, Enum = roblox.Enum, RaycastParams = { new = params } })
 	local cinematics = { restore = function() end, begin = function() return nil end, step = function() return false end }
+	w.Cinematics = cinematics
 	local siblings = folder({ WorldStateController = {}, BossCinematics = cinematics, PortraitCamera = { Fov = 52 }, CameraClearance = w.Clearance })
 	w.Controller = load("CameraController", sources.Controller, { script = { Parent = siblings }, require = function(m) return m end,
 		Vector3 = V3, Vector2 = V2, CFrame = CF, Enum = roblox.Enum, RaycastParams = { new = params }, os = { clock = function() return w.Now end } })
@@ -793,6 +794,30 @@ do
 	view:SetLock(nil)
 	stand(-6)
 	check("and letting go brings the lens home", math.abs(view.Duel.Value) < 0.01 and math.abs(view.SideYaw.Value) < 0.01)
+	-- A boss shot 40 studs off: how far the lens jumps in one frame once it is over, and where it ends up.
+	local function homeward()
+		local ends = w.Now + 0.3
+		w.Cinematics.step = function(_, _, camera)
+			if w.Now >= ends then return false end
+			camera.CFrame, camera.FieldOfView = CF.new(40, 10, 0), 56
+			return true
+		end
+		view.BossShotState = {}
+		w.run(ends - 2 * DT, function() end) -- the last frames of the shot itself are measured too
+		local jump, was = 0, view.Camera.CFrame.Position
+		for _ = 1, 40 do
+			w.run(w.Now + DT, function() end)
+			jump = math.max(jump, (view.Camera.CFrame.Position - was).Magnitude)
+			was = view.Camera.CFrame.Position
+		end
+		return jump, (was - V3.new(0, 3, 0)).Magnitude
+	end
+	local jump, away = homeward()
+	check("after a boss shot the lens glides home, never cuts", jump > 0.5 and jump < 5, jump)
+	check("and is home with the player when his protection ends", away < 14 and view.Return == nil, away)
+	w.Calm = true
+	check("with reduced motion it cuts", homeward() > 20)
+	w.Calm = false
 	local function wide(speed, sprint, state)
 		hero.Snapshot = { Sprinting = sprint, State = state or "Idle" }
 		hero.Root.AssemblyLinearVelocity = V3.new(0, 0, -speed)

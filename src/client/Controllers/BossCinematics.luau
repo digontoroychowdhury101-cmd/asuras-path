@@ -4,9 +4,12 @@ local WorldState = require(script.Parent.WorldStateController)
 local PlaybackScale = require(script.Parent.PlaybackScale)
 local Cinematics = {}
 local SLOW_MOTION = 0.25
+-- The finisher's blade goes in this long after it begins (its sound and stop land then too). Slowed
+-- from the first frame, the clip never got there: his state ends at 1.1 s, 0.28 s into it. The blade strikes at full speed, then time slows.
+local SLOW_FROM = WorldState.DeathblowLands
 -- With: a pair to frame together instead of Target alone (the Twin Sentinels' entry, M4-05); Spans caches their heights.
 export type Shot = { Target: number, Start: number, Duration: number, From: CFrame, Finish: boolean, Span: number, With: { number }?,
-	Spans: { [number]: number }?, Partner: number?, Slowed: boolean?, Ease: { From: CFrame, Fov: number, Start: number }? }
+	Spans: { [number]: number }?, Partner: number?, Slowed: { [number]: boolean }?, Ease: { From: CFrame, Fov: number, Start: number }? }
 local EASE_TIME = 0.4 -- a pair framing learned mid-shot is eased into over this long (at least a third of a second)
 -- Framing grows with the actor (batch 11): a scale-3 Titan or a winged Wyrm is framed whole
 -- instead of the camera sitting inside its body at the old fixed 14 studs.
@@ -25,13 +28,33 @@ local function finishPartner(state: WorldState.WorldState, id: number): number?
 	return nil
 end
 
--- Slows the partner's clips with the finish, once its body is in the client's world.
-local function slowPartner(shot: Shot, state: WorldState.WorldState)
-	if shot.Slowed or not shot.Partner then return end
-	local body = state:Get(shot.Partner)
-	if not body then return end
-	shot.Slowed = true
-	PlaybackScale.request(body.Model, "Finish", SLOW_MOTION, shot.Start + shot.Duration, true)
+-- A finishing shot slows the bodies' clips through their playback owners, whichever clips they play: the player's, the felled one's and
+-- a paired Twin's, each once its body is in the client's world.
+-- Whether the blade is in, by the felled one's own state: a shot may begin with the finisher (BossFinish) or only as the blade lands (a
+-- mastered weapon's finish, MasteryEffects), or after the fall (both Twins at once). Without his state, by the shot's own clock.
+local function struck(entity: any, now: number): boolean? -- nil when he is neither being finished nor down
+	local s = entity and entity.Snapshot
+	if not s then return nil end
+	if s.State == "DeathblowVictim" then return (s.StateElapsed or 0) + (entity.Age or 0) + now - (entity.UpdatedAt or now) >= SLOW_FROM end
+	return if s.State == "KO" then true else nil
+end
+local function bladeIn(shot: Shot, state: WorldState.WorldState): boolean
+	local now = os.clock()
+	if now - shot.Start >= SLOW_FROM then return true end
+	if not struck(state:Get(shot.Target), now) then return false end
+	return not shot.Partner or struck(state:Get(shot.Partner), now) ~= false -- one Twin is down, the blade may still be on its way to the other
+end
+local function slow(shot: Shot, state: WorldState.WorldState)
+	if not shot.Finish or not bladeIn(shot, state) then return end
+	local done = shot.Slowed or {}
+	shot.Slowed = done
+	local own = state:Own()
+	for slot, entity in { [1] = state:Get(shot.Target), [2] = own, [3] = if shot.Partner then state:Get(shot.Partner) else nil } :: { [number]: any } do
+		if not done[slot] then
+			done[slot] = true
+			PlaybackScale.request(entity.Model, "Finish", SLOW_MOTION, shot.Start + shot.Duration, true)
+		end
+	end
 end
 
 -- Pairs a finishing shot with its partner once the name is known: from the cue (begin's partner), or from the replicated
@@ -44,17 +67,10 @@ local function attachPair(shot: Shot, state: WorldState.WorldState, camera: Came
 		shot.With, shot.Partner = { shot.Target, partner }, partner
 		if camera then shot.Ease = { From = camera.CFrame, Fov = camera.FieldOfView, Start = os.clock() } end
 	end
-	slowPartner(shot, state)
 end
 
 -- partner: the other Twin of a shared finish, when the cue names it; the pair is framed from the first step.
 function Cinematics.begin(camera: Camera, state: WorldState.WorldState, id: number, duration: number, finish: boolean, partner: number?): Shot
-	-- A finishing shot slows both bodies' clips through their playback owners, whichever clips they start during it.
-	if finish then
-		for _, entity in { state:Get(id), state:Own() } do
-			if entity then PlaybackScale.request(entity.Model, "Finish", SLOW_MOTION, os.clock() + duration, true) end
-		end
-	end
 	local entity = state:Get(id)
 	local shot: Shot = { Target = id, Start = os.clock(), Duration = duration, From = camera.CFrame, Finish = finish,
 		Span = Cinematics.span(entity and entity.Model) }
@@ -131,6 +147,7 @@ function Cinematics.step(shot: Shot?, state: WorldState.WorldState, camera: Came
 	local entity = state:Get(shot.Target)
 	local own = state:Own()
 	attachPair(shot, state, camera)
+	slow(shot, state)
 	if shot.With then
 		if elapsed >= shot.Duration or not own or not own.Snapshot or own.Snapshot.State == "KO" then Cinematics.restore(shot); return false end
 		return stepPair(shot, state, camera, elapsed)

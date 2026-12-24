@@ -289,14 +289,14 @@ workspaceFake.Raycast = function(_, _origin, direction, params)
 end
 workspaceFake.CurrentCamera = nil
 workspaceFake:SetAttribute("AsuraWorldEpoch", epoch)
-local shared = { Shared = { Overworld = "Overworld", EnvironmentProfiles = "EnvironmentProfiles", Wind = "Wind", EffectsPreference = "EffectsPreference", LandmarkLayout = "LandmarkLayout" },
+local shared = { Shared = { CourtAftermath = "CourtAftermath", Overworld = "Overworld", EnvironmentProfiles = "EnvironmentProfiles", Wind = "Wind", EffectsPreference = "EffectsPreference", LandmarkLayout = "LandmarkLayout" },
 	WaitForChild = function(_, name) return name end }
 local reducedMotion, reducedEffects = false, false
 local atmosCalls = {}
 local atmosphereStub = { new = function() return { Flash = 0, Update = function(_, weight) table.insert(atmosCalls, weight) end, Destroy = function() table.insert(atmosCalls, "destroyed") end } end }
 local ambienceCalls = {}
 local ambienceStub = { new = function() return { Update = function(_, _dt, _at, rates) if rates then table.insert(ambienceCalls, rates) end end, Destroy = function() table.insert(ambienceCalls, "destroyed") end } end }
-local modules = { LandmarkLayout = load("src/shared/LandmarkLayout.luau"), VesperholdAtmosphere = atmosphereStub, OverworldAmbience = ambienceStub, Config = Config, Overworld = Overworld, EnvironmentProfiles = Profiles, Wind = Wind, EffectsPreference = { reducedMotion = function() return reducedMotion end, reduced = function() return reducedEffects end } }
+local modules = { CourtAftermath = load("src/shared/CourtAftermath.luau"), LandmarkLayout = load("src/shared/LandmarkLayout.luau"), VesperholdAtmosphere = atmosphereStub, OverworldAmbience = ambienceStub, Config = Config, Overworld = Overworld, EnvironmentProfiles = Profiles, Wind = Wind, EffectsPreference = { reducedMotion = function() return reducedMotion end, reduced = function() return reducedEffects end } }
 local services = { Players = { LocalPlayer = player }, CollectionService = CollectionService, ReplicatedStorage = { WaitForChild = function() return shared end } }
 local controllers = newInstance("Folder")
 controllers.VesperholdAtmosphere, controllers.OverworldAmbience = "VesperholdAtmosphere", "OverworldAmbience"
@@ -1230,8 +1230,26 @@ do
 	crownWeather:Update(0.016)
 	check("the Wyrm's defeat removes lightning and keeps the sea", not crownWeather.WyrmLightning and nextBolt and nextBolt.Dead and not sea.Dead)
 	player:SetAttribute("AsuraEncounter", nil)
+	crownWeather:Sample()
+	check("a storm he still owns stays whole", crownWeather.Clouds.Cover == Profiles.WyrmApex.Cover)
+	player:SetAttribute("AsuraBosses", "GrandmasterShen,AzureWyrm")
+	local cover, last, steepest = {}, crownWeather.Clouds.Cover, 0
+	for i = 1, 60 do
+		crownWeather:Sample()
+		cover[i] = crownWeather.Clouds.Cover
+		steepest = math.max(steepest, math.abs(cover[i] - last)); last = cover[i]
+	end
+	check("laid to rest, his storm eases over twelve seconds", cover[1] > cover[30] and cover[30] > cover[60] and crownWeather.Rest.AzureWyrm > 0.999)
+	check("and never jumps", steepest < 0.03, steepest)
+	check("the sea of cloud stays under the court", not sea.Dead)
+	player:SetAttribute("AsuraEncounter", court.Id)
+	for _ = 1, 61 do crownWeather:Sample() end
+	check("a rematch raises it again", near(crownWeather.Clouds.Cover, Profiles.WyrmApex.Cover))
+	player:SetAttribute("AsuraEncounter", nil)
 	place(-3000, 140, -2000)
 	crownWeather:Sample()
+	check("whoever felled him before climbs back into the eased sky", crownWeather.Rest.AzureWyrm == 1)
+	player:SetAttribute("AsuraBosses", nil)
 	check("leaving the crown destroys its cloud folder", sea.Dead and crownWeather.WyrmAtmos == nil)
 	place(x, y, z)
 	crownWeather:Sample()
@@ -1240,6 +1258,62 @@ do
 	crownWeather:Sample()
 	check("losing the character removes a recreated crown cloud folder", respawnSea ~= nil and respawnSea.Dead)
 	crownWeather:Destroy()
+end
+
+-- Hester's stars (story sheet 5): for the player who laid her to rest the sky over her court is a clear midnight, whatever the hour.
+do
+	local court = Overworld.Courts.SovereignWu
+	local x, y, z = court.Arena.Center.X, court.Floor + 3, court.Arena.Center.Z
+	local V = roblox.Vector3.new
+	local mid = V(x, court.Floor, z)
+	check("her stars fill the ring and end on the plateau", Profiles.starWeight(V(x + 120, y, z), mid) == 1
+		and Profiles.starWeight(V(x + 260, y, z), mid) > 0 and Profiles.starWeight(V(x + 260, y, z), mid) < 1
+		and Profiles.starWeight(V(x + 341, y, z), mid) == 0 and Profiles.starWeight(V(x, y - 140, z), mid) == 0)
+	for _, id in { "TwinSentinels", "AzureWyrm", "GrandmasterShen" } do
+		local c = (Overworld.Courts[id] or World.Bosses[id]).Arena.Center
+		check("no stars of hers over " .. id, Profiles.starWeight(V(c.X, c.Y, c.Z), mid) == 0)
+	end
+	local input = { Weights = { GoldenRavine = 1 }, Time = noon, Mix = { Rain = 1 } }
+	local plain, plainInfo = Profiles.compose(input)
+	input.Stars = 0
+	local none = Profiles.compose(input)
+	check("no weight changes nothing", same(plain, none))
+	local last, widest = plainInfo.Hour, 0
+	for i = 1, 60 do -- as she is laid to rest: the hour folds down in small steps, never the long way round
+		input.Stars = i / 60
+		local hour = select(2, Profiles.compose(input)).Hour
+		local step = math.abs((hour - last + 12) % 24 - 12)
+		widest, last = math.max(widest, step), hour
+	end
+	check("the day folds to midnight in even steps", near(math.min(last, 24 - last), 0, 1e-6) and widest < 0.35, widest)
+	local night, nightInfo = Profiles.compose(input)
+	check("a clear, dark, readable night with no rain on it", next(nightInfo.Precip) == nil and nightInfo.Daylight == 0
+		and night.Lighting.Brightness < plain.Lighting.Brightness
+		and Profiles.luminance(night.Lighting.OutdoorAmbient) >= Profiles.Night.Outdoor - 0.5)
+	check("and an open sky", Profiles.clouds(input).Cover < 0.3 and Profiles.clouds({ Weights = input.Weights, Mix = input.Mix }).Cover > 0.6)
+
+	local skyWeather = Weather.new({ Own = state.Own, Entities = {}, IsAlive = function() return false end })
+	place(x, y, z)
+	player:SetAttribute("AsuraBosses", "AzureWyrm")
+	skyWeather:Sample()
+	check("before she rests the court has the hour of the world", skyWeather.Stars == 0)
+	player:SetAttribute("AsuraBosses", "AzureWyrm,SovereignWu")
+	for _ = 1, 30 do skyWeather:Sample() end
+	local half = skyWeather.Stars
+	for _ = 1, 31 do skyWeather:Sample() end
+	check("they come back over twelve seconds", half > 0.4 and half < 0.6 and skyWeather.Stars == 1, half)
+	player:SetAttribute("AsuraEncounter", court.Id)
+	for _ = 1, 61 do skyWeather:Sample() end
+	check("a rematch puts them out again", skyWeather.Stars == 0)
+	player:SetAttribute("AsuraEncounter", nil)
+	place(-3000, 140, -2000)
+	skyWeather:Sample()
+	check("and nowhere else sees them", skyWeather.Stars == 0 and skyWeather.Rest.SovereignWu == 1)
+	place(x, y, z)
+	skyWeather:Sample()
+	check("whoever comes back finds them there", skyWeather.Stars == 1)
+	player:SetAttribute("AsuraBosses", nil)
+	skyWeather:Destroy()
 end
 
 -- 13. Bellwood canopy

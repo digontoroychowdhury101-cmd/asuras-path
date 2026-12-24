@@ -1,6 +1,6 @@
 """Offline effect preview (part 2 of 3): runs a job on preview.luau, draws it in headless Chrome, writes stills and a clip.
 
-    python tools/qa/vfx_preview/preview.py <job.luau> [--src DIR] [--out DIR] [--name N] [--cam player|side|top] [--night] [--times .1,.3]
+    python tools/qa/vfx_preview/preview.py <job.luau> [--src DIR] [--out DIR] [--name N] [--cam player|side|top|x,y,z:x,y,z] [--night] [--times .1,.3]
 
 A job file is Luau that returns function(world) -> seconds. --src picks the source tree (an old commit's export, for
 old beside new). It is a sketch for shape, timing and flash, never proof of the Studio look.
@@ -88,7 +88,7 @@ def draw(frames, tex, env, cam, w, h):
         im = tex[key].copy(); im.thumbnail((256, 512)); b = io.BytesIO(); im.save(b, "PNG")
         data[key] = "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
     if missing: print("NO LOCAL COPY (not drawn):", missing)
-    eye, look = CAMS[cam]
+    eye, look = CAMS.get(cam) or [[float(v) for v in p.split(",")] for p in cam.split(":")]
     page = (HERE / "preview.html").read_text(encoding="utf8").replace("__DATA", json.dumps(dict(w=w, h=h, fov=70, env=env, eye=eye, look=look, frames=frames)), 1).replace("__TEX", json.dumps(data), 1)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         f = Path(d, "p.html"); f.write_text(page, encoding="utf8")

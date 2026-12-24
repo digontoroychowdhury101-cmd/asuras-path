@@ -6,6 +6,7 @@ local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
 local Layout = require(script.Parent:WaitForChild("HudLayout") :: ModuleScript)
 local Sakura = require(script.Parent:WaitForChild("SakuraKit") :: ModuleScript)
 local Icons = require(script.Parent:WaitForChild("MoveIcons") :: ModuleScript)
+local FrameArt = require(script.Parent:WaitForChild("FrameArt") :: ModuleScript)
 
 local Hud = {}
 local C = require(script.Parent.CombatHudStyle)
@@ -16,7 +17,7 @@ local MENU_X, MENU_SIZE = 253, 58
 local TICKS = 24
 
 export type Card = { Button: TextButton, Name: TextLabel, Timer: TextLabel, Shade: Frame, Segments: { Frame }, Icon: CanvasGroup, Kind: string, Size: number, Key: TextLabel }
-export type View = { Root: Frame, Cards: { Card }, Menu: TextButton, MenuKey: TextLabel }
+export type View = { Root: Frame, Cards: { Card }, Menu: TextButton, MenuKey: TextLabel, DressMenu: ((framed: boolean) -> ())? }
 
 type CardDisplay = { SlotId: string?, TimerSample: number?, TimerTenth: number?, Lit: number }
 type Display = { Cards: { CardDisplay }, TouchSize: Vector2? }
@@ -53,7 +54,7 @@ local function captionLine(root: Frame, x: number, text: string): TextLabel
 	return label
 end
 
-local function arsenalSeal(root: Frame): TextButton
+local function arsenalSeal(root: Frame): (TextButton, TextLabel, ((framed: boolean) -> ())?)
 	local holder = HudKit.make("Frame", root, {
 		Name = "ArsenalSeal", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(MENU_X, ROW_Y),
 		Size = UDim2.fromOffset(MENU_SIZE, MENU_SIZE), BackgroundTransparency = 1,
@@ -82,7 +83,26 @@ local function arsenalSeal(root: Frame): TextButton
 	button.MouseLeave:Connect(function() hovered = false; focus() end)
 	button.SelectionGained:Connect(function() selected = true; focus() end)
 	button.SelectionLost:Connect(function() selected = false; focus() end)
-	return button
+	local key = badge(holder, MENU_SIZE)
+	if not FrameArt.ready() then return button, key, nil end
+	-- The bronze seal stands on the caption line; the whole of it is the button and the key sits in its plate.
+	local a, plate = FrameArt.Arsenal, key.Parent :: Frame
+	local corner = UDim2.fromOffset((MENU_SIZE - a.W) / 2, a.Bottom - a.H - (ROW_Y - MENU_SIZE / 2))
+	local image = FrameArt.image(holder, "Frame", FrameArt.Ids.Arsenal, corner, a.W, a.H, 1)
+	image.Visible = false
+	FrameArt.focus(button, image)
+	local home, line = plate.Position, plate:FindFirstChildOfClass("UIStroke")
+	local shown = false
+	return button, key, function(framed: boolean)
+		if framed == shown then return end
+		shown = framed
+		image.Visible, seal.Visible, icon.Visible = framed, not framed, not framed
+		button.Position = if framed then corner else UDim2.new()
+		button.Size = if framed then UDim2.fromOffset(a.W, a.H) else UDim2.fromScale(1, 1)
+		plate.Position = if framed then UDim2.fromOffset(MENU_SIZE / 2, corner.Y.Offset + a.H * a.Tab) else home
+		plate.BackgroundTransparency = if framed then 1 else 0
+		if line then line.Enabled = not framed end
+	end
 end
 
 function Hud.new(gui: ScreenGui, cast: (number) -> (), menu: () -> ()): View
@@ -124,11 +144,10 @@ function Hud.new(gui: ScreenGui, cast: (number) -> (), menu: () -> ()): View
 		table.insert(cards, { Button = button, Name = name, Timer = timer, Shade = shade, Segments = segments, Icon = Icons.draw(holder, "Empty", SLOT_SIZE), Kind = "Empty", Size = SLOT_SIZE, Key = key })
 		cardDisplays[slot] = { Lit = 0 }
 	end
-	local menuButton = arsenalSeal(root)
-	local menuKey = badge(menuButton.Parent :: Frame, MENU_SIZE)
+	local menuButton, menuKey, dressMenu = arsenalSeal(root)
 	captionLine(root, MENU_X, "Arsenal")
 	menuButton.Activated:Connect(menu)
-	local view: View = { Root = root, Cards = cards, Menu = menuButton, MenuKey = menuKey }
+	local view: View = { Root = root, Cards = cards, Menu = menuButton, MenuKey = menuKey, DressMenu = dressMenu }
 	displays[view] = { Cards = cardDisplays }
 	return view
 end
@@ -158,6 +177,7 @@ function Hud.update(view: View, slots: { string }, cooldowns: { [string]: number
 			(c.Button.Parent :: Frame).Visible, c.Name.Visible = touchLayout, touchLayout
 		end
 	end
+	if view.DressMenu then view.DressMenu(FrameArt.on() and not touchLayout) end
 	local captions = if touchLayout then nil else keys
 	caption(view.MenuKey, if captions then captions[3] else nil)
 	for slot, c in view.Cards do

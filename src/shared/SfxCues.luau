@@ -128,8 +128,10 @@ SfxCues.SwingLead = table.freeze({
 	Swing_VenerableBaize_FeralClaws = 0.169, Swing_VenerableBaize_RidgeMaw = 0.147, -- his pounce opens with its thud: no lead
 } :: { [string]: number })
 
--- A move that lands a second time under one warning mark sounds again this many seconds later (the catalog's Interval).
-SfxCues.SwingAgain = table.freeze({ Swing_SlumberingTitan_WorldTremor = 1.6 } :: { [string]: number })
+-- A move that lands again under one warning mark sounds again, these many seconds after the first (the catalog's Interval or Pulses).
+-- Wheel of Heaven is not here: its one file holds both of its whooshes.
+SfxCues.SwingAgain = table.freeze({ Swing_SlumberingTitan_WorldTremor = { 1.6 }, Swing_TwinSentinels_LightningSpear = { 0.7, 1.4 },
+	Swing_GrandmasterShen_RendingArc = { 0.42, 1.05 } } :: { [string]: { number } })
 
 -- The sound a boss's warning mark (AsuraTelegraph, "class|move|impact") calls for, and when to start it. Pure.
 function SfxCues.bossSwing(actor: string?, mark: any): (string?, number?)

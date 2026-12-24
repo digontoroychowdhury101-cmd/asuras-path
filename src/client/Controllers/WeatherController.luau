@@ -15,6 +15,7 @@ local Profiles = require(Shared.Shared.EnvironmentProfiles)
 local Wind = require(Shared.Shared.Wind)
 local LandmarkLayout = require(Shared.Shared.LandmarkLayout) :: any
 local Effects = require(Shared.Shared.EffectsPreference)
+local Aftermath = require(Shared.Shared.CourtAftermath) :: any
 local Atmosphere = require(script.Parent.VesperholdAtmosphere) :: any
 local Ambience = require(script.Parent.OverworldAmbience) :: any
 
@@ -22,6 +23,19 @@ local wyrmCourt = Overworld.Courts.AzureWyrm
 local wyrmArena = wyrmCourt.Arena.Center
 local WYRM_CENTER = Vector3.new(wyrmArena.X, wyrmCourt.Floor, wyrmArena.Z)
 local wyrmModule = script.Parent:FindFirstChild("WyrmApexAtmosphere")
+local starCourt = Overworld.Courts.SovereignWu
+local STAR_CENTER = Vector3.new(starCourt.Arena.Center.X, starCourt.Floor, starCourt.Arena.Center.Z)
+-- What a boss's rest does to the sky over the court, for the player who laid them to rest: Skarn's storm eases to the share EASED,
+-- and the stars Hester gave up come back. It takes EASE_TIME seconds after the kill, is already so when the player returns, and a
+-- rematch undoes it. Returns 0..1, eased.
+local EASED, EASE_TIME, SAMPLE = 0.2, 12, 0.2
+local function atRest(self: any, id: string, weight: number): number
+	local player = Players.LocalPlayer
+	local rest = player:GetAttribute("AsuraEncounter") ~= id and Aftermath.parseFelled(player:GetAttribute(Aftermath.Attribute))[id] == true
+	local k = if weight == 0 then (if rest then 1 else 0) else math.clamp((self.Rest[id] or (if rest then 1 else 0)) + (if rest then SAMPLE else -SAMPLE) / EASE_TIME, 0, 1)
+	self.Rest[id] = k
+	return k * k * (3 - 2 * k)
+end
 
 local FX_TAG, SHELTER_TAG = "AsuraWeatherFx", "AsuraShelter"
 -- Rate is particles per second at full intensity; Fall is the downward pull, Share how much of the wind carries them.
@@ -44,7 +58,7 @@ Controller.__index = Controller
 Controller.Kinds, Controller.Budget = KINDS, 600
 
 function Controller.new(state: any): any
-	return setmetatable({ State = state, Elapsed = 1, Active = false, Fx = nil, Emitters = {}, Wind = nil, Composed = nil, Info = nil }, Controller)
+	return setmetatable({ State = state, Elapsed = 1, Rest = {}, Active = false, Fx = nil, Emitters = {}, Wind = nil, Composed = nil, Info = nil }, Controller)
 end
 
 -- Rock overhead counts as cover too: halls cut into terrain (the Underhall, ceiling about 67 studs over a standing player)
@@ -90,7 +104,7 @@ function Controller.Reset(self: any)
 	if self.Atmos then self.Atmos:Destroy(); self.Atmos = nil end
 	if self.WyrmAtmos then self.WyrmAtmos:Destroy(); self.WyrmAtmos = nil end
 	self.WyrmLightning = false
-	self.Ridge, self.Basin, self.Cavern = 0, 0, 0
+	self.Ridge, self.Basin, self.Cavern, self.Stars = 0, 0, 0, 0
 	for kind in table.clone(self.Emitters) do drop(self, kind) end
 	if self.Fx then self.Fx:Destroy() end
 	self.Fx, self.Active, self.Composed, self.Info, self.Wind = nil, false, nil, nil, nil
@@ -212,6 +226,10 @@ function Controller.Sample(self: any)
 	local encounter = player:GetAttribute("AsuraEncounter")
 	local ridge = if region == "Snowfields" then Overworld.vesperholdWeight(position.X, position.Z) else 0
 	local summit = Profiles.wyrmApexWeight(position, WYRM_CENTER)
+	local storm = summit * (1 - (1 - EASED) * atRest(self, wyrmCourt.Id, summit))
+	local open = Profiles.starWeight(position, STAR_CENTER)
+	local stars = open * atRest(self, starCourt.Id, open)
+	self.Stars = stars
 	local forest = weights.Forest or 0
 	local basin = if forest > 0 then LandmarkLayout.basinWeight(position.X, position.Z) else 0
 	local glade = Overworld.Altars.Altar_MonasteryGate.Placement
@@ -222,7 +240,7 @@ function Controller.Sample(self: any)
 	local covered = sheltered(position, if ridge > 0 then 230 else 60) or cavern > 0.5
 	local mix = Profiles.weatherBlend(weights, t)
 	-- One volumetric deck over the whole overworld; the ridge thickens the same instance (Profiles.clouds), never a second one.
-	local sky = Profiles.clouds({ Weights = weights, Mix = mix, Time = t, Vesperhold = ridge, WyrmApex = summit })
+	local sky = Profiles.clouds({ Weights = weights, Mix = mix, Time = t, Vesperhold = ridge, WyrmApex = storm, Stars = stars })
 	if sky then
 		if not self.Clouds then
 			local clouds = Instance.new("Clouds")
@@ -233,7 +251,7 @@ function Controller.Sample(self: any)
 		self.Clouds.Cover, self.Clouds.Density, self.DeckColor = sky.Cover * (1 - cavern), sky.Density, sky.Color -- no cloud deck under the vault
 		if not self.Atmos then self.Clouds.Color = sky.Color end
 	end
-	self.Rates = Profiles.ambience({ Weights = weights, Mix = mix, Time = t, Sheltered = covered,
+	self.Rates = Profiles.ambience({ Weights = weights, Mix = mix, Time = t, Stars = stars, Sheltered = covered,
 		Comfort = Effects.reducedMotion() or Effects.reduced() })
 	if self.Rates then self.Rates.GroundMist, self.Rates.Shafts = lane, lane end
 	if not self.Ambience then
@@ -267,7 +285,7 @@ function Controller.Sample(self: any)
 	if ridge > 0 and not self.Atmos then self.Atmos = Atmosphere.new() end
 	local profile, info = Profiles.compose({ Weights = weights, Time = t, Mix = mix,
 		Sheltered = covered, Comfort = Effects.reducedMotion() or Effects.reduced(),
-		Vesperhold = ridge, Basin = basin, Canopy = canopy, Lane = lane, Cavern = cavern, WyrmApex = summit })
+		Vesperhold = ridge, Basin = basin, Canopy = canopy, Lane = lane, Cavern = cavern, WyrmApex = storm, Stars = stars })
 	self.Active, self.Composed, self.Info = true, profile, info
 	self.Wind = Wind.sample(true, Config.Workspace.GlobalWind, info.WindGain)
 	self.WyrmLightning = false
@@ -337,7 +355,7 @@ function Controller.Update(self: any, dt: number)
 		self.Ambience:Update(dt, at, self.Rates, self.Wind, own and own.Root)
 	end
 	self.Elapsed += dt
-	if self.Elapsed < 0.2 then return end
+	if self.Elapsed < SAMPLE then return end
 	self.Elapsed = 0
 	self:Sample()
 end

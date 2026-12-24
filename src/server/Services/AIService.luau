@@ -1873,6 +1873,7 @@ function AIService.SpawnMob(spawnId: string): number?
 end
 
 -- Studio only (FoeTrial): one foe at `home`, by its old dice or its Tactics list whatever the switch says. It pays nothing.
+local TRIAL_WAIT = 2 -- seconds
 function AIService.SpawnTrial(mobId: string, home: CFrame, new: boolean, name: string): number?
 	local mob = World.Mobs[mobId]
 	if not game:GetService("RunService"):IsStudio() or not mob then return nil end
@@ -1881,6 +1882,8 @@ function AIService.SpawnTrial(mobId: string, home: CFrame, new: boolean, name: s
 	if not id then return nil end
 	local agent = newAgent(id, "Mob", mob.Id, mob.AI, "", 0, home, {})
 	agent.Mind = mindFor(agent, new)
+	agent.AwaitingEntry = true -- he stands for a breath: whoever typed the command has their hands on the keys again
+	task.delay(TRIAL_WAIT, function() agent.AwaitingEntry = false end)
 	return id
 end
 

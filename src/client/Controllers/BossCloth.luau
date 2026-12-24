@@ -76,6 +76,14 @@ local function rates(): any
 	return (Cloth.Rates :: any)[PresentationData.tier(if ok and type(value) == "number" then value else 0, Comfort.reduced())]
 end
 
+-- A step is about 3.9 ms (12 Nov 2026), and a slow frame asks for up to three of them. Seconds spent under 48 frames a second add up,
+-- seconds above it take away; past STRAIN the robe goes to the Low rate until nobody wearing one is left. Pure.
+local STRAIN = 4
+local strain, lean = 0, false
+function Cloth.strain(was: number, dt: number): number
+	return if dt > 1 / 48 then math.min(was + math.min(dt, 0.25), STRAIN + 1) else math.max(was - dt, 0)
+end
+
 local function run(s: Session, dt: number, rate: any, eye: Vector3)
 	local M, limbs, inverse = s.M, s.Limbs, s.RestInverse
 	-- the importer's skeleton sits turned from the rig's authored space (180 degrees about Y); a bone's rest is in the skeleton's frame, the limbs and the cloth are in the rig's
@@ -146,7 +154,9 @@ local function step(dt: number)
 			sessions[skin], waiting[skin] = s, nil
 		end
 	end
-	local rate = rates()
+	strain = if next(sessions) then Cloth.strain(strain, dt) else 0
+	lean = next(sessions) ~= nil and (lean or strain > STRAIN)
+	local rate = if lean then Cloth.Rates.Low else rates()
 	for skin, s in sessions do
 		if not s.Root.Parent or not s.Bone.Parent then
 			sessions[skin], waiting[skin] = nil, true -- part of him streamed out; picks up when it returns

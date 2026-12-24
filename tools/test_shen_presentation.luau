@@ -198,5 +198,15 @@ check("the lake storm's howl and gust play on the Ambience bus under unity gain"
 	and string.find(lake, 'Audio.group(gust, "Ambience")', 1, true) ~= nil and string.find(lake, "self:Fade(howl, 0.65, rise)", 1, true) ~= nil
 	and string.find(lake, "self:Fade(gust, 0.5, rise)", 1, true) ~= nil)
 
+do -- his robe eases off on a machine that stays slow, never for a hitch
+	local Scene = require("./rig_scene")
+	local Cloth = Scene.load("src/client/Controllers/BossCloth.luau", { game = { GetService = function() return { WaitForChild = function() return { Shared = {} } end } end },
+		script = { Parent = {} } })
+	local function after(fps, seconds, from) local s = from or 0; for _ = 1, fps * seconds do s = Cloth.strain(s, 1 / fps) end; return s end
+	check("a minute at 60 frames a second is no strain", after(60, 60) == 0)
+	check("one hitch of a second is not enough", Cloth.strain(0, 1) < 4 and after(60, 1, Cloth.strain(0, 1)) == 0)
+	check("five seconds at 30 are", after(30, 5) > 4)
+	check("half of the time slow is still a slow machine only if it stays so", after(60, 3, after(30, 3)) < 1)
+end
 print(string.format("shen presentation: %d passed, %d failed (engine fakes; Studio look and sound separate)", passed, failed))
 if failed > 0 then error("shen presentation regression failed") end

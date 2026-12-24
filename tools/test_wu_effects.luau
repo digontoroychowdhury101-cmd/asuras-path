@@ -130,7 +130,7 @@ local warning = named("WuRitualWarning")
 check("the ritual warning is at the arena center and owns its five floor edges",
 	warning ~= nil and warning.Position.X == arena.X and warning.Position.Z == arena.Z and tally("BasePart") == 6)
 now = 2.5
-cue("BossHazard", { move = "BloodflameRitual", kind = "Ritual", x = arena.X, y = 5.3, z = arena.Z, duration = 3.5 })
+cue("BossHazard", { move = "BloodflameRitual", kind = "Ritual", x = arena.X, y = 5.3, z = arena.Z, duration = Catalog.Wu[3].Duration })
 check("ritual impact replaces its warning with five emitters",
 	named("WuRitualWarning") == nil and named("WuRitual") ~= nil and tally("ParticleEmitter") == 5)
 cue("BossHazard", { move = "StarlessSingularity", kind = "Gravity", x = 61, y = 5.3, z = -82, ax = 75, az = -88, duration = 4 })
@@ -142,10 +142,10 @@ check("overlapping rituals and lenses use eight emitters", tally("ParticleEmitte
 cue("Telegraph", { move = "SoulSpears", kind = "Barrage", impact = now + 1.25, x = 71, y = 5, z = -82, ox = 61, oz = -82 })
 check("the gather shows five silhouettes", named("WuSpearGather") ~= nil and #named("WuSpearGather"):GetChildren() == 5)
 local spearRadius = Catalog.Wu[1].Radius
-cue("BossHazard", { move = "SoulSpears", kind = "Barrage", x = 61, y = 5.3, z = -82, radius = spearRadius, speed = 26 })
+cue("BossHazard", { move = "SoulSpears", kind = "Barrage", x = 61, y = 5.3, z = -82, radius = spearRadius, speed = Catalog.Wu[1].Speed })
 local volley = named("WuSpearVolley")
 check("the volley replaces the gather and uses the server's flight duration",
-	named("WuSpearGather") == nil and volley ~= nil and near(lifetimes[volley], spearRadius / 26 + 1))
+	named("WuSpearGather") == nil and volley ~= nil and near(lifetimes[volley], spearRadius / Catalog.Wu[1].Speed + 1))
 for i = 1, 70 do
 	cue("BossProjectile", { move = "SoulSpears", attack = 4, index = i, state = "fly", x = 65, y = 13, z = -82 })
 end

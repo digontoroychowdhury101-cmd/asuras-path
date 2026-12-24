@@ -91,7 +91,7 @@ local PlaybackScale, ActorPose
 local reduced = false
 local shared = finder({
 	Simulation = finder({ CombatRules = Combat, LocalPrediction = Prediction, AnimationTiming = Timing, FootStep = Foot, StrikeGeometry = Strike, WeaponSchema = Weapons, MoveSchema = require("../src/simulation/MoveSchema") }),
-	Shared = finder({ AnimationCatalog = Catalog, WorldDefinitions = { Mobs = {} }, StrikeTrajectories = Trajectories, CombatSettings = Settings,
+	Shared = finder({ AnimationCatalog = Catalog, WorldDefinitions = { Mobs = {} }, BossBodies = require("../src/shared/BossBodies"), StrikeTrajectories = Trajectories, CombatSettings = Settings,
 		EffectsPreference = { reducedMotion = function() return reduced end }, SfxCues = require("../src/shared/SfxCues") }),
 })
 local playerOf: any = function() return nil end
@@ -2075,10 +2075,12 @@ end
 
 -- T-KS. The kept step: a light gains its ground and the drawn body never slides home.
 do
-	local function swing(on, foe, floor, spoil)
+	local function swing(on, foe, floor, spoil, weapon)
 		local s = scene()
+		if weapon then s.Fighter.Weapon = weapon end
 		Workspace.Switches.AsuraKeptStep = on
 		if foe then s.State.Entities[2] = { Id = 2, Kind = "Enemy", Model = roblox.Instance.new("Model"), Root = { Position = foe, CFrame = CF.new(foe) }, Snapshot = nil, UpdatedAt = clock, Age = 0 } end
+		if foe then s.State.Entities[2].Model.Parent = roblox.Instance.new("Folder") end
 		if floor then groundY = floor end
 		assert(Combat.tryAttack(s.Fighter, "Light", clock))
 		s.Publish()
@@ -2111,6 +2113,37 @@ do
 	check("T-KS-07 a body struck mid-swing gains nothing", near((swing(true, nil, nil, function(s, i)
 		if i >= 4 then s.Fighter.State, s.Fighter.StateStart, s.Fighter.StateEnd = "Hitstun", clock, clock + 1 end
 	end)), 0))
+	local full = select(3, swing(nil))
+	check("T-ST-01 the drawn step stops an arm short of a foe in front", near(select(3, swing(nil, V3.new(0, 3, -4))), 1, 0.02), select(3, swing(nil, V3.new(0, 3, -4))))
+	check("T-ST-02 one already chest to chest is not walked into", near(select(3, swing(nil, V3.new(0, 3, -2.5))), 0))
+	check("T-ST-03 one out of its way, or behind, changes nothing", full > 2 and near(select(3, swing(nil, V3.new(3, 3, -3))), full) and near(select(3, swing(nil, V3.new(0, 3, 2))), full) and near(select(3, swing(nil, V3.new(0, 3, -7))), full), full)
+	-- A foe who slips aside in the middle of the swing: the step opens up without a jump.
+	do
+		local was, jump = 0, 0
+		swing(nil, V3.new(0, 3, -3.4), nil, function(s, i)
+			if i == 8 then s.State.Entities[2].Root.Position = V3.new(6, 3, -3.4) end
+			local a = s.Animations.Actors[s.Entity.Model]
+			if a then jump = math.max(jump, math.abs(a.Step.Z - was)); was = a.Step.Z end
+		end)
+		check("T-ST-04 a foe slipping aside mid-swing never makes the body jump", jump < 0.75, jump)
+	end
+	do -- the same with a bare hand: decided as the blow begins, it never lurches after him
+		local was, jump, most = 0, 0, 0
+		swing(nil, V3.new(0, 3, -4), nil, function(s, i)
+			if i == 5 then s.State.Entities[2].Root.Position = V3.new(6, 3, -4) end
+			local a = s.Animations.Actors[s.Entity.Model]
+			if a then jump, most = math.max(jump, math.abs(a.Step.Z - was)), math.max(most, -a.Step.Z); was = a.Step.Z end
+		end, "Unarmed")
+		check("T-ST-08 a foe slipping aside mid-punch is not lurched after", most < 0.75 and jump < 0.4, most .. " " .. jump)
+	end
+	check("T-ST-09 a body already down stops nothing", near(select(3, swing(nil, V3.new(0, 3, -4), nil, function(s)
+		s.State.Entities[2].Snapshot = { State = "KO" }
+	end)), full, 0.1))
+	local function punch(z) return select(3, swing(nil, z and V3.new(0, 3, z), nil, nil, "Unarmed")) end
+	check("T-ST-05 a bare-hand blow steps in by what the fist lacks", near(punch(-4.5), 1.2, 0.05), punch(-4.5))
+	check("T-ST-06 none when he already touches, none at the air, none at one out of reach", near(punch(-3.2), 0) and near(punch(nil), 0) and punch(-7.9) < 0.1,
+		punch(-3.2) .. " " .. punch(nil) .. " " .. punch(-7.9))
+	check("T-ST-07 and as far as his furthest blow lands, the fist arrives", near(punch(-5.8), 2.5, 0.05) and near(punch(-6.6), 2.6, 0.05), punch(-5.8) .. " " .. punch(-6.6))
 	check("T-KS-08 nor does a rooted one", near((swing(true, nil, nil, function(s) s.Entity.Model:SetAttribute("RootUntil", clock + 1) end)), 0))
 end
 

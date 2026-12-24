@@ -2,7 +2,7 @@
     PYTHONUTF8=1 python tools/qa/feel_take.py LABEL [--clips] [scene ...]     # through tools/job_queue.py only, kind film
 Scenes: moving (run, sprint, turns, stop, jump, no foe), sword, fists, daggers (four lights, heavy, art on a standing foe),
 circling (locked on: sideways, back, dash, back in), finish (two deathblows on a foe whose posture is broken: he lives through the
-first, the second kills him), snare and launch (the Chain Scythe's and the Twin Daggers' heavies, twice each), bulwark (his body, no fight of his own, walks round the player's
+first, the second kills him), mastered (one finishing blow with the weapon mastered: its slow shot), snare and launch (the Chain Scythe's and the Twin Daggers' heavies, twice each), bulwark (his body, no fight of his own, walks round the player's
 back twice with his hammer going: locked on the other foe, then on nobody). Each is filmed with the live clips; --clips films the striking scenes again with
 this checkout's clips that wait for an upload (registered for this Play only). Run it once before a branch lands and once
 after, with another LABEL, for old beside new. Nothing is saved or uploaded. feel.json holds the frame time of each film."""
@@ -22,7 +22,7 @@ MOVING = [down("W"), wait(1.6), press("CapsLock"), wait(1.6), down("D"), up("W")
 CIRCLING = [press("X"), wait(0.8), down("A"), wait(1.4), up("A"), down("D"), wait(1.4), up("D"), down("S"), wait(1.0), press("Q"), wait(0.7), up("S"),
             down("W"), wait(0.9), up("W"), wait(0.6)]
 HEAVIES = {"snare": "ChainScythe", "launch": "TwinDaggers"}
-SECONDS = {"moving": 17, "circling": 17, "finish": 17, "snare": 17, "launch": 17}  # the rest 27; the frame times need 15
+SECONDS = {"moving": 17, "circling": 17, "finish": 17, "mastered": 13, "snare": 17, "launch": 17}  # the rest 27; the frame times need 15
 # A bright paved floor in the open air, 200 studs over where the player stands: the same for every film, and nothing in the way.
 # Its middle is workspace's FilmFloor. Two tones every 8 studs, so a sliding foot shows.
 FLOOR = """if workspace:GetAttribute("FilmFloor") then return "floor there" end
@@ -49,7 +49,7 @@ workspace:GetAttributeChangedSignal("FeelScene"):Connect(function()
 	local me = C.GetEntityByModel(player.Character)
 	C.RestoreFighter(me)
 	C.ForceWeapon(me, workspace:GetAttribute("FeelWeapon"))
-	C.Teleport(me, CFrame.lookAt(at + Vector3.new(0, 3, if scene == "moving" then 22 elseif scene == "finish" then 4.2 elseif scene == "snare" then 12 elseif scene == "launch" then 4.5 else 5.5), at + Vector3.new(0, 3, 0)))
+	C.Teleport(me, CFrame.lookAt(at + Vector3.new(0, 3, if scene == "moving" then 22 elseif scene == "finish" or scene == "mastered" then 4.2 elseif scene == "snare" then 12 elseif scene == "launch" then 4.5 else 5.5), at + Vector3.new(0, 3, 0)))
 	if scene ~= "moving" then
 		foe = C.SpawnEnemy({ Name = "FeelFoe", Weapon = "Unarmed", CFrame = CFrame.lookAt(at + Vector3.new(0, 3, 0), at + Vector3.new(0, 3, 6)) })
 	end
@@ -81,8 +81,9 @@ workspace:GetAttributeChangedSignal("FeelBreak"):Connect(function() -- "live" or
 	local how, e = workspace:GetAttribute("FeelBreak"), C.GetEntity(foe)
 	if how == "" or not e then return end
 	local f = e.Fighter
+	C.GetEntity(C.GetEntityByModel(player.Character)).Fighter.SignatureFinisher = how == "master"
 	e.Ordinary, f.KOProtected, f.Move = how == "die", how ~= "die", nil
-	f.State, f.StateStart, f.StateEnd = "StanceBroken", C.Now(), C.Now() + 2.5
+	f.State, f.StateStart, f.StateEnd = "StanceBroken", C.Now(), C.Now() + 6
 end)
 while true do
 	for id, e in C.Entities() do
@@ -109,8 +110,8 @@ def keys(take, actions):
 def strikes(take, size):
     keys(take, [press("X"), wait(1.0)])
     clicks = [{"action": "moveTo", "x": size[0] / 2, "y": size[1] / 2}]
-    for i in range(8):  # pressed as a player mashes, twice through the string: the game queues one ahead
-        clicks += [{"action": "mouseButtonClick", "mouse_button": "left"}, wait(1.6 if i % 4 == 3 else 0.2)]
+    for i in range(8):  # pressed as a player mashes, twice through the string: the next cut only links for a moment
+        clicks += [{"action": "mouseButtonClick", "mouse_button": "left"}, wait(1.6 if i % 4 == 3 else 0.14)]
     take.tool("user_mouse_input", datamodel_type="Client", actions=clicks)
     keys(take, [press("V"), wait(1.8), press("V"), wait(1.8), press("G"), wait(2.2)])
 
@@ -124,11 +125,11 @@ def act(take, scene, row, size):
         if scene == "snare":  # out again; the launch needs him 4 to 5 studs off, so it stands still
             keys(take, [down("S"), wait(0.3), up("S"), wait(0.3)])
         keys(take, [press("V"), wait(3.0)])
-    elif scene == "finish":
+    elif scene in ("finish", "mastered"):
         keys(take, [press("X"), wait(0.5)])
-        for how in ("live", "die"):
+        for how in ("live", "die") if scene == "finish" else ("master",):
             take.luau(f'workspace:SetAttribute("FeelBreak", ""); workspace:SetAttribute("FeelBreak", "{how}") return "ok"', "Server")
-            keys(take, [wait(0.5), press("V"), wait(3.2)])
+            keys(take, [press("V"), wait(3.2)])  # the call itself takes about 2 s
     elif scene == "bulwark":
         keys(take, [press("X"), wait(0.5)])  # the nearest ahead: the other foe
         take.luau('workspace:SetAttribute("FeelWalk", os.clock()) return "ok"', "Server")
@@ -141,8 +142,8 @@ def act(take, scene, row, size):
 
 
 def run(take, label, wanted=(), with_clips=False):
-    wanted = list(wanted) or ["moving", "circling", "finish", *HEAVIES, *SETS, "bulwark"]
-    assert all(s in ("moving", "circling", "finish", "bulwark", *HEAVIES, *SETS) for s in wanted), "scenes: moving circling finish bulwark " + " ".join([*HEAVIES, *SETS])
+    wanted = list(wanted) or ["moving", "circling", "finish", "mastered", *HEAVIES, *SETS, "bulwark"]
+    assert all(s in ("moving", "circling", "finish", "mastered", "bulwark", *HEAVIES, *SETS) for s in wanted), "scenes: moving circling finish mastered bulwark " + " ".join([*HEAVIES, *SETS])
     script, log = _tool("jian").script, {}
     take.note("stage", take.luau(FLOOR, "Server") + ", " + take.luau(STAGE, "Server"))
     time.sleep(5)

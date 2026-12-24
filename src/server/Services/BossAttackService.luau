@@ -5,6 +5,7 @@ local World = require(Shared.Shared.WorldDefinitions)
 local Rules = require(Shared.Shared.BossEncounterRules)
 local Characters = require(script.Parent.CharacterService)
 local Motion = require(script.Parent.BossMotion)
+local Bodies = require(Shared.Shared.BossBodies)
 local Hazards = require(script.Parent.BossHazards)
 local Handoff = require(script.Parent.EncounterHandoff)
 local Catalog = require(Shared.Shared.BossAttackCatalog)
@@ -24,6 +25,7 @@ type Active = { Attack: Types.Attack, Impact: number, Origin: Vector3, Aim: Vect
 	Release: number?, Pillar: boolean?, -- a Hurl: when he lets go (nil once he has), and whether a pillar took the stone
 	BrakeUntil: number?, -- a moving StopRamp body's lead-in brake: StopMoving waits until then
 	From: Vector3?, -- a running charge strikes from here, its take-off, not from where the run began behind him
+	Ahead: number?, -- a Front move with its switch on: studs from his root to the front of his body, where the blow is centred
 	Open: number? } -- the strike is spent and he stands in its follow-through until then (a move's Recovery)
 local active: { [number]: Active } = {}
 -- A move with Hold lets go of its boss that many seconds after it started, while its hazard runs on: the Titan's rings travel for
@@ -117,6 +119,9 @@ local PILLAR_BURST = 8
 local function flat(vector: Vector3): Vector3
 	return Vector3.new(vector.X, 0, vector.Z)
 end
+-- strike() measures these from his own feet, not from the foe: `cx`, `cz` in the warning say where he will stand, `yaw` and `arc`
+-- the part of the circle a cut covers, so BossEffects marks the ground that is really hit (24 Dec 2026; the shockwaves' rule of 11 Dec).
+local AROUND = table.freeze({ PerilousSweep = true, PerilousCut = true, PerilousGrab = true })
 local function direction(vector: Vector3, fallback: Vector3): Vector3
 	local horizontal = flat(vector)
 	return if horizontal.Magnitude > 0.01 then horizontal.Unit else fallback
@@ -263,6 +268,14 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	if attack.Motion == "Pillar" then impact = Motion.plungeImpact(id, aim, now, impact) end
 	active[id] = { Attack = attack, Impact = impact, Origin = origin, Aim = aim, Target = target, Allowed = allowed, Hazard = nil, Pulse = 0, Started = now,
 		Release = release, BrakeUntil = brakeUntil }
+	-- Off until the creator has seen it: Workspace attribute AsuraTrueBlows. A claw or a bite is warned, lands and is drawn at the
+	-- front of the body he wears (each form has its own), so nobody behind him is hurt by a paw.
+	local shape = if (attack :: any).Front and boss and workspace:GetAttribute("AsuraTrueBlows") then Bodies.shapeFor(e.Model, boss.Archetype) else nil
+	local ahead = if shape then Bodies.front(shape, e.Model:GetScale()) else nil
+	if ahead then -- he turns toward the foe himself: the clamped aim can lie behind him when both stand at the court's edge
+		aim = Vector3.new(victim.Root.Position.X, aim.Y, victim.Root.Position.Z)
+		active[id].Ahead, active[id].Aim = ahead, aim
+	end
 	local counter = (attack :: any).Counter or select(2, Rules.classify(attack.Kind))
 	if brake then Characters.BrakeTo(id, brake) else Characters.StopMoving(id) end
 	Characters.SetGuard(id, false)
@@ -271,21 +284,27 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	local warning = Rules.warning(attack.Kind)
 	e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", warning, attack.Id, release or impact))
 	-- A ritual burns around the arena's centre wherever its target stands (see the hazard below), so it is warned there.
-	local mark = if attack.Kind == "Ritual" and boss then Vector3.new(boss.Arena.Center.X, aim.Y, boss.Arena.Center.Z) else aim
+	local mark = if attack.Kind == "Ritual" and boss then Vector3.new(boss.Arena.Center.X, aim.Y, boss.Arena.Center.Z)
+		elseif ahead then origin + direction(aim - origin, e.Root.CFrame.LookVector) * ahead else aim
+	-- He strikes this way (strike reads his facing): a leap turns to it whatever side of him it lands on, a cut from a stand goes on
+	-- turning to it (Service.step), so the marked ground is the ground he hits.
+	local look = direction(aim - origin, e.Root.CFrame.LookVector)
 	local running = false
 	if attack.Motion then
 		-- A move with Depart (the Twins' lunges and Pursuit) holds its root through the planted anticipation. The client
 		-- plays the clip at windup / (impact - now) so its contact lands on the impact; Depart scales the same way.
 		local depart = if attack.Depart then now + attack.Depart * (impact - now) / math.max(attack.Windup, 0.01) else nil
-		running = Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim, limit), now, impact, (attack :: any).AerialHeight, nil, depart,
+		running = Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim, limit), now, impact, (attack :: any).AerialHeight, if AROUND[attack.Kind] then look else nil, depart,
 			if run then { Bound = attack.Radius, Speed = (attack :: any).RunSpeed or 16 } else nil) == true
 		local lane = Vector3.new(aim.X - origin.X, 0, aim.Z - origin.Z)
 		if running and lane.Magnitude > attack.Radius then active[id].From = aim - lane.Unit * attack.Radius end
 		if brake then Motion.brakeFirst(id, brake, brakeUntil :: number) end -- the leap leaves from the brake's end
 	end
 	-- run: the charge runs before its bound (BossMotion.begin), so the client plays the running clip (IronChargeRun) over the planted one.
+	local feet = if AROUND[attack.Kind] and not ahead then (if attack.Motion then Motion.standing(e) else origin) else nil
 	Characters.Cue("Telegraph", id, { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = release or impact,
-		radius = attack.Radius, ox = origin.X, oz = origin.Z, x = mark.X, y = rootY - 3, z = mark.Z, duration = attack.Duration, element = attack.Element,
+		radius = if ahead then (attack :: any).Front else attack.Radius, ox = origin.X, oz = origin.Z, x = mark.X, y = rootY - 3, z = mark.Z,
+		cx = feet and feet.X, cz = feet and feet.Z, yaw = feet and math.atan2(look.X, look.Z), arc = feet and (attack.Arc or if attack.Kind == "PerilousCut" then 150 else nil), duration = attack.Duration, element = attack.Element,
 		motion = attack.Motion, pulse = 1, land = if release then impact else nil, run = if running then true else nil,
 		parts = if attack.Kind == "Pattern" then Hazards.partsCue(attack, origin, aim, release or impact) else nil, -- every spot and lane, warned from the cast
 		finale = if (attack :: any).Finale then true else nil }) -- a phase's Once move (BossTactics): BossEffects flashes before contact
@@ -461,10 +480,11 @@ end
 local function strikeCue(a: Types.Attack, current: Active, root: CFrame, now: number, hits: { number }): { [string]: any }
 	local ahead = direction(root.LookVector, Vector3.zAxis)
 	local lane = a.Kind == "PerilousThrust" or a.Kind == "ShieldCharge"
-	local point = if lane or a.Kind == "Hurl" then current.Aim elseif a.Kind == "PerilousCut" then root.Position + ahead * (a.Radius * 0.5) else root.Position
+	local point = if lane or a.Kind == "Hurl" then current.Aim elseif a.Kind == "PerilousCut" then root.Position + ahead * (a.Radius * 0.5)
+		elseif current.Ahead then root.Position + ahead * current.Ahead else root.Position
 	return { move = a.Id, kind = a.Kind, element = a.Element, at = now, pulse = current.Pulse + 1,
 		x = point.X, y = current.Origin.Y - 3, z = point.Z, ox = current.Origin.X, oz = current.Origin.Z,
-		yaw = math.atan2(ahead.X, ahead.Z), radius = a.Radius,
+		yaw = math.atan2(ahead.X, ahead.Z), radius = if current.Ahead then (a :: any).Front else a.Radius, ahead = current.Ahead,
 		-- The sizes the hit test below uses, defaults included.
 		arc = if a.Kind == "PerilousCut" then a.Arc or 150 else a.Arc, width = if lane then 5 else nil,
 		height = if a.Kind == "PerilousSweep" or a.Kind == "Tail" then a.Height or 5 else a.Height, hits = hits }
@@ -483,7 +503,9 @@ local function strike(id: number, current: Active, now: number)
 		local delta = victim.Root.Position - e.Root.Position
 		local flat = Vector3.new(delta.X, 0, delta.Z)
 		local within = flat.Magnitude <= a.Radius
-		if a.Kind == "PerilousGrab" then within = delta.Magnitude <= a.Radius end
+		if current.Ahead then
+			within = (flat - direction(e.Root.CFrame.LookVector, Vector3.zAxis) * current.Ahead).Magnitude <= (a :: any).Front and math.abs(delta.Y) < 8
+		elseif a.Kind == "PerilousGrab" then within = delta.Magnitude <= a.Radius end
 		if a.Kind == "PerilousThrust" or a.Kind == "ShieldCharge" then
 			local p, origin, aim = victim.Root.Position, current.From or current.Origin, current.Aim
 			within = Rules.segmentHit(p.X, p.Z, origin.X, origin.Z, aim.X, aim.Z, 5) and math.abs(delta.Y) < 8
@@ -572,7 +594,12 @@ function Service.step(id: number, now: number): boolean
 		current.Release = nil
 		letGo(id, current)
 	end
-	if now < current.Impact then return true end
+	if now < current.Impact then
+		-- A claw, a bite or a cut lands where he faces, so he goes on turning to its warning (a Face order is spent after 0.25 s). The
+		-- aim was fixed with the warning: a player who has moved since is not followed.
+		if current.Ahead or (AROUND[current.Attack.Kind] and not current.Attack.Motion) then Characters.Face(id, current.Aim) end
+		return true
+	end
 	local a = current.Attack
 	local kind = a.Kind
 	if kind == "Feint" then -- a move that was never going to land: nothing to answer, nothing to deflect
@@ -585,9 +612,12 @@ function Service.step(id: number, now: number): boolean
 			current.Pulse += 1
 			if current.Pulse < Rules.pulseCount(a) then
 				-- Every later pulse carries the shape the first warning did, so it is drawn in the same place and colour.
+				local feet = if AROUND[kind] and not current.Ahead then e.Root.Position else nil
+				local look = e.Root.CFrame.LookVector
 				Characters.Cue("Telegraph", id, { class = Rules.warning(kind), kind = kind, counter = select(2, Rules.classify(kind)),
 					move = a.Id, element = a.Element, radius = a.Radius, pulse = current.Pulse + 1,
 					ox = current.Origin.X, oz = current.Origin.Z, x = current.Aim.X, y = current.Origin.Y - 3, z = current.Aim.Z,
+					cx = feet and feet.X, cz = feet and feet.Z, yaw = feet and math.atan2(look.X, look.Z), arc = feet and (a.Arc or if kind == "PerilousCut" then 150 else nil),
 					impact = current.Impact + Rules.pulseOffset(a, current.Pulse) })
 			else spent(id, current, now); return true end
 		end

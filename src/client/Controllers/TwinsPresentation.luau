@@ -8,12 +8,16 @@
 --   The shot ending on its own or a skip puts Zhao into IntroReady; a reset, victory or death drops it all.
 --   Sounds: each Telegraph of a Twins move schedules its element's layers against the server's impact time.
 --   A move cut short (stagger, guard break, KO), a hazard cancel or the fight ending drops what is pending.
+--   Oath: when one falls, his light crosses to the other (TwinOath) and the shot frames both.
 -- EncounterHandoffController owns one instance and forwards its cues.
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath").Shared
 local Data = require(Shared:WaitForChild("TwinsPresentationData")) :: any
 local Audio = require(script.Parent:WaitForChild("SpatialAudio")) :: any
 local Anim = require(script.Parent:WaitForChild("BossAnimations")) :: any
+local Oath = require(script.Parent:WaitForChild("TwinOath")) :: any
+local Cinematics = require(script.Parent:WaitForChild("BossCinematics")) :: any
+local COURT = (require(Shared:WaitForChild("WorldDefinitions")) :: any).Bosses[Data.Boss].Arena
 
 local Twins = {}
 Twins.__index = Twins
@@ -21,12 +25,14 @@ Twins.__index = Twins
 -- States in which a Twin's move has been cut short: its impact never comes.
 local CUT = { StanceBroken = true, GuardBroken = true, Hitstun = true, DeathblowVictim = true, KO = true }
 local ENDS = { BossReset = true, BossDefeated = true }
+local WALL = 4 -- studs the camera keeps from the court's edge
+local PAIR = 60 -- studs: further apart than this the shot would hold two specks, so it frames the one who swears
 
 type Member = { Id: number, Plan: any, Started: boolean, Track: any?, From: number, Seek: number }
 type Entrance = { Start: number, Members: { Member } }
 
 function Twins.new(state: any): any
-	return setmetatable({ State = state, Entrance = nil :: Entrance?, Pending = {} :: { [number]: { thread } } }, Twins)
+	return setmetatable({ State = state, Entrance = nil :: Entrance?, Pending = {} :: { [number]: { thread } }, Sworn = nil :: { any }? }, Twins)
 end
 
 local function lookOf(entity: any): string?
@@ -55,6 +61,7 @@ function Twins.begin(self: any, cue: any): { number }?
 	local members = self:frames(cue)
 	if not members then return nil end
 	self:clear()
+	Oath.preload()
 	local entrance: Entrance = { Start = os.clock(), Members = {} }
 	for _, id in members do
 		local entity = self.State:Get(id)
@@ -67,6 +74,17 @@ function Twins.begin(self: any, cue: any): { number }?
 	self.Entrance = entrance
 	self:update()
 	return members
+end
+
+-- The two the oath's shot frames, the one who swears first; nil leaves the shot on him alone.
+function Twins.pair(self: any, cue: any): { number }?
+	local id = Oath.fallen(cue)
+	local swears, fell = self.State:Get(cue.Source), id and self.State:Get(id)
+	if not swears or not swears.Root or not fell or not fell.Root or (swears.Root.Position - fell.Root.Position).Magnitude > PAIR then return nil end
+	-- The further apart they are the further back it stands; past the court's wall it would film the stone.
+	local view = Cinematics.pairFrame(swears.Root.CFrame, { swears.Root.Position, fell.Root.Position }, math.max(Cinematics.span(swears.Model), Cinematics.span(fell.Model)))
+	if math.abs(view.X - COURT.Center.X) > COURT.Size.X / 2 - WALL or math.abs(view.Z - COURT.Center.Z) > COURT.Size.Z / 2 - WALL then return nil end
+	return { cue.Source, id }
 end
 
 -- Each frame of the shot: start any clip whose time has come and whose fighter is in the client's world.
@@ -120,6 +138,8 @@ end
 function Twins.clear(self: any)
 	self.Entrance = nil
 	for source in self.Pending do self:drop(source) end
+	Oath.clear(self.Sworn)
+	self.Sworn = nil
 end
 
 function Twins.play(_self: any, layer: any, parent: Instance)
@@ -154,6 +174,20 @@ function Twins.cue(self: any, cue: any)
 	end
 	if cue.Kind == "BossParticipantLeft" and cue.Source == self.State.LocalId then self:clear(); return end
 	if cue.Kind == "BossHazardCancel" then self:drop(cue.Source); return end
+	if cue.Kind == "BossEnrage" and cue.Data and cue.Data.boss == Data.Boss then
+		Oath.clear(self.Sworn)
+		self.Sworn = nil
+		if not self:ours(cue.Source) then return end -- someone watching from the gate sees his clip no more than this
+		self.Sworn = Oath.begin(cue, self.State)
+		local plan = Data.Entrance[lookOf(self.State:Get(cue.Source)) or ""]
+		if plan and plan.Contact and plan.Sound then -- the Bulwark's oath clip beats maul on shield here too
+			self:schedule(cue.Source, plan.Contact, function()
+				local entity = self.State:Get(cue.Source)
+				if entity and entity.Root then self:play(plan.Sound, entity.Root) end
+			end)
+		end
+		return
+	end
 	if cue.Kind ~= "Telegraph" then return end
 	local data = cue.Data or {}
 	local element = Data.Element[data.move]

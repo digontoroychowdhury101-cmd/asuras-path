@@ -4,7 +4,8 @@
     python tools/assets/upload_approved.py LIST --studio ID --yes-file FILE [--max 1]  # upload (needs the Studio slot)
     python tools/assets/upload_approved.py LIST --register                             # ids into the ledgers and the sound table
 
-LIST is a .json list (key, kind, file, sha256, replaces) or a .sha256 list of sounds. FILE holds the creator's own yes, word
+LIST is a .json list (key, kind, file, sha256, replaces) or a .sha256 list of sounds. Kinds: sound, animation, model (.glb),
+image (.png); a model or an image replaces nothing by itself, its id waits in uploads.json for the template builder. FILE holds the creator's own yes, word
 for word; it stays in work/. Every request says expectedPrice 0, so Roblox refuses any file that would cost Robux.
 A failure or a refusal stops the run; files still in Roblox's review do not hold up the rest. Running again carries on: a file with an id is never sent twice.
 """
@@ -17,7 +18,9 @@ CLIPS = {"GeneralZhao": "general_zhao", "IronBull": "opening_cast/bull", "Grandm
          "SovereignWu": "sovereign_wu", "SlumberingTitan": "slumbering_titan", "AzureWyrm": "azure_wyrm",
          "VenerableBaize": "venerable_baize"}
 TABLE = "src/shared/PresentationAssets.luau"
-MIME = {".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".rbxmx": "model/x-rbxm"}
+MIME = {".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".rbxmx": "model/x-rbxm", ".glb": "model/gltf-binary", ".png": "image/png"}
+TYPES = {"sound": "Audio", "animation": "Animation", "model": "Model", "image": "Image"}
+LIMIT = 20_000_000  # bytes, Open Cloud's limit for one file
 BACK = """local s = game:GetService("KeyframeSequenceProvider"):GetKeyframeSequenceAsync("rbxassetid://%s")
 local last = 0
 for _, k in s:GetKeyframes() do last = math.max(last, k.Time) end
@@ -67,6 +70,8 @@ def ledger(key, root=ROOT):
 
 
 def live_id(row, root=ROOT):
+    if row["kind"] in ("model", "image"):
+        return None
     if row["kind"] == "sound":
         audio = (root / TABLE).read_text(encoding="utf-8").split("\nAssets.Textures")[0]
         found = re.search(r"\b" + re.escape(row["key"]) + r' = "([^"]*)"', audio)
@@ -84,6 +89,8 @@ def problems(rows, files, root=ROOT):
             out.append(f"{r['key']}: no file {r['file']}")
         elif hashlib.sha256(f.read_bytes()).hexdigest() != r["sha256"]:
             out.append(f"{r['key']}: the file is not the one on the list")
+        elif f.stat().st_size > LIMIT:
+            out.append(f"{r['key']}: over 20 MB, Roblox refuses it")
         if live_id(r, root) != r["replaces"]:
             out.append(f"{r['key']}: the game now has {live_id(r, root)}, the list says {r['replaces']}")
     return out
@@ -119,7 +126,7 @@ def upload(rows, files, studio, yes, done, save, limit):
                 return False
             if state != "Approved":
                 raise SystemExit(f"STOP: {r['key']} is {state}")
-            if r["kind"] != "sound":
+            if r["kind"] == "animation":
                 back = re.search(r"KEYS (\d+) ([\d.]+)", client.call("execute_luau", {"studio_id": studio, "datamodel_type": "Edit", "code": BACK % e["id"]})[1])
                 sent = find(files, r).read_bytes().count(b'class="Keyframe"')
                 if not back or int(back[1]) != sent:
@@ -140,7 +147,7 @@ def upload(rows, files, studio, yes, done, save, limit):
                 if e.get("sent"):
                     raise SystemExit(f"STOP: {r['key']} was sent {e['sent']} and no answer came back. Look for 'AP {r['key']}' among the uploaded assets, "
                                      "then write its operation or remove 'sent' in uploads.json")
-                kind = "Audio" if r["kind"] == "sound" else "Animation"
+                kind = TYPES[r["kind"]]
                 request = {"assetType": kind, "displayName": ("AP " + r["key"])[:50], "description": "Asura's Path " + r["key"],
                            "creationContext": {"creator": {"userId": user}, "expectedPrice": 0}}
                 e["sent"] = time.strftime("%Y-%m-%d %H:%M")  # saved first: a lost answer must not send it twice
@@ -181,6 +188,9 @@ def register(rows, done, files, name, root=ROOT):
     missing = [r["key"] for r in rows if not done.get(r["sha256"], {}).get("ok")]
     if missing:
         raise SystemExit("not uploaded and read back: " + ", ".join(missing))
+    for r in [r for r in rows if r["kind"] in ("model", "image")]:
+        print(r["key"], done[r["sha256"]]["id"], "goes into the template builder by hand")
+    rows = [r for r in rows if r["kind"] not in ("model", "image")]
     table = (root / TABLE).read_text(encoding="utf-8")
     fresh = []
     for r in rows:

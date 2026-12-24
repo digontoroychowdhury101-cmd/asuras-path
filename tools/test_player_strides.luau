@@ -44,7 +44,7 @@ local Workspace = { GetServerTimeNow = function() return clock end, GetAttribute
 local shared = finder({
 	Simulation = finder({ CombatRules = Combat, LocalPrediction = require("../src/simulation/LocalPrediction"), AnimationTiming = Timing, FootStep = Foot,
 		WeaponSchema = require("../src/simulation/WeaponSchema"), MoveSchema = require("../src/simulation/MoveSchema") }),
-	Shared = finder({ AnimationCatalog = Catalog, WorldDefinitions = { Mobs = {} }, StrikeTrajectories = Trajectories, CombatSettings = Settings,
+	Shared = finder({ AnimationCatalog = Catalog, WorldDefinitions = { Mobs = {} }, BossBodies = require("../src/shared/BossBodies"), StrikeTrajectories = Trajectories, CombatSettings = Settings,
 		EffectsPreference = { reducedMotion = function() return false end }, SfxCues = require("../src/shared/SfxCues") }),
 })
 local services = { Players = { LocalPlayer = player, GetPlayerFromCharacter = function() return nil end }, Workspace = Workspace,
@@ -73,7 +73,7 @@ local HIP = 3.1924
 local function newTrack(id)
 	local key = string.match(id, "^test://(%w+)$")
 	local position = 0
-	local t = { Key = key, IsPlaying = false, Length = LENGTHS[key or ""] or 1, Speed = 1, Looped = false }
+	local t = { Id = id, Key = key, IsPlaying = false, Length = LENGTHS[key or ""] or 1, Speed = 1, Looped = false }
 	function t:Play() self.IsPlaying = true; self.Plays = (self.Plays or 0) + 1; position = 0; self.Speed = 1 end
 	function t:Stop() self.IsPlaying = false end
 	function t:Destroy() end
@@ -234,6 +234,27 @@ for _, case in { { "left", -1, 0 }, { "right", 1, 0 }, { "back", 0, 1 }, { "forw
 		check(name .. ": the legs run backward only when backing away", (s.Actor.Back == true) == (case[3] > 0.3))
 	end
 end
+do -- A limp: the right foot has its own plant (AnimationCatalog Gaits Hurt). Tried on the player's walk, whose right foot is
+	-- down from 0.5 to 0.97 of the cycle, so the shorter plant given to it here lies inside that.
+	local s = scene()
+	for _ = 1, 60 do s.Frame(1 / 60, V3.new(0, 0, -6)) end
+	local pose = s.Actor.Pose
+	local plain, held, frames = pose.SetStride, { Left = 0, Right = 0 }, 0
+	local short = { From = 0.58, Duty = 0.25 }
+	pose.SetStride = function(p, stride)
+		if stride then stride.Right = short end
+		plain(p, stride)
+	end
+	for _ = 1, 2400 do
+		s.Frame(1 / 60, V3.new(0, 0, -6))
+		frames += 1
+		for side in held do if not pose.Plant[side].Swinging then held[side] += 1 end end
+	end
+	local left, right = held.Left / frames, held.Right / frames
+	if verbose then print(string.format("a limp: the left foot is down %d%% of the time, the right %d%%", left * 100, right * 100)) end
+	-- ActorPose's TOUCH: a foot coming down holds its spot 0.05 of the cycle before its plant.
+	check("a limp keeps each foot down for its own time", math.abs(left - 0.52) < 0.02 and math.abs(right - short.Duty - 0.05) < 0.02, left .. " " .. right)
+end
 do -- A running turn: 180 degrees in half a second, the body leaning into it.
 	local s = scene()
 	local yaw = 0
@@ -358,7 +379,14 @@ do -- Start, then stop from a run.
 	check("and settles into the stance, once", s.Shown() == nil)
 	for _ = 1, 30 do s.Frame(1 / 60, V3.new(0, 0, -6)) end
 	s.Frame(1 / 60, V3.zero)
-	check("a stop from a walk just stands", s.Shown() == nil)
+	check("a stop from a walk settles, from after the hard lean", s.Shown() and s.Shown().Key == "Stop" and s.Shown().TimePosition >= 0.22)
+	local carry = Catalog.weapon("Jian", "Move").Custom
+	local function carried() for _, t in s.Tracks do if t.Id == carry then return t.IsPlaying end end; return false end
+	check("the brake's own arms bring the sword round, not the trailing carry", not carried())
+	for _ = 1, 30 do s.Frame(1 / 60, V3.zero) end
+	check("then he stands", s.Shown() == nil)
+	for _ = 1, 30 do s.Frame(1 / 60, V3.new(0, 0, -22.4)) end
+	check("running again the blade trails", carried())
 end
 do -- Jump on the spot and land; then jump again in the air; then step off a kerb.
 	local s = scene()

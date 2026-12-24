@@ -34,6 +34,7 @@ local FINISH_YAW, FINISH_BACK = math.rad(35), 0.65 -- the player's own finishing
 -- player's own body and hat (24 Dec: a fifth of him showed at sword's reach; now his head and most of him do).
 local DUEL_SIDE, DUEL_YAW = 4, math.rad(12)
 local DUEL_NEAR, DUEL_FAR = 8, 12 -- studs: all of it within the first, none past the second
+local SHOT_HOME = 0.35 -- seconds: BossHandoff.Blend, the end of the server's protection after a boss shot
 local SPRINT_FOV, SPRINT_PACE = 5, 12 -- degrees wider at a sprint, once the body is really moving this fast (studs/s)
 local BIG_ROOM = 8 -- studs further back per 1 of scale over 1, for a big boss close by that is not the locked one
 local BIG_NEAR, BIG_FAR = 9, 13 -- all of it within the first, none past the second
@@ -59,6 +60,7 @@ type Spring = { Value: number, Velocity: number }
 
 type Fields = {
 	BossShotState: BossCinematics.Shot?,
+	Return: { From: CFrame, Fov: number, Start: number }?, -- the glide home from a boss shot; Start -1 while the shot is still up
 	State: WorldState,
 	Camera: Camera,
 	Yaw: Spring,
@@ -165,7 +167,7 @@ function Controller.new(state: WorldState): CameraController
 	params.IgnoreWater = true
 	local fields: Fields = {
 		State = state,
-		BossShotState = nil,
+		BossShotState = nil, Return = nil,
 		Camera = camera,
 		Yaw = spring(0),
 		Pitch = spring(DEFAULT_PITCH),
@@ -488,16 +490,22 @@ function Controller.Update(self: CameraController, dt: number)
 	camera.CameraType = Enum.CameraType.Scriptable
 	self.Clock += dt
  if self.DialogueFrame then
+  self.Return = nil
   Clearance.clear()
   camera.CFrame=camera.CFrame:Lerp(self.DialogueFrame,math.min(1,dt*9));camera.FieldOfView=Portrait.Fov;return
  end
 	if self.BossShotState then
-		if BossCinematics.step(self.BossShotState, self.State, camera) then Clearance.clear(); return end
+		if BossCinematics.step(self.BossShotState, self.State, camera) then
+			Clearance.clear()
+			self.Return = { From = camera.CFrame, Fov = camera.FieldOfView, Start = -1 }
+			return
+		end
 		self.BossShotState = nil
 	end
 	local own = self.State:Own()
 	local root = own and own.Root
 	if not own or not root then
+		self.Return = nil
 		return
 	end
 	if root ~= self.FollowRoot then
@@ -620,6 +628,20 @@ function Controller.Update(self: CameraController, dt: number)
 	Clearance.own(own.Model, (position - pivot).Magnitude, position + shake, dt)
 	Clearance.roofs(position + shake, pivot)
 	local fov = math.clamp(self.Fov + self.MovementFov.Value + self.FovPunch.Value - self.FovClamp, Config.Camera.MinFOV - 20, Config.Camera.MaxFOV + 10)
+	-- A shot that ends, runs out or is skipped glides home while the server still protects the player; it used to cut. Reduced
+	-- motion cuts.
+	local home = self.Return
+	if home then
+		home.Start = if home.Start < 0 then self.Clock - dt else home.Start
+		local t = (self.Clock - home.Start) / SHOT_HOME
+		if t >= 1 or Effects.motion(1) < 1 then
+			self.Return = nil
+		else
+			t = t * t * (3 - 2 * t)
+			camera.CFrame = home.From:Lerp(camera.CFrame, t)
+			fov = home.Fov + (fov - home.Fov) * t
+		end
+	end
 	camera.FieldOfView = fov
 end
 

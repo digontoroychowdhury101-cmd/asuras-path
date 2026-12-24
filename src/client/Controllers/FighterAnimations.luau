@@ -25,6 +25,7 @@ local Catalog = require(Shared.Shared.AnimationCatalog)
 local Weapons = require(Shared.Simulation.WeaponSchema)
 local Prediction = require(Shared.Simulation.LocalPrediction)
 local World = require(Shared.Shared.WorldDefinitions)
+local Bodies = require(Shared.Shared.BossBodies)
 local Timing = require(Shared.Simulation.AnimationTiming)
 local Trajectories = require(Shared.Shared.StrikeTrajectories)
 local Settings = require(Shared.Shared.CombatSettings)
@@ -45,9 +46,10 @@ local MOVING_SPEED = 2 -- studs/s of horizontal root speed that swaps the ready 
 local ATTACK = { Startup = true, Active = true, Recovery = true }
 local BROKEN = { GuardBroken = true, StaminaBroken = true, StanceBroken = true }
 -- A foe's own clips for its tells (AnimationCatalog, the Monk).
-local TELLS = { "LongHand", "RaisedElbow", "Listening", "Reach", "OpenBack", "OpenOver", "LightLead", "RunningLead", "WeaponArtLead" }
+local TELLS = { "LongHand", "RaisedElbow", "Listening", "Reach", "OpenBack", "OpenOver", "LightLead", "RunningLead", "WeaponArtLead",
+	"Last", "HurtStance", "HurtWalk" }
 -- Poses with no end of their own: neutral lets them go.
-local POSES = { Guard = true, StanceBroken = true, AltarRest = true, Listening = true, Reach = true }
+local POSES = { Guard = true, StanceBroken = true, AltarRest = true, Listening = true, Reach = true, Last = true }
 local LEAD_GRACE = 0.5 -- seconds a step-in holds past its due start before the blow counts as dropped
 local CLIP_FEET = { Guard = true, Listening = true, Reach = true } -- poses whose own foot placement is kept
 local SILENT = { KO = true, DeathblowAttacker = true, DeathblowVictim = true, RestingAtShrine = true }
@@ -114,6 +116,11 @@ type Actor = {
 	Held: boolean, -- the action layer holds its last frame (a corpse)
 	Pose: ActorPose.ActorPose?,
 	Step: Vector3, -- this frame's presented step, whichever writer shows it
+	Room: number?, -- the free ground in front of it during a swing, and which swing that was read for
+	RoomOf: number?,
+	Lacks: number?, -- what a bare hand's step in came to as its blow began, and which blow
+	LacksOf: number?,
+	Short: number?, -- how much of its authored step this swing is held back
 	Out: number?, -- studs the clip had the body out last frame, and what the real body still has to walk up (kept step)
 	Kept: number?,
 	Stepper: any?,
@@ -121,6 +128,7 @@ type Actor = {
 	LastState: string?,
 	Weapon: string?,
 	Definition: string?, -- AsuraDefinition: a production enemy's own clips replace its weapon's
+	Set: string?, -- whose clips those are: AsuraClipSet when the body it wears has a set of its own, else its definition's
 	Ground: Vector3, -- smoothed planar root speed measured from its replicated positions (gait playback)
 	GroundPos: Vector3?,
 	GroundAt: number?,
@@ -181,7 +189,7 @@ end
 
 -- The fighter's own authored clip for a key when its character set has one, else the shared slot.
 local function pick(actor: Actor, key: string, shared: Catalog.Slot?): Catalog.Slot?
-	local own = Catalog.character(actor.Definition, key)
+	local own = Catalog.character(actor.Set, key)
 	return if own and review(own) then own else shared
 end
 
@@ -291,6 +299,63 @@ local function clearAhead(self: any, actor: Actor, travel: Vector3): boolean
 	return Workspace:Raycast(to + ahead, Vector3.new(0, -6, 0), params) ~= nil -- never off a ledge
 end
 
+-- How far a swing's drawn step may carry this body: it stops an arm short of whoever stands in front, or the two bodies
+-- would share one place at sword's reach (film 204, the jian's last cut). The blade still goes in; the server judges as before.
+local OWN_ROOM, FOE_ROOM = 1.4, 1.6 -- studs per 1 of scale, centre to centre between them
+-- The free ground in front of this body before that, FAR at most. Read afresh as a swing begins; a foe who slips aside or is
+-- thrown back during it changes it at a walk, so the body never jumps.
+local FAR, EASE = 6, 15 -- studs at scale 1, studs/s
+local function room(self: any, actor: Actor, dt: number): number
+	local look, at, scale = actor.Root.CFrame.LookVector, actor.Root.Position, actor.Model:GetScale()
+	local free = FAR * scale
+	local ground = at.Y - Bodies.RootHeight * scale
+	for _, entity in self.State.Entities do
+		local foe = entity.Model ~= actor.Model and entity.Root
+		if foe and self.State:IsAlive(entity) then
+			local gap = Vector3.new(foe.Position.X - at.X, 0, foe.Position.Z - at.Z)
+			local ahead, size = gap:Dot(look), entity.Model:GetScale()
+			local key = entity.Model:GetAttribute("AsuraBody") -- a boss with a sculpt of its own is measured from its front
+			local sculpt = if type(key) == "string" then (Bodies.Shapes :: any)[key] else nil
+			local keep = OWN_ROOM * scale + (if sculpt then Bodies.front(sculpt, size) else FOE_ROOM * size)
+			if ahead > 0 and ahead - keep < free and (gap - look * ahead).Magnitude < keep * 0.6
+				and math.abs(foe.Position.Y - Bodies.RootHeight * size - ground) < 5 then
+				free = math.max(ahead - keep, 0)
+			end
+		end
+	end
+	if actor.Room and actor.RoomOf == actor.AttackSerial then
+		free = actor.Room + math.clamp(free - actor.Room, -EASE * dt, EASE * dt)
+	end
+	actor.Room, actor.RoomOf = free, actor.AttackSerial
+	return free
+end
+
+-- A bare hand reaches 3 studs and its blow lands from nearly 6: the lunge in its rules was never drawn, so the fist stopped
+-- a stud short of the foe it hit. The player steps in by just what the fist lacks, out by the contact and home after it.
+-- Studs at scale 1: the most he steps, how near to `room` a fist already touches, and what a fist lacks where the last of his
+-- blows still lands (the palm, 6.7 between them); past that he does not chase.
+local STEP_IN, TOUCHES, LANDS = 2.6, 0.3, 3.5
+local function smooth(k: number): number
+	k = math.clamp(k, 0, 1)
+	return k * k * (3 - 2 * k)
+end
+local function stepIn(self: any, actor: Actor, clip: number, dt: number): number
+	local phases = actor.Phases
+	if actor.Definition or actor.Weapon ~= "Unarmed" or not phases then
+		return 0
+	end
+	local scale = actor.Model:GetScale()
+	local lacks = room(self, actor, dt) / scale - TOUCHES
+	if actor.LacksOf ~= actor.AttackSerial then
+		actor.Lacks, actor.LacksOf = math.min(lacks, STEP_IN) * (1 - smooth(lacks - LANDS)), actor.AttackSerial
+	end
+	lacks = math.min(lacks, actor.Lacks :: number) -- decided as the blow begins; a foe thrown back is not chased
+	-- On the clip's own clock, so a hit's stop holds the body with the fist, and the server's start never shifts it.
+	local share = if clip < phases.ClipContact then smooth(clip / math.max(phases.ClipContact, 0.01))
+		else 1 - smooth((clip - phases.ClipActiveEnd) / math.max((phases.ClipLength - phases.ClipActiveEnd) * 0.8, 0.01))
+	return math.max(lacks, 0) * share * scale
+end
+
 local function keepStep(self: any, actor: Actor, out: number, dt: number): number
 	local fell = (actor.Out or 0) - out
 	actor.Out = out
@@ -367,6 +432,15 @@ local function drive(self: any, actor: Actor, now: number, dt: number)
 	if data and current and current.IsPlaying then
 		local clip = if current.Length > 0 then current.TimePosition else Timing.clipTime(data, actor.Timeline or 0)
 		out = Trajectories.stepAt(data, clip) * actor.Model:GetScale()
+		if out > 0 then
+			local authored = out
+			out = math.min(out, room(self, actor, dt))
+			actor.Short = authored - out
+		else
+			actor.Short = 0
+		end
+	elseif actor.Attack and actor.AttackMove and current and current.IsPlaying then
+		out = stepIn(self, actor, current.TimePosition, dt)
 	end
 	local stepped = Vector3.new(0, 0, -keepStep(self, actor, out, dt))
 	actor.Step = stepped
@@ -375,7 +449,7 @@ local function drive(self: any, actor: Actor, now: number, dt: number)
 	end
 end
 
-local function base(actor: Actor, slot: Catalog.Slot?)
+local function base(actor: Actor, slot: Catalog.Slot?, fade: number?)
 	local nextTrack = track(actor, slot)
 	if actor.Base == nextTrack then
 		if nextTrack and not nextTrack.IsPlaying then
@@ -384,7 +458,7 @@ local function base(actor: Actor, slot: Catalog.Slot?)
 		return
 	end
 	if actor.Base and actor.Base.IsPlaying then
-		actor.Base:Stop(0.2)
+		actor.Base:Stop(fade or 0.2)
 	end
 	actor.Base, actor.BaseRate = nextTrack, 1
 	if nextTrack then
@@ -411,15 +485,26 @@ local function pace(actor: Actor, planar: Vector3, authored: number): (number, n
 	return if actor.Back then -rate else rate, math.clamp(ratio / rate, 0.15, 1.5)
 end
 
+-- A wounded foe's own standing and walking clips (AsuraFoeHurt), where its set has them. Only while his stance says nothing
+-- (none, or Guard): Listening, Reach, Open and Last tell the player what he can do next, and a wound may not hide that.
+local function hurt(actor: Actor, key: string): Catalog.Slot?
+	local stance = actor.Model:GetAttribute("AsuraFoeStance")
+	local quiet = stance == nil or stance == "" or stance == "Guard"
+	local slot = if quiet and actor.Model:GetAttribute("AsuraFoeHurt") == true then Catalog.character(actor.Set, key) else nil
+	return if slot and review(slot) then slot else nil
+end
+
 -- Plays the foe's walk or run cycle at its ground speed over the speed the cycle was authored for at the model's
 -- scale. False when it has no gait.
 local function gait(actor: Actor, planar: Vector3): boolean
-	local speeds = if actor.Definition then Catalog.Gaits[actor.Definition] else nil
-	local walk = if speeds then Catalog.character(actor.Definition, "Walk") else nil
+	local speeds = if actor.Set then Catalog.Gaits[actor.Set] else nil
+	local walk = if speeds then Catalog.character(actor.Set, "Walk") else nil
 	if not speeds or not walk or not review(walk) then
 		return false
 	end
-	local run = Catalog.character(actor.Definition, "Run")
+	local limp = if speeds.Hurt then hurt(actor, "HurtWalk") else nil
+	walk = limp or walk
+	local run = Catalog.character(actor.Set, "Run")
 	-- The overlap keeps a pace on the line between them, or a root that arrives in steps, from flickering; the cycle that
 	-- takes over joins in step.
 	local was = actor.Base
@@ -433,10 +518,11 @@ local function gait(actor: Actor, planar: Vector3): boolean
 		if phase and cycle ~= was then
 			cycle.TimePosition = phase * cycle.Length
 		end
-		local rate, reach = pace(actor, planar, if running then speeds.Run :: number else speeds.Walk)
+		local wound = if limp and not running then speeds.Hurt else nil
+		local rate, reach = pace(actor, planar, if running then speeds.Run :: number elseif wound then wound.Walk else speeds.Walk)
 		actor.BaseRate = rate
-		actor.Stride = { Track = cycle, Duty = if running then speeds.RunDuty or speeds.WalkDuty else speeds.WalkDuty, Reach = reach, Back = actor.Back == true, Travel = planar,
-			Lean = if running then speeds.RunLean or speeds.WalkLean else speeds.WalkLean }
+		actor.Stride = { Track = cycle, Duty = if running then speeds.RunDuty or speeds.WalkDuty elseif wound then wound.Duty else speeds.WalkDuty, Reach = reach,
+			Back = actor.Back == true, Travel = planar, Lean = if running then speeds.RunLean or speeds.WalkLean else speeds.WalkLean, Right = if wound then wound.Right else nil }
 	end
 	return true
 end
@@ -463,7 +549,11 @@ end
 
 local STANDING = { Idle = true, Blocking = true, Blockstun = true } -- states whose legs are the body's own movement
 local SLIDE_SPEED = 48 -- studs/s
-local BRAKE_SPEED = 14 -- studs/s: a stop from slower than this just stands
+local BRAKE_SPEED = 14 -- studs/s: a stop from slower than this skips the hard lean and only settles
+local SETTLE = 0.22 -- where in the brake clip that is
+-- The trailing jian is carried by the run's arms. Through a brake and a slide its tip would plough the floor, so there the
+-- body's own arms take the sword and bring it round (seconds to hand over).
+local OWN_ARMS = { Stop = 0.3, Slide = 0.12 }
 
 -- A player's walk, run, sprint, stop, jump, fall, landing and slide, by what the body is doing. False when the clips are
 -- not there (not uploaded yet) or the state's own clip has the body, and the stock movement shows as before.
@@ -529,6 +619,11 @@ local function carried(actor: Actor, state: string, planar: Vector3, dt: number)
 		body(actor, "Land", 0.04)
 	elseif brisk > BRAKE_SPEED and not actor.Back and state == "Idle" then
 		body(actor, "Stop", 0.06)
+	elseif not actor.Back and state == "Idle" and (actor.BodyKey == "Walk" or actor.BodyKey == "Run" or actor.BodyKey == "Sprint") then
+		body(actor, "Stop", 0.15)
+		if actor.Body and actor.Body.Length > SETTLE then
+			actor.Body.TimePosition = SETTLE
+		end
 	end
 	local once = actor.BodyKey == "Land" or actor.BodyKey == "Stop"
 	if once and actor.Body and actor.Body.IsPlaying and actor.Body.TimePosition < actor.Body.Length - 0.12 then
@@ -567,12 +662,12 @@ local function warm(actor: Actor, weapon: string)
 	for _, key in Catalog.UniversalKeys do
 		track(actor, universalSlot(actor, key))
 	end
-	track(actor, Catalog.character(actor.Definition, "Death"))
+	track(actor, Catalog.character(actor.Set, "Death"))
 	for _, key in { "Signature", "Walk", "Run" } do
-		track(actor, Catalog.character(actor.Definition, key))
+		track(actor, Catalog.character(actor.Set, key))
 	end
 	for _, key in TELLS do
-		track(actor, Catalog.character(actor.Definition, key))
+		track(actor, Catalog.character(actor.Set, key))
 	end
 	if not actor.Definition then
 		for _, entry in Catalog.Player do
@@ -585,7 +680,7 @@ end
 -- Open), or the step into a blow already warned of (AsuraTelegraph) but not begun. Returns the occurrence key, its slot,
 -- the seconds into it and the length it is stretched to; nil when there is none, or its clip is not published.
 local function tell(actor: Actor, state: string, elapsed: number, duration: number): (string?, Catalog.Slot?, number?, number?)
-	if not actor.Model:GetAttribute("AsuraFoeTactics") or not Catalog.character(actor.Definition, "Listening") then
+	if not actor.Model:GetAttribute("AsuraFoeTactics") or not Catalog.character(actor.Set, "Listening") then
 		return nil
 	end
 	local stance = actor.Model:GetAttribute("AsuraFoeStance")
@@ -611,7 +706,7 @@ local function tell(actor: Actor, state: string, elapsed: number, duration: numb
 		local due = tonumber(impact)
 		local entry = if due then MOVES[move or ""] else nil
 		local kind = if entry then (if entry.Move.Kind == "RunningAttack" then "Running" else entry.Move.Kind) else nil
-		local slot = if kind then Catalog.character(actor.Definition, kind .. "Lead") else nil
+		local slot = if kind then Catalog.character(actor.Set, kind .. "Lead") else nil
 		local clip = if slot then track(actor, slot) else nil
 		if clip and clip.Length > 0 then
 			-- Seated so it ends as the blow begins; its last pose holds until the server's Startup arrives.
@@ -623,9 +718,11 @@ local function tell(actor: Actor, state: string, elapsed: number, duration: numb
 				return "Lead" .. raw, slot, math.min(into, clip.Length), nil
 			end
 		end
-		return nil
 	end
-	local slot = if key then Catalog.character(actor.Definition, key) else nil
+	if state == "Idle" and stance == "Last" then
+		key = "Last" -- near death he lowers his guard and waits; a step into a blow, above, comes first
+	end
+	local slot = if key then Catalog.character(actor.Set, key) else nil
 	if not slot or not review(slot) then
 		return nil
 	end
@@ -657,7 +754,7 @@ local function signatureTime(actor: Actor, state: string): (number?, Catalog.Slo
 	if mob.Signature then
 		local contact = mob.Signature.Shockwave.Windup
 		local position = contact - (impact - Workspace:GetServerTimeNow())
-		local slot = Catalog.character(actor.Definition, "Signature")
+		local slot = Catalog.character(actor.Set, "Signature")
 		local loaded = track(actor, slot)
 		local length = if loaded and loaded.Length > 0 then loaded.Length else contact
 		return (if position < length then math.max(position, 0) else nil), slot, nil
@@ -821,7 +918,7 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 			action(actor, "Equip" .. actor.Serial, weaponSlot(actor, weapon, "Equip"), nil, false)
 		end
 	end
-	local death = if state == "KO" then Catalog.character(actor.Definition, "Death") else nil
+	local death = if state == "KO" then Catalog.character(actor.Set, "Death") else nil
 	if death and review(death) then
 		-- A production enemy falls with its own death and holds the last frame while the corpse dissolves.
 		base(actor, nil)
@@ -890,8 +987,9 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 	local bodied = STANDING[state] == true and carried(actor, state, planar, since)
 	if bodied or not (walking and gait(actor, actor.Ground)) then
 		actor.Gait = false
-		local paced = bodied or (if actor.Definition and Catalog.Gaits[actor.Definition] then walking else moving)
-		base(actor, weaponSlot(actor, weapon, if paced then "Move" else "Idle"))
+		local paced = bodied or (if actor.Set and Catalog.Gaits[actor.Set] then walking else moving)
+		local handover = if bodied and weapon == "Jian" then OWN_ARMS[actor.BodyKey or ""] else nil
+		base(actor, if handover then nil else hurt(actor, "HurtStance") or weaponSlot(actor, weapon, if paced then "Move" else "Idle"), handover)
 		if not bodied then
 			body(actor, nil, 0.2)
 		elseif actor.Stride and actor.Base and actor.Base.Length > 0 then
@@ -946,7 +1044,9 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 		end
 		action(actor, key, slot, into, true, phases, nil, began)
 	elseif state == "Blocking" then
-		if not impact then
+		if not impact and hurt(actor, "HurtStance") then
+			stopAction(actor) -- his wounded stance is his guard: one hand still up
+		elseif not impact then
 			action(actor, "Guard", weaponSlot(actor, weapon, "Guard"), nil, false)
 		end
 	elseif state == "Blockstun" then
@@ -1050,7 +1150,7 @@ function Animations.Update(self: any, dt: number)
 			actor = { Model = model, Animator = animator, Root = entity.Root, Tracks = {}, Base = nil, Action = nil,
 				ActionKey = nil, Attack = false, Finished = nil, Serial = 0, AttackSerial = 0, AttackMove = nil, AttackSeq = nil, AttackIntent = nil,
 				LocalBegan = nil, Timeline = nil, Phases = nil, Duration = nil, Nominal = nil, BaseRate = 1, BodyRate = 1, Held = false, Pose = nil, Step = Vector3.zero, Stepper = nil,
-				LastSeq = nil, LastState = nil, Ground = Vector3.zero, Weapon = nil, Definition = nil, Replicated = nil,
+				LastSeq = nil, LastState = nil, Ground = Vector3.zero, Weapon = nil, Definition = nil, Set = nil, Replicated = nil,
 				Release = { Key = nil, At = nil, Fired = false } }
 			local owner = Players:GetPlayerFromCharacter(model)
 			if owner and owner ~= Players.LocalPlayer then
@@ -1068,6 +1168,8 @@ function Animations.Update(self: any, dt: number)
 		current.Root = entity.Root
 		local definition = model:GetAttribute("AsuraDefinition")
 		current.Definition = if type(definition) == "string" then definition else nil
+		local set = model:GetAttribute("AsuraClipSet")
+		current.Set = if type(set) == "string" and Catalog.Characters[set] then set else current.Definition
 		seen[model] = true
 		self:Step(entity, current)
 		drive(self, current, now, dt)
@@ -1079,8 +1181,8 @@ function Animations.Update(self: any, dt: number)
 			pose:SetFeet(PLANTED[state] == true and not (presented and presented.DashSeq) and not Comfort.reducedMotion())
 			pose:SetClipFeet(current.Attack or CLIP_FEET[current.ActionKey or ""] == true or string.sub(current.ActionKey or "", 1, 4) == "Open"
 				or current.BodyKey == "Stop" or current.BodyKey == "Land")
-			-- A clip that owns the legs (a swing, a dodge, a hit) steps for itself; a guard is arms and chest, so it walks.
-			local busy = current.Action and current.Action.IsPlaying and current.ActionKey ~= "Guard" and string.sub(current.ActionKey or "", 1, 11) ~= "GuardImpact"
+			-- A clip that owns the legs (a swing, a dodge, a hit) steps for itself; a guard is arms and chest, and so is Last, so it walks.
+			local busy = current.Action and current.Action.IsPlaying and current.ActionKey ~= "Guard" and current.ActionKey ~= "Last" and string.sub(current.ActionKey or "", 1, 11) ~= "GuardImpact"
 			pose:SetStride(if STANDING[state] and not busy then current.Stride else nil)
 			if current.BodyKey == "Slide" or current.BodyKey == "Jump" or current.BodyKey == "Fall" then
 				pose:SetFeet(false) -- the slide and the jump own their legs; the ground takes them back on landing
@@ -1153,13 +1255,14 @@ end
 
 -- The baked swing this model is showing, for its trail: the data, the clip time (frozen with the clip in hitstop),
 -- and a key naming the occurrence. nil when it shows none, or its clip has no baked blade.
-function Animations.Swing(self: any, model: Model): (any, number, string, string?)
+-- And, last, how far short of its authored step the body is held (`room`): the trail belongs on the blade that is seen.
+function Animations.Swing(self: any, model: Model): (any, number, string, string?, number?)
 	local actor = self.Actors[model]
 	local playing = actor and actor.Action
 	if not actor or not playing or not actor.Attack or not actor.AttackMove or not actor.ActionKey then
 		return nil, 0, "", nil
 	end
-	return Trajectories.forFighter(actor.AttackMove, actor.Definition), playing.TimePosition, actor.ActionKey, actor.AttackMove
+	return Trajectories.forFighter(actor.AttackMove, actor.Definition), playing.TimePosition, actor.ActionKey, actor.AttackMove, actor.Short
 end
 
 -- After the Animator wrote this frame's clip pose, before physics (Bootstrap's PreSimulation).

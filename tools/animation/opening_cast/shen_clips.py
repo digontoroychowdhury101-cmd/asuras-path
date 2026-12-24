@@ -594,18 +594,27 @@ def build(phase):
             contacts=[0.9, 1.32, 1.95], move="RendingArc", feet_free=[(0, 2.6)], notes="Rending Arc: three cuts in a broken rhythm, the third held back so the third deflect has to wait for it.")
 
     def phantom_drift():
-        """(2026-12-24) From high on his right, the one side no other blow of this form starts from (Rending Arc his high left, Crimson Embrace his low
-        right, Blood Wave his low left, Skyfall straight up). Until today it opened with Rending Arc's first cut (0.4 s before the blow the two
-        glaives were 14 deg apart, tells.py), and that one needs three deflects where this needs one."""
+        """(2026-12-24) He lifts the glaive high off his right in one hand and holds his open palm at the player, then drifts in behind the falling
+        blade. No other blow of this form starts there or with a hand off the haft: until today it opened with Rending Arc's first cut (0.4 s before
+        the blow the two glaives were 14 deg apart, tells.py; now 55 from the nearest), and that one needs three deflects where this needs one.
+        One-handed because with both hands on the haft every wind-up on his right folded the right arm 0.3 into his chest (drift_depth.py)."""
         back = dict(rp=READY["rp"], haft=READY["haft"], face=READY["face"], rsl=RSL, lsl=LSL)
+        near, far = np.array((0.05, -0.52, -0.85)), np.array((-0.18, -0.08, -0.49))     # the fist goes forward with his lunge, and on through the cut
+        cut = [(t, dict(k, lhw=0.0, lsl=LSL, rp=tuple(np.array(k["rp"]) + near * L.smooth01((t - 0.72) / 0.28) + far * L.smooth01((t - 1.0) / 0.3))), e)
+               for t, k, e in arc(0.12, 1.0, 1.36, 115, 75, (0.85, 0.6, 0.0), aim=(0, -10), whip=2.8, centre=(1.1, 1.34, -0.68), span=0.0, enter=0.3)]
         return clip("PhantomDrift", 2.0, [
-            K(0, **READY),
-            K(0.55, "io", pel=(0.02, -0.05, 0.2), pelR=(-4, -30, 6), chest=(-4, -36, -4), neck=(4, 60, 0), rf=(0.2, 0.7, 0, 0, 0), lf=(0, 0.2, 0, 0, 0)),
-            K(1.0, "whip", pel=(0, -0.2, -0.62), pelR=(24, -6, 0), chest=(12, -8, 0), neck=(-28, 12, 0), rf=(0.2, 1.0, 0, 0, 0), lf=(0, 0.65, 0, 0, 0)),
-            K(1.3, "out", pel=(0, -0.2, -0.7), pelR=(20, 24, 4), chest=(10, 40, -4), neck=(-24, -54, 0), rf=(0.2, 1.0, 0, 0, 0), lf=(0, 0.65, 0, 0, 0)),
+            K(0, **READY), K(0.12, "io", lhw=1.0, ltw=0.0),
+            K(0.3, "io", lhw=0.0),
+            K(0.62, "io", pel=(0.02, -0.05, 0.24), pelR=(-6, -20, 5), chest=(-6, -22, -4), neck=(6, 38, 0), rf=(0.2, 0.7, 0, 0, 0), lf=(0, 0.2, 0, 0, 0),
+              ltw=0.9, lt=(-0.35, 0.55, -1.5), lelb=(-0.8, -0.5, 0.2), relb=(0.8, 0.3, 0.5)),
+            K(1.0, "whip", pel=(0, -0.2, -0.62), pelR=(22, 10, 0), chest=(14, 16, 0), neck=(-26, -24, 0), rf=(0.2, 1.0, 0, 0, 0), lf=(0, 0.65, 0, 0, 0),
+              ltw=0.9, lt=(-1.0, 0.1, 0.1), lelb=(-0.7, -0.5, 0.6), relb=(0.6, -0.8, 0.1)),
+            K(1.36, "out", pel=(0, -0.2, -0.7), pelR=(18, 26, 3), chest=(10, 34, -4), neck=(-22, -50, 0), rf=(0.2, 1.0, 0, 0, 0), lf=(0, 0.65, 0, 0, 0),
+              lt=(-1.05, 0.25, 0.35), relb=(0.6, -0.8, 0.1)),
+            K(1.6, "io", ltw=0.5, lhw=0.3), K(1.82, "io", ltw=0.0, lhw=1.0),
             K(2.0, "io", **READY),
-        ] + arc(0.25, 1.0, 1.32, 125, 80, (0.85, 0.5, 0.0), aim=(0, -8), whip=2.8, centre=(1.0, 0.22, -1.5)) + [K(2.0, "io", **back)],
-            contacts=[1.0], move="PhantomDrift", feet_free=[(0, 2.0)], notes="Phantom Drift: he leans away with the blade high off his right shoulder and hangs in the air, then glides through the server's lunge with his legs trailing and the blade sweeps down across him to his left.")
+        ] + cut + [K(2.0, "io", **back)],
+            contacts=[1.0], move="PhantomDrift", feet_free=[(0, 2.0)], notes="Phantom Drift: the glaive goes up off his right in one hand and the open palm holds the player off, then he glides through the server's lunge behind one long cut from high right to low left, the free arm thrown back against it.")
 
     def skyfall():
         back = dict(rp=READY["rp"], haft=READY["haft"], face=READY["face"], rsl=RSL, lsl=LSL)

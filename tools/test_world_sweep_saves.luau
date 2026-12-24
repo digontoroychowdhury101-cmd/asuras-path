@@ -76,12 +76,15 @@ for _, name in { "discover", "hearth", "position", "save" } do
 	check(name .. " fails for one player: the others get their extras", table.find(w.Log, "hearth2") and table.find(w.Log, "hearth3"))
 	check(name .. " fails: it is reported", #w.Warned >= 1 and string.find(w.Warned[1], "1", 1, true) ~= nil, w.Warned[1])
 	local before = #w.Warned
-	for clock = 101, 110 do pcall(w.Sweep, clock) end
+	for clock = 101, 145 do setup.Clock = clock; pcall(w.Sweep, clock) end -- long enough for two more saves
+	if name == "save" then check("the failing save was tried again", select(2, string.gsub(saved(w), "1", "")) >= 3, saved(w)) end
 	check(name .. " fails every second: reported once, not every second", #w.Warned == before and before >= 1, #w.Warned)
 	if name == "discover" then
 		check("one extra fails: the same player's other extras still run", table.find(w.Log, "hearth1") ~= nil)
-		setup.Say = "another fault"; w.Sweep(111)
+		setup.Say = "another fault"; w.Sweep(146)
 		check("a different fault in the same step is reported too", #w.Warned == before + 1, #w.Warned)
+		setup.Fail = nil; w.Sweep(147); setup.Fail = name; w.Sweep(148)
+		check("a fault that comes back after the step worked is reported again", #w.Warned == before + 2, #w.Warned)
 	end
 end
 do -- the fault that was live: beaten Anselm, scene unseen, standing by the temple stair

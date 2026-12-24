@@ -427,7 +427,7 @@ local function newWorld(sources)
 	for _, name in { "SkillFx", "SkillCinema", "FlameForms", "MangaFx", "FireCanvas", "SunShots", "InkFrames", "FireStorm", "SkillAudio" } do
 		controllers[name] = stub(name)
 	end
-	controllers.WorldStateController = {}
+	controllers.WorldStateController = { DeathblowLands = 0.46 }
 	w.M = { Kit = Kit }
 	w.M.Scale = load("PlaybackScale", SCALE)
 	w.M.Stage = load("VoidStage", sources.VoidStage)
@@ -682,6 +682,21 @@ scenario("dissolve: an authored death keeps its clip and only burns away", true,
 	w.step(0.25 + BossRules.DeathFadeAt + 0.05)
 	expect("ash and Essence at the fade point", ashes(w) == 1 and count(w, "EssenceWisp") == 1)
 	w.step(0.25 + CORPSE + 2.5)
+	expect("nothing is drawn on a streamed-out part", #w.Stale == 0, w.Stale[1])
+end)
+
+scenario("dissolve: a Twin lies until his brother falls", false, function(w, expect)
+	local foe = dissolving(w)
+	w.at(0.25, function() kill(w, foe, true); foe.Model:SetAttribute("AsuraLies", true) end)
+	foe.Model:SetAttribute("AsuraEncounter", "TwinSentinels"); w.Services.Players.LocalPlayer:SetAttribute("AsuraEncounter", "TwinSentinels")
+	w.step(30)
+	expect("no ash and no Essence while he lies", ashes(w) == 0 and count(w, "EssenceWisp") == 0)
+	expect("his body is whole", foe.Model.UpperTorso.Transparency ~= 1)
+	w.at(30.1, function() foe.Model:SetAttribute("AsuraLies", nil) end)
+	w.at(30.1 + CORPSE, function() despawn(w, foe) end)
+	w.step(30.1 + w.M.Dissolve.Fade + 0.1)
+	expect("then he burns away once", ashes(w) == 1 and foe.Model.UpperTorso.Transparency == 1)
+	w.step(30.1 + CORPSE + 0.5)
 	expect("nothing is drawn on a streamed-out part", #w.Stale == 0, w.Stale[1])
 end)
 

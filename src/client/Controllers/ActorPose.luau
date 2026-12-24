@@ -95,7 +95,8 @@ end
 -- phase 0, the right at 0.5), how much longer or shorter than the clip's this ground speed makes the stride, and
 -- whether it plays backward under a body backing away. Lean is the forward lean the clip itself carries, degrees;
 -- Travel the velocity all of this was chosen for.
-export type Stride = { Track: AnimationTrack, Duty: number, Reach: number, Back: boolean, Lean: number, Travel: Vector3 }
+export type Stride = { Track: AnimationTrack, Duty: number, Reach: number, Back: boolean, Lean: number, Travel: Vector3,
+	Right: { From: number, Duty: number }? } -- the right foot's own plant, in a limp; otherwise the left's, half a cycle on
 
 type Joint = {
 	Motor: RigJoint, C0: CFrame, C1: CFrame,
@@ -606,6 +607,8 @@ local function stride(self: ActorPose, cycle: Stride, rootCF: CFrame, dt: number
 	local taken = self.Placed and (not self.Striding or self.WasBack ~= cycle.Back or math.abs((turn - self.WasTurn + math.pi) % (2 * math.pi) - math.pi) > 0.35)
 	self.WasBack, self.WasTurn = cycle.Back, turn
 	for name, half in { Left = 0, Right = 0.5 } do
+		local own = if name == "Right" then cycle.Right else nil
+		local lands, duty = if own then own.From else half, if own then own.Duty else cycle.Duty
 		local hip, knee, ankle = j[name .. "Hip"], j[name .. "Knee"], j[name .. "Ankle"]
 		local lower = upright * hip.C0 * hip.Input * hip.C1:Inverse() * knee.C0 * knee.Input * knee.C1:Inverse()
 		local frame = lower * ankle.C0 * ankle.Input
@@ -616,11 +619,11 @@ local function stride(self: ActorPose, cycle: Stride, rootCF: CFrame, dt: number
 		found = found or floor ~= nil
 		local toe = rootCF:VectorToWorldSpace(frame.Rotation * Vector3.new(0, -self.AnkleHeight, -0.5 * scale)) + at
 		local hold = self.Holds[name]
-		local along = (phase + half) % 1
+		local along = (phase - lands) % 1
 		if cycle.Back then
-			along = (cycle.Duty - along) % 1 -- played backward, a plant ends where it began
+			along = (duty - along) % 1 -- played backward, a plant ends where it began
 		end
-		local down = along < cycle.Duty or along > 1 - TOUCH
+		local down = along < duty or along > 1 - TOUCH
 		hold.Spent = hold.Spent and down and self.Striding
 		local planted = down and not hold.Spent
 		local foot = self.Plant[name]

@@ -20,12 +20,14 @@ type Playing = { Signature: string, Key: string, Source: string, Track: Animatio
 	PhaseTimeline: string?, Seek: boolean? }
 local playing: { [Model]: Playing } = {}
 local reacted: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any
+local struck: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any -- when this finisher began (Rules.VictimWait)
+local broken: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any -- when the stance or guard that broke is his again
 local answered: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any -- the stagger (Snapshot.ActionSeq) last flinched for
 -- The gait layer: one Movement-priority track per actor, chosen from his planted root velocity and fighter state. It runs under the idle's joints and
 -- stands down while any attack, transform or reaction owns the body, so a joint always has one owner and the root is never moved twice: the server slides the
 -- root, this only matches the feet to it.
 type Gait = { Standing: boolean?, Action: string?, Id: string?, Track: AnimationTrack?, Last: Vector3?, At: number?, Velocity: Vector3, Rate: number,
-	Yaw: number?, YawRate: number?, Vy: number?, Air: boolean?, EdgeAt: number?, TravelSince: number? }
+	Yaw: number?, YawRate: number?, Vy: number?, Air: boolean?, EdgeAt: number?, TravelSince: number?, Stunned: boolean? }
 local gaits: { [Model]: Gait } = {}
 -- A flying look's attack that would hold its first frame for long waits here (BossFlight.deferredStart) while the flight gait
 -- carries the body; it starts at StartAt so its first contact lands on Impact at speed 1.
@@ -87,7 +89,9 @@ local function play(model: Model, action: string, kind: string?, impact: number?
 	track.Priority = (Enum.AnimationPriority :: any)[resolved.Priority]
 	track.Looped = resolved.Looped
 	local entry: Playing = { Signature = sig, Key = resolved.Key, Source = resolved.Source, Track = track }
-	local contacts = authored and impact and ((Rules.Contacts[look] or {})[action] or Flight.contacts(look, action))
+	-- a light blow of a look with one Strike clip for all of them meets that clip's contact, also when a turned back is given longer warning
+	local own = Rules.Contacts[look] or {}
+	local contacts = authored and impact and ((if string.sub(resolved.Key, -7) == "_Strike" then own.Strike else nil) or own[action] or Flight.contacts(look, action))
 	if contacts then
 		local now = Animations.now()
 		local position, speed, hold = Rules.startPlan(contacts[1], impact - now)
@@ -232,6 +236,15 @@ local function syncGait(model: Model, state: string?)
 			local turning, turnRate = Rules.turning(look, gait.YawRate or 0, gait.Action)
 			if turning then action, rate = turning, turnRate end
 		end
+		-- A struck guard: Blockstun is 0.18 s and the recoil 0.4, so it was cut before it showed. It plays out unless he walks off,
+		-- and starts over for the next blow.
+		local recoil, stunned = if gait.Action == "GuardHit" then gait.Track else nil, state == "Blockstun"
+		if recoil and stunned and not gait.Stunned then
+			if not recoil.IsPlaying then recoil:Play(0.05) end
+			recoil.TimePosition = 0
+		end
+		if recoil and recoil.IsPlaying and (not action or action == "GuardLoop") then action, rate = "GuardHit", 1 end
+		gait.Stunned = stunned
 	end
 	if not action then -- back to a stand
 		if gait.Track then stopGait(gait, Rules.gaitBlend(look, "FadeOut")) end
@@ -261,7 +274,7 @@ local function syncGait(model: Model, state: string?)
 		if not ok then return end
 		track.Priority = Enum.AnimationPriority.Movement
 		track.Looped = if flying then action ~= "Takeoff" and action ~= "Land" else resolved.Looped
-		track:Play(if fromStand then Rules.gaitBlend(look, "FadeIn") else 0.2, 1, rate * PlaybackScale.of(model, clock))
+		track:Play(if action == "GuardHit" then 0.05 elseif fromStand then Rules.gaitBlend(look, "FadeIn") else 0.2, 1, rate * PlaybackScale.of(model, clock))
 		if carry then track.TimePosition = carry end
 		-- from a stand, where the planted paws match the idle stance, so the blend from idle moves them least
 		if not carry and fromStand and Rules.GaitStart[resolved.Key] then track.TimePosition = Rules.GaitStart[resolved.Key] end
@@ -308,6 +321,7 @@ local function prewarm(model: Model)
 			queue(index, "Takeoff"); queue(index, "Land")
 		end
 		for _, action in Rules.Reactions do queue(index, action) end
+		for _, action in { "StaggerLoop", "GuardLoop", "GuardHit" } do queue(index, action) end
 		for light, heavy in Rules.HeavyHits do queue(index, light); queue(index, heavy) end -- Reactions names the front flinch only
 	end
 	-- This phase's gait first: a first walk or turn held the paws in the idle pose while its clip downloaded, so the body
@@ -384,12 +398,31 @@ end
 -- server state (`state`: the actor's replicated fighter state) and otherwise keeps the idle for the
 -- current look and phase; a phase change re-resolves (and re-reads overrides).
 syncFrame = function(model: Model, state: string?, snapshot: any?)
+	if state ~= "DeathblowVictim" then
+		struck[model] = nil
+	else
+		if not struck[model] then
+			local look, phase = signature(model)
+			local own = Rules.resolve(look, phase, "DeathblowVictim", nil, rigOf(model, model:FindFirstChildOfClass("Humanoid")), function(name) return model:GetAttribute(name) end)
+			struck[model] = if own.Id then Animations.now() else math.huge
+			-- no clip of his own (Hester, Drust): he stays broken through the whole finisher, not up again as the blade goes in
+			if not own.Id then broken[model] = Animations.now() + (tonumber(snapshot and snapshot.StateDuration) or 0) end
+		end
+		if Animations.now() - struck[model] < Rules.VictimWait then state, snapshot = reacted[model], nil end -- the blade is not in yet
+	end
 	local reaction = state and Rules.Reactions[state]
 	if reaction or state == "KO" then pending[model] = nil end
 	if not reaction then
 		-- A heavy flinch outlasts the stagger it plays for (0.8 s on 0.48): once he is free he straightens out of it, or he would
 		-- walk or guard while still reeling.
-		local flinch = reacted[model] == "Hitstun" and state ~= "KO" and playing[model]
+		local entry = playing[model]
+		local flinch = reacted[model] == "Hitstun" and state ~= "KO" and entry
+		if entry and entry.Track and state ~= "KO" and reacted[model] and Rules.Reactions[reacted[model]] == "PostureBreak"
+			and (string.find(entry.Key, "_StaggerLoop", 1, true) or string.find(entry.Key, "_PostureBreak", 1, true)) then
+			fadeTrack(entry.Track, 0.25) -- up off his knee, not in one step; longer and he would walk off half kneeling
+			entry.Track = nil
+			play(model, "Idle")
+		end
 		reacted[model] = nil
 		if flinch and string.find(flinch.Key, "_HitHeavy", 1, true) then play(model, "Idle") end
 	elseif reacted[model] ~= state or (state == "Hitstun" and snapshot and answered[model] ~= snapshot.ActionSeq) then
@@ -405,8 +438,27 @@ syncFrame = function(model: Model, state: string?, snapshot: any?)
 		end
 		local heavy = snapshot and Rules.heavyHit(reaction, snapshot.StateDuration)
 		local resolved = (heavy and play(model, heavy, nil, nil, true)) or play(model, reaction)
-		if not resolved or not resolved.Id then play(model, "Idle") end
+		if not resolved or not resolved.Id then
+			play(model, "Idle")
+		elseif state == "DeathblowVictim" then
+			local entry = playing[model]
+			entry.Rate = (entry.Rate or 1) * Rules.VictimRate
+		end
+		if reaction == "PostureBreak" then broken[model] = Animations.now() + (tonumber(snapshot and snapshot.StateDuration) or 0) end
 		return
+	end
+	if reaction == "PostureBreak" then
+		local entry = playing[model]
+		local track = entry and entry.Track
+		if entry and track and track.IsPlaying and track.Length > 0 and string.find(entry.Key, "_PostureBreak", 1, true) then
+			local at, open = track.TimePosition, Rules.BreakOpen[(signature(model))]
+			if at >= track.Length - 0.1 and play(model, "StaggerLoop", nil, nil, true) then return end
+			if open then
+				local rest = math.max(open[2] - at, 0)
+				local left = (broken[model] or 0) - Animations.now() - (track.Length - open[2]) -- until he has to be up again
+				entry.Rate = if left <= 0 then 1 else math.min(1, rest / (if at < open[1] then 0.1 else math.max(left, 0.1)))
+			end
+		end
 	end
 	local due = pending[model]
 	if due and Animations.now() >= due.StartAt then

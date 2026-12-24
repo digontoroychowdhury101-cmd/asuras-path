@@ -7,12 +7,13 @@ local Combat = require(Shared.Simulation.CombatRules)
 local Characters = require(script.Parent.CharacterService)
 local Attacks = require(script.Parent.BossAttackService)
 local Motion = require(script.Parent.BossMotion)
+local Bodies = require(Shared.Shared.BossBodies)
 local Tactics = {}
 -- Every gap closer (Pursuit) is a Leap, so unblockable: it gets Combat's 1.2 s floor for unblockables (19 Dec; it was 1).
 local PURSUIT = 1.2
 Tactics.PursuitWindup = PURSUIT
 type Schedule = { Next: number, Cursor: number, FarSince: number, NextClose: number, Extra: { Types.Attack }, Kneeling: boolean, StandHip: number?,
-	Busy: boolean?, Blink: { At: number, To: Vector3 }?, OutSince: number?, Taunted: number?, RestFrom: number?, Once: boolean? }
+	Busy: boolean?, Blink: { At: number, To: Vector3 }?, OutSince: number?, Taunted: number?, RestFrom: number?, Once: boolean?, WalkFrom: number? }
 -- Sovereign Wu's blink has two beats: she gathers where she stands for this long, then vanishes (the vanish frame of her
 -- TeleportGather clip; Wu session, 10 Dec 2026).
 local BLINK_GATHER = 0.5
@@ -22,6 +23,20 @@ local OUT_OF_REACH = 3
 -- seconds, and only TAUNT_CLEAR seconds after his special ended with none of its rings still due, so it does not talk over a hit.
 -- shortcut: fists thrown in his rest are not seen here; track the last melee contact if a taunt is heard over one.
 local TAUNT_GAP, TAUNT_CLEAR = 15, 2
+-- With the switch AsuraTrueBlows on, a claw or bite (a move with Front) starts only at a foe it can reach and no further off his
+-- front than he can turn in its windup, so the ring and the blow never part. When one is next in his order he takes up to WALK_IN
+-- seconds to walk in and turn, then goes on to his next move: he does not pounce again and again at a player who keeps his
+-- distance, nor turn on the spot for ever.
+local WALK_IN, FACING = 3, math.cos(math.rad(45))
+local function clawReach(e: any, boss: any, move: any): number?
+	if not move.Front or not workspace:GetAttribute("AsuraTrueBlows") then return nil end
+	local shape = Bodies.shapeFor(e.Model, boss.Archetype)
+	return if shape then Bodies.front(shape, e.Model:GetScale()) + move.Front else nil
+end
+local function clawReady(e: any, target: any, reach: number): boolean
+	local to = Vector3.new(target.Root.Position.X - e.Root.Position.X, 0, target.Root.Position.Z - e.Root.Position.Z)
+	return to.Magnitude <= reach and (to.Magnitude < 0.1 or e.Root.CFrame.LookVector:Dot(to.Unit) >= FACING)
+end
 
 -- Whether an attack started now reaches a foe at `point`: a ring runs out from him to its radius, a ritual fills the arena
 -- from its centre, a grab closes round his root. Other shapes are not counted.
@@ -140,7 +155,7 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 	local partnerBusy = twin ~= nil and not Rules.perilousClear(Rules.impact(now, PURSUIT), Attacks.lastImpact(twin.Id))
 	if closer and not partnerBusy and now >= schedule.NextClose and Rules.shouldClose(distance, schedule.FarSince, now, closer.Range, closer.Delay) then
 		schedule.NextClose = now + closer.Cooldown
-		schedule.Next = now + 2
+		schedule.Next, schedule.WalkFrom = now + 2, nil
 		Attacks.start(id, { Id = "Pursuit", Kind = "Leap", Motion = closer.Motion, Windup = PURSUIT, Radius = 18, Damage = 22, Posture = 30,
 			-- A gap closer with Depart flies only from Depart to the impact; at most 50 studs/s keeps the bound heavy
 			-- (orchestrator 9 Dec). It lands short of a far target and walks the rest; its trigger (closer.Range) is unchanged.
@@ -197,7 +212,8 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 		local ground = Vector3.new(target.Root.Position.X - e.Root.Position.X, 0, target.Root.Position.Z - e.Root.Position.Z).Magnitude
 		for _, move in order do
 			local gate = move :: any
-			if ground >= (gate.MinRange or 0) and ground <= (gate.MaxRange or math.huge) then table.insert(moves, move) end
+			if ground >= (gate.MinRange or 0) and ground <= (gate.MaxRange or math.huge)
+				and ground <= (clawReach(e, boss, gate) or math.huge) then table.insert(moves, move) end
 		end
 	end
 	if #moves == 0 then return false end
@@ -216,15 +232,27 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 	if not mix then
 		for step = 1, #order do
 			local i = (schedule.Cursor + step - 1) % #order + 1
-			if table.find(moves, order[i]) then cursor = i; break end
+			local reach = clawReach(e, boss, order[i])
+			if reach and not clawReady(e, target, reach) then
+				schedule.WalkFrom = schedule.WalkFrom or now
+				if now - schedule.WalkFrom < WALK_IN then
+					Characters.Face(id, target.Root.Position)
+					return false
+				end
+			elseif table.find(moves, order[i]) then
+				cursor = i
+				break
+			end
 		end
 	end
+	if cursor == 0 then return false end
 	-- Twins: one perilous at a time; this one waits (melee goes on) until the partner's last pulse
 	-- plus the readable lead (Rules.perilousClear, post-F26 Step 4).
 	if twin and not Rules.perilousClear(Rules.impact(now, order[cursor].Windup), Attacks.lastImpact(twin.Id)) then
 		schedule.Next = now + 0.2
 		return false
 	end
+	schedule.WalkFrom = nil
 	schedule.Cursor = cursor
 	schedule.Next = now + (if mix then Rules.mixInterval(p.AttackInterval or 3, mix.Jitter, math.random()) else p.AttackInterval or 3)
 	schedule.LastMove = order[cursor].Id

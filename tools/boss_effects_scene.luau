@@ -165,7 +165,7 @@ function Harness.hazard(attack: any, origin: any, aim: any, now: number): { [str
 end
 
 -- The cue field lists the harness mirrors, as the server writes them (a suite checks they still match).
-Harness.TelegraphFields = "radius = attack.Radius, ox = origin.X, oz = origin.Z, x = mark.X, y = rootY - 3, z = mark.Z, duration = attack.Duration, element = attack.Element,"
+Harness.TelegraphFields = "else attack.Radius, ox = origin.X, oz = origin.Z, x = mark.X, y = rootY - 3, z = mark.Z," -- a sweep, cut or grab also sends cx, cz, yaw and arc
 Harness.HazardFields = "repeats = a.Repeats or 1, interval = a.Interval or 1, element = a.Element, x = origin.X, y = origin.Y - 3 + 0.3, z = origin.Z,"
 
 return Harness

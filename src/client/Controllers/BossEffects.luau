@@ -118,12 +118,14 @@ end
 -- The warning (orchestrator, 11 Dec): the true hit radius from the first frame, fading in over the first RING_RAMP of
 -- the windup through Comfort.flash and held through the impact; never a ring growing out from the target, which read as
 -- the wave leaving early. A wave a jump clears adds a faint line at the top of its hit band over the floor line.
+-- `yaw` and `arc` (degrees): only that much of the circle, in front of him, for a cut that misses whoever stands behind.
 local RING_RAMP = 0.4
-local function boundary(origin: Vector3, radius: number, duration: number, color: Color3, name: string?, height: number?)
+local function boundary(origin: Vector3, radius: number, duration: number, color: Color3, name: string?, height: number?, yaw: number?, arc: number?)
 	local length, ramp = radius * math.pi / 16, math.min(RING_RAMP, duration / 2)
 	local ease = TweenInfo.new(ramp, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	for i = 1, 32 do
 		local angle = i * math.pi * 2 / 32
+		if yaw and arc and math.sin(angle + yaw) < math.cos(math.rad(arc) * 0.5) - 1e-6 then continue end
 		local at = origin + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
 		for _, line in { { 0, 0.4, 0.7 }, if height then { height, 0.25, 0.35 } else nil } :: { { number } } do
 			local p = spark(at + Vector3.new(0, line[1], 0), color, Vector3.new(1, line[2], length), duration + 0.2)
@@ -467,6 +469,7 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 		-- countdowns end at the server impact time).
 		local now = workspace:GetServerTimeNow()
 		local duration = math.max(0.1, (tonumber(d.impact) or now + 1) - now)
+		local around = if type(d.cx) == "number" and type(d.cz) == "number" then Vector3.new(d.cx, origin.Y, d.cz) else nil
 		local twins = TWINS[tostring(d.move)] and type(d.ox) == "number" and type(d.oz) == "number"
 		if d.kind == "Pattern" and type(d.parts) == "table" then -- every spot and lane warned from the cast to its own burst (BossHazards.partsCue)
 			for _, part in d.parts do
@@ -486,13 +489,15 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 				if twins then "TwinsWave" else nil, HEIGHTS[tostring(d.move)] or 6)
 		-- The warning draws the true hit radius (orchestrator, 8 Dec): Blood Wave's 90 and World Tremor's 240 warn at full
 		-- size. Still 32 segments, each growing to a 32nd of the circumference, so a wide ring costs no more parts.
-		else boundary(origin, tonumber(d.radius) or 15, duration, color, nil, if d.kind == "Shockwave" then HEIGHTS[tostring(d.move)] or 6 else nil) end
+		-- A sweep, a cut or a grab is measured from his own feet (cx, cz), so it is marked there; a wave without its origin keeps the old mark.
+		else boundary(around or origin, tonumber(d.radius) or 15, duration, color, nil, if d.kind == "Shockwave" then HEIGHTS[tostring(d.move)] or 6 else nil,
+			tonumber(d.yaw), tonumber(d.arc)) end
 		if d.finale then -- a phase's Once move: its warning turns white FINALE_FLASH before contact, the moment to dodge through
-			local center = if d.kind == "Shockwave" and type(d.ox) == "number" then Vector3.new(d.ox, origin.Y, d.oz) else origin
+			local center = if d.kind == "Shockwave" and type(d.ox) == "number" then Vector3.new(d.ox, origin.Y, d.oz) else around or origin
 			local pending: thread
 			pending = task.delay(math.max(0, duration - FINALE_FLASH), function()
 				pendingWaves[pending] = nil
-				boundary(center, tonumber(d.radius) or 15, math.min(FINALE_FLASH, duration), Color3.new(1, 1, 1))
+				boundary(center, tonumber(d.radius) or 15, math.min(FINALE_FLASH, duration), Color3.new(1, 1, 1), nil, nil, tonumber(d.yaw), tonumber(d.arc))
 			end)
 			pendingWaves[pending] = cue.Source
 		end
@@ -553,18 +558,16 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 			Tween:Create(p, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 0, false, 0.35), { LocalTransparencyModifier = 1 }):Play()
 		end)
 		pendingWaves[pending] = cue.Source
-	elseif cue.Kind == "BossEnrage" or cue.Kind == "BossTeleport" then
+	elseif cue.Kind == "BossTeleport" then -- BossEnrage is the Twins' alone, and TwinOath draws it
 		-- One brief translucent bloom sized to the actor; the phase reads on the body (CostumeKit) and
 		-- the perilous ring and warning stay visible through it (it used to fill 35 studs for 1.4 s).
 		local span = if entity and entity.Model then math.clamp(entity.Model:GetExtentsSize().Y, 6, 24) else 8
-		if cue.Kind == "BossTeleport" then
-			color = COLORS.Void -- the bloom marks the server's destination; a shade fades where the boss stood
-			local departure = if entity and entity.Root and (entity.Root.Position - origin).Magnitude > 3 then entity.Root.Position else nil
-			if departure then
-				local shade = spark(departure, color, Vector3.new(2.4, span, 2.4), 0.6)
-				shade.Transparency = 0.55
-				Tween:Create(shade, TweenInfo.new(0.5), { Transparency = 1, Size = Vector3.new(0.4, span * 1.2, 0.4) }):Play()
-			end
+		color = COLORS.Void -- the bloom marks the server's destination; a shade fades where the boss stood
+		local departure = if entity and entity.Root and (entity.Root.Position - origin).Magnitude > 3 then entity.Root.Position else nil
+		if departure then
+			local shade = spark(departure, color, Vector3.new(2.4, span, 2.4), 0.6)
+			shade.Transparency = 0.55
+			Tween:Create(shade, TweenInfo.new(0.5), { Transparency = 1, Size = Vector3.new(0.4, span * 1.2, 0.4) }):Play()
 		end
 		local p = spark(origin, color, Vector3.one * 2, 0.9)
 		p.Shape, p.Transparency = Enum.PartType.Ball, 1 - Comfort.flash(0.4) -- reduced flashes: fainter, still marked

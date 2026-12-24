@@ -59,7 +59,7 @@ local game = { GetService = function()
 end }
 local Motion = { cancel = function() end, clamp = function(_, v) return v end, begin = function() end, approach = function() end,
 	orbit = function(_, _, radius, laps, speed, t) return t + 2 * math.pi * radius * laps / speed end,
-	step = function() end, turn = function() end, partner = function() return nil end }
+	step = function() end, turn = function() end, partner = function() return nil end, standing = function(e) return e.Root.Position end }
 local Hazards = Scene.load("src/server/Services/BossHazards.luau", { game = game, script = { Parent = { CharacterService = Characters } } })
 local Attacks = Scene.load("src/server/Services/BossAttackService.luau", { game = game, script = { Parent = { CharacterService = Characters,
 	BossMotion = Motion, BossHazards = Hazards, EncounterHandoff = { defer = function(_, impact) return impact end } } } })

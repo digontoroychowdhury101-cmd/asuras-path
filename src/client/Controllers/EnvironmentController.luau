@@ -165,7 +165,10 @@ function Controller.Update(self: any, dt: number)
 			if name == "Lighting" and values.ClockTime ~= nil then
 				-- The clock is written in whole sun steps (SUN_STEP above), so the cascades are reused between steps. This also
 				-- covers the midnight wrap, which must never tween the long way round through the day.
-				local clock = Controller.sunStep(aimClock(self, values.ClockTime, if entering then 2.4 else SWEEP_SECONDS), Lighting.ClockTime)
+				-- While Hester's sky folds the day down the weight is already eased: a sweep on top of it ran in pulses.
+				local folding = (self.Weather.Stars or 0) > 0 and self.Weather.Stars < 1 and not entering
+				if folding then self.Sweep = nil end
+				local clock = Controller.sunStep(if folding then values.ClockTime else aimClock(self, values.ClockTime, if entering then 2.4 else SWEEP_SECONDS), Lighting.ClockTime)
 				if clock then Lighting.ClockTime = clock end
 				values = table.clone(values); values.ClockTime = nil
 			end
@@ -173,6 +176,9 @@ function Controller.Update(self: any, dt: number)
 			table.insert(self.Tweens, tween); tween:Play()
 		end
 		if (entering or leavingCave) and not cave then applySky(self, "Weather") end
+		local sky = if cave then nil else Lighting:FindFirstChildOfClass("Sky")
+		local count = if (self.Weather.Stars or 0) > 0.5 then 4000 else 500 -- Hester's stars, back over her court (WeatherController)
+		if sky and sky.CelestialBodiesShown and sky.StarCount ~= count then sky.StarCount = count end
 		return
 	end
 	if key == self.Key then

@@ -471,11 +471,13 @@ local function flush(s: Session)
 end
 
 -- Runs one step for one player and keeps its fault from the other steps and the other players. A step that keeps
--- failing the same way is reported once, since the pass comes round every second.
+-- failing the same way is reported once, since the pass comes round every second; once it works again it is forgotten.
 local function guarded(s: Session, name: string, step: (...any) -> (), ...: any)
 	local ok, problem = pcall(step, ...)
 	local faults: { [string]: string } = s.Faults or {}
-	if not ok and faults[name] ~= tostring(problem) then
+	if ok then
+		faults[name] = nil
+	elseif faults[name] ~= tostring(problem) then
 		faults[name] = tostring(problem)
 		s.Faults = faults
 		warn(string.format("[WorldService] %s failed for %d: %s", name, s.UserId, tostring(problem)))

@@ -48,7 +48,7 @@ function Controller.OnCue(self: any, cue: any)
 	local data = cue.Data or {}
 	if SHOTS[cue.Kind] and type(data.shot) == "number" and self:Involved(data) then
 		self.Camera:BossShot(cue.Source, data.shot)
-		local pair = cue.Kind == "BossIntro" and self.Twins and self.Twins:begin(cue)
+		local pair = self.Twins and if cue.Kind == "BossIntro" then self.Twins:begin(cue) elseif cue.Kind == "BossEnrage" then self.Twins:pair(cue) else nil
 		if pair and self.Camera.BossShotState then self.Camera.BossShotState.With = pair end
 		self.Active = true
 		if not self.Blocked then self.Blocked = true; self.Input:SetMenu(true, "Handoff") end

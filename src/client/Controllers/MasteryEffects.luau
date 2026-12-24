@@ -15,7 +15,7 @@ function Effects.new(state: any,camera: any,ui: any): any
   local own=state:Own();local point=d.position
   if typeof(point)~="Vector3" then return end
   if own and own.Root and (own.Root.Position-point).Magnitude>140 then return end
-  if own and actor==own then camera:BossShot(d.target,1.1,true) end
+  if own and actor==own then camera:BossShot(d.target,1.1-(state.DeathblowLands or 0),true) end -- the cue waits for the blade; the shot still ends when the player can move
   local sound=Instance.new("Sound");sound.Name="SignatureStanceClash"
   sound.SoundId="rbxasset://sounds/impact_explosion_03.mp3";sound.PlaybackSpeed=0.65;sound.Volume=0.65
   sound.Parent=workspace.CurrentCamera;sound:Play();Debris:AddItem(sound,3)

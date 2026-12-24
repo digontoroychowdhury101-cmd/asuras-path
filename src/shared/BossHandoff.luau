@@ -8,7 +8,7 @@
 -- shared by the server scheduler and the client camera so both agree on when control returns.
 local Handoff = {}
 
-Handoff.Shots = table.freeze({ Intro = 2.4, Phase = 1.2, Enrage = 1.1 }) -- seconds the camera is held
+Handoff.Shots = table.freeze({ Intro = 2.4, Phase = 1.2, Enrage = 2.3 }) -- seconds the camera is held; Enrage: half a second past the light going in (TwinOath.Hit)
 Handoff.Blend = 0.35 -- the follow camera's return to the player after a shot
 Handoff.Lead = 0.9 -- minimum readable warning between control returning and the first impact
 

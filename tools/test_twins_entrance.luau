@@ -114,6 +114,12 @@ function AnimStub.present(model, action, from, priority)
 	if model.Attrs.NoClip then return nil end
 	return { Length = if action == "Intro" then 2.4 elseif action == "IntroReady" then 0.6 else 2, TimePosition = from }
 end
+-- The light itself is TwinOath's (test_twin_oath); here only when it starts and ends.
+local oaths = {}
+local OathStub = { preload = function() end, clear = function(o) if o then o.Ended = true end end,
+	fallen = function(cue) local m = cue.Data.members; return m and (if m[1] == cue.Source then m[2] else m[1]) end,
+	begin = function(cue) local o = { Source = cue.Source }; table.insert(oaths, o); return o end }
+local shotFrom = Vector3.zero -- where the pair shot's camera would stand
 local state = { LocalId = 7 }
 function state:Get(id) return entities[id] end
 local own = { Snapshot = { State = "Idle" } }
@@ -128,7 +134,9 @@ local Twins = load(TWINS, {
 	end },
 	script = { Parent = { WaitForChild = function(_, n) return n end } },
 	require = function(m)
-		if m == "TwinsPresentationData" then return Data elseif m == "SpatialAudio" then return AudioStub elseif m == "BossAnimations" then return AnimStub end
+		if m == "TwinsPresentationData" then return Data elseif m == "SpatialAudio" then return AudioStub elseif m == "BossAnimations" then return AnimStub elseif m == "TwinOath" then return OathStub
+		elseif m == "BossCinematics" then return { span = function() return 9 end, pairFrame = function() return shotFrom end }
+		elseif m == "WorldDefinitions" then return { Bosses = { TwinSentinels = { Arena = { Center = Vector3.zero, Size = Vector3.new(240, 100, 280) } } } } end
 		return m
 	end,
 	os = { clock = function() return clock end, time = os.time },
@@ -345,7 +353,7 @@ check("ShenPresentation and the lake controller are not touched by the Twins' co
 do
 	local Cinematics = load("src/client/Controllers/BossCinematics.luau", {
 		game = { GetService = function() return {} end },
-		script = { Parent = { WorldStateController = {}, PlaybackScale = { request = function() end, clear = function() end } } },
+		script = { Parent = { WorldStateController = { DeathblowLands = 0.46 }, PlaybackScale = { request = function() end, clear = function() end } } },
 		os = { clock = function() return clock end },
 	})
 	check("BossCinematics frames a pair", type(Cinematics.pairFrame) == "function")
@@ -539,6 +547,50 @@ do
 	check("the Twins' sounds are played through the shared voice pool", has(TWINS, "Audio.play(") and not has(TWINS, "Instance.new(\"Sound\")"))
 end
 
+-- 3b. The oath: the shot frames both brothers, the light starts once and ends with the fight ---------------------------
+do
+	local function swear(source) cueListener({ Kind = "BossEnrage", Source = source, Time = server, Data = { boss = "TwinSentinels", members = { -9, -10 },
+		participants = { 7 }, shot = HandoffRules.Shots.Enrage, duration = 2 } }) end
+	spawnTwins()
+	table.clear(oaths); table.clear(played)
+	swear(-10)
+	local shot = camera.BossShotState
+	check("the oath's shot frames the one who swears, then the fallen", shot and shot.Target == -10 and shot.With and shot.With[1] == -10 and shot.With[2] == -9)
+	check("the light starts once, on the survivor", #oaths == 1 and oaths[1].Source == -10 and not oaths[1].Ended)
+	advance(1.7)
+	check("no clang before maul meets shield", count(played, Data.Entrance.IronBull.Sound.Key) == 0)
+	advance(0.1)
+	check("the Bulwark's oath is heard on his shield", count(played, Data.Entrance.IronBull.Sound.Key) == 1)
+	camera.BossShotState = nil; handoff:Update()
+	check("the light outlives the shot", not oaths[1].Ended)
+	cueListener({ Kind = "BossReset", Source = -10, Time = server, Data = {} })
+	check("a reset ends it", oaths[1].Ended)
+	table.clear(played)
+	swear(-9)
+	advance(2)
+	check("Voss's oath has no shield to strike", #oaths == 2 and count(played, Data.Entrance.IronBull.Sound.Key) == 0)
+	handoff:Skip()
+	check("skipping the shot keeps what he carries", not oaths[2].Ended)
+	entities[-10].Root.Position = zhaoAt.Position + Vector3.new(90, 0, 0)
+	swear(-9)
+	check("brothers far apart: the shot stays on the one who swears", camera.BossShotState.With == nil and oaths[2].Ended and #oaths == 3)
+	entities[-10].Root.Position = zhaoAt.Position + Vector3.new(20, 0, 0)
+	shotFrom = Vector3.new(0, 13, 138)
+	swear(-9)
+	check("the camera would stand in the court's wall: the shot stays on the one who swears", camera.BossShotState.With == nil)
+	shotFrom = Vector3.new(0, 13, 130)
+	swear(-9)
+	check("clear of the wall it frames both", camera.BossShotState.With ~= nil and #oaths == 5)
+	localEncounter = nil
+	swear(-9)
+	check("a player who is not in the fight sees no light", #oaths == 5)
+	localEncounter = "TwinSentinels"
+	swear(-9)
+	cueListener({ Kind = "BossDefeated", Source = -9, Time = server, Data = { boss = "TwinSentinels" } })
+	check("the end of the fight ends it", oaths[6].Ended)
+	spawnTwins()
+end
+
 -- 4. The shared animation registry -------------------------------------------------------------------------------------
 do
 	local folder = src("assets/animations/general_zhao/AsuraBossAnimations.model.json")
@@ -561,11 +613,11 @@ do
 	local baize, nb = ledger("assets/animations/venerable_baize/published.json", "id")
 	check("Skarn's ledger holds his 26 clips (flight, attacks, reactions)", nwy == 26, nwy)
 	check("Baize's ledger holds his 30 clips (15 per phase)", nb == 30, nb)
-	check("the ledgers hold 61 Zhao, 50 Ox, 64 Shen, 24 Wu and 21 Titan clips", nz == 61 and no == 50 and ns == 64 and nw == 24 and nt == 21,
+	check("the ledgers hold 61 Zhao, 50 Ox, 64 Shen, 27 Wu and 21 Titan clips", nz == 61 and no == 50 and ns == 64 and nw == 27 and nt == 21,
 		string.format("%d %d %d %d %d", nz, no, ns, nw, nt))
 	local total = 0
 	for _ in bound do total += 1 end
-	check("the shared folder binds 276 clips, no duplicates", total == 276 and dupes == 0, total)
+	check("the shared folder binds 279 clips, no duplicates", total == 279 and dupes == 0, total)
 	for label, list in { Zhao = zhao, Ox = ox, Shen = shen, Wu = wu, Titan = titan, Skarn = wyrm, Baize = baize } do
 		local missing, wrong = 0, 0
 		for name, id in list do
@@ -793,7 +845,7 @@ do
 	local slowed, released = {}, {}
 	local Cinematics = load("src/client/Controllers/BossCinematics.luau", {
 		game = { GetService = function() return {} end },
-		script = { Parent = { WorldStateController = {}, PlaybackScale = {
+		script = { Parent = { WorldStateController = { DeathblowLands = 0.46 }, PlaybackScale = {
 			request = function(model, key, scale) table.insert(slowed, { Model = model, Key = key, Scale = scale }) end,
 			clear = function(key) table.insert(released, key) end } } },
 		os = { clock = function() return now end },
@@ -832,7 +884,23 @@ do
 	now = 300
 	local shot = Cinematics.begin(cam, cstate, -22, 1.3, true)
 	check("R-02 together: the finish pairs the last to fall with its partner", shot.With ~= nil and shot.With[1] == -22 and shot.With[2] == -21)
+	now = 300.4
+	Cinematics.step(shot, cstate, cam)
+	check("the finisher's blade goes in at full speed: nothing is slowed before 0.46 s", #slowed == 0)
+	now = 300.5
+	Cinematics.step(shot, cstate, cam)
 	check("R-02 together: the partner's clips slow with the shot", wasSlowed(live[-21].Model, "Finish") and wasSlowed(live[-22].Model, "Finish"))
+	-- One after the other: the first is down when the shot begins, the blade still on its way to the second.
+	local seen = #slowed
+	live[-22].Snapshot, live[-21].Snapshot, live[-21].UpdatedAt = { State = "KO" }, { State = "DeathblowVictim", StateElapsed = 0.2 }, 300.5
+	local second = Cinematics.begin(cam, cstate, -22, 1.3, true)
+	now = 300.6
+	Cinematics.step(second, cstate, cam)
+	check("the second Twin's finisher reaches him at full speed", #slowed == seen)
+	now = 300.77
+	Cinematics.step(second, cstate, cam)
+	check("and slows once the blade is in", #slowed > seen)
+	live[-22].Snapshot, live[-21].Snapshot = nil, nil
 	now = 301
 	check("R-02 together: the pair shot is running at mid-shot", Cinematics.step(shot, cstate, cam))
 	check("R-02 together: the frame is centred on the midpoint of both Twins", math.abs(cam.Focus.Position.X - 0.5) < 1e-3
@@ -845,6 +913,20 @@ do
 	check("R-02 together: the shot ends on time", not Cinematics.step(shot, cstate, cam))
 	check("R-02 together: the camera is handed back untouched", (cam.CFrame.Position - before.Position).Magnitude < 1e-9)
 	check("R-02 together: the finish slow motion is released", released[#released] == "Finish")
+
+	-- A shot that begins as the blade goes in (a mastered weapon's finish) or after the fall slows at once; one that begins with the
+	-- finisher waits for the blade, by his state's own age.
+	for _, row in { { "DeathblowVictim", 0.5, true }, { "DeathblowVictim", 0.1, false }, { "KO", 0.02, true } } do
+		slowed = {}
+		live[-25] = fighter(-25, "IronBull", CFrame.new(5, 0, 3), 8)
+		live[-25].Snapshot = { State = row[1], StateElapsed = row[2] }
+		now = 300
+		local s = Cinematics.begin(camera(), cstate, -25, 1.1, true)
+		now = 300.02
+		Cinematics.step(s, cstate, camera())
+		check("a finishing shot on a body " .. row[2] .. " s into " .. row[1] .. (if row[3] then " slows at once" else " waits for the blade"), wasSlowed(live[-25].Model, "Finish") == row[3])
+	end
+	slowed, released = {}, {}
 
 	-- Apart: no pair is named; the shot frames the last to fall alone, slows only its own clips, as before.
 	slowed, released = {}, {}
@@ -884,7 +966,7 @@ do
 	local slowed = {}
 	local Cinematics = load("src/client/Controllers/BossCinematics.luau", {
 		game = { GetService = function() return {} end },
-		script = { Parent = { WorldStateController = {}, PlaybackScale = {
+		script = { Parent = { WorldStateController = { DeathblowLands = 0.46 }, PlaybackScale = {
 			request = function(model, key, scale) table.insert(slowed, { Model = model, Key = key, Scale = scale }) end,
 			clear = function() end } } },
 		os = { clock = function() return now end },
@@ -906,14 +988,16 @@ do
 	now = 300
 	local shot = Cinematics.begin(cam, cstate, -52, 1.3, true, -51)
 	check("R-02 cue partner: the shot is a pair at begin", shot.With ~= nil and shot.With[1] == -52 and shot.With[2] == -51)
-	local wasSlowed = false
-	for _, r in slowed do if r.Model == live[-51].Model and r.Scale == 0.25 then wasSlowed = true end end
-	check("R-02 cue partner: the partner's clips slow with the shot", wasSlowed)
 	now = 300.05
 	check("R-02 cue partner: first step runs the pair shot", Cinematics.step(shot, cstate, cam))
 	check("R-02 cue partner: the first step already frames both (midpoint focus, 56 degrees)",
 		math.abs(cam.Focus.Position.X - 0.5) < 1e-3 and math.abs(cam.Focus.Position.Z - 1.5) < 1e-3 and cam.FieldOfView == 56)
 	check("R-02 cue partner: no ease is needed", shot.Ease == nil)
+	now = 300.5 -- the blade is in at 0.46; nothing slows before it
+	Cinematics.step(shot, cstate, cam)
+	local wasSlowed = false
+	for _, r in slowed do if r.Model == live[-51].Model and r.Scale == 0.25 then wasSlowed = true end end
+	check("R-02 cue partner: the partner's clips slow with the shot", wasSlowed)
 	check("R-02 cue partner: an absent or self partner leaves the shot single",
 		Cinematics.begin(cam, cstate, -52, 1.3, true, nil).With == nil and Cinematics.begin(cam, cstate, -52, 1.3, true, -52).With == nil)
 
