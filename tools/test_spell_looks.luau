@@ -56,6 +56,14 @@ check("a foe's stance is heard from the foe, and a gone foe is quiet", #heard ==
 check("a new look keeps its own sounds, with no second set under it", #said == 0)
 cue("SpellStartup", "Thunderfall"); cue("SpellRelease", "Thunderfall")
 check("a spell with no new look is still heard", table.concat(said, ",") == "ThunderfallStartup,ThunderfallRelease")
+state.IsAlive = function() return false end -- he fell with a hair of health left, so his Humanoid never died (Player feel, 24 Dec)
+local body, before = me.Root, ended.Ember
+me.Root = nil
+coroutine.resume(show.Watch)
+check("a caster whose body has only streamed out keeps his art", ended.Ember == before and next(show.Everyday) ~= nil)
+me.Root = body
+coroutine.resume(show.Watch)
+check("a caster who falls takes his art with him", ended.Ember == 2 and next(show.Everyday) == nil)
 Showcase.destroy(show)
 check("nothing outlives the showcase", next(show.Everyday) == nil and ended.Ember == 2)
 attributes.AsuraNewSpellLooks = nil

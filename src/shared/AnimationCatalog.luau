@@ -392,6 +392,8 @@ Catalog.Player = {
 	Land = slot("Player.Land", "rbxassetid://129018566197755", "IdleLook", false, "Idle"),
 	Slide = slot("Player.Slide", "rbxassetid://123745425489483", "Sit", true, "Idle"),
 } :: { [string]: Slot }
+-- Whether the live jump, fall and landing hold a sword themselves (FighterAnimations OWN_AIR): true once the redrawn ones have ids.
+Catalog.SwordArms = false
 -- The three cycles, slowest first: Speed is the ground speed at which a planted foot holds the ground, UpTo the speed
 -- at which the next cycle takes over.
 Catalog.Strides = {

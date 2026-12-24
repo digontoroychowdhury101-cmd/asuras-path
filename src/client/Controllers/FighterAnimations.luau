@@ -551,6 +551,16 @@ local SETTLE = 0.22 -- where in the brake clip that is
 -- The trailing jian is carried by the run's arms. Through a brake and a slide its tip would plough the floor, so there the
 -- body's own arms take the sword and bring it round (seconds to hand over).
 local OWN_ARMS = { Stop = 0.3, Slide = 0.12 }
+-- The redrawn jump, fall and landing (24 Dec) hold the sword themselves too; under the live ones its tip would go through the
+-- floor. On with their ids (Catalog.SwordArms), and in Studio for a take that wears them.
+local OWN_AIR = { Jump = 0.05, Fall = 0.1, Land = 0.06 }
+local function ownArms(key: string?): number?
+	if not key then
+		return nil
+	end
+	local worn = Catalog.SwordArms or RunService:IsStudio() and Players.LocalPlayer:GetAttribute("AsuraAnimReview_Player.Jump") ~= nil
+	return OWN_ARMS[key] or (if worn then OWN_AIR[key] else nil)
+end
 
 -- A player's walk, run, sprint, stop, jump, fall, landing and slide, by what the body is doing. False when the clips are
 -- not there (not uploaded yet) or the state's own clip has the body, and the stock movement shows as before.
@@ -1017,7 +1027,7 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 	if bodied or not (walking and gait(actor, actor.Ground)) then
 		actor.Gait = false
 		local paced = bodied or (if actor.Set and Catalog.Gaits[actor.Set] then walking else moving)
-		local handover = if bodied and weapon == "Jian" then OWN_ARMS[actor.BodyKey or ""] else nil
+		local handover = if bodied and weapon == "Jian" then ownArms(actor.BodyKey) else nil
 		base(actor, if handover then nil else hurt(actor, "HurtStance") or weaponSlot(actor, weapon, if paced then "Move" else "Idle"), handover)
 		if not bodied then
 			body(actor, nil, 0.2)

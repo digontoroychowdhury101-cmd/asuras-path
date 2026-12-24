@@ -134,6 +134,7 @@ local function openTrail(s: Session, spec: any)
 	t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, spec.Fade), NumberSequenceKeypoint.new(1, 1) })
 	t.Lifetime, t.MinLength, t.LightEmission, t.FaceCamera = 0.16, 0.05, Comfort.flash(0.7), false
 	t.WidthScale = NumberSequence.new(1, spec.Width)
+	t.Texture, t.TextureMode = "rbxasset://textures/particles/smoke_main.dds", Enum.TextureMode.Stretch -- bare, it was a folded cream board behind his blade
 	t.Parent = tip.Parent
 	s.Trail = t
 end

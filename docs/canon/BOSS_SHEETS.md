@@ -1,16 +1,16 @@
 # Boss sheets: lore, voice, lines, sound and movement
 
-One page per boss, written for the creator's request of 10 December 2026: "All bosses should have unique animations as well as their own sfx and voices, which should be taken from the lore research as each boss should have their own lore and story and voice that matches."
+One page per boss, written for the creator's request of 10 December 2026: every boss has its own animations, sound effects and voice, drawn from the lore, and a story and voice that match each other.
 
 How to use it:
-- Canon comes from `docs/canon/CANON_MAP.md` (the map), `outputs/research/boss-storytelling/BOSS_STORYTELLING.md` (the story doc), the boss-name proposal (`outputs/research/boss-names/PROPOSAL.md`, applied 4 December) and the code cited on each line. No new factions or people are invented. Display names are CANON_MAP 1.3; ids never change.
+- Canon comes from `docs/canon/CANON_MAP.md` (the map), `outputs/research/boss-storytelling/BOSS_STORYTELLING.md` (the story doc), the boss-name proposal (`outputs/research/boss-names/PROPOSAL.md`, applied 4 December) and the code cited on each line. No new factions or people are invented; Verity (sheet 8) is the creator's own. Display names are CANON_MAP 1.3; ids never change.
 - Every spoken line is a candidate. canon-world owns the final wording. elevenlabs-sfx makes the clips after a usage check, inside the included characters, never on the card.
 - CANON_MAP 1.2 rules every line. Nobody calls the player the seventh before the Abbot's phase change. Nobody says why the seventh vow failed, and nobody says what resting the six does to the Abyss.
 - Sound identities must stay clear of the three threat-mark sounds (Bell, ShenJadeChime, BasinGong). A threat mark always means "answer now"; a boss's own sound never borrows one.
 - Movement lines follow the joint-chain rules: limbs turn at their joints, only the root and held props move position, and planted feet never slide.
 - General Zhao and the Iron Bull are the retired names of Marshal Voss and the Horned Bulwark. Their looks and kits are the Twins' (`BossAppearance.luau:25`, look ids `GeneralZhao` and `IronBull`), so they share one sheet. The retired names stay out of player text (C8).
 
-Sheets: 1 Anselm and the Sundered Host · 2 The Twin Sentinels · 3 Drust · 4 Cairn · 5 Hester · 6 Skarn · 7 The Hollow-Bell Warden (the one miniboss with a voice).
+Sheets: 1 Anselm and the Sundered Host · 2 The Twin Sentinels · 3 Drust · 4 Cairn · 5 Hester · 6 Skarn · 7 The Hollow-Bell Warden (the one miniboss with a voice) · 8 Verity (a great boss, not one of the six).
 
 ---
 
@@ -58,15 +58,18 @@ Sheets: 1 Anselm and the Sundered Host · 2 The Twin Sentinels · 3 Drust · 4 C
 
 **Who and what they want**
 1. They were two of the seven disciples who swore to keep a pillar, and both were eaten at the table (CANON_MAP 1.1, "Drust, Cairn, Hester, Voss, the Bulwark and Skarn").
-2. They went into one chain together, and their grief became one (1.1, point 5; the Hermit, `NarrativeCatalog.luau:33`).
+2. They went into one chain together, and their grief became one (1.1, point 5; the Hermit, `NarrativeCatalog.luau:33`). That chain is a matter of words: no chain is ever seen between the brothers, not at the entrance and not at the oath (creator, 24 December 2026, 17:42).
 3. They still keep the gate: "what the first lays down, the second takes up" (the carving, `NarrativeCatalog.luau:55`).
-4. Voss is a tall officer with a lightning glaive ("Marshal Voss's lightning glaive", `ArsenalCatalog.luau:80`). The Bulwark wears a chained bull-skull helm with furnace eyes and carries a spiked tower shield and a chained block maul (`PROPOSAL.md`, verification notes).
+4. **Looks: the creator's own drawings are the law (24 December 2026).** Voss: `outputs/concepts/voss/creator_images/voss_creator_design_2.png`. The Bulwark: `outputs/concepts/bulwark/bulwark_creator_design_2.png`.
+   - Voss is a tall officer with a lightning glaive ("Marshal Voss's lightning glaive", `ArsenalCatalog.luau:80`), in dark green and gold, with a wolf pelt on his left shoulder. His left forearm and hand are bare and scarred.
+   - The Bulwark is bare-faced and grave, with long dark hair and bull horns on gold bands, in black fur, torn blue cloth and black iron. He has no helm and no furnace eyes. He carries a spiked tower shield and a stone block hammer on its own chain. Where the drawing shows a cross on either, a sun takes its place (creator, 16:48).
+   - The Bulwark's present model, with the chained bull-skull helm and furnace eyes (`PROPOSAL.md`, verification notes), stays in the game until the creator approves its replacement.
 5. They paid with "being two" (`ArsenalCatalog.luau:95`). When one falls, the other takes up its partner's attacks (`BossDuo.luau:68`).
-6. **The held bolt (canon since 24 December 2026, approved by the creator).** The bolt that struck his gate was Skarn's. Voss caught it in his fist and has never let go, so it still stands frozen between the clouds and his hand, and he has fought on borrowed lightning ever since; Lightning Spear and Thunder Quickstep come from it. He swore to hold up a pillar of heaven, and this looks like he is doing just that. Voss has one bolt; Skarn has the whole sky (sheet 6, point 6). It is his sign: every picture, effect and entrance of his shows it. His look is still open; the creator picks from paintings.
+6. **The held bolt (canon since 24 December 2026, approved by the creator).** The bolt that struck his gate was Skarn's. Voss caught it with his bare left hand and has never let go. The scars came from it, and the bolt lives in them (creator, 24 December 2026, 17:42): when he walks up they glow gold, he lifts the empty hand, and the bolt stands in his fist. **Proposal, not approved:** while both hands are on the shaft, the bolt runs into the glaive. He has fought on borrowed lightning ever since; Lightning Spear and Thunder Quickstep come from it. He swore to hold up a pillar of heaven, and this looks like he is doing just that. Voss has one bolt; Skarn has the whole sky (sheet 6, point 6). It is his sign: every picture, effect and entrance of his shows it.
 
 **Voice direction**
 - Voss: a man in his forties. A clipped, carrying tenor-baritone that is used to the parade ground. Quick, with no wasted syllable. Plain soldier's English with no accent. He never sounds cruel or smug; he is doing his post. Adjectives: *clipped, dutiful, bright*.
-- The Bulwark is mostly breath: a bellows inside the helm, iron resonance, a furnace roar. He speaks one line in the whole fight, in a ground-down bass a little behind the beat. He never sounds like a cartoon bull or a moo. Adjectives: *massive, slow, loyal*.
+- The Bulwark is mostly breath: a bellows inside the helm, iron resonance, a furnace roar. He speaks one line in the whole fight, in a ground-down bass a little behind the beat. He never sounds like a cartoon bull or a moo. Adjectives: *massive, slow, loyal*. **To be decided:** the bellows, the iron ring and the furnace belong to the helm of his present model, and the creator's drawing has no helm (point 4). The notes below that need it carry the same mark.
 
 **Lines**
 - Intro (both on the same frame, in unison, Voss a beat clearer): "The gate is kept."
@@ -78,17 +81,17 @@ Sheets: 1 Anselm and the Sundered Host · 2 The Twin Sentinels · 3 Drust · 4 C
   - "Two posts. One watch."
   - "Bulwark. Close."
   The Bulwark answers the last with a shield slam and no words.
-- Hit reactions: Voss gives a short barked exhale, "Hah." The Bulwark gives a snort through the helm, with an iron ring.
+- Hit reactions: Voss gives a short barked exhale, "Hah." The Bulwark gives a snort through the helm, with an iron ring (to be decided: no helm in the drawing).
 - Defeat:
   - Voss falling first: "Bulwark. Take it up."
-  - The Bulwark falling first gives one long furnace breath, going out.
+  - The Bulwark falling first gives one long furnace breath, going out (to be decided: no helm in the drawing).
   - The survivor's own death is silent.
 - Victory over the player: Voss says "Gate stands." The Bulwark drags the maul's chain once.
 
 **SFX identity**
 - Voss: a lightning crack shaped like a struck spear shaft, dry and high. It plays on Lightning Spear and Thunder Quickstep.
 - The Bulwark: the chain dragging behind the block maul on stone, and the shield rim biting the ground. This plays on Iron Charge and while he walks.
-- Their bond: at the oath, a single furnace breath passes into the lightning and the two timbres join. Through the whole oath the survivor's weapon carries the fallen one's colour.
+- Their bond: at the oath, a single furnace breath (to be decided: no helm in the drawing) passes into the lightning and the two timbres join. Through the whole oath the survivor's weapon carries the fallen one's colour.
 
 **Movement**
 - Voss is upright and economical, an officer's posture. His feet are set before every thrust, and the glaive leads from the shoulders.
@@ -152,7 +155,7 @@ A very old man talking in his sleep: a cavernous bass, soft rather than loud, wi
 - Victory over the player: "Sleep, then."
 
 **Rock magic**
-"I want the titan to be able to use magic, he should have earth-rock magic such that his arm can extend to become a sword or hammer, the can hurl boulders at you etc." (creator, 10 December; "Yes, rock grows").
+The creator wants him to use earth and rock magic: his arm extends and becomes a sword or a hammer, and he hurls boulders (10 December; the growing rock is confirmed).
 - The hall answers the sleeper: stone crawls onto his arm, and the arm itself never stretches. He makes no spellcaster's gesture, because he is not awake to cast; he reaches, and the rock is there. He throws at where you were, not where you are, as a sleeper would.
 - Moves, display names in his voice (ids unchanged): Clear the Board (`SlabSweep`, a rock blade grows along his forearm for a low sweep), The Lid Comes Down (`CairnMaul`, a rock hammer for an overhead smash) and Pass the Bowl (`HeaveStone`, the floor heaves a boulder into his hands and he lobs it at where you were).
 
@@ -172,7 +175,12 @@ A very old man talking in his sleep: a cavernous bass, soft rather than loud, wi
 
 **Who and what she wants**
 1. She was one of the six eaten disciples, and she paid with "her sight of the stars" (CANON_MAP 1.1; `ArsenalCatalog.luau:93-95`).
-2. She is veiled, with five violet star charms in her first phase. In her second, Vow Unmade, she has an eight-piece broken crimson halo, a central face eye and five bloodflame spheres (`PROPOSAL.md`, verification notes).
+2. **Looks: the creator's own drawings are the law, both phases locked in (24 December 2026).** `outputs/concepts/hester/creator/hester_creator_body.png` and `hester_creator_face.png`.
+   - Phase one: the drawing's robe and crown, a red mask on, hair hanging still, a plain purple orb. No eclipse, no glowing ribbons.
+   - The break: she drops to her knees, the mask cracks and falls, and the eclipse ignites behind her.
+   - Phase two, Vow Unmade: the full-body drawing. She floats, her face bare, with glowing rings in her eyes, the small eclipse in her palm as her new weapon and a few good sheer ribbons.
+   - The five violet star charms stay. The blood orbs, the crimson halo and the eye in her face are gone.
+   - Her present model (`PROPOSAL.md`, verification notes) stays in the game until the creator approves its replacement.
 3. Her court is the Starless Observatory, built and saved (`outputs/boss-integration-2026-12-03/sovereign-wu/HANDOFF.md`).
 4. Our reading of her kit is that the Starless Singularity makes the dark she sees (story doc 4.5; `BossAttackCatalog.luau:44-48`).
 5. She wants the sky back. The proposal is that her court shows the stars again, for one player, after her rest (story doc 4.0.1).
@@ -182,7 +190,7 @@ A woman in her fifties. A low alto, very close to the microphone, almost a whisp
 
 **Lines**
 - Intro: "You came by no star."
-- Phase change (she looks up into the dome): "Still dark."
+- Phase change (knees, mask, eclipse; point 2): "Still dark."
 - Taunts:
   - "I hear where you will be."
   - "The dark is not empty."
@@ -197,9 +205,9 @@ A woman in her fifties. A low alto, very close to the microphone, almost a whisp
 - Bloodflame is a dry, high hiss with no crackle of wood. It is not Blackflame, which she never uses.
 
 **Movement**
-- She is upright and nearly still. Her hands lead, and the head turns to sound, not sight; the veil follows the head.
-- Phase one floats calm. In phase two the halo pieces drift out of line, and her gestures sharpen at the wrists.
-- At "Still dark." she looks up, chin first, then the shoulders follow. Her feet never move during it.
+- She is upright and nearly still. Her hands lead, and the head turns to sound, not sight; the hair follows the head.
+- Phase one is calm, the hair hanging still. In phase two she floats, and her gestures sharpen at the wrists. To be decided: whether she still floats in phase one; the creator's words name floating for phase two only.
+- At the phase change she drops to her knees, the mask cracks and falls, and the eclipse ignites behind her. To be decided: where "Still dark." falls in it, and whether she still looks up, chin first, then the shoulders.
 
 ---
 
@@ -275,6 +283,49 @@ A man of indeterminate age, worn thin. A hollow, nasal baritone, as if speaking 
 - His shoulders are stooped and his gait is a gravedigger's: weight low, each step tested.
 - He swings the spade like a tool first and a weapon second: two hands, the hips turning, and the haft kept close.
 - Before the toll he straightens for the first time, a ringer's posture. That straightening is the read.
+
+---
+
+## 8. Verity, the Borrowed Winter (great boss; no id yet)
+
+Her story is **approved by the creator, 24 December 2026, 17:42**. The full text is `outputs/concepts/verity/VERITY_SHEET.md`. The creator's own drawing, `outputs/concepts/verity/verity_creator_design.png`, is the law for her look. Parts marked (candidate) come from the full text but go beyond the story the creator was shown; they still need their yes.
+
+**Who and what she wants**
+1. She is a red-haired fire mage, and her fire warms everyone but her.
+2. Her people lived high in the mountains, and one winter did not end. They burned their fences, then their doors, then their beds. When only a handful of thorn twigs was left, she laid them in the cold hearth and prayed for fire. Something answered, and everyone lived. What it was is never named (candidate).
+3. A year later it came for its price, and the price was the cold. She stepped in front of the others and took all of it alone. Every year since, on that one night, she stands in an empty golden hall, far from every door, so that it finds only her.
+4. What she wants is that nobody else ever carries any of it. If she fell on that night, it would take the player next, so she wants the player gone. She does not hate the player (candidate).
+5. Every prayer calls more fire, and it climbs higher up her cape. Partway through the fight she is losing, and for the first time she prays for herself: her hair, unlit until then, catches fire.
+6. How it ends: she lives. The last blow is not aimed at her; the player cuts the burning train off her cape. The flames leave her hair, and a snowflake melts in her hand. One of her people sits down beside her, and this time she lets them stay. The price is settled for good; what answered never comes back for her people (creator, 24 December 2026, 19:12).
+7. She is not one of the six and wears no chain of theirs (CANON_MAP 1.7, point 1). The thin gold chains at her waist are jewellery.
+
+**What one sees on her**
+- The embers along the hem of her cape move the whole time, from the first second to the last blow (the creator insists on this).
+- Her breath smokes like frost in a warm hall; only hers, never the player's (candidate).
+- Her golden wreath is made after those last thorn twigs. Her people made the heavy cape for her, the only help she has ever taken.
+- Frost and snow are the price, taken from her alone. The cold never touches the player, and neither fire nor cold ever wounds her (candidate).
+- Her hall is golden stone with tall round arches (creator's drawing). It stands in the Saltreach, where it never snows (candidate).
+
+**Voice direction** (candidate)
+A woman of about thirty. A clear, warm middle voice, never a whisper. Calm and courteous, as one speaks to a guest who must leave. She takes a breath before each line, and it can be seen. Plain English with no accent. She never shouts, pleads, laughs or echoes. Adjectives: *grave, kind, unbending*.
+
+**Lines** (candidates, except the approved defeat line)
+- Intro: "Go home. Tonight is mine."
+- Phase change: "This once, for me."
+- Taunt: "Further back. If I fall, it turns to you."
+- Hit reactions: a short breath out, white in the air. Never a cry.
+- Defeat (approved): "It is warm."
+- Victory over the player: "I am sorry. I asked you to go."
+
+**SFX identity** (candidate)
+- Her fire crackles like thorn twigs in a small hearth. Hester's bloodflame has no crackle of wood (sheet 5).
+- When she prays, the crackle stops for one beat; then the fire comes. The silence is the warning.
+- The price sounds like frost ticking on glass.
+
+**Movement** (candidate)
+- She stands upright and turns slowly, and the long train sweeps round after her.
+- Hands apart, she attacks. Hands together, she prays.
+- She never kneels, not at the change and not at the end. At the end she sits down with her eyes open, so nobody takes it for dying.
 
 ---
 

@@ -49,6 +49,13 @@ function Kit.clean(trove: Trove)
 	for index = #items, 1, -1 do Kit.dispose(items[index]) end
 end
 
+-- Down for good. A foe with a fall of his own keeps a hair of health through it, so his Humanoid never says so; the state does.
+-- A body that has only streamed out has no Root, and that is no fall.
+function Kit.fallen(state: any, entity: any): boolean
+	if entity.Humanoid and entity.Humanoid.Health <= 0 then return true end
+	return entity.Root ~= nil and state ~= nil and state.IsAlive ~= nil and not state:IsAlive(entity)
+end
+
 -- Delayed step owned by the trove: cleaning the cast cancels everything still scheduled.
 function Kit.after(trove: Trove, seconds: number, callback: () -> ())
 	Kit.add(trove, task.delay(math.max(0, seconds), function()

@@ -15,7 +15,7 @@ local Fx = require(script.Parent.SpellFx)
 local Sfx = require(script.Parent.SkillAudio)
 local Showcase = {}
 
-export type Cast = { Trove: Kit.Trove, Entity: any, Own: boolean, Cinema: Cinema.Director, Windup: number, Pulses: number, Bag: { [string]: any } }
+export type Cast = { Trove: Kit.Trove, Entity: any, State: any, Own: boolean, Cinema: Cinema.Director, Windup: number, Pulses: number, Bag: { [string]: any } }
 export type Showcase = { State: any, Cinema: Cinema.Director, Casts: { [number]: Cast }, Everyday: { [string]: Cast }, Voices: { [number]: Sound? }, Disconnect: (() -> ())?, Watch: thread? }
 
 local SHOWS: { [string]: any } = { CelestialSupernova = Supernova, BlazingSunAwakening = BlazingSun, SutraOfMending = Sutra }
@@ -56,12 +56,18 @@ function Showcase.new(state: any, camera: any): Showcase
 	local self: Showcase = { State = state, Cinema = Cinema.new(camera), Casts = {}, Everyday = {}, Voices = {}, Disconnect = nil, Watch = nil }
 	task.spawn(Sfx.preload) -- under either look, a cold sound would come 0.8 s late
 	-- twice a second: a ward raised out of sight is drawn, and the first look at the switch fetches the pictures
-	local loaded = false
+	local loaded, beat = false, 0
 	self.Watch = task.spawn(function()
 		while true do
-			if not loaded and (fresh() or sky()) then loaded = true; Fx.preload() end
-			if fresh() and state then SpellShows.wards(state, state:Own(), RANGE) end
-			task.wait(0.5)
+			if beat % 5 == 0 then
+				if not loaded and (fresh() or sky()) then loaded = true; Fx.preload() end
+				if fresh() and state then SpellShows.wards(state, state:Own(), RANGE) end
+			end
+			beat += 1
+			for _, held in { self.Casts, self.Everyday } :: { any } do -- a caster who falls takes his art with him
+				for _, cast in table.clone(held) do if Kit.fallen(state, cast.Entity) then Kit.clean(cast.Trove) end end
+			end
+			task.wait(0.1)
 		end
 	end)
 	if state and state.OnEntityRemoved then
@@ -81,7 +87,7 @@ local function begin(self: Showcase, source: number, entity: any, windup: number
 		stop(self, source)
 	end
 	local own = self.State:Own()
-	local cast: Cast = { Trove = Kit.trove(), Entity = entity, Own = own ~= nil and own.Id == entity.Id, Cinema = self.Cinema,
+	local cast: Cast = { Trove = Kit.trove(), Entity = entity, State = self.State, Own = own ~= nil and own.Id == entity.Id, Cinema = self.Cinema,
 		Windup = math.clamp(windup, 0.3, 8), Pulses = 0, Bag = {} }
 	local held: { [any]: Cast } = if everyday then self.Everyday :: any else self.Casts :: any
 	local slot: any = if everyday then key(source, spell) else source

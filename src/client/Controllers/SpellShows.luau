@@ -1278,7 +1278,7 @@ function Grave.hit(cast: any, at: Vector3, data: any, state: any)
 	for _, e in state.Entities do
 		if e.Id ~= cast.Entity.Id and e.Root and (e.Root.Position - at).Magnitude < 3 then victim = e; break end
 	end
-	local function held(): boolean return not victim or (victim.Root.Parent ~= nil and not (victim.Humanoid and victim.Humanoid.Health <= 0)) end
+	local function held(): boolean return not victim or (victim.Root ~= nil and victim.Root.Parent ~= nil and not Kit.fallen(state, victim)) end
 	if cast.Bag.Main and (cast.Bag.Main - at).Magnitude < 2.5 then cast.Bag.Hold, cast.Bag.Grip = hold, held; return end
 	cast.Bag.Others = (cast.Bag.Others or 0) + 1
 	if cast.Bag.Others > 2 then return end
@@ -1944,7 +1944,7 @@ local function shatter(ward: any, stones: { Stone }, centre: Vector3)
 end
 -- The ward on one body, from JadeAegisUntil. `opening` brings the stones up out of the floor; without it they are already
 -- there (the ward was raised out of sight, by a talisman, or before this client arrived).
-function Aegis.ward(entity: any, own: boolean, opening: boolean)
+function Aegis.ward(entity: any, own: boolean, opening: boolean, state: any)
 	local model: Model, root: BasePart? = entity.Model, entity.Root
 	if not root then return end
 	if wards[model] then Kit.clean(wards[model].Trove) end
@@ -1965,7 +1965,7 @@ function Aegis.ward(entity: any, own: boolean, opening: boolean)
 		if ending then return end
 		age += dt
 		local body: BasePart? = entity.Root
-		if not body or not body.Parent or not model.Parent or (entity.Humanoid and entity.Humanoid.Health <= 0) then Kit.clean(ward.Trove); return end
+		if not body or not body.Parent or not model.Parent or Kit.fallen(state, entity) then Kit.clean(ward.Trove); return end
 		local now, till = workspace:GetServerTimeNow(), tonumber(model:GetAttribute("JadeAegisUntil")) or 0
 		if till > now then ends = till elseif age > 0.5 then
 			ending = true
@@ -1997,8 +1997,8 @@ end
 function Aegis.standing(state: any, own: any, reach: number)
 	local now = workspace:GetServerTimeNow()
 	for _, e in state.Entities do
-		local till = if e.Model and e.Model.Parent and e.Root and not wards[e.Model] and not (e.Humanoid and e.Humanoid.Health <= 0) then tonumber(e.Model:GetAttribute("JadeAegisUntil")) or 0 else 0
-		if till > now + 0.5 and (not own or not own.Root or (own.Root.Position - e.Root.Position).Magnitude < reach) then Aegis.ward(e, own ~= nil and own.Id == e.Id, false) end
+		local till = if e.Model and e.Model.Parent and e.Root and not wards[e.Model] and not Kit.fallen(state, e) then tonumber(e.Model:GetAttribute("JadeAegisUntil")) or 0 else 0
+		if till > now + 0.5 and (not own or not own.Root or (own.Root.Position - e.Root.Position).Magnitude < reach) then Aegis.ward(e, own ~= nil and own.Id == e.Id, false, state) end
 	end
 end
 function Aegis.release(cast: any, at: Vector3)
@@ -2073,7 +2073,7 @@ function Aegis.release(cast: any, at: Vector3)
 		dust(cast, floor + UP * 0.5, Fx.turn(forward, 60) + UP * 0.5, 8, 5.4, 24, rgb(96, 104, 96))
 		rocks(cast, floor + left * 3, 5, 27, rgb(60, 112, 92), left)
 	end)
-	Aegis.ward(cast.Entity, cast.Own, true)
+	Aegis.ward(cast.Entity, cast.Own, true, cast.State)
 end
 Shows.JadeAegis = Aegis
 

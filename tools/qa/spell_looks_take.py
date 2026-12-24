@@ -22,7 +22,7 @@ from film_preflight import Refused, Take
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-MODULES = ("SpellFx", "SkillAudio", "SpellShows", "BossImpacts", "SkillShowcase", "HitLooks", "SanguineCombat", "SanguineMagic",
+MODULES = ("SkillKit", "SpellFx", "SkillAudio", "SpellShows", "BossImpacts", "SkillShowcase", "HitLooks", "SanguineCombat", "SanguineMagic",
            "BladeSmear", "GroundWarning", "BossEffects", "WyrmEffects", "WuEffects", "SkyShows", "WeaponTrails", "ArtLooks",
            "SunShots", "SanguineGeometry", "CombatSurfaces")  # every controller changed on this branch that one of these requires
 

@@ -8,7 +8,6 @@ local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage").AsurasPath
 local Effects = require(Shared.Shared.EffectsPreference) :: any
 local Strike = require(Shared.Simulation.StrikeGeometry)
-local Assets = require(Shared.Shared.PresentationAssets)
 local Controller = {}
 Controller.__index = Controller
 
@@ -52,9 +51,9 @@ local function dress(part: BasePart, look: Look): Rig
 		NumberSequenceKeypoint.new(1, 1) })
 	trail.Lifetime, trail.MinLength, trail.LightEmission, trail.FaceCamera = 0.2, 0.05, 0.9, false
 	trail.WidthScale = NumberSequence.new(1, 0.2)
-	if workspace:GetAttribute("AsuraNewSwingLooks") == true then -- smoke stretched along it tears its edges, as on the scythe
-		trail.Texture, trail.TextureMode = Assets.Textures.Smoke, Enum.TextureMode.Stretch
-	end
+	-- without a picture a trail is a flat red board, seen at the player's belt in a single frame of a cut (version 839, 24 Dec); smoke
+	-- stretched along it has no edge, and this one is on every PC
+	trail.Texture, trail.TextureMode = SMOKE, Enum.TextureMode.Stretch
 	trail.Enabled = false
 	trail.Parent = part
 	local embers = Instance.new("ParticleEmitter")

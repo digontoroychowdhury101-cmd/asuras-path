@@ -20,6 +20,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -39,6 +40,7 @@ FOCUS = r'''Add-Type 'using System; using System.Runtime.InteropServices; public
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e); }'
 $p = Get-Process RobloxStudioBeta | ? { $_.MainWindowTitle -like '*Development*' } | select -First 1
+if ([W]::GetForegroundWindow() -eq $p.MainWindowHandle) { 'True'; exit }  # the Alt below is a key to the game: it skips the opening
 [W]::keybd_event(0x12,0,0,[UIntPtr]::Zero); [W]::keybd_event(0x12,0,2,[UIntPtr]::Zero)
 [void][W]::ShowWindow($p.MainWindowHandle, 9); [void][W]::SetForegroundWindow($p.MainWindowHandle); Start-Sleep -Milliseconds 300
 [W]::GetForegroundWindow() -eq $p.MainWindowHandle'''
@@ -92,6 +94,22 @@ TARGET = '''for _, m in workspace:GetDescendants() do
 	end
 end
 return "not in the world"'''
+
+
+# How high the player jumps in the next 1.5 s: an open menu takes the jump and every blow from him.
+JUMPS = '''local root = game:GetService("Players").LocalPlayer.Character.HumanoidRootPart
+local y, top = root.Position.Y, 0
+for _ = 1, 90 do top = math.max(top, root.Position.Y - y); task.wait() end
+return string.format("%.2f", top)'''
+
+
+def quiet_for() -> float:
+    """Seconds since a real key or mouse move at this PC, or another program's fake one. The keys a film sends go through Studio's
+    own plugin and do not count (Player feel, film 363: a hand on the keyboard, and twenty minutes in which he only walked)."""
+    import ctypes
+    last = (ctypes.c_uint * 2)(8, 0)
+    ctypes.windll.user32.GetLastInputInfo(last)
+    return ((ctypes.windll.kernel32.GetTickCount() - last[1]) & 0xFFFFFFFF) / 1000
 
 
 def powershell(script: str) -> str:
@@ -214,6 +232,20 @@ class Take:
         self.textures(NAMED % (name, name))
         self.uncovered()
 
+    def obeys(self) -> None:
+        """Before a scene that drives the player with keys: he jumps, or Backspace closes what is open and he is asked again."""
+        press = lambda key: self.tool("user_keyboard_input", datamodel_type="Client", actions=[{"action": "keyPress", "key_code": key}])
+        for _ in range(3):
+            got: list[str] = []
+            reading = threading.Thread(target=lambda: got.append(self.luau(JUMPS)))
+            reading.start(); time.sleep(0.5); press("Space"); reading.join()
+            if got and float(got[0].strip('"') or 0) > 1.5:
+                time.sleep(0.6)  # he lands
+                return
+            self.note("DOES NOT OBEY", got)
+            press("Backspace"); time.sleep(0.8)
+        raise Refused("the player obeys no key: something is open that Backspace does not close")
+
     def uncovered(self) -> None:
         got = self.luau(COVER)
         self.note("view", got)
@@ -237,7 +269,9 @@ class Take:
         self.focus()
         self.uncovered()
         self.tool("video_capture", datamodel_type="Client", is_start=True)
+        began = time.time()
         time.sleep(seconds)
+        quiet, ran = quiet_for(), time.time() - began
         reply = self.tool("video_capture", datamodel_type="Client", is_start=False)
         self.out.mkdir(parents=True, exist_ok=True)
         (self.out / f"{name}.json").write_text(reply, encoding="utf-8")
@@ -247,6 +281,8 @@ class Take:
         path = self.out / f"{name}.mp4"
         shutil.copyfile(video, path)
         self.note("film", path)
+        if quiet < ran:
+            self.note("REAL INPUT AT THE PC during this film", f"{quiet:.0f} s before its end: look at it before you trust it")
         return path
 
 
@@ -258,6 +294,7 @@ def strings(value) -> list[str]:
 
 
 if __name__ == "__main__":
+    assert 0 <= quiet_for() < 1e7
     with Take() as take:
         take.still("dry_run")
     print("PREFLIGHT PASSED")
