@@ -32,6 +32,7 @@ local Settings = require(Shared.Shared.CombatSettings)
 local Comfort = require(Shared.Shared.EffectsPreference)
 local PlaybackScale = require(script.Parent.PlaybackScale)
 local ActorPose = require(script.Parent.ActorPose)
+local FallenArms = require(script.Parent.FallenArms)
 
 local Animations = {}
 Animations.__index = Animations
@@ -111,6 +112,7 @@ type Actor = {
 	Nominal: number?,
 	BaseRate: number,
 	Held: boolean, -- the action layer holds its last frame (a corpse)
+	Dropped: any?, -- the weapon a fallen player let go of, on its way down; false once it lies (FallenArms)
 	Pose: ActorPose.ActorPose?,
 	Step: Vector3, -- this frame's presented step, whichever writer shows it
 	Room: number?, -- the free ground in front of it during a swing, and which swing that was read for
@@ -206,6 +208,7 @@ end
 -- Where the monk, guard and warden Death clips are already on their knees (0.55 of 0.9 s, 0.6 of 1.0 s): a fall that
 -- follows a held finish joins there, so nothing stands up between the kneel and the fall.
 local KNEELING = 0.6
+local KNEES = 0.42 -- and the player's own: his knees land at 0.72 of 1.7 s
 
 local dodgeKey: (actor: Actor, dirX: number, dirZ: number) -> any
 
@@ -957,10 +960,11 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 			action(actor, "Equip" .. actor.Serial, weaponSlot(actor, weapon, "Equip"), nil, false)
 		end
 	end
-	local death = if state == "KO" then Catalog.character(actor.Set, "Death") else nil
+	local death = if state ~= "KO" then nil elseif actor.Definition then Catalog.character(actor.Set, "Death") else Catalog.Player.Down
 	if death and review(death) then
-		-- A production enemy falls with its own death and holds the last frame while the corpse dissolves.
+		-- A production enemy falls with its own death and holds the last frame while the corpse dissolves; a player lies there until he wakes.
 		base(actor, nil)
+		body(actor, nil)
 		-- An executed foe joins its fall where it already kneels. Its clip decides, not Held: a KO can land before the
 		-- last frame was held (16 Dec Play: the guard stood upright about 0.3 s between the kneel and the fall).
 		local victimKey = actor.ActionKey or actor.Finished
@@ -973,13 +977,31 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 			actor.LastState = state
 			return
 		end
+		local late = not actor.Definition and actor.ActionKey ~= "Death" and elapsed > 0.5 -- he fell before this client saw him: he lies there already
 		action(actor, "Death", death, nil, false)
+		if late and not joined and actor.Action then
+			actor.Action.TimePosition = math.max(math.min(elapsed, actor.Action.Length - 1 / 60), 0)
+		end
 		if joined and actor.Action and actor.Action.Length > 0 then
-			actor.Action.TimePosition = actor.Action.Length * KNEELING
+			actor.Action.TimePosition = actor.Action.Length * (if actor.Definition then KNEELING else KNEES)
 		end
 		local dying = actor.Action
-		if dying and dying.IsPlaying and dying.Length > 0 and dying.TimePosition >= dying.Length - 0.05 then
-			actor.Held = true
+		if dying and dying.Length > 0 then
+			if not dying.IsPlaying and not actor.Held then -- one long frame let the clip run out: back on its last pose
+				dying:Play(0, 1, 1)
+				dying.TimePosition = dying.Length - 1 / 60
+			end
+			if not actor.Definition and dying.TimePosition >= dying.Length * FallenArms.From then
+				if actor.Dropped == nil then
+					actor.Dropped = FallenArms.drop(actor.Model, actor.Root, os.clock())
+				end
+				if actor.Dropped and FallenArms.step(actor.Dropped, os.clock()) then
+					actor.Dropped = false
+				end
+			end
+			if dying.TimePosition >= dying.Length - 0.05 then
+				actor.Held = true
+			end
 		end
 		actor.LastState = state
 		return

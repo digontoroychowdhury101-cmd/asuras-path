@@ -5,6 +5,9 @@ import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from film_preflight import Take
 
+if "ASURA_TICKET" not in os.environ:
+    raise SystemExit("through the job queue only: tools/job_queue.py add --kind film ...")
+
 HERE = """local names = {}
 for _, m in workspace.AsurasPath.Entities:GetChildren() do if m.Name == "Monk" or m.Name == "New Monk" or m.Name == "Old Monk" then table.insert(names, m.Name) end end
 table.sort(names)

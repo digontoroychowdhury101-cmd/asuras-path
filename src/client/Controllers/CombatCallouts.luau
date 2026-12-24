@@ -13,7 +13,7 @@ local DAMAGE_KINDS = { Hit = true, CounterHit = true, BleedProc = true, Deathblo
 local WARNING, CRITICAL, INFO = 3, 2, 1
 Callouts.WarnLine = 0.70 -- perilous warnings sit in the lower third: on 0.34 they covered the foe they warn of (film 10); 0.72 pushed the toast into the vitals at 720p (game-ui)
 export type View = {
-	Gui: ScreenGui, State: any, Text: TextLabel, Pop: UIScale, Until: number, Live: number, Priority: number, WarnUntil: number,
+	Gui: ScreenGui, State: any, Text: TextLabel, Pop: UIScale, Until: number, Live: number, Priority: number, WarnUntil: number, Warned: number?,
 	Guard: Frame, GuardStroke: UIStroke, GuardFill: Frame, OwnState: string, TextLimit: UITextSizeConstraint, Stroke: UIStroke,
 }
 function Callouts.new(gui: ScreenGui, state: any): View
@@ -113,17 +113,17 @@ function Callouts.event(view: View, event: any): number?
 	elseif event.Kind == "GuardBreak" then
 		if onMe then shout(view, "GUARD BROKEN", C.Danger, 40, CRITICAL) else shout(view, "GUARD BREAK", C.Gold, 36) end
 	elseif event.Kind == "StanceBreak" and mine then
-		shout(view, "POSTURE BROKEN — DEATHBLOW!", C.Gold, 34, CRITICAL)
+		Callouts.release(view, event.Target); shout(view, "POSTURE BROKEN — DEATHBLOW!", C.Gold, 34, CRITICAL)
 	elseif event.Kind == "KO" and mine then
 		shout(view, "DEFEATED", C.Ivory, 34)
 	end
 	return if mine then event.Target else event.Source
 end
-
-function Callouts.warn(view: View, counter: string, seconds: number, hint: string?)
-	local hold = math.clamp(seconds, 0.4, 3)
-	view.WarnUntil = os.clock() + hold
-	shout(view, "▲ PERILOUS — " .. string.upper(counter) .. (if hint then "  ·  " .. hint else "") .. " ▲", C.Danger, if hint then 30 else 38, WARNING, hold)
+function Callouts.release(view: View, source: number) if view.Warned == source and view.Priority == WARNING then view.Until, view.WarnUntil, view.Priority = 0, 0, 0 end end -- broken off: its warning makes room, another foe's stays
+function Callouts.warn(view: View, counter: string, seconds: number, hint: string?, source: number?, lesson: boolean?) -- `lesson`: the order alone, in ivory (BossEncounterRules.perilous)
+	local hold, order = math.clamp(seconds, 0.4, 5), string.upper(counter) .. (if hint then "  ·  " .. hint else "")
+	view.Warned, view.WarnUntil = source, os.clock() + hold
+	shout(view, if lesson then order else "▲ PERILOUS — " .. order .. " ▲", if lesson then C.Ivory else C.Danger, if hint then 30 else 38, WARNING, hold)
 end
 function Callouts.step(view: View, dt: number, snapshot: any?, hidden: boolean)
 	if hidden then -- nothing from the fight survives into death, prologue or dialogue

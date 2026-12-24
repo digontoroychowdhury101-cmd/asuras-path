@@ -10,6 +10,9 @@
 --   (c_fly 20, glide 35), or he double-banks.
 -- Owned bones only: on the ground the neck, head, jaw, tail and the chest's breath (1.5 deg at most), since BossBones has
 -- no foot solve and a spine or hip turn would slide planted paws; in the air the spine and hips join.
+-- - supple (Input.Supple, his storm only): measured on 24 Dec, his clips turn the three spine joints 6 deg in all while the wings beat 60, so his
+--   trunk read as a board. Aloft each down-beat now lifts his chest and runs back through spine, hips and tail; pulled up or
+--   sent down, the neck goes first and the tail comes last; standing, neck and tail never lie still.
 -- The layer fades to zero over a contact window (the caller decides which) and forgets its history on a teleport.
 local Layer = {}
 
@@ -56,6 +59,15 @@ local BEND: { { Bone: string, Yaw: number, Lag: number, Air: boolean? } } = {
 for k = 1, 9 do -- the tail swings out at the start of a turn, then follows it, growing to 18 deg at the tip
 	table.insert(BEND, { Bone = "Tail" .. k, Yaw = 4 + (k - 1) * 1.75, Lag = 0.36 + k * 0.07 })
 end
+-- supple: pitch (deg) at a full down-beat and at a full pull-up, and how far behind the chest each bone comes (s)
+local TRUNK: { { Bone: string, Beat: number, Rise: number, Lag: number } } = {
+	{ Bone = "Spine3", Beat = 6, Rise = 5, Lag = 0 }, { Bone = "Spine2", Beat = 5, Rise = 5, Lag = 0.1 },
+	{ Bone = "Spine1", Beat = 4, Rise = 4, Lag = 0.2 }, { Bone = "Hips", Beat = 3, Rise = 0, Lag = 0.3 },
+}
+for k = 1, 9 do table.insert(TRUNK, { Bone = "Tail" .. k, Beat = 1.2 + 0.35 * k, Rise = -2 - 0.45 * k, Lag = 0.3 + 0.08 * k }) end -- into a climb it still lies along the way he came
+local LEAD = 4 -- deg: each neck joint ahead of the body into a climb or a dive
+local BEAT_RATE, RISE_RATE = 2.2, rad(60) -- a full beat: the upper wing's sine falling so fast (1/s; his flight clips beat once in 2.4 s and fall at 2.3 to 3.2); a full pull-up: his body tipping so fast (rad/s)
+local SUPPLE = 1.5 -- how much further spine and hips bend into a turn
 -- look: each bone's share of the turn toward the target and its easing time (s), the lower neck slower
 local LOOK = { { "Head", 0.4, 0.09 }, { "Neck4", 0.22, 0.11 }, { "Neck3", 0.16, 0.13 }, { "Neck2", 0.12, 0.15 }, { "Neck1", 0.1, 0.17 } }
 local LOOK_YAW, LOOK_UP, LOOK_DOWN = rad(35), rad(25), rad(20)
@@ -68,7 +80,9 @@ local HISTORY = 1.2 -- seconds of bend kept, past the tail tip's lag
 export type Look = { Yaw: number, Pitch: number }
 export type State = {
 	Rate: number, Speed: number, -- the spring: smoothed turn rate and its rate of change
-	History: { { number } }, -- { clock, bend } newest last
+	History: { { number } }, -- { clock, bend, beat, rise } newest last
+	Wing: number?, Beat: number, Rise: number, Slow: number?, -- the wing last frame, the beat, the climb, his body's tip a tenth of a second late
+	Air: number, -- 1 aloft, 0 standing; eased in his storm
 	Look: { [string]: Look }, Bank: number, Fade: number, Clock: number,
 }
 export type Input = {
@@ -78,30 +92,33 @@ export type Input = {
 	Clip: Look?, -- where the clip alone points his head, in the same frame
 	Contact: boolean, -- inside a contact window: fade the layer out
 	Strength: number?, -- 0-1 scale on the bend (straight flight, hover); default 1
+	Supple: boolean?, -- his storm: the trunk joins in (see above)
+	Wing: number?, -- how high his upper wing stands to his body, as a sine
+	Tip: number?, -- how far his body is tipped (radians), + nose up
 }
 export type Pose = { [string]: { number } } -- bone -> { pitch, yaw, roll }
 
 function Layer.new(): State
-	return { Rate = 0, Speed = 0, History = {}, Look = {}, Bank = 0, Fade = 1, Clock = 0 }
+	return { Rate = 0, Speed = 0, History = {}, Look = {}, Bank = 0, Fade = 1, Clock = 0, Beat = 0, Rise = 0, Air = 0 }
 end
 
 -- A teleport or stream-in: the old turn history is someone else's motion.
 function Layer.reset(s: State)
-	s.Rate, s.Speed, s.Bank = 0, 0, 0
+	s.Rate, s.Speed, s.Bank, s.Wing, s.Beat, s.Rise, s.Slow = 0, 0, 0, nil, 0, 0, nil
 	table.clear(s.History)
 	table.clear(s.Look)
 end
 
-local function sample(s: State, at: number): number
-	local h = s.History
+local function sample(s: State, at: number, k: number?): number
+	local h, k = s.History, k or 2
 	for i = #h, 2, -1 do
 		local a, b = h[i - 1], h[i]
 		if a[1] <= at then
 			local span = b[1] - a[1]
-			return if span > 1e-6 then a[2] + (b[2] - a[2]) * math.clamp((at - a[1]) / span, 0, 1) else b[2]
+			return if span > 1e-6 then a[k] + (b[k] - a[k]) * math.clamp((at - a[1]) / span, 0, 1) else b[k]
 		end
 	end
-	return if h[1] then h[1][2] else 0
+	return if h[1] then h[1][k] else 0
 end
 
 local function ease(from: number, to: number, tau: number, dt: number): number
@@ -126,29 +143,60 @@ function Layer.step(s: State, dt: number, input: Input): Pose
 		s.Speed += (w * w * (target - s.Rate) - 2 * 0.7 * w * s.Speed) * dt / steps
 		s.Rate += s.Speed * dt / steps
 	end
+	local supple = input.Supple == true and input.Airborne
+	local beat = if supple and input.Wing and s.Wing and dt > 0 then (s.Wing - input.Wing) / dt / BEAT_RATE else 0
+	s.Wing = input.Wing
+	s.Beat = ease(s.Beat, math.clamp(beat, -1, 1), 0.05, dt)
+	-- his body arrives from the server in steps, some 20 a second: its rate is read against itself a tenth of a second late, or each step would be a jolt
+	local tip = input.Tip or 0
+	local slow = s.Slow or tip
+	s.Slow = ease(slow, tip, 0.1, dt)
+	s.Rise = ease(s.Rise, if supple then math.clamp((tip - slow) / 0.1 / RISE_RATE, -1, 1) else 0, 0.05, dt)
+	s.Air = if input.Supple then ease(s.Air, if input.Airborne then 1 else 0, 0.12, dt) elseif input.Airborne then 1 else 0 -- or the wave would stop in one frame as he lands
 	local h = s.History
-	table.insert(h, { now, math.clamp(s.Rate, -1.2, 1.2) })
+	table.insert(h, { now, math.clamp(s.Rate, -1.2, 1.2), s.Beat, s.Rise })
 	while #h > 2 and h[2][1] < now - HISTORY do table.remove(h, 1) end
 	s.Fade = ease(s.Fade, if input.Contact then 0 else 1, 0.12, dt)
-	local fade, air = s.Fade, input.Airborne
+	local fade, air, aloft = s.Fade, input.Airborne, s.Air
 	local pose: Pose = {}
 	if fade < 1e-3 then return pose end
 	-- breath
 	local b = math.sin(now * 2 * math.pi / BREATH_PERIOD)
-	add(pose, "Spine3", rad(if air then 2.5 else 1.5) * b, 0, 0)
-	if air then add(pose, "Spine2", rad(1.5) * math.sin((now - 0.1) * 2 * math.pi / BREATH_PERIOD), 0, 0) end
+	add(pose, "Spine3", rad(1.5 + aloft) * b, 0, 0)
+	if aloft > 1e-3 then add(pose, "Spine2", rad(1.5) * aloft * math.sin((now - 0.1) * 2 * math.pi / BREATH_PERIOD), 0, 0) end
 	add(pose, "Neck1", -rad(2) * b, 0, 0)
 	if Layer.JAW > 0 then add(pose, "Jaw", -(Layer.JAW + rad(2) * b), 0, 0) end -- open is -X on his jaw (CreatureBones Jaw -1)
 	add(pose, "Tail9", 0, rad(6) * math.sin(now * 2 * math.pi / (BREATH_PERIOD * 1.3)), 0)
 	-- bend
 	local strength = input.Strength or 1
 	local current = sample(s, now)
-	local bent = 0 -- how far all of it turns the head
+	local bent, lifted, heaved = 0, 0, 0 -- how far all of it turns the head: to the side, by a climb, by a beat
+	if input.Supple and aloft > 1e-3 then
+		local rise = sample(s, now, 4) * aloft
+		for _, e in TRUNK do
+			local heave, climb = aloft * rad(e.Beat) * sample(s, now - e.Lag, 3), aloft * rad(e.Rise) * sample(s, now - e.Lag, 4)
+			if string.sub(e.Bone, 1, 4) ~= "Tail" then
+				lifted += climb
+				heaved += heave
+			end
+			add(pose, e.Bone, heave + climb, 0, 0)
+		end
+		for k = 1, 4 do add(pose, "Neck" .. k, rad(LEAD) * rise - heaved * 0.9 / 4, 0, 0) end -- the neck takes the beat back at once: the look below would come too late
+	end
+	if input.Supple and aloft < 0.999 then
+		local down = 1 - aloft
+		for k = 1, 4 do
+			local y = down * rad(2.5) * math.sin(now * 2 * math.pi / 3.4 - k * 0.5)
+			bent += y
+			add(pose, "Neck" .. k, 0, y, 0)
+		end
+		for k = 1, 9 do add(pose, "Tail" .. k, 0, down * rad(1 + 0.4 * k) * math.sin(now * 2 * math.pi / 2.9 - k * 0.45), 0) end
+	end
 	for _, e in BEND do
-		if e.Air and not air then continue end
+		if e.Air and aloft <= 1e-3 then continue end
 		local late = sample(s, now - e.Lag)
 		local tail = string.sub(e.Bone, 1, 4) == "Tail"
-		local bend = if tail then late - 0.6 * (current - late) else late
+		local bend = (if tail then late - 0.6 * (current - late) else late) * (if e.Air then aloft * (if input.Supple then SUPPLE else 1) else 1)
 		if not tail then bent += rad(e.Yaw) * bend * strength end
 		add(pose, e.Bone, 0, rad(e.Yaw) * bend * strength, 0)
 	end
@@ -158,7 +206,7 @@ function Layer.step(s: State, dt: number, input: Input): Pose
 	local round = if air then LOOK_YAW_AIR else LOOK_YAW
 	local want = math.clamp(if aim then aim.Yaw else clip.Yaw + bent, -round, round)
 	local yaw = math.clamp(want - clip.Yaw - bent, -LOOK_TURN, LOOK_TURN)
-	local pitch = if aim then math.clamp(math.clamp(aim.Pitch, -LOOK_DOWN, LOOK_UP) - clip.Pitch, -LOOK_UP, LOOK_UP) else 0
+	local pitch = math.clamp((if aim then math.clamp(aim.Pitch, -LOOK_DOWN, LOOK_UP) - clip.Pitch else 0) - lifted, -LOOK_UP, LOOK_UP) -- his head rides level over the wave
 	for _, e in LOOK do
 		local bone, share, tau = e[1], e[2], e[3]
 		local l = s.Look[bone] or { Yaw = 0, Pitch = 0 }

@@ -84,6 +84,149 @@ local grounded = run(b, 2, ground)
 check("and never on the ground", grounded.Hips == nil or math.abs(grounded.Hips[3]) < rad(0.5))
 Layer.BANK = 0
 
+-- his storm: the trunk joins in. The wing beats as in his flight clips: once in 2.4 s, down in 0.8 of them, its sine 0.6 either way
+do
+	local BEAT, DOWN = 2.4, 0.8
+	local function beat(t)
+		t %= BEAT
+		return 0.6 * math.cos(math.pi * (if t < DOWN then t / DOWN else 1 + (t - DOWN) / (BEAT - DOWN)))
+	end
+	local function fly(state, seconds, input)
+		local low, high, top, sum, pose = {}, {}, {}, { math.huge, -math.huge }, nil
+		for i = 1, math.floor(seconds * 60 + 0.5) do
+			local t = i / 60
+			input.Wing = beat(t)
+			pose = Layer.step(state, 1 / 60, input)
+			if t <= seconds - BEAT then continue end -- the last beat
+			for name, v in pose do
+				low[name] = math.min(low[name] or 0, v[1])
+				if v[1] > (high[name] or -math.huge) then high[name], top[name] = v[1], t end
+			end
+			local net = 0
+			for _, name in { "Hips", "Spine1", "Spine2", "Spine3", "Neck1", "Neck2", "Neck3", "Neck4", "Head" } do net += if pose[name] then pose[name][1] else 0 end
+			sum[1], sum[2] = math.min(sum[1], net), math.max(sum[2], net)
+		end
+		local turn = {}
+		for name in high do turn[name] = deg(high[name] - low[name]) end
+		return turn, top, deg(sum[2] - sum[1]), pose
+	end
+	local function same(a, b): boolean
+		for name, v in a do for k = 1, 3 do if not b[name] or math.abs(v[k] - b[name][k]) > 1e-12 then return false end end end
+		for name in b do if not a[name] then return false end end
+		return true
+	end
+	local plain, given, alike = Layer.new(), Layer.new(), true
+	for i = 1, 240 do
+		local air = i % 120 < 80
+		local a = Layer.step(plain, 1 / 60, { YawRate = rad(20) * math.sin(i / 30), Airborne = air, Contact = false, Target = { Yaw = 0.3, Pitch = -0.2 } })
+		local b = Layer.step(given, 1 / 60, { YawRate = rad(20) * math.sin(i / 30), Airborne = air, Contact = false, Target = { Yaw = 0.3, Pitch = -0.2 }, Wing = beat(i / 60), Tip = 1 })
+		alike = alike and same(a, b)
+	end
+	check("without his storm nothing of this moves him", alike)
+	local before = fly(Layer.new(), 6, { YawRate = 0, Airborne = true, Contact = false })
+	local turn, top, head = fly(Layer.new(), 6, { YawRate = 0, Airborne = true, Contact = false, Supple = true })
+	local spine, was = turn.Spine1 + turn.Spine2 + turn.Spine3, (before.Spine1 or 0) + before.Spine2 + before.Spine3
+	check("on each wing beat the three spine joints turn 20 to 34 degrees in all", spine >= 20 and spine <= 34)
+	check("before, it was the breath alone, 8 degrees at most", was <= 8 + 1e-6)
+	local wave = true
+	local chain = { "Spine3", "Spine2", "Spine1", "Hips", "Tail1", "Tail3", "Tail5" }
+	for i = 2, #chain do
+		local late = (top[chain[i]] - top[chain[i - 1]]) % BEAT
+		wave = wave and late > 0.05 and late < 0.2
+	end
+	check("the wave runs from his chest to his tail, each joint about 0.1 s after the last", wave)
+	check("his head rides over it: it nods less than a third of what the trunk does", head < (spine + turn.Hips) / 3)
+	local up = Layer.new()
+	run(up, 1, { YawRate = 0, Airborne = true, Contact = false, Supple = true, Wing = 0, Tip = 0 })
+	local angle = 0
+	local function pull(state, seconds, rate, fps, each) -- his body arrives in steps, 20 a second
+		local pose
+		for i = 1, math.floor(seconds * fps + 0.5) do
+			angle += rad(rate) / fps
+			pose = Layer.step(state, 1 / fps, { YawRate = 0, Airborne = true, Contact = false, Supple = true, Wing = 0, Tip = math.floor(angle / (rad(rate) / 20) + 1e-6) * (rad(rate) / 20) })
+			if each then each(pose, i / fps) end
+		end
+		return pose
+	end
+	local early = pull(up, 0.2, 90, 60)
+	local full = pull(up, 1.4, 90, 60)
+	check("pulled up, his chest goes first and his tail still lies along the way he came", early.Spine3[1] > rad(1.5) and math.abs(early.Tail9[1]) < rad(0.3) and full.Tail9[1] < rad(-4))
+	local most = 0
+	for _, v in full do most = math.max(most, deg(math.abs(v[1]))) end
+	check("no joint is bent past 16 degrees by it", most <= 16)
+	local reached, shaken = {}, 0
+	for _, fps in { 30, 60, 240 } do
+		local state, before_ = Layer.new(), nil
+		angle = 0
+		run(state, 1, { YawRate = 0, Airborne = true, Contact = false, Supple = true, Wing = 0, Tip = 0 })
+		local low, high = math.huge, -math.huge
+		pull(state, 1, 60, fps, function(p, t)
+			if t > 0.7 then low, high = math.min(low, p.Spine1[1]), math.max(high, p.Spine1[1]) end
+			if before_ and t > 0.7 then shaken = math.max(shaken, deg(math.abs(p.Neck1[1] - before_))) end
+			before_ = p.Neck1[1]
+		end)
+		table.insert(reached, deg(low + high) / 2)
+	end
+	check("the climb bends him as far at 30, 60 and 240 frames a second", reached[1] > 3.4 and math.abs(reached[1] - reached[3]) < 0.4 and math.abs(reached[2] - reached[3]) < 0.4)
+	check("and the server's steps don't shake him: under a degree a frame", shaken < 1)
+	local lead, dip = Layer.new(), 0
+	angle = 0
+	run(lead, 1, { YawRate = 0, Airborne = true, Contact = false, Supple = true, Wing = 0, Tip = 0 })
+	local function neck(p) return deg(p.Neck1[1] + p.Neck2[1] + p.Neck3[1] + p.Neck4[1] + p.Head[1] + p.Spine1[1] + p.Spine2[1] + p.Spine3[1] + p.Hips[1]) end
+	local held_ = neck(pull(lead, 1, 60, 60))
+	for _ = 1, 60 do dip = math.min(dip, neck(Layer.step(lead, 1 / 60, { YawRate = 0, Airborne = true, Contact = false, Supple = true, Wing = 0, Tip = math.floor(angle * 20 / rad(60) + 1e-6) * rad(60) / 20 }))) end
+	check("into a climb his head stays ahead of his body, and nods less than 5 degrees after it", held_ > 6 and dip > -5)
+	-- he lands, or takes off, at any moment of a beat and of a turn
+	local jolt = 0
+	for phase = 0, 11 do
+		for _, up_ in { true, false } do
+			local state, last = Layer.new(), nil
+			for i = 1, 300 do
+				local air = (i <= 240) == up_
+				local p = Layer.step(state, 1 / 60, { YawRate = rad(20), Airborne = air, Contact = false, Supple = true, Wing = beat(i / 60 + phase * BEAT / 12), Tip = 0 })
+				if last and i > 235 and i < 260 then
+					for name, v in p do for k = 1, 2 do jolt = math.max(jolt, deg(math.abs(v[k] - (if last[name] then last[name][k] else 0)))) end end
+					for name, v in last do if not p[name] then jolt = math.max(jolt, deg(math.abs(v[1])), deg(math.abs(v[2]))) end end
+				end
+				last = p
+			end
+		end
+	end
+	check("landing or taking off in the middle of a beat moves no joint more than 3 degrees in a frame", jolt < 3)
+	local bones = fs.readFile("src/client/Controllers/BossBones.luau")
+	check("only his storm asks for it, with the clip's own wing and his body's own tip", string.find(bones, 's.Actor:GetAttribute("AsuraStorm") == true, nil', 1, true) ~= nil
+		and string.find(bones, "l.Bones.L_Wing2.TransformedWorldCFrame.Position - l.Bones.L_Wing1.TransformedWorldCFrame.Position", 1, true) ~= nil
+		and string.find(bones, "local tip, yaw = root.CFrame:ToOrientation()", 1, true) ~= nil and string.find(bones, "Supple = supple, Wing = wing, Tip = tip,", 1, true) ~= nil)
+	local slow, wild = Layer.new(), 0
+	for i = 1, 60 do
+		local p = Layer.step(slow, 0.1, { YawRate = 0, Airborne = true, Contact = false, Supple = true, Wing = beat(i / 10), Tip = 0 })
+		for _, v in p do wild = math.max(wild, deg(math.abs(v[1]))) end
+	end
+	check("at 10 frames a second it stays as small", wild <= 12)
+	local stands, still = Layer.new(), {}
+	local spun, trunk = {}, false
+	for i = 1, 600 do
+		local p = Layer.step(stands, 1 / 60, { YawRate = 0, Airborne = false, Contact = false, Supple = true, Wing = beat(i / 60), Target = { Yaw = 0.2, Pitch = -0.1 } })
+		trunk = trunk or p.Spine1 ~= nil or p.Spine2 ~= nil or p.Hips ~= nil or p.Spine3[2] ~= 0 or deg(math.abs(p.Spine3[1])) > 1.5 + 1e-6
+		if i > 120 then
+			for name, v in p do
+				spun[name] = spun[name] or { v[2], v[2] }
+				spun[name][1], spun[name][2] = math.min(spun[name][1], v[2]), math.max(spun[name][2], v[2])
+			end
+			local net = 0
+			for _, name in { "Neck1", "Neck2", "Neck3", "Neck4", "Head" } do net += p[name][2] end
+			still[1], still[2] = math.min(still[1] or net, net), math.max(still[2] or net, net)
+		end
+	end
+	check("standing, his paws stay where they are: no spine or hip bone turns", not trunk)
+	check("but neck and tail are never still", deg(spun.Neck1[2] - spun.Neck1[1]) > 2 and deg(spun.Tail9[2] - spun.Tail9[1]) > 6)
+	check("and his eyes stay on whoever he is on", deg(still[2] - still[1]) < 5)
+	local hit = run(stands, 0.8, { YawRate = 0, Airborne = true, Contact = true, Supple = true, Wing = 0.3 })
+	local left_ = 0
+	for _, v in hit do left_ = math.max(left_, deg(math.abs(v[1])), deg(math.abs(v[2]))) end
+	check("as a blow lands he is all the clip's", left_ < 0.2)
+end
+
 -- the re-rig bones (stand-in bones: a Transform and a world position)
 local function bone(y) return { Transform = CF.identity, WorldPosition = V3.new(0, 99, 0), TransformedWorldCFrame = CF.new(0, y or 0, 0) } end -- WorldPosition is not the one to read
 local live = {}
@@ -157,6 +300,8 @@ do
 	for i = 2, #gaps do least, most = math.min(least, gaps[i]), math.max(most, gaps[i]) end
 	check("he blinks every 3 to 7 s, both eyes at once", shuts >= 16 and shuts <= 40 and together and least > 2.9 and most < 7.5)
 	check("and his eyes are open nearly all the time", open / (120 * 60) > 0.9)
+	r.Blink = -3 -- the minute above may have ended in the middle of a blink
+	for _ = 1, 60 do Layer.drive(r, 1 / 60, 0, STAND) end
 	r.Blink = -0.01
 	local blinked = 0
 	for _ = 1, 24 do Layer.drive(r, 1 / 60, 0, STAND, 0.4); blinked = math.max(blinked, (lids())) end

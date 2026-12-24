@@ -35,7 +35,7 @@ function Hud.values(frame: Frame, state: WorldState.WorldState, members: { numbe
 		if s.State == "KO" and #members > 1 then phase += 1 end
 		if s.State ~= "KO" then
 			maximum += s.MaxHP
-			hp += s.ActiveHP; recoverable += s.RecoverableHP
+			hp += entity.HeldHP or s.ActiveHP; recoverable += s.RecoverableHP
 			posture += s.Posture; capacity += s.PostureCapacity
 			broken = broken or s.State == "StanceBroken"
 		end

@@ -50,6 +50,15 @@ function Faces.walls(size: Dims, entrance: Face?): { Piece }
 	return list
 end
 
+-- Four whole walls, no aperture (a far arena, whose players are already on this side of the gate).
+function Faces.closed(size: Dims): { Piece }
+	local h = Faces.WallHeight
+	return {
+		{ Size = { 2, h, size.Z }, Offset = { -size.X / 2, 48, 0 } }, { Size = { 2, h, size.Z }, Offset = { size.X / 2, 48, 0 } },
+		{ Size = { size.X, h, 2 }, Offset = { 0, 48, -size.Z / 2 } }, { Size = { size.X, h, 2 }, Offset = { 0, 48, size.Z / 2 } },
+	}
+end
+
 -- The approach slab outside the opening: 30 wide, 40 deep, its top level with the floor's.
 function Faces.approach(size: Dims, entrance: Face?): Piece
 	local nx, nz = Faces.normal(entrance)

@@ -7,6 +7,7 @@
 -- Victory (BossReset with wipe).
 -- "Beat:Qualifier" rows (a twin's name, or a phase number) win over the plain beat.
 -- Skarn's roar, breath, posture, hits and death play from clip markers in WyrmSoundPlayer, so only his other beats are here.
+local SfxCues = if script then require(script.Parent.SfxCues) else require("./SfxCues")
 type Cue = { [number]: string, Together: boolean? }
 local Cues: { [string]: { [string]: Cue } } = {
 	GrandmasterShen = { -- Anselm
@@ -33,7 +34,7 @@ local Cues: { [string]: { [string]: Cue } } = {
 		["Oath:Voss"] = { "Voice_Voss_Oath" },
 		["Oath:Bulwark"] = { "Voice_Bulwark_Oath" },
 		Taunt = { "Voice_Voss_Taunt1", "Voice_Voss_Taunt2", "Voice_Voss_Taunt3" },
-		["Hit:Voss"] = { "Voice_Voss_Hit" },
+		["Hit:Voss"] = { "Voice_Voss_Hit", "Voice_Voss_Hit2", "Voice_Voss_Hit3" },
 		["Hit:Bulwark"] = { "Bulwark_HelmSnort" },
 		["Victory:Voss"] = { "Voice_Voss_Victory" },
 		["Victory:Bulwark"] = { "Bulwark_ChainDrag" },
@@ -85,14 +86,17 @@ function VoiceCues.beat(kind: string, data: { [string]: any }): string?
 	return Beats[kind]
 end
 
--- Keys to play for this beat: every key of a Together row, otherwise one picked by roll (0 to 1). Empty when the boss
--- has nothing for the beat, as the Twins' survivor has nothing on Defeat.
+local lastPick: { [Cue]: number } = {}
+-- Keys to play for this beat: every key of a Together row, otherwise one picked by roll (0 to 1); without a roll never the
+-- one it played last. Empty when the boss has nothing for the beat, as the Twins' survivor has nothing on Defeat.
 function VoiceCues.pick(boss: string, beat: string, qualifier: (string | number)?, roll: number?): { string }
 	local rows = Cues[boss]
 	local cue = rows and ((qualifier ~= nil and rows[beat .. ":" .. tostring(qualifier)]) or rows[beat])
 	if not cue then return {} end
 	if cue.Together then return { table.unpack(cue :: { string }) } end
-	local index = math.clamp(math.floor((roll or math.random()) * #cue) + 1, 1, #cue)
+	if roll then return { cue[math.clamp(math.floor(roll * #cue) + 1, 1, #cue)] } end
+	local index = SfxCues.pickStep(#cue, lastPick[cue], math.random())
+	lastPick[cue] = index
 	return { cue[index] }
 end
 

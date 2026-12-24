@@ -112,7 +112,7 @@ if captain then
 		section("local PLAYER_REACTION", "local NOISE_LIFETIME"),
 		section("local Telegraph = {}", "AIService.Telegraph ="),
 		section("local function publishTelegraph(", "local function react("),
-		section("local function decide(", "-- Boss multi-phase manager"),
+		section("local function yields(", "-- Boss multi-phase manager"),
 		"return function(agent, self, target, now)",
 		section("\tlocal pending = agent.Pending", "\tlocal target = if agent.Target"),
 		section("\tif now < agent.NextThink", "\tlocal homeDistance"),
@@ -147,7 +147,7 @@ if captain then
 		}
 		local aiTick = luau.load(fightSource, { environment = {
 			Combat = Combat, Weapons = Weapons, Settings = Settings, Tempo = Tempo, World = World,
-			Spacing = Spacing, AnimationRules = AnimationRules, turns = {},
+			Schema = require("../src/simulation/MoveSchema"), Spacing = Spacing, AnimationRules = AnimationRules, turns = {},
 			Characters = {
 				GetEntity = function(id) return if id == defender.Id then targetEntity else selfEntity end,
 				Face = function() end, StopMoving = function() end,

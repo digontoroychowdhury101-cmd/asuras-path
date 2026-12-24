@@ -43,9 +43,20 @@ if Overworld.Active then
  end
  for id,at in Overworld.Caches do
   local c=Catalog.Caches[id]
-  c.Region,c.X,c.Y,c.Z=at.Region,at.Position.X,at.Position.Y,at.Position.Z
+  c.Region=at.Region;c.X,c.Y,c.Z=Overworld.chestAt(id)
  end
 end
+-- What the player reads on opening a chest: everything it pays, by name, and what it is for. One line a chest.
+Catalog.FoundLines={
+ WaterfallAlcove="Chain Scythe and the scroll Heavenly Lightning Spear. Ready them in the Arsenal.",
+ PagodaRafters="Twin Shadow Sai, Dao Sabre and the scroll Dragon's Maw. Ready them in the Arsenal.",
+ SealedMausoleum="Colossal Odachi, Guandao Glaive and two scrolls: Grave Tendrils, Blackflame Surge. Ready them in the Arsenal.",
+ FoundersKiln="3 Spirit Iron Ore and 2 Starfall Shards. Master Smith Gao forges with them.",
+ FrostWatchpost="The scroll Wind-Cutting Slash, a quick cut thrown from afar. Ready it in the Arsenal.",
+ SaltCaravan="The scroll Thunderfall: lightning that carries you where it strikes. Ready it in the Arsenal.",
+ SanctuaryEaves="Iron Tessen and two scrolls: Jade Aegis, Celestial Supernova. Ready them in the Arsenal.",
+ SanctuaryReliquary="Jade Spell Staff and two scrolls: Ember Cataclysm, Blazing Sun Awakening. Ready them in the Arsenal.",
+} :: {[string]: string}
 -- Practical use, authored as words only: every number on an Arsenal card is derived from
 -- SpellSchema / WeaponSchema and the scaling rules (ArsenalFacts), never written here.
 Catalog.SpellUses={

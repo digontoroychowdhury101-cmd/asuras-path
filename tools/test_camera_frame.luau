@@ -13,6 +13,7 @@ local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 local Config = require("../src/shared/Config")
 local Strike = require("../src/simulation/StrikeGeometry")
+local Bodies = require("../src/shared/BossBodies")
 
 local passed, failed = 0, 0
 local function check(name: string, condition: any)
@@ -360,9 +361,9 @@ local function newWorld(sources)
 		return children
 	end
 	local services = {
-		Workspace = workspace, CollectionService = Collection, Players = { LocalPlayer = { Character = nil } },
+		Workspace = workspace, CollectionService = Collection, Players = { LocalPlayer = { Character = nil, GetAttribute = function() return w.Fight end } },
 		PhysicsService = { IsCollisionGroupRegistered = function(_, group: string) return group == "CameraProbe" and w.Registered end },
-		ReplicatedStorage = folder({ AsurasPath = folder({ Config = Config, Shared = folder({ EffectsPreference = { motion = function(x) return if w.Calm then x * 0.25 else x end } }),
+		ReplicatedStorage = folder({ AsurasPath = folder({ Config = Config, Shared = folder({ BossBodies = Bodies, EffectsPreference = { motion = function(x) return if w.Calm then x * 0.25 else x end } }),
 			Simulation = folder({ StrikeGeometry = Strike }) }) }),
 	}
 	local Game = { GetService = function(_, name: string) return services[name] or error("no service " .. name) end }
@@ -370,7 +371,7 @@ local function newWorld(sources)
 		env.game, env.workspace = Game, workspace
 		return luau.load(source, { debugName = name, environment = env })()
 	end
-	w.Clearance = load("CameraClearance", sources.Clearance, { Vector3 = V3, Enum = roblox.Enum, RaycastParams = { new = params } })
+	w.Clearance = load("CameraClearance", sources.Clearance, { Vector3 = V3, CFrame = CF, Enum = roblox.Enum, RaycastParams = { new = params } })
 	local cinematics = { restore = function() end, begin = function() return nil end, step = function() return false end }
 	w.Cinematics = cinematics
 	local siblings = folder({ WorldStateController = {}, BossCinematics = cinematics, PortraitCamera = { Fov = 52 }, CameraClearance = w.Clearance })
@@ -1011,6 +1012,208 @@ do
 	w.run(w.Now + 0.64, function() end) -- 1.1 s: CombatSettings' attacker lock
 	check("and the view is nearly home when he can move again", math.deg(view.SideYaw.Value) < 4, math.deg(view.SideYaw.Value))
 	check("a run does not, nor a sprint held standing still, nor a cut", math.abs(wide(22, false)) < 0.05 and math.abs(wide(0, true)) < 0.05 and math.abs(wide(30, true, "Startup")) < 0.05)
+end
+
+-- Skarn, near and far (24 Dec): the lens stays out of his body, and the boss of the player's own fight stays locked however far he flies.
+do
+	local shape = Bodies.Shapes.WyrmSculpt
+	local function gap(lens, root, scale) -- studs between the lens and his nearest capsule
+		local least = math.huge
+		for _, c in shape.Capsules do
+			local a = root:PointToWorldSpace(V3.new(c.A[1], c.A[2], c.A[3]) * scale)
+			local along = root:PointToWorldSpace(V3.new(c.B[1], c.B[2], c.B[3]) * scale) - a
+			local t = math.clamp((lens - a):Dot(along) / along:Dot(along), 0, 1)
+			least = math.min(least, (lens - a - along * t).Magnitude - c.Radius * scale)
+		end
+		return least
+	end
+	local function skarn(at)
+		local w = newWorld(NOW)
+		w.Scale = 5.8
+		local hero = w.rig("Hero", 1, "Player", V3.new(0, 3, 0))
+		local foe = w.rig("Skarn", 2, "Enemy", at)
+		foe.Boss = true
+		foe.Model:SetAttribute("AsuraBody", "WyrmSculpt")
+		foe.Model:SetAttribute("AsuraEncounter", "AzureWyrm")
+		local view = w.Controller.new(w.State)
+		w.View, w.Fight = view, "AzureWyrm"
+		return w, view, hero, foe
+	end
+	-- He turns half round beside a player who has not locked on. Four places to stand, both ways round, his body arriving 25 times a second.
+	local function sweeps(rise): (number, number, number)
+		local inside, longest, fastest = 0, 0, 0
+		for _, from in { 0.3, 1.9, 3.4, 5.1 } do
+			for _, way in { -1, 1 } do
+				local at = V3.new(math.sin(from) * 17, 17.4, math.cos(from) * 17)
+				local w, view, _, foe = skarn(at)
+				w.Clearance.OverMax = rise
+				if rise == 0 then w.Clearance.OverBacks = { 0 } end
+				local was, spell, a = nil, 0, from + math.pi * (if way > 0 then 0.3 else -0.3)
+				for i = 1, 110 do
+					if i > 40 and i % 5 < 2 then a += way * 3.5 * DT * 2.5 end
+					foe.Root.CFrame = CF.new(at) * CF.Angles(0, a, 0)
+					w.run(w.Now + DT, function() end)
+					local lens = view.Camera.CFrame.Position
+					if i > 40 then
+						if was then fastest = math.max(fastest, (lens - was).Magnitude / DT) end
+						spell = if gap(lens, foe.Root.CFrame, 5.8) < 0 then spell + 1 else 0
+						inside += math.min(spell, 1)
+						longest = math.max(longest, spell)
+					end
+					was = lens
+				end
+			end
+		end
+		return inside, longest, fastest
+	end
+	local old, oldLongest = sweeps(0)
+	local now, longest, fastest = sweeps(math.rad(50))
+	local said = string.format("%d frames inside him against %d, at most %d running against %d, %.0f studs/s", now, old, longest, oldLongest, fastest)
+	check("the scene does put today's lens inside him " .. said, old > 40)
+	check("a turning Skarn hardly touches the lens " .. said, now < old * 0.1 and longest <= 4)
+	check("and it moves without a jerk " .. said, fastest < 50)
+
+	-- With a wall behind the player there is no stepping back, and the lens must not count on it.
+	for _, spot in { { 9, 180 }, { 9, 0 }, { 7, 180 }, { 14, 180 } } do
+		local w, view, _, foe = skarn(V3.new(0, 17.4, -6))
+		local wall = w.New("Part", { Name = "Wall", Size = V3.new(80, 80, 2), CFrame = CF.new(0, 20, spot[1] + 1), CollisionGroup = "WorldGeometry", Anchored = true })
+		wall.Parent = w.Map
+		foe.Root.CFrame = CF.new(0, 17.4, -6) * CF.Angles(0, math.rad(spot[2]), 0)
+		w.run(w.Now + 3, function() end)
+		local lens = view.Camera.CFrame.Position
+		local free = gap(lens, foe.Root.CFrame, 5.8)
+		check(string.format("a wall %d studs behind the player, Skarn turned %d: the lens is %.1f studs clear of him", spot[1], spot[2], free), free > 0 and lens.Z < spot[1])
+	end
+	-- A wall of a man's height: the lens is craned over it, and what counts is where the lens really is.
+	for _, off in { 5, 4 } do
+		local w, view, _, foe = skarn(V3.new(18 * math.sin(math.rad(45)), 17.4, 18 * math.cos(math.rad(45))))
+		local wall = w.New("Part", { Name = "Wall", Size = V3.new(80, 5, 1), CFrame = CF.new(0, 2.5, off + 0.5), CollisionGroup = "WorldGeometry", Anchored = true })
+		wall.Parent = w.Map
+		foe.Root.CFrame = CF.new(foe.Root.Position) * CF.Angles(0, math.rad(270), 0)
+		w.run(w.Now + 3, function() end)
+		local free = gap(view.Camera.CFrame.Position, foe.Root.CFrame, 5.8)
+		check(string.format("over a low wall %d studs behind the player the lens is %.1f studs clear of him", off, free), free > 0)
+	end
+	-- Drust right behind the player hides him without touching the lens: then, and only then, he goes see-through.
+	for _, spot in { { 7, true }, { 13, false } } do
+		local w = newWorld(NOW)
+		w.Scale = 1.5
+		w.rig("Hero", 1, "Player", V3.new(0, 3, 0))
+		local foe = w.rig("Drust", 2, "Enemy", V3.new(0, 4.5, spot[1]))
+		foe.Boss = true
+		foe.Model:SetAttribute("AsuraBody", "BaizeP1Sculpt")
+		local hide = foe.Model:FindFirstChild("UpperTorso")
+		hide:SetAttribute("AsuraSkinned", "true")
+		hide.AsuraSkinned, hide.Size, hide.CFrame, hide.LocalTransparencyModifier = "true", V3.new(5, 7, 12), CF.new(0, 4.5, spot[1]), 0
+		w.View = w.Controller.new(w.State)
+		w.run(w.Now + 2, function() end)
+		check(string.format("Drust %d studs behind the player: see-through %s", spot[1], tostring(spot[2])), (hide.LocalTransparencyModifier > 0.3) == spot[2])
+	end
+	-- He is solid under a lens that has risen over him, the lens stays out of him when he falls, and a new body starts level.
+	do
+		local w, view, _, foe = skarn(V3.new(0, 17.4, 17))
+		local hide = foe.Model:FindFirstChild("UpperTorso")
+		hide:SetAttribute("AsuraSkinned", "true")
+		hide.AsuraSkinned, hide.Size, hide.CFrame, hide.LocalTransparencyModifier = "true", V3.new(24, 24, 40), CF.new(0, 17.4, 17), 0
+		w.run(w.Now + 2, function() end)
+		check("over his back the lens has risen", view.Over.Value > math.rad(10))
+		check("and he is not see-through under it", hide.LocalTransparencyModifier == 0)
+		foe.Down = true
+		w.run(w.Now + 1.5, function() end)
+		check("fallen, he still has the lens outside him", gap(view.Camera.CFrame.Position, foe.Root.CFrame, 5.8) > 0)
+		foe.Down = false
+		w.run(w.Now + 1, function() end)
+		w.rig("Hero", 1, "Player", V3.new(900, 3, 0))
+		w.run(w.Now + DT * 1.5, function() end)
+		check("a new body far away starts with a level view", view.Camera.CFrame.LookVector.Y > -math.sin(math.rad(14)))
+		foe.Down = true
+		foe.Model.Parent = nil
+		w.run(w.Now + DT * 2, function() end)
+		check("his body gone, he is off the list", #view.Bodies == 0)
+	end
+
+	-- His neck where the clip has it, not where it rests; and without joints he is his rest pose.
+	local w = newWorld(NOW)
+	local C = w.Clearance
+	local root = { CFrame = CF.new(0, 17.4, 0), Position = V3.new(0, 17.4, 0) }
+	local part = { CFrame = root.CFrame, IsA = function(_, c) return c == "BasePart" end }
+	local bones = {}
+	for _, c in shape.Capsules do
+		for _, e in { c.A, c.B } do
+			local rest = CF.new(V3.new(e[1], e[2], e[3]) * 5.8)
+			table.insert(bones, { CFrame = rest, Parent = part, TransformedWorldCFrame = root.CFrame * rest, IsA = function(_, c2) return c2 == "Bone" end })
+		end
+	end
+	local skin = { GetDescendants = function() return bones end }
+	local model = { GetScale = function() return 5.8 end, FindFirstChild = function(_, name) return if name == "AsuraBossSkin" then skin else nil end }
+	local body = { { Model = model, Root = root, Locked = false, Boss = true, Shape = shape } }
+	local neck = root.CFrame:PointToWorldSpace(V3.new(-0.01, -1.6, -1.5) * 5.8)
+	local function rise() return (C.over(body, V3.new(0, 3, -19), function(up) return neck + V3.new(0, 14 * math.sin(up), 0) end, 0, 0, DT)) end
+	check("a lens in his neck rises", rise() > math.rad(10))
+	for _, bone in bones do bone.TransformedWorldCFrame += V3.new(0, 60, 0) end
+	rise()
+	check("his neck raised high, it stays where it is", rise() == 0)
+	skin = nil
+	check("with no joints to read, his rest pose counts", rise() > math.rad(10))
+	body[1].Shape = nil
+	check("a boss of a man's size moves nothing", rise() == 0)
+end
+do
+	local w = newWorld(NOW)
+	w.Scale = 5.8
+	local hero = w.rig("Hero", 1, "Player", V3.new(0, 3, 0))
+	local foe = w.rig("Skarn", 2, "Enemy", V3.new(0, 17.4, -40))
+	foe.Boss = true
+	foe.Model:SetAttribute("AsuraEncounter", "AzureWyrm")
+	local view = w.Controller.new(w.State)
+	w.View, w.Fight = view, "AzureWyrm"
+	w.run(w.Now + 1, function() end)
+	view:SetLock(2)
+	-- his lap, his storm, his hop over the player, and the far end of a lap from the court's edge
+	for _, at in { V3.new(0, 50, -180), V3.new(0, 85, -180), V3.new(0, 73, -45), V3.new(0, 60, -300) } do
+		w.place(foe, at)
+		w.run(w.Now + 3, function() end)
+		local lens = view.Camera.CFrame
+		local feet, him = lens:PointToObjectSpace(hero.Root.Position - V3.new(0, 3, 0)), lens:PointToObjectSpace(foe.Root.Position)
+		local below, above = math.deg(math.atan2(-feet.Y, -feet.Z)), math.deg(math.atan2(him.Y, -him.Z))
+		local said = string.format("(%d up, %d off): the player's feet %.0f under the middle, Skarn %.0f over it", at.Y - 3, -at.Z, below, above)
+		check("he stays locked in his own fight " .. said, view.Locked == 2)
+		check("and is in the picture " .. said, him.Z < 0 and above < 35)
+		check("with the ground the player stands on " .. said, if -at.Z > 100 then below < 24 and above < 22 else below < 34)
+	end
+	-- He crosses straight over the player on his lap: the way "forward" points must not turn over in a frame.
+	for _, up in { 30, 50 } do
+		local was, most = nil, 0
+		w.place(foe, V3.new(0.5, up + 3, -60.2))
+		w.run(w.Now + 3, function() end)
+		for i = 0, 160 do
+			w.place(foe, V3.new(0.5, up + 3, -60.2 + i))
+			w.run(w.Now + DT, function() end)
+			local look = view:Heading().LookVector
+			local yaw = math.atan2(-look.X, -look.Z)
+			if was then most = math.max(most, math.abs((yaw - was + math.pi) % (2 * math.pi) - math.pi)) end
+			was = yaw
+		end
+		check(string.format("nor forward turn over as he flies over %d studs up (%.0f degrees in a frame at most)", up, math.deg(most)), most < math.rad(15))
+	end
+	w.place(foe, V3.new(0, 60, -300))
+	w.run(w.Now + 1, function() end)
+	view:SetLock(nil)
+	local camera = view.Camera
+	camera.ViewportSize, camera.WorldToViewportPoint = V2.new(1920, 1080), function(_, at)
+		local p = camera.CFrame:PointToObjectSpace(at)
+		return V3.new(960 - p.X / p.Z * 771, 540 + p.Y / p.Z * 771, -p.Z), p.Z < 0
+	end
+	view:ToggleLock()
+	check("out there he can be locked again", view.Locked == 2)
+	w.Fight = nil
+	w.run(w.Now + 0.1, function() end)
+	check("the fight over, the lock lets go of him", view.Locked == nil)
+	w.Fight = "AzureWyrm"
+	foe.Boss = false
+	view:SetLock(2)
+	w.run(w.Now + 0.1, function() end)
+	check("and of an ordinary foe, as ever", view.Locked == nil)
 end
 
 print(string.format("camera frame: %d passed, %d failed", passed, failed))

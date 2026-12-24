@@ -30,7 +30,8 @@ function Ending.live(bosses: { [string]: any }): { string }
 	local list = {}
 	for _, id in Ending.Sovereigns do
 		local boss = bosses[id]
-		if boss ~= nil and not boss.Inactive then table.insert(list, id) end
+		-- a far arena on trial (AsuraFarArenas) asks nothing of the ending, and so nothing of the thread, until the creator rules (24 Dec)
+		if boss ~= nil and not boss.Inactive and not boss.Away then table.insert(list, id) end
 	end
 	return list
 end

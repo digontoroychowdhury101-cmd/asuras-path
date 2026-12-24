@@ -88,7 +88,7 @@ end
 -- F-04 wiring: openers pass the target's readiness, follow-ups and bosses do not.
 check("F-04 ordinary openers count the lead from the target's readiness",
 	string.find(source, "local ready = if agent.Boss then nil else Combat.defendableAt(target.Fighter, now)", 1, true) ~= nil
-	and select(2, string.gsub(source, 'queueAttack%(agent, f, "%a+", now, ready%)', "")) == 3)
+	and string.find(source, "queueAttack(agent, f, action, now, ready)", 1, true) ~= nil)
 check("F-04 combo follow-ups stay true links", string.find(source, 'queueAttack(agent, f, "Light", now)\n', 1, true) ~= nil)
 
 -- F-05 respawn: foes that fought the player who just died go home; another player's fight is left alone.
@@ -150,6 +150,92 @@ check("F-06 wiring: rest and respawn shelter, a landed hit ends it",
 	select(2, string.gsub(fs.readFile("src/server/Services/WorldService.luau"), "AI%.Shelter%(s%.UserId, altar%.Placement%.X", "")) == 2
 	and string.find(source, "sheltered[event.Source] = nil", 1, true) ~= nil
 	and string.find(source, "if agent.Boss == nil and isSheltered(e) then", 1, true) ~= nil)
+
+-- F-07 a foe struck out of a warned blow drops it. Pressed while it reels, the blow would start after its mark has faded.
+local Sim = require("./foe_sim")
+local struckInAll = 0
+for _, mob in { "SparringPhantom", "HollowBellWarden", "GraveRobberCaptain", "TollCaptain", "CursedSwordsman", "CorruptWanderingMonk" } do
+	local struck, late, markAt = 0, 0, nil
+	for seed = 1, 4 do Sim.fight({ Source = source, Mob = mob, New = true, Seed = seed, Seconds = 30, PlayerStats = { MaxHP = 4000 }, Policy = function(fight, _, now)
+		local agent, foe = fight.Agents[-1001], fight.Entities[-1001].Fighter
+		local pending = agent.Pending
+		if not markAt and pending and pending.At - now < 0.1 then
+			markAt = pending.At
+			struck += 1
+			foe.State, foe.StateStart, foe.StateEnd, foe.Move = "Hitstun", now, markAt + 5 * Sim.TICK, nil
+		elseif markAt and now > markAt + 0.05 then
+			-- Its next blow may come at once, with a warning of its own; the old one came with none that fits (foe_sim's WarnedAt).
+			if pending then markAt = nil elseif foe.State == "Startup" then late += if fight.Entities[-1001].WarnedAt then 0 else 1; markAt = nil end
+		end
+	end }); markAt = nil end
+	check("F-07 " .. mob .. " drops the blow it was struck out of", late == 0, struck .. " struck, " .. late .. " late")
+	struckInAll += struck
+end
+
+check("F-07 enough blows were struck short to tell", struckInAll >= 20, struckInAll)
+
+-- F-08 every swing is the blow its warning showed, at the moment it named (Sim: Astray). Two ways to miss: warning again on the tick the warned blow
+-- goes in, and warning a blow the foe has no stamina for yet.
+local swung, astray = 0, {}
+for _, mob in { "SparringPhantom", "HollowBellWarden", "GraveRobberCaptain", "TollCaptain", "CursedSwordsman", "CorruptWanderingMonk" } do
+	local off = 0
+	for _, name in { "Newcomer", "Mixed", "OnlyDeflect" } do
+		for seed = 1, 12 do
+			local r = Sim.fight({ Source = source, Mob = mob, Seed = seed, Seconds = 40, PlayerStats = { MaxHP = 3000 }, Policy = require("./foe_players").make(name, Sim, seed) })
+			swung += r.Swings
+			off += r.Astray
+		end
+	end
+	if off > 0 then table.insert(astray, mob .. " " .. off) end
+end
+check("F-08 every swing is the blow that was warned", #astray == 0 and swung > 1000, table.concat(astray, ", ") .. " of " .. swung)
+
+-- F-08 they flee as it warns a light, and it runs after them: pressed then, the light would be a running blow (every foe's sprint turns it into one).
+do
+	local fled, off, last = 0, 0, nil
+	for seed = 1, 6 do
+		local r = Sim.fight({ Source = source, Mob = "TollCaptain", Seed = seed, Seconds = 40, PlayerStats = { MaxHP = 3000 }, Policy = function(fight, player, now)
+			local agent, foe = fight.Agents[-1001], fight.Entities[-1001]
+			local at, from = player.Root.Position, foe.Root.Position
+			player.Root.Yaw = require("../src/simulation/StrikeGeometry").yaw(at.X - from.X, at.Z - from.Z) or 0 -- his back to it: only then does a light wait after its warning
+			local pending = agent.Pending
+			if pending and pending.Action == "Light" and pending.At - now < 0.03 then
+				if pending ~= last then fled += 1; last = pending end
+				foe.Fighter.Sprinting, agent.Mode = true, "Engage" -- as when the player is three reaches off
+			end
+			player.Fighter.State = "Idle"
+		end })
+		off += r.Astray
+	end
+	check("F-08 a light warned before they fled is dropped, not run", fled >= 20 and off == 0, off .. " of " .. fled)
+end
+
+-- F-09 a foe that dodges a blow it cannot read warns nothing on that tick: the dodge goes in first, and the warned blow would never come.
+do
+	local dodged, lost = 0, 0
+	for seed = 1, 6 do
+		local raw, at, dashAt = nil, -1, -1
+		Sim.fight({ Source = source, Mob = "TollCaptain", Seed = seed, Seconds = 40, PlayerStats = { MaxHP = 3000 }, Policy = function(fight, player, now)
+			local agent, foe, me = fight.Agents[-1001], fight.Entities[-1001], player.Fighter
+			local tell = foe.Model.Attributes.AsuraTelegraph
+			if tell ~= raw then raw, at = tell, now end
+			if foe.Fighter.State == "Dashing" and foe.Fighter.StateStart ~= dashAt then
+				dashAt = foe.Fighter.StateStart
+				dodged += 1
+				if raw and now - at < 0.03 and agent.Pending == nil then lost += 1 end
+			end
+			foe.Fighter.Stamina, foe.Fighter.ActiveHP = foe.Fighter.MaxStamina, foe.Fighter.MaxHP
+			-- An unblockable blow every half second, too quick to read.
+			if me.State == "Idle" and now % 0.5 < Sim.TICK then
+				local art = table.clone(Weapons.get(me.Weapon).WeaponArt)
+				art.Unblockable, art.Timing = true, table.clone(art.Timing)
+				art.Timing.StartupSeconds = 0.1
+				me.State, me.StateStart, me.StateEnd, me.MoveStart, me.Move = "Startup", now, now + 0.1, now, art
+			end
+		end })
+	end
+	check("F-09 no blow is warned on the tick of a dodge", dodged >= 40 and lost == 0, lost .. " of " .. dodged)
+end
 
 print(string.format("ordinary foe fairness: %d passed, %d failed (offline behaviour; feel needs human play)", passed, failed))
 if failed > 0 then error("ordinary foe fairness checks failed") end

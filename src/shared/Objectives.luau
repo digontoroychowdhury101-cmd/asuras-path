@@ -372,6 +372,7 @@ function Objectives.resolve(facts: Facts): Objective?
 		local court, rank = nil, math.huge
 		if Overworld.Active then
 			for id, candidate in Overworld.Courts do
+				if candidate.Gate.Away then continue end -- on trial: no tracker line yet
 				if facts.Bosses[id] or (candidate.Requires and not facts.Bosses[candidate.Requires]) then continue end
 				local order = if candidate.Region == facts.Region then 0 else table.find(Overworld.RegionIds, candidate.Region) or math.huge
 				if not court or order < rank or (order == rank and id < court.Id) then

@@ -138,6 +138,10 @@ function Audio.play(key: string, parent: Instance, volume: number?, looped: bool
 	if region then
 		s.PlaybackRegionsEnabled, s.PlaybackRegion = true, region
 	end
+	if (Assets :: any).AudioRumble and (Assets :: any).AudioRumble[key] then
+		local cut = Instance.new("EqualizerSoundEffect")
+		cut.LowGain, cut.MidGain, cut.HighGain, cut.Parent = -40, 0, 0, s
+	end
 	if zone ~= "Open" and parent ~= SoundService then
 		local reverb = Instance.new("ReverbSoundEffect")
 		reverb.DecayTime = if zone == "Ravine" then 2.4 else 1.5

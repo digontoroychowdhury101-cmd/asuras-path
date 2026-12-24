@@ -19,6 +19,10 @@ type WyrmAttack = {
 	Move: WyrmMove, Stage: number, Forward: Vector3, Floor: number, Stand: number,
 	Points: { Vector3 }, Hit: { [number]: boolean }, Sweep: number, Ends: number?,
 	Departure: number?, ProtectedUntil: number?, PriorProtection: number?, Gusts: { Attachment },
+	Hush: number?, Tugs: { number }?, Resting: boolean?, -- the storm's own (BossAttackCatalog.WyrmStorm)
+	Bite: { Impact: number, Prey: number, Point: Vector3, Locked: boolean?, Done: boolean?, Met: { [number]: number }, Turned: number? }?,
+	Snap: number?, -- when he may bite at the earliest
+	Met: boolean?, -- the gale has its bolt
 }
 type Active = { Attack: Types.Attack, Impact: number, Origin: Vector3, Aim: Vector3, Target: number,
 	Allowed: { [number]: boolean }?, Hazard: Hazards.Hazard?, Pulse: number, LastWave: number?, Wyrm: WyrmAttack?, Started: number?,
@@ -29,6 +33,7 @@ type Active = { Attack: Types.Attack, Impact: number, Origin: Vector3, Aim: Vect
 	Ground: number?, -- the height his marks are drawn at: a court's stone lies over the height his blows are measured from
 	Open: number? } -- the strike is spent and he stands in its follow-through until then (a move's Recovery)
 local active: { [number]: Active } = {}
+local soared: { [number]: boolean } = {} -- he swept up by himself: the next move he is given is no flight again (AIService.updateWyrm)
 -- A move with Hold lets go of its boss that many seconds after it started, while its hazard runs on: the Titan's rings travel for
 -- nine seconds and his clip lasts under four. Only a move that sets Hold changes. A released hazard is not ended by the next attack
 -- or by a flinch; it ends, as a held one does, with his stance break, deathblow, KO or the fight's reset (Service.cancel).
@@ -47,10 +52,46 @@ local FIRM = 0.9 -- CombatSettings.Poise.HeavyThreshold
 local function brace(id: number, current: Active?, now: number)
 	local e = Characters.GetEntity(id)
 	if not e then return end
-	local firm = current ~= nil and now < current.Impact
+	local w = current and current.Wyrm
+	local bite = w and w.Bite
+	local firm = current ~= nil and (now < current.Impact or w ~= nil and w.Move.Id == "DescendingThunder" and not w.Ends -- all seven bolts, not the first
+		or bite ~= nil and not bite.Done)
 	local fighter = e.Fighter :: any
 	fighter.Firm = if firm then FIRM else nil
-	e.Model:SetAttribute("AsuraFirm", if firm then true else nil)
+	-- Skarn has a sign of his own: FirmLook's stones would be boulders beside a body 55 studs long.
+	e.Model:SetAttribute("AsuraFirm", if firm and not w then true else nil)
+	e.Model:SetAttribute("AsuraStormFirm", if firm and w then true else nil)
+end
+-- The storm's sky (BossAttackCatalog.WyrmStorm, SKY): bolts of its own beside his attacks. It lives from his first attack to the fight's end.
+type Sky = { Next: number, Turn: number, Left: number, Live: { { At: Vector3, Impact: number } }, Allowed: { [number]: boolean }, Floor: number, Spec: any,
+	Told: boolean?, Struck: { [number]: number }, Caught: { { Player: number, Lands: number? } }, Knows: { [number]: boolean } }
+local skies: { [number]: Sky } = {}
+-- A bolt of the sky that a player deflects is caught, and goes back to him in the next step (never inside the event it is heard in).
+local HELD = 0.5 -- seconds a contact may wait for a late press before it is told
+if (Characters :: any).Subscribe then
+	(Characters :: any).Subscribe(function(event: any)
+		local deflected = event.Kind == "DeflectSpark"
+		if not deflected and event.Kind ~= "Block" then return end
+		local boss, player = if deflected then event.Target else event.Source, if deflected then event.Source else event.Target
+		local current = active[boss]
+		local bite = current and current.Wyrm and current.Wyrm.Bite
+		if bite and deflected and bite.Met[player] and Characters.Now() - bite.Met[player] <= HELD then -- the bite turned aside: he stands open longer
+			bite.Met, bite.Turned = {}, player
+			local spec, w = (current :: any).Attack.Bite, (current :: any).Wyrm
+			w.Ends = math.max(w.Ends, bite.Impact + spec.Open) + spec.Turned
+			return
+		end
+		local sky = skies[boss]
+		local at = sky and sky.Struck[player]
+		if not sky or not at or Characters.Now() - at > HELD then return end
+		if not deflected then
+			local catcher = Characters.GetEntity(player)
+			local pressed = catcher and catcher.Fighter.LastDeflectPress or -math.huge
+			if sky.Knows[player] or at - pressed > sky.Spec.Learn then return end -- once he has caught one, only a true deflect does it
+		end
+		sky.Struck[player], sky.Knows[player] = nil, true
+		table.insert(sky.Caught, { Player = player })
+	end)
 end
 -- Ends the attack in progress and nothing else: hazards already released keep running. `spent`: it ran its course. Cut short, its marks go too.
 local function finish(id: number, spent: boolean?)
@@ -62,13 +103,15 @@ local function finish(id: number, spent: boolean?)
 	if e then e.Model:SetAttribute("AsuraBossAttack", nil) end
 	local wyrm = current and current.Wyrm
 	if wyrm then
+		if e then e.Model:SetAttribute("AsuraResting", nil) end
 		if e and wyrm.ProtectedUntil and e.Fighter.InvulnerableUntil == wyrm.ProtectedUntil then
 			e.Fighter.InvulnerableUntil = wyrm.PriorProtection or -math.huge
 		end
 		for _, gust in wyrm.Gusts do gust:Destroy() end
-		if not wyrm.Ends or Characters.Now() < wyrm.Ends then
+		if not wyrm.Ends or Characters.Now() < wyrm.Ends and not wyrm.Resting or wyrm.Bite and not wyrm.Bite.Done then
 			if e then e.Model:SetAttribute("AsuraTelegraph", nil) end
 			Characters.Cue("BossHazardCancel", id, { move = wyrm.Move.Id, boss = "AzureWyrm" })
+			if skies[id] then skies[id].Live = {} end -- the clients drop every mark of his: none of them may still strike
 		end
 	end
 	-- What clients still show or have queued for an attack that stopped early is retracted once: rings, a lane, a floor on fire (24 Dec 2026).
@@ -97,6 +140,7 @@ local function dropReleased(id: number)
 end
 -- Everything of his stops: the attack in progress and any hazard a Hold released.
 function Service.cancel(id: number)
+	skies[id] = nil
 	dropReleased(id) -- first: while one still runs, finish leaves his marks alone
 	finish(id)
 end
@@ -164,20 +208,32 @@ local function rotate(vector: Vector3, angle: number): Vector3
 	local c, s = math.cos(angle), math.sin(angle)
 	return Vector3.new(vector.X * c - vector.Z * s, 0, vector.X * s + vector.Z * c)
 end
+-- When the i-th bolt of the volley falls. The storm's last one waits longer than the beat.
+local function volley(current: Active, w: WyrmAttack, i: number): number
+	return current.Impact + (i - 1) * (w.Move.Interval or 0) + (if i > 1 and i == #w.Points then (w.Move :: any).Late or 0 else 0)
+end
 local function wyrmCue(id: number, name: string, current: Active, w: WyrmAttack, point: Vector3, when: number, stage: string?)
 	local a = w.Move
 	Characters.Cue(name, id, { move = a.Id, kind = a.Kind, element = a.Element, stage = stage,
-		class = Rules.warning(a.Kind), counter = select(2, Rules.classify(a.Kind)), target = current.Target,
+		class = Rules.warning(a.Kind), counter = (a :: any).Counter or select(2, Rules.classify(a.Kind)), target = current.Target,
 		impact = when, start = when, radius = a.Radius, duration = a.Duration, arc = a.Arc, width = a.HalfWidth,
 		x = point.X, y = w.Floor, z = point.Z, fx = w.Forward.X, fz = w.Forward.Z,
-		ox = current.Origin.X, oy = current.Origin.Y, oz = current.Origin.Z, height = a.OrbitHeight, gust = a.Gust })
+		ox = current.Origin.X, oy = current.Origin.Y, oz = current.Origin.Z, height = a.OrbitHeight, gust = a.Gust,
+		gale = (a :: any).Gale, safe = (a :: any).Safe, tugs = w.Tugs,
+		last = if not (a :: any).Sky then nil elseif a.Id == "DescendingThunder" then volley(current, w, #w.Points)
+			elseif a.Id == "HeavenlyBreathRun" then current.Impact + (a.Duration or 3) else nil }) -- how long the banner's order holds
 end
 local function wyrmTell(id: number, e: any, current: Active, w: WyrmAttack, point: Vector3, impact: number, stage: string?)
 	e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", Rules.warning(w.Move.Kind), w.Move.Id, impact))
 	wyrmCue(id, "Telegraph", current, w, point, impact, stage)
 end
-local function markThunder(id: number, e: any, current: Active, w: WyrmAttack, center: Vector3)
-	local aim = current.Aim
+local function thunderPoints(id: number, current: Active, w: WyrmAttack, center: Vector3)
+	local aim, victim = current.Aim, Characters.GetEntity(current.Target)
+	if (w.Move :: any).Hush and victim then -- the storm's first bolt finds him up to 30 studs beyond the fight box too: the rim is no shelter
+		local size, p = World.Bosses.AzureWyrm.Arena.Size, victim.Root.Position -- the court's numbers are a plain table, no Vector3
+		local hx, hz = size.X / 2 + 30, size.Z / 2 + 30
+		aim = Vector3.new(math.clamp(p.X, center.X - hx, center.X + hx), center.Y, math.clamp(p.Z, center.Z - hz, center.Z + hz))
+	end
 	table.insert(w.Points, aim)
 	local inward = direction(center - aim, Vector3.zAxis)
 	for _, spread in { 32, 56 } do
@@ -191,11 +247,17 @@ local function markThunder(id: number, e: any, current: Active, w: WyrmAttack, c
 			if clear then table.insert(w.Points, point) end
 		end
 	end
+end
+local function markThunder(id: number, e: any, current: Active, w: WyrmAttack)
 	for i, point in w.Points do
-		local impact = current.Impact + (i - 1) * (w.Move.Interval or 0)
+		local impact = volley(current, w, i)
 		if i == 1 then wyrmTell(id, e, current, w, point, impact, "mark")
 		else wyrmCue(id, "BossHazard", current, w, point, impact, "mark") end
 	end
+end
+-- The flight just begun is one through the air: in the storm his body points along it.
+local function aloft(id: number, w: WyrmAttack)
+	if (w.Move :: any).Lean then Motion.lean(id, (w.Move :: any).Lean) end
 end
 local function startWyrm(id: number, e: any, victim: any, current: Active, a: WyrmMove, boss: World.BossDef, now: number)
 	local floor = boss.Spawn.Y - 3
@@ -204,6 +266,12 @@ local function startWyrm(id: number, e: any, victim: any, current: Active, a: Wy
 	local w: WyrmAttack = { Move = a, Stage = 0, Forward = forward, Floor = floor,
 		Stand = floor + 1 + e.Humanoid.HipHeight + e.Root.Size.Y / 2, Points = {}, Hit = {}, Sweep = -1, Gusts = {} }
 	current.Wyrm = w
+	if (a :: any).Sky then
+		local sky = skies[id] or { Next = now + 2, Turn = 0, Left = 0, Live = {}, Allowed = current.Allowed :: any, Floor = floor, Spec = (a :: any).Sky,
+			Struck = {}, Caught = {}, Knows = {} }
+		sky.Allowed = current.Allowed :: any
+		skies[id] = sky
+	end
 	current.Origin = root
 	current.Aim = Motion.clamp(id, Vector3.new(victim.Root.Position.X, floor, victim.Root.Position.Z))
 	Characters.StopMoving(id)
@@ -213,7 +281,9 @@ local function startWyrm(id: number, e: any, victim: any, current: Active, a: Wy
 	local center = Vector3.new(arena.Center.X, floor, arena.Center.Z)
 	if a.Id == "Orbit" then
 		local radius = math.min(a.OrbitRadius or 200, math.min(arena.Size.X, arena.Size.Z) / 2)
-		current.Impact = Motion.orbit(id, center + Vector3.yAxis * (a.OrbitHeight or 50), radius, a.Laps or 1, a.Speed or 60, now, a.Crouch)
+		if (a :: any).Over then center = Motion.clamp(id, Vector3.new(victim.Root.Position.X, floor, victim.Root.Position.Z)) end -- round his target, not round the court
+		current.Impact = Motion.orbit(id, center + Vector3.yAxis * (a.OrbitHeight or 50), radius, a.Laps or 1, a.Speed or 60, now, a.Crouch, (a :: any).Swell)
+		aloft(id, w)
 		-- The lap has no warning of its own: this is its start and end, for the wake a client draws along the circle.
 		-- It names no stage, so the staged-cue route to WyrmEffects leaves it alone until something draws it.
 		Characters.Cue("BossOrbit", id, { move = a.Id, start = now, finish = current.Impact, radius = radius,
@@ -227,21 +297,37 @@ local function startWyrm(id: number, e: any, victim: any, current: Active, a: Wy
 		current.Aim = Motion.clamp(id, center + side * a.Radius)
 		local rise = Vector3.new(root.X, floor + (a.OrbitHeight or 52), root.Z)
 		Motion.begin(id, "Aerial", rise, now, w.Departure, 0, forward, now + (a.Crouch or 0))
+		aloft(id, w)
 		Motion.turn(id)
 		wyrmCue(id, "BossTeleport", current, w, root, current.Impact, "depart")
 	elseif a.Id == "DescendingThunder" then
-		markThunder(id, e, current, w, center)
+		local hush = (a :: any).Hush
+		thunderPoints(id, current, w, center)
+		if hush then -- wind and rain stand still first; the marks, his clip and the banner wait for its end (stepWyrm), but the seven places are told
+			w.Hush = now + hush
+			current.Impact = math.max(current.Impact, now + hush + a.Windup)
+			e.Model:SetAttribute("AsuraBossAttack", nil)
+			local points = {}
+			for i, point in w.Points do points[i] = { x = point.X, y = w.Floor, z = point.Z, impact = volley(current, w, i) } end
+			Characters.Cue("BossHush", id, { move = a.Id, start = now, finish = w.Hush, radius = a.Radius, points = points })
+		else markThunder(id, e, current, w) end
 	elseif a.Id == "HeavenlyBreathRun" then
+		if (a :: any).Tugs then
+			w.Tugs = {}
+			for _, before in (a :: any).Tugs do table.insert(w.Tugs :: { number }, current.Impact - before) end
+		end
 		local hover = Vector3.new(root.X, floor + (a.OrbitHeight or 30), root.Z)
 		current.Origin = hover
 		Motion.begin(id, "Aerial", hover, now, current.Impact, a.AerialHeight, rotate(forward, -math.rad(a.Arc or 100) / 2), now + (a.Crouch or 0))
+		aloft(id, w)
 		Motion.turn(id)
 		wyrmTell(id, e, current, w, hover, current.Impact, "mark")
 	else
 		-- He comes round on the floor through the windup. Face turned him up to 55 degrees in one frame and then stopped, and the
 		-- wing sweep's 3-stud hop hung his planted paws in the air (23 Dec 2026).
-		Motion.begin(id, "Aerial", root, now, current.Impact, 0, forward)
-		Motion.turn(id)
+		local storm = (a :: any).Rest ~= nil
+		Motion.begin(id, "Aerial", root, now, current.Impact, 0, if storm and a.Id == "AzureTail" then direction(e.Root.CFrame.LookVector, forward) else forward) -- the storm's tail needs no aim
+		Motion.turn(id, if storm then a.Windup * 0.9 else nil)
 		wyrmTell(id, e, current, w, root, current.Impact, "mark")
 	end
 end
@@ -254,7 +340,7 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	local impact = Rules.impact(now, attack.Windup)
 	if type(encounter) == "string" then impact = Handoff.defer(encounter, impact) end
 	local boss = if type(encounter) == "string" then World.Bosses[encounter] else nil
-	local wyrm = if encounter == "AzureWyrm" then wyrmMoves[attack.Id] else nil
+	local wyrm = if encounter == "AzureWyrm" and wyrmMoves[attack.Id] then attack :: any else nil -- the move as his fight lists it: today's or the storm's
 	if boss and wyrm then
 		local current: Active = { Attack = attack, Impact = impact, Origin = e.Root.Position, Aim = victim.Root.Position,
 			Target = target, Allowed = allowed, Pulse = 0 }
@@ -365,6 +451,11 @@ end
 function Service.floor(id: number, e: any, boss: World.BossDef?, gate: any): number
 	return fightFloor(id, e, boss, gate)
 end
+function Service.soared(id: number): boolean
+	local did = soared[id] == true
+	soared[id] = nil
+	return did
+end
 function Service.lastImpact(id: number): number?
 	local pending: number? = nil
 	for _, r in released[id] or {} do
@@ -376,13 +467,50 @@ function Service.lastImpact(id: number): number?
 	local last: number
 	if not w then
 		last = current.Impact + Rules.pulseOffset(current.Attack, Rules.pulseCount(current.Attack) - 1)
+			+ (if current.Attack.Kind == "Shockwave" then current.Attack.Radius / (current.Attack.Speed or 36) else 0) -- a ring is his blow until it has run out
 	elseif w.Ends then
 		last = w.Ends
 	else
-		last = current.Impact + (if w.Move.Id == "DescendingThunder" then (#w.Points - 1) * (w.Move.Interval or 0)
-			elseif w.Move.Id == "HeavenlyBreathRun" then w.Move.Duration or 3 else 0)
+		last = if w.Move.Id == "DescendingThunder" then volley(current, w, #w.Points)
+			elseif w.Move.Id == "HeavenlyBreathRun" then current.Impact + (w.Move.Duration or 3) else current.Impact
 	end
 	return if pending and pending > last then pending else last
+end
+-- Wind on a fighter: up to `studs` along `way` within `span` seconds. It stops at the fight box's edge, 42 studs short of the open rim: a hit near
+-- the edge staggers the fighter but never throws them off the summit (PLACIDUSAX_STUDY.md 6.8). Only a fighter's own step goes over.
+local function carried(p: Vector3, way: Vector3, studs: number): number
+	local arena = World.Bosses.AzureWyrm.Arena
+	return gustReach(p.X - arena.Center.X, p.Z - arena.Center.Z, way.X, way.Z, arena.Size.X / 2, arena.Size.Z / 2, studs)
+end
+local function push(w: WyrmAttack, victim: any, way: Vector3, studs: number, span: number)
+	local reach = carried(victim.Root.Position, way, studs)
+	if reach < 1 then return end
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "AzureWyrmGust"
+	local velocity = Instance.new("LinearVelocity")
+	velocity.Attachment0 = attachment
+	velocity.RelativeTo = Enum.ActuatorRelativeTo.World
+	velocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	velocity.PrimaryTangentAxis, velocity.SecondaryTangentAxis = Vector3.xAxis, Vector3.zAxis
+	velocity.PlaneVelocity = Vector2.new(way.X, way.Z) * (reach / span)
+	velocity.MaxForce = victim.Root.AssemblyMass * 1500
+	velocity.Parent = attachment
+	attachment.Parent = victim.Root
+	table.insert(w.Gusts, attachment)
+	game:GetService("Debris"):AddItem(attachment, span)
+end
+-- The storm's breath in: everyone within his reach is drawn a few studs towards him. It hurts nobody.
+local function tug(current: Active, w: WyrmAttack)
+	for target in current.Allowed or {} do
+		local victim = Characters.GetEntity(target)
+		if not victim or not victim.Model.Parent or victim.Respawning or victim.Fighter.State == "KO" then continue end
+		local inward = flat(current.Origin - victim.Root.Position)
+		if inward.Magnitude > w.Move.Radius then continue end
+		-- on top of his own way in: a wind that draws you must never slow you down
+		local way = direction(inward, w.Forward)
+		local own = math.max(0, (victim.Root.AssemblyLinearVelocity or Vector3.zero):Dot(way)) * 0.3
+		push(w, victim, way, math.min((w.Move :: any).Tug + own, inward.Magnitude), 0.3)
+	end
 end
 local function wyrmHits(id: number, current: Active, w: WyrmAttack, point: Vector3, sweep: number?)
 	local a = w.Move
@@ -395,6 +523,7 @@ local function wyrmHits(id: number, current: Active, w: WyrmAttack, point: Vecto
 		local hit: boolean
 		if sweep then
 			if w.Hit[target] then continue end
+			if offset.Magnitude < ((a :: any).Safe or 0) then continue end -- under him: the storm goes out over their heads
 			local angle = math.atan2(w.Forward.X * offset.Z - w.Forward.Z * offset.X, w.Forward:Dot(offset))
 			local ray = rotate(w.Forward, math.clamp(angle, w.Sweep, sweep))
 			local tip = point + ray * a.Radius
@@ -408,43 +537,267 @@ local function wyrmHits(id: number, current: Active, w: WyrmAttack, point: Vecto
 		if sweep then w.Hit[target] = true end
 		if a.Gust then
 			-- Resolve defense before the gust owns any movement.
-			if Characters.ApplyArea(id, target, a.Damage, a.Posture, true) ~= "Hit" then continue end
-			local arena = World.Bosses.AzureWyrm.Arena
-			local c = arena.Center
-			local outward = direction(p - point, w.Forward) -- away from him, as the wind is drawn, not from the court's middle
-			-- The gust stops at the fight box's edge, 42 studs short of the open rim: a hit near the edge staggers the
-			-- fighter but never throws them off the summit (PLACIDUSAX_STUDY.md 6.8). Only a fighter's own step goes over.
-			local reach = gustReach(p.X - c.X, p.Z - c.Z, outward.X, outward.Z, arena.Size.X / 2, arena.Size.Z / 2, a.Gust)
-			if reach < 1 then continue end
-			local span = 0.4
-			local attachment = Instance.new("Attachment")
-			attachment.Name = "AzureWyrmGust"
-			local velocity = Instance.new("LinearVelocity")
-			velocity.Attachment0 = attachment
-			velocity.RelativeTo = Enum.ActuatorRelativeTo.World
-			velocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
-			velocity.PrimaryTangentAxis, velocity.SecondaryTangentAxis = Vector3.xAxis, Vector3.zAxis
-			velocity.PlaneVelocity = Vector2.new(outward.X, outward.Z) * (reach / span)
-			velocity.MaxForce = victim.Root.AssemblyMass * 1500
-			velocity.Parent = attachment
-			attachment.Parent = victim.Root
-			table.insert(w.Gusts, attachment)
-			game:GetService("Debris"):AddItem(attachment, span)
+			local result = Characters.ApplyArea(id, target, a.Damage, a.Posture, true)
+			if result ~= "Hit" and (result == "KO" or not (a :: any).Gale) then continue end -- a gale also carries whoever it could not hurt
+			push(w, victim, direction(p - point, w.Forward), a.Gust, 0.4) -- away from him, as the wind is drawn, not from the court's middle
 		else
 			Characters.ApplyBossAttack(id, target, a.Damage, a.Posture, a.Kind)
 		end
 	end
 end
+-- One mark or bolt of the sky's own: drawn as his thunder's. It can be met like any thrown thing (Barrage: guard, deflect or dodge), which
+-- the seven of the volley cannot. Only the first of a fight has a banner.
+local function boltCue(id: number, sky: Sky, point: Vector3, when: number, stage: string, order: boolean?)
+	Characters.Cue(if order then "Telegraph" else "BossHazard", id, { move = "DescendingThunder", kind = "Barrage", element = "Thunder", stage = stage, stray = true, class = Rules.warning("Barrage"),
+		counter = "Catch", target = nil, impact = when, start = when, radius = sky.Spec.Radius, x = point.X, y = sky.Floor, z = point.Z, fx = 0, fz = -1, ox = point.X, oy = sky.Floor, oz = point.Z })
+end
+-- When the sky may mark: never in the hush, the volley or the breath, whose answers it would spoil; never while he is down; and only so that its bolt
+-- lands at least 0.9 s from any blow of his, so nobody has to answer two things at once or is struck while the wind still carries them.
+local CLEAR = 0.9
+local MOST = 4 -- bolts of one beat
+local function skyMay(current: Active?, now: number, impact: number): boolean
+	local w = current and current.Wyrm
+	if not current or not w then return false end
+	local id = w.Move.Id
+	if w.Ends then -- spent: until his next attack can land, and after the gale only once the feet are back on the ground
+		if w.Bite and not w.Bite.Done and math.abs(impact - w.Bite.Impact) < CLEAR then return false end
+		local free = w.Ends + (if w.Resting then 0 else (w.Move :: any).Rest or 0)
+		return impact <= free and (id ~= "WingSweep" or now >= current.Impact + CLEAR)
+	end
+	if id == "Orbit" then return w.Stage == 0 and impact <= current.Impact + w.Move.Windup - CLEAR end
+	return id == "StormVanish"
+end
+-- Whom he is on: his target while that fighter is up and in the fight, else any other who is.
+local function quarry(current: Active): any?
+	local allowed = current.Allowed or {}
+	local function up(id: number): any?
+		local victim = Characters.GetEntity(id)
+		return if victim and allowed[id] and victim.Fighter.State ~= "KO" and not victim.Respawning then victim else nil
+	end
+	local victim = up(current.Target)
+	if victim then return victim end
+	for other in allowed do
+		victim = up(other)
+		if victim then current.Target = other; return victim end
+	end
+	return nil
+end
+local function stepSky(id: number, e: any, now: number)
+	local sky = skies[id]
+	if not sky then return end
+	local state = if e then e.Fighter.State else "KO"
+	if state == "KO" or state == "StanceBroken" or state == "DeathblowVictim" then
+		if #sky.Live > 0 then
+			sky.Live = {}
+			Characters.Cue("BossHazardCancel", id, { move = "DescendingThunder", boss = "AzureWyrm" })
+		end
+		if state == "KO" then skies[id] = nil end
+		return
+	end
+	local spec = sky.Spec
+	for i = #sky.Live, 1, -1 do
+		local bolt = sky.Live[i]
+		if now < bolt.Impact then continue end
+		table.remove(sky.Live, i)
+		for target in sky.Allowed do
+			local victim = Characters.GetEntity(target)
+			if not victim or not victim.Model.Parent or victim.Respawning or victim.Fighter.State == "KO" then continue end
+			if sky.Struck[target] == now then continue end -- friends who stand together: one beat strikes each of them once
+			local p = victim.Root.Position
+			if p.Y >= sky.Floor and p.Y <= sky.Floor + spec.Height and flat(p - bolt.At).Magnitude <= spec.Radius then
+				sky.Struck[target] = now
+				;(Characters :: any).ApplyBossAttack(id, target, spec.Damage, spec.Posture, "Barrage", true) -- from above: met whichever way the player looks
+			end
+		end
+		boltCue(id, sky, bolt.At, now, "strike")
+	end
+	for i = #sky.Caught, 1, -1 do -- caught: it gathers in the raised guard and goes home
+		local caught = sky.Caught[i]
+		local catcher = Characters.GetEntity(caught.Player)
+		if not catcher or catcher.Fighter.State == "KO" then table.remove(sky.Caught, i)
+		elseif not caught.Lands then
+			local p = catcher.Root.Position
+			caught.Lands = now + spec.Return
+			Characters.Cue("BossBoltBack", id, { source = caught.Player, start = now, impact = caught.Lands, x = p.X, y = p.Y, z = p.Z })
+		elseif now >= caught.Lands then
+			table.remove(sky.Caught, i)
+			Characters.ApplyArea(caught.Player, id, spec.Back, spec.BackPosture, true)
+		end
+	end
+	local current = active[id]
+	local gale = current and current.Wyrm
+	if current and gale and (gale.Move :: any).Meet and not gale.Met and sky.Told and now < current.Impact then
+		-- Two of his things meet: a bolt is marked, before the wind comes, where it would carry his target, and falls CLEAR after it. Whoever has
+		-- stepped aside by then, or stands behind him, is carried elsewhere or not at all.
+		gale.Met = true
+		local prey = quarry(current)
+		local from = if prey then flat(prey.Root.Position - e.Root.Position) else nil
+		if prey and from and from.Magnitude <= gale.Move.Radius then
+			local way = direction(from, gale.Forward)
+			local to = prey.Root.Position + way * carried(prey.Root.Position, way, gale.Move.Gust or 0)
+			local bolt = { At = Vector3.new(to.X, sky.Floor, to.Z), Impact = current.Impact + CLEAR }
+			table.insert(sky.Live, bolt)
+			boltCue(id, sky, bolt.At, bolt.Impact, "mark")
+			sky.Next = math.max(sky.Next, bolt.Impact)
+		end
+	end
+	local windup = if sky.Told then spec.Windup else spec.First
+	if now < sky.Next or not skyMay(current, now, now + windup) then return end
+	local standing = {}
+	for target in sky.Allowed do
+		local victim = Characters.GetEntity(target)
+		if victim and victim.Model.Parent and not victim.Respawning and victim.Fighter.State ~= "KO" then table.insert(standing, target) end
+	end
+	if #standing == 0 then return end
+	table.sort(standing)
+	-- Everyone has the sky to answer that a single player has. More than MOST at once and it goes round, so no one of a group is left out or hunted.
+	for _ = 1, math.min(#standing, MOST) do
+		sky.Turn = sky.Turn % #standing + 1
+		local p = Characters.GetEntity(standing[sky.Turn]).Root.Position
+		local bolt = { At = Vector3.new(p.X, sky.Floor, p.Z), Impact = now + windup }
+		table.insert(sky.Live, bolt)
+		boltCue(id, sky, bolt.At, bolt.Impact, "mark", not sky.Told)
+		sky.Told = true
+	end
+	sky.Left = (if sky.Left > 0 then sky.Left else spec.Chain) - 1
+	local w = (current :: Active).Wyrm :: WyrmAttack
+	local up = not w.Ends and (w.Move.Id == "Orbit" or w.Move.Id == "StormVanish")
+	local life = math.clamp((e.Fighter.ActiveHP or 1) / math.max(e.Fighter.MaxHP or 1, 1), 0, 1)
+	sky.Next = now + (if sky.Left > 0 then spec.Gap elseif up then spec.Flight else spec.Low + (spec.Every - spec.Low) * life)
+end
+-- The bite in his rest (BossAttackCatalog BITE). It is met like a thrown thing (Barrage): guard, deflect or dodge.
+local function biteCue(id: number, bite: any, w: WyrmAttack, spec: any, kind: string, stage: string, when: number, root: Vector3)
+	Characters.Cue(kind, id, { move = "Strike", kind = "Barrage", stage = stage, bite = true, class = Rules.warning("Barrage"), counter = "Deflect", target = bite.Prey,
+		impact = when, start = when, lock = bite.Impact - spec.Lock, radius = spec.Radius, x = bite.Point.X, y = w.Floor, z = bite.Point.Z,
+		fx = w.Forward.X, fz = w.Forward.Z, ox = root.X, oy = root.Y, oz = root.Z })
+end
+local function stepBite(id: number, e: any, current: Active, w: WyrmAttack, now: number)
+	local spec, bite = (w.Move :: any).Bite, w.Bite
+	if not spec then return end
+	if bite and bite.Done then
+		if bite.Turned then -- told in the next step, never inside the event it was heard in
+			bite.Prey, bite.Turned = bite.Turned, nil
+			biteCue(id, bite, w, spec, "BossHazard", "turned", now, e.Root.Position)
+		end
+		return
+	end
+	local root = e.Root.Position
+	local function face(prey: any, by: number) -- his head goes with its prey, but never past the angle he snaps in
+		local look = direction(e.Root.CFrame.LookVector, w.Forward)
+		local to = direction(prey.Root.Position - root, look)
+		local turn = math.atan2(look.X * to.Z - look.Z * to.X, look:Dot(to))
+		w.Forward = rotate(look, math.clamp(turn, -math.acos(spec.Front), math.acos(spec.Front)))
+		local over = math.max(by, now + 0.45)
+		Motion.begin(id, "Aerial", root, now, over, 0, w.Forward)
+		Motion.turn(id, over - now)
+		return root + w.Forward * spec.Ahead
+	end
+	if not bite then
+		if root.Y > w.Stand + 3 or e.Fighter.State == "Hitstun" then return end
+		local look = direction(e.Root.CFrame.LookVector, w.Forward)
+		local prey, near = nil, spec.Sight
+		for target in current.Allowed or {} do
+			local victim = Characters.GetEntity(target)
+			if not victim or not victim.Model.Parent or victim.Respawning or victim.Fighter.State == "KO" then continue end
+			local to = flat(victim.Root.Position - root)
+			if to.Magnitude <= near and direction(to, look):Dot(look) >= spec.Front then prey, near = victim, to.Magnitude end
+		end
+		if not prey then return end
+		local impact = Rules.impact(now, spec.Windup)
+		local sky = skies[id]
+		for _, bolt in if sky then sky.Live else {} do -- never at one moment with a bolt that is already on its way: he waits, and warns no longer than ever
+			if math.abs(bolt.Impact - impact) < CLEAR then return end
+		end
+		if not w.Snap then w.Snap = now + math.random() * spec.Wait end
+		if now < w.Snap then return end
+		w.Bite = { Impact = impact, Prey = prey.Id, Point = face(prey, impact - spec.Lock), Met = {} }
+		w.Ends = impact + (if math.random() < spec.Brief then spec.Dash else spec.Open)
+		e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", Rules.warning("Barrage"), "Strike", impact))
+		biteCue(id, w.Bite, w, spec, "Telegraph", "mark", impact, root)
+		return
+	end
+	if e.Fighter.State == "Hitstun" then -- the palm: it never comes
+		bite.Done = true
+		e.Model:SetAttribute("AsuraTelegraph", nil)
+		Characters.Cue("BossHazardCancel", id, { move = "Strike", boss = "AzureWyrm" })
+		if skies[id] then skies[id].Live = {} end -- it takes every mark of his off the screens: none of them may still strike
+		return
+	end
+	if not bite.Locked and now >= bite.Impact - spec.Lock then
+		bite.Locked = true
+		local prey = Characters.GetEntity(bite.Prey)
+		if prey then bite.Point = face(prey, bite.Impact) end
+		biteCue(id, bite, w, spec, "BossHazard", "lock", bite.Impact, root)
+	end
+	if now < bite.Impact then return end
+	bite.Done = true
+	for target in current.Allowed or {} do
+		local victim = Characters.GetEntity(target)
+		if not victim or not victim.Model.Parent or victim.Respawning or victim.Fighter.State == "KO" then continue end
+		local p = victim.Root.Position
+		if p.Y >= w.Floor and p.Y <= w.Floor + spec.Height and flat(p - bite.Point).Magnitude <= spec.Radius then
+			bite.Met[target] = now
+			Characters.ApplyBossAttack(id, target, spec.Damage, spec.Posture, "Barrage")
+		end
+	end
+	biteCue(id, bite, w, spec, "BossHazard", "strike", now, root)
+end
+-- In the storm he turns on the ground as fast as his paws can step round (his turning clips: 60 degrees in 1.1 s) and no faster: in a rest so far as
+-- that gets him. Whoever stands further round is behind him, where his tail is (AIService.updateWyrm).
+local STEP_ROUND = math.rad(50) -- a second; the eased turn is half as fast again in its middle
 local function stepWyrm(id: number, e: any, current: Active, w: WyrmAttack, now: number)
 	if not current.Allowed or next(current.Allowed) == nil then Service.cancel(id); return end
 	if w.Ends then
-		if now >= w.Ends then Service.cancel(id) end
+		if w.Resting then stepBite(id, e, current, w, now) end
+		if now < w.Ends then return end
+		local rest = (w.Move :: any).Rest
+		if rest and not w.Resting then -- he comes round to his target, a few steps closer, and can be hit
+			local target = quarry(current)
+			local look = direction(e.Root.CFrame.LookVector, w.Forward)
+			local soar = (w.Move :: any).Soar
+			if soar and target and e.Fighter.State ~= "Hitstun" and math.random() < soar.Chance then -- or he sweeps up out of the blow instead, unless he reels
+				local allowed = current.Allowed
+				finish(id, true)
+				soared[id] = true
+				Service.start(id, soar.Move, target.Id, allowed, now)
+				return
+			end
+			w.Resting, w.Ends = true, now + rest
+			e.Model:SetAttribute("AsuraBossAttack", nil)
+			e.Model:SetAttribute("AsuraResting", true) -- anchored, but on his paws (BossFlight.standing)
+			local to = if target then flat(target.Root.Position - e.Root.Position) else Vector3.zero
+			local toward = direction(to, look)
+			local off = math.atan2(look.X * toward.Z - look.Z * toward.X, look:Dot(toward))
+			local way = rotate(look, math.clamp(off, -STEP_ROUND * rest, STEP_ROUND * rest))
+			local closer = math.clamp(to.Magnitude - (if (w.Move :: any).Bite then (w.Move :: any).Bite.Ahead + 2 else math.huge), 0, (w.Move :: any).Prowl or 0)
+			Motion.begin(id, "Aerial", e.Root.Position + way * closer, now, now + rest, 0, way)
+			Motion.turn(id, math.max(math.min(math.abs(off) / STEP_ROUND, rest), 0.2))
+		else finish(id) end
 		return
 	end
 	local a = w.Move
+	if w.Hush then
+		if now < w.Hush then return end
+		w.Hush = nil
+		e.Model:SetAttribute("AsuraBossAttack", a.Kind)
+		markThunder(id, e, current, w)
+	end
+	while w.Tugs and w.Tugs[current.Pulse + 1] and now >= w.Tugs[current.Pulse + 1] do
+		current.Pulse += 1
+		tug(current, w)
+	end
 	if a.Id == "StormVanish" and w.Stage == 0 and now >= (w.Departure or math.huge) then
 		w.Stage = 1
 		current.Impact = math.max(current.Impact, now + a.Windup)
+		local near = (a :: any).Near
+		local target = if near then quarry(current) else nil
+		if target then -- the storm comes back beside where his target is now, on the side of the court's middle
+			local c, root = World.Bosses.AzureWyrm.Arena.Center, e.Root.Position
+			local mark = Vector3.new(target.Root.Position.X, w.Floor, target.Root.Position.Z)
+			local inward = direction(Vector3.new(c.X, w.Floor, c.Z) - mark, w.Forward)
+			local left, right = mark + rotate(inward, math.pi / 4) * near, mark + rotate(inward, -math.pi / 4) * near
+			current.Aim = Motion.clamp(id, if flat(left - root).Magnitude > flat(right - root).Magnitude then left else right)
+		end
 		w.PriorProtection = e.Fighter.InvulnerableUntil
 		w.ProtectedUntil = current.Impact
 		e.Fighter.InvulnerableUntil = math.max(e.Fighter.InvulnerableUntil, current.Impact)
@@ -453,17 +806,8 @@ local function stepWyrm(id: number, e: any, current: Active, w: WyrmAttack, now:
 	end
 	if now < current.Impact then return end
 	if a.Id == "Orbit" and w.Stage == 0 then
-		local target = Characters.GetEntity(current.Target)
-		if not (target and current.Allowed[current.Target] and target.Fighter.State ~= "KO" and not target.Respawning) then
-			for other in current.Allowed do
-				local candidate = Characters.GetEntity(other)
-				if candidate and candidate.Fighter.State ~= "KO" and not candidate.Respawning then
-					current.Target, target = other, candidate
-					break
-				end
-			end
-		end
-		local mark = if target and current.Allowed[current.Target] then target.Root.Position else current.Aim
+		local target = quarry(current) or (if current.Allowed[current.Target] then Characters.GetEntity(current.Target) else nil) -- nobody is up: where he fell
+		local mark = if target then target.Root.Position else current.Aim
 		local aim = Motion.clamp(id, Vector3.new(mark.X, w.Stand, mark.Z))
 		current.Aim = Motion.clamp(id, Motion.approach(id, "Aerial", aim, nil))
 		current.Origin = e.Root.Position
@@ -472,15 +816,16 @@ local function stepWyrm(id: number, e: any, current: Active, w: WyrmAttack, now:
 		wyrmTell(id, e, current, w, current.Aim, current.Impact, "dive")
 		local heading = e.Root.CFrame.LookVector -- the lap's tangent as it ends
 		Motion.begin(id, "Aerial", current.Aim, now, current.Impact, a.AerialHeight)
+		aloft(id, w)
 		Motion.carry(id, Vector3.new(heading.X, 0, heading.Z).Unit * (a.Speed or 60))
 	elseif a.Id == "StormVanish" then
 		local point = Vector3.new(current.Aim.X, w.Stand, current.Aim.Z)
-		Characters.Teleport(id, CFrame.lookAt(point, point + direction(current.Origin - point, w.Forward)))
+		local prey = if (a :: any).Near then quarry(current) else nil -- the storm comes back looking at its target: he has no time to turn after
+		Characters.Teleport(id, CFrame.lookAt(point, point + direction((if prey then prey.Root.Position else current.Origin) - point, w.Forward)))
 		wyrmCue(id, "BossTeleport", current, w, current.Aim, now, "arrive")
 		w.Ends = now + 0.75
 	elseif a.Id == "DescendingThunder" then
-		local interval = a.Interval or 0
-		while current.Pulse < #w.Points and now >= current.Impact + current.Pulse * interval do
+		while current.Pulse < #w.Points and now >= volley(current, w, current.Pulse + 1) do
 			current.Pulse += 1
 			local point = w.Points[current.Pulse]
 			wyrmHits(id, current, w, point)
@@ -504,6 +849,7 @@ local function stepWyrm(id: number, e: any, current: Active, w: WyrmAttack, now:
 		if progress == 1 then
 			local landing = Vector3.new(current.Origin.X, w.Stand, current.Origin.Z)
 			Motion.begin(id, "Aerial", landing, now, now + 0.65, 0, facing)
+			aloft(id, w)
 			w.Ends = now + 1.8
 		end
 	else
@@ -600,6 +946,7 @@ local function letGo(id: number, current: Active)
 		x = current.Aim.X, y = ground(current), z = current.Aim.Z, ox = current.Origin.X, oz = current.Origin.Z })
 end
 function Service.step(id: number, now: number): boolean
+	stepSky(id, Characters.GetEntity(id), now)
 	local current, e = active[id], Characters.GetEntity(id)
 	local list = released[id]
 	if list then
@@ -613,8 +960,10 @@ function Service.step(id: number, now: number): boolean
 		end
 	end
 	if not current then return false end
+	-- A blow into the storm's rest makes him flinch and no more: the opening is the player's to use, with a heavy too.
+	local open = current.Wyrm and current.Wyrm.Ends and (current.Attack :: any).Rest
 	if not e or e.Fighter.State == "KO" or e.Fighter.State == "StanceBroken" or e.Fighter.State == "DeathblowVictim"
-		or e.Fighter.State == "Hitstun" or e.Fighter.State == "GuardBroken" then finish(id); return false end
+		or e.Fighter.State == "Hitstun" and not open or e.Fighter.State == "GuardBroken" then finish(id); return false end
 	if (current.Attack :: any).Firm then brace(id, current, now) end -- it ends as the spell lands
 	if not (current.BrakeUntil and now < current.BrakeUntil) then Characters.StopMoving(id) end -- the lead-in brake runs its course
 	Motion.step(id, now)
@@ -693,9 +1042,8 @@ function Service.step(id: number, now: number): boolean
 			spent(id, current, now)
 		elseif type(hold) == "number" and current.Started and now >= current.Started + hold then
 			local list = released[id] or {}
+			table.insert(list, { Hazard = current.Hazard :: Hazards.Hazard, Move = a.Id, LastWave = current.LastWave, Last = Service.lastImpact(id) :: number })
 			released[id] = list
-			table.insert(list, { Hazard = current.Hazard :: Hazards.Hazard, Move = a.Id, LastWave = current.LastWave,
-				Last = current.Impact + Rules.pulseOffset(a, Rules.pulseCount(a) - 1) })
 			current.LastWave = nil -- the rings queued on clients are still coming, so finishing the attack does not retract them
 			finish(id, true)
 		end

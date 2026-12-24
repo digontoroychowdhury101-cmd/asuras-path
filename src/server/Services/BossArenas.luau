@@ -66,7 +66,7 @@ end
 function Arenas.seal(gateId: string, sealed: boolean)
 	for _, p in walls[gateId] or {} do
 		p.CanCollide = sealed or shut[gateId] == true
-		p.Transparency = if sealed then 0.45 else 1
+		p.Transparency = if sealed and not p:GetAttribute("Unseen") then 0.45 else 1
 		p:SetAttribute("Sealed", sealed)
 	end
 end
@@ -198,6 +198,7 @@ end
 Arenas.dressCourt = dressCourt -- for tools/test_court_shells.luau
 local function hasPerimeter(boss: World.BossDef): boolean
 	local court = if Overworld.Active then Overworld.Courts[boss.Id] else nil
+	if court and court.Gate.Away then return true end -- open sky, but unseen walls close with the fight
 	return not ((court and court.OpenRim == true) or (boss.Arena :: any).OpenSky == true)
 end
 -- Court readiness needs a built floor, any required walls, and written terrain.
@@ -221,6 +222,8 @@ function Arenas.build(root: Instance)
 	if old then old:Destroy() end
 	local folder = Instance.new("Folder")
 	folder.Name, folder.Parent = "BossArenas", root
+	local oldFar = workspace:FindFirstChild("Map_FarArenas")
+	if oldFar then oldFar:Destroy() end
 	for _, boss in World.Bosses do
 		if boss.Inactive then continue end
 		local c, s = boss.Arena.Center, boss.Arena.Size
@@ -265,15 +268,35 @@ function Arenas.build(root: Instance)
 		if court then
 			-- Worn pale stone (AR02), mid enough that dark costumes still read on it (F09).
 			floor.Material, floor.Color = Enum.Material.Limestone, rgb(Overworld.Courts[boss.Id].Palette.Floor)
-			dressCourt(folder, boss.Id)
+			if court.Away then -- its own root beside the map's: the client's LandscapeBudget thins only Sanctuary and Map_*
+				local far = workspace:FindFirstChild("Map_FarArenas") or Instance.new("Folder")
+				far.Name, far.Parent = "Map_FarArenas", workspace
+				dressCourt(far, boss.Id)
+			else
+				dressCourt(folder, boss.Id)
+			end
 		end
 		-- The entrance face (Arena.Entrance, ArenaFaces) is north (+Z) unless the site says otherwise; only the fog
 		-- aperture stays open there, and the approach slab runs out from it.
 		local entrance = (boss.Arena :: any).Entrance
 		local approach = Faces.approach(s, entrance)
 		local function v3(t: { number }): Vector3 return Vector3.new(t[1], t[2], t[3]) end
-		part(folder, boss.Id .. "Approach", v3(approach.Size), center + v3(approach.Offset), Color3.fromRGB(61, 56, 48))
-		if hasPerimeter(boss) then
+		local away = court ~= nil and (court :: any).Away == true
+		if not away then part(folder, boss.Id .. "Approach", v3(approach.Size), center + v3(approach.Offset), Color3.fromRGB(61, 56, 48)) end
+		if away then
+			-- A far arena lies open until its fight seals: four unseen walls with their inner face on its edge (whoever is
+			-- pressed against one still counts as inside), 3 studs behind the trigger, so they close behind and never on anyone.
+			local ring: { Part } = {}
+			for _, spec in Faces.closed({ X = s.X + 2, Z = s.Z + 2 }) do
+				local wall = part(folder, "FarPerimeter", v3(spec.Size), center + v3(spec.Offset), Color3.fromRGB(176, 196, 206))
+				wall.CastShadow = false
+				wall:SetAttribute("Unseen", true)
+				wall:AddTag("AsuraCameraFade") -- the follow camera passes through (CameraClearance): nothing there to see it stop at
+				table.insert(ring, wall)
+			end
+			walls[boss.FogGate] = ring
+			Arenas.seal(boss.FogGate, false)
+		elseif hasPerimeter(boss) then
 			if court then shut[boss.FogGate] = true end
 			local boundary: { Part } = {}
 			for _, spec in Faces.walls(s, entrance) do

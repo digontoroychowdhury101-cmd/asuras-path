@@ -63,6 +63,8 @@ local StingerPlayer = require(controllers:WaitForChild("StingerPlayer", timeout)
 local ContactFx = require(controllers:WaitForChild("ContactFx", timeout) :: ModuleScript)
 local HeavyFx = require(controllers:WaitForChild("HeavyFx", timeout) :: ModuleScript)
 local FirmLook = require(controllers:WaitForChild("FirmLook", timeout) :: ModuleScript)
+local SkarnStorm = require(Shared:WaitForChild("Shared", timeout):WaitForChild("SkarnStorm", timeout) :: ModuleScript)
+local Overworld = require(Shared:WaitForChild("Shared", timeout):WaitForChild("Overworld", timeout) :: ModuleScript)
 local Effects = require(Shared:WaitForChild("Shared"):WaitForChild("EffectsPreference") :: ModuleScript) :: any
 
 local net = Shared:WaitForChild("Net", timeout)
@@ -168,6 +170,13 @@ local stopStingers = StingerPlayer.start(state, ui) -- the 22 musical stingers o
 local stopContactFx = ContactFx.start() -- each hit and guarded blow by its named combat cue (CUE_NAMES.md)
 local stopHeavyFx = HeavyFx.start(state) -- the Chain Scythe's chain, and the dust under a foe the Twin Daggers launch
 local stopFirmLook = FirmLook.start(state) -- a boss no single blow will stop (AsuraFirm)
+local stopStorm = SkarnStorm.listen(state, Vector3.new(Overworld.Courts.AzureWyrm.Arena.Center.X, Overworld.Courts.AzureWyrm.Floor, Overworld.Courts.AzureWyrm.Arena.Center.Z)) -- the wind and rain of his fight (AsuraStorm)
+local SpatialAudio = require(controllers:WaitForChild("SpatialAudio", timeout) :: ModuleScript)
+weather:Conduct("AzureWyrm", function(at: Vector3) -- asked every frame of his fight: the drops, and how quiet the music and the wind's bed are
+	local storm = SkarnStorm.here(at)
+	if storm then SpatialAudio.hush(storm.Quiet) end
+	return storm
+end)
 ui.OnIntent = function(action: string, variant: string?)
 	send(action, variant)
 end
@@ -244,7 +253,7 @@ local function destroy()
 	stopGroundFx()
 	stopFlaskFx()
 	stopStingers()
-	stopHeavyFx(); stopFirmLook()
+	stopHeavyFx(); stopFirmLook(); stopStorm()
 	stopContactFx()
 	pause:Destroy()
 	controls:Destroy()

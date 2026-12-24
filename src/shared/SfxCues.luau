@@ -149,7 +149,7 @@ end
 
 -- The Storm Crown's summit wind: a 2D bed on the Ambience bus that eases in and out at the summit's edge. Reach is the
 -- fight box's half width plus the 42-stud margin to the rim; Below keeps the Storm Trail's ledges outside it.
-SfxCues.Crown = table.freeze({ Key = "StormHeightWind", Gain = 0.30, Fade = 2.5, Reach = 262, Below = 20 })
+SfxCues.Crown = table.freeze({ Key = "StormHeightWind", Gain = 0.65, Fade = 2.5, Reach = 262, Below = 20 })
 function SfxCues.onCrown(centreX: number, centreZ: number, floor: number, x: number, y: number, z: number): boolean
 	local dx, dz = x - centreX, z - centreZ
 	return y >= floor - SfxCues.Crown.Below and dx * dx + dz * dz <= SfxCues.Crown.Reach * SfxCues.Crown.Reach

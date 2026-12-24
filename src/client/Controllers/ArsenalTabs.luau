@@ -119,4 +119,6 @@ function Tabs.Forge(send: (any) -> (), inv: any, list: ScrollingFrame, _env: Env
 	end
 end
 
+Tabs.Discipline = DISCIPLINE -- the gift card names a scroll's school the same way
+
 return table.freeze(Tabs)

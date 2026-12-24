@@ -12,6 +12,13 @@ local Overworld: any = {}
 -- Offline tests of the archived campaign builders text-replace this line with false to load the old corridor world.
 Overworld.Active = true
 Overworld.UnderhallEnabled = true
+-- Boss arenas off the map (creator, 24 Dec 2026): the gate stays in the world, the arena stands far away in the same place. Drust is the trial.
+-- Read once, as this module loads, on server and client: the Workspace attribute is saved in the place or set before Play, never flipped during
+-- one. This file is also loaded outside Roblox, where there is no workspace: then it is off.
+do
+	local ok, on = pcall(function() return (workspace :: any):GetAttribute("AsuraFarArenas") end)
+	Overworld.FarArenas = ok and on == true
+end
 Overworld.Root = "Map_Overworld"
 -- Region transitions blend over this many studs centred on each shared border.
 Overworld.Blend = 200
@@ -121,14 +128,24 @@ Overworld.RetiredRegions = { "DesecratedMonastery", "BambooPass", "SanctuaryDept
 -- Caches, lore, miniboss (positions only; rewards and text stay in ArsenalCatalog / NarrativeCatalog)
 -------------------------------------------------------------------------------------------------
 
+-- Position is the pad the ground is levelled to; the chest stands there unless Chest names other ground (same heightAt scale).
 Overworld.Caches = {
 	WaterfallAlcove = { Id = "WaterfallAlcove", Region = "Forest", Subarea = "F3", Position = v(-2820, 100, -2850) },
-	SealedMausoleum = { Id = "SealedMausoleum", Region = "GoldenRavine", Subarea = "G4", Position = v(-6450, 290, -3250) },
+	SealedMausoleum = { Id = "SealedMausoleum", Region = "GoldenRavine", Subarea = "G4", Position = v(-6450, 290, -3250),
+		Chest = v(-6459, 294.86, -3219) }, -- before the tomb: its doors are shut and its floor lies over the pad
 	FoundersKiln = { Id = "FoundersKiln", Region = "AridBasin", Subarea = "B3", Position = v(-8520, 122, -3320) },
-	PagodaRafters = { Id = "PagodaRafters", Region = "MountainAscent", Subarea = "M5", Position = v(-7180, 1620, -8060) },
-	FrostWatchpost = { Id = "FrostWatchpost", Region = "Snowfields", Subarea = "S3", Position = v(-3520, 812, -7310), New = true },
+	PagodaRafters = { Id = "PagodaRafters", Region = "MountainAscent", Subarea = "M5", Position = v(-7180, 1620, -8060),
+		Chest = v(-7178, 1578.02, -8138) }, -- on the summit terrace: Position is a rafter that was never built, a stair stands under it
+	FrostWatchpost = { Id = "FrostWatchpost", Region = "Snowfields", Subarea = "S3", Position = v(-3520, 812, -7310),
+		Chest = v(-3514, 812, -7306), New = true }, -- beside the prayer flags, whose line runs over the pad's middle
 	SaltCaravan = { Id = "SaltCaravan", Region = "AridBasin", Subarea = "B6", Position = v(-9510, 48, -1410), New = true },
 }
+-- The middle of a cache's chest: the written ground surfaces 2 above heightAt, and the chest stands on a slab 0.1 proud of it.
+function Overworld.chestAt(id: string): (number, number, number)
+	local c = Overworld.Caches[id]
+	local p = c.Chest or c.Position
+	return p.X, p.Y + 3.1, p.Z
+end
 
 Overworld.Lore = {
 	Pillars = { Id = "Pillars", Region = "Forest", Subarea = "F5", Position = v(-4300, 205, -3800) },
@@ -508,6 +525,62 @@ Overworld.Courts = {
 	},
 }
 
+-- Drust's place under a far sky (plan: evidence/cloud-gpu/ARENAS_APART.md). FAR_DRUST is the one number that moves all of it. `Away` sits on the
+-- gate, so shared code asks only the gate: Placement and Outside stay in the world, everything else lies in the far Place. Threshold is where a
+-- group arrives, a short walk before the arena; the first to step into the arena starts the fight.
+if Overworld.FarArenas then
+	-- The floor the blows are measured from; the stone lies 1 over it, as in every court. High up, not beside the map: the land will grow
+	-- to 12,600 studs on every side, and no arena may stand in it (tools/test_far_arena.luau: Place wholly outside that, or above 4,000).
+	local FAR_DRUST = v(3750, 8000, -3750)
+	local X, F, Z, HALF = FAR_DRUST.X, FAR_DRUST.Y, FAR_DRUST.Z, 160
+	Overworld.Courts.VenerableBaize = {
+		Id = "VenerableBaize",
+		Name = "The Silent Sea",
+		Look = "FrostSea", -- EnvironmentProfiles: the place's own light, in the fight and out of it
+		Region = "Snowfields",
+		Requires = "GrandmasterShen",
+		Floor = F,
+		PadY = F - 2,
+		Pads = {}, -- no terrain out there
+		Arena = { Center = v(X, F + 20, Z), Size = v(HALF * 2, 100, HALF * 2), OpenSky = true },
+		Spawn = at(X, F + 3, Z + HALF - 130, 180),
+		Sister = { X = 0, Z = 0 }, -- where the sister he guards lies, from the arena's centre; his fight reads it here
+		Gate = {
+			Id = "Gate_VenerableBaize",
+			Boss = "VenerableBaize",
+			Requires = "GrandmasterShen",
+			Court = true,
+			Away = true,
+			Placement = at(-2110, 390, -4720, -90), -- on the pad at 373, where the forecourt altar and the gravedigger's line already expect his door
+			Size = v(26, 34, 1.5),
+			Outside = at(-2134, 376, -4720, -90),
+			Threshold = at(X, F + 3, Z + HALF + 30, 0),
+			Inside = at(X, F + 3, Z + HALF - 14, 0),
+			Trigger = { Center = v(X, F + 20, Z), Size = v(HALF * 2 - 6, 100, HALF * 2 - 6) },
+			Muster = { Center = v(X, F + 15, Z + HALF + 32), Size = v(70, 40, 60) },
+			Place = { Center = v(X, F + 200, Z), Size = v(1600, 900, 1600) },
+		},
+		Lines = {
+			Sealed = "The mist does not part. Cut in the ice before it: only for one who has laid the Abbot to rest.",
+			Settling = "The mist is still closing over the ice. Try again shortly.",
+		},
+		Palette = { Masonry = { 118, 132, 144 }, Soot = { 62, 72, 84 }, Floor = { 132, 150, 164 }, Inlay = { 96, 116, 134 },
+			Bronze = { 92, 84, 70 }, Cloth = { 206, 212, 220 } },
+	}
+end
+-- The far court whose place holds this point, or nil. Everybody inside belongs to that court's region, though the map ends long before.
+function Overworld.awayAt(x: number, y: number, z: number): any?
+	if not Overworld.FarArenas then return nil end
+	for _, court in Overworld.Courts do
+		local place = court.Gate.Away and court.Gate.Place
+		if place and math.abs(x - place.Center.X) <= place.Size.X / 2 and math.abs(y - place.Center.Y) <= place.Size.Y / 2
+			and math.abs(z - place.Center.Z) <= place.Size.Z / 2 then
+			return court
+		end
+	end
+	return nil
+end
+
 -- The court's dressing as data: { Name, Size {x, y, z}, At {X, Y, Z, Yaw}, Material, Color, Solid, Inlay, Light, Shape, Roll, Kit }.
 -- Solid pieces collide and block the camera; they all stand at least Ring studs outside the fight box, so no body, lunge
 -- or camera boom inside the court meets them. Inlays are flush lines on the floor slab: no collision, query or touch.
@@ -621,6 +694,10 @@ function Overworld.courtDressing(id: string): { any }
 	assert(court, "No court " .. id)
 	if id == "SovereignWu" then
 		return Overworld.observatoryDressing(court)
+	end
+	if court.Gate.Away then -- version one: one plate of ice without a shore, half a stud under the arena's stone
+		local c = court.Arena.Center
+		return { { Name = "FarIce", Size = { 1400, 8, 1400 }, At = at(c.X, court.Floor + 0.5 - 4, c.Z, 0), Material = "Glacier", Color = court.Palette.Floor, Solid = true } }
 	end
 	if court.OpenRim then
 		return Overworld.crownDressing(court)
@@ -813,7 +890,8 @@ Overworld.POIs = {
 }
 -- Every cache is a hidden POI: the map never reveals it before the player finds it.
 for id, cache in Overworld.Caches do
-	table.insert(Overworld.POIs, poi("Cache_" .. id, "Cache", cache.Region, cache.Position.X, cache.Position.Y, cache.Position.Z, "Surface", true))
+	local p = cache.Chest or cache.Position
+	table.insert(Overworld.POIs, poi("Cache_" .. id, "Cache", cache.Region, p.X, p.Y, p.Z, "Surface", true))
 end
 
 -------------------------------------------------------------------------------------------------
@@ -1096,6 +1174,8 @@ Overworld.contains = contains
 
 -- Overworld region at a point, or nil. The domain wins over the mountain that encloses it.
 function Overworld.regionAt(x: number, y: number, z: number): string?
+	local away = Overworld.awayAt(x, y, z)
+	if away then return away.Region end
 	if contains(Overworld.Regions.AshColosseum.Bounds, x, y, z) then
 		return "AshColosseum"
 	end
@@ -1142,6 +1222,8 @@ end
 -- With y, regions whose height band excludes it are skipped (AridBasin under MountainAscent); a
 -- point no band admits falls back to XZ alone, and a point outside every region to the nearest one.
 function Overworld.blendAt(x: number, z: number, y: number?): { [string]: number }
+	local away = Overworld.FarArenas and Overworld.awayAt(x, y or 400, z) -- the nearest land would answer otherwise
+	if away then return { [away.Region] = 1 } end
 	local raw, total, nearest = blendRaw(x, z, y)
 	if nearest == "" then
 		raw, total, nearest = blendRaw(x, z, nil)
@@ -2775,6 +2857,7 @@ function Overworld.apply(world: any)
 		if court then
 			world.FogGates[boss.FogGate] = nil -- the old monastery gate (BossRoster)
 			boss.Region, boss.Arena, boss.Spawn, boss.FogGate, boss.Inactive = court.Region, court.Arena, court.Spawn, court.Gate.Id, nil
+			boss.Away = court.Gate.Away
 			world.CourtGates[court.Gate.Id] = court.Gate
 		elseif id ~= lake.Boss then
 			local site = Overworld.ReservedArenas[id]

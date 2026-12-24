@@ -392,6 +392,50 @@ do
 		floorEnds = math.huge
 		check(select(2, travel(14, nil)) == 1, "any other foe is pushed once, as before")
 	end
+	-- What falls from straight overhead (Skarn's bolts) is met by a raised guard whichever way the player looks; a thrown thing still wants his face.
+	do
+		local source = fs.readFile("src/server/CharacterService.luau")
+		local from = assert(string.find(source, "function Service.ApplyBossAttack(", 1, true))
+		local to = assert(string.find(source, "-- Broadcast a presentation cue", from, true))
+		local bodies = {}
+		local server: any = {
+			Combat = Combat, entities = bodies, simTime = 5, frameEvents = {}, eventPoints = {}, FACING_DOT = 0.15, Vector3 = Vector3, InputBuffer = {}, Wait = 0,
+			alive = function() return true end, hostile = function() return true end, facingDot = function() return -1 end }
+		server.graceFor = function() return server.Wait end
+		local contacts = luau.load("local Service = {}\nlocal bossContacts: any = {}\nlocal resolveBossContacts: any\ntype BossContact = any type Entity = any\n" .. string.sub(source, from, to - 1)
+			.. "\nreturn { Apply = Service.ApplyBossAttack, Resolve = function() resolveBossContacts() end }", { debugName = "boss contacts", environment = server })()
+		local function lost(above)
+			local boss, player = Combat.new(-1, "Unarmed", 0), Combat.new(1, "Jian", 0)
+			Combat.setGuard(player, true, 1)
+			bodies[-1] = { Fighter = boss, Root = { Position = Vector3.new(0, 0, 40), AssemblyLinearVelocity = Vector3.zero } }
+			bodies[1] = { Fighter = player, Root = { Position = Vector3.zero, AssemblyLinearVelocity = Vector3.zero } }
+			contacts.Apply(-1, 1, 20, 10, "Barrage", above)
+			contacts.Resolve()
+			return player.MaxHP - player.ActiveHP
+		end
+		check(lost(nil) == 20, "guarding with your back to a thrown thing does not stop it")
+		check(lost(true) > 0 and lost(true) < 10, "guarding under a bolt from the sky does, whichever way you look")
+		-- Hester's eclipse: whoever reaches her shadow within half their delay is not struck; nobody gets longer than that.
+		local function runner(wait, arrives, swings)
+			local boss, player = Combat.new(-1, "Unarmed", 0), Combat.new(1, "Jian", 0)
+			local body = { Fighter = player, Root = { Position = Vector3.new(10, 0, 0), AssemblyLinearVelocity = Vector3.zero } }
+			bodies[-1] = { Fighter = boss, Root = { Position = Vector3.new(0, 0, 40), AssemblyLinearVelocity = Vector3.zero } }
+			bodies[1] = body
+			server.simTime, server.Wait = 5, wait
+			contacts.Apply(-1, 1, 40, 64, "Ritual", true, function(at) return at.X < 5 end)
+			for tick = 0, 12 do
+				server.simTime = 5 + tick / 60
+				if swings and tick == 1 then assert(Combat.tryAttack(player, "Heavy", server.simTime)) end -- begun while the blow waits
+				if tick / 60 >= arrives then body.Root.Position = Vector3.zero end
+				contacts.Resolve()
+			end
+			return player.MaxHP - player.ActiveHP
+		end
+		check(runner(0.1, 0.05) == 0, "in her shadow within half their delay: not struck")
+		check(runner(0.1, 0.05, true) == 0, "even in the middle of a swing")
+		check(runner(0.1, 0.15) == 40, "later than that: struck, once")
+		check(runner(0, 0.05) == 40, "without a delay there is no wait")
+	end
 	-- The server says which blow it was.
 	local a, d = person(1, "Player", "Jian"), person(-5, "Enemy", "Unarmed")
 	a.Fighter.Move, a.Fighter.State = heavy, "Active"

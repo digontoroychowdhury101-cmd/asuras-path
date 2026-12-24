@@ -6,13 +6,14 @@ local World = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Wor
 local Bodies = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossBodies)
 local Weapons = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.WeaponSchema)
 local Motion = {}
-type Orbit = { Center: Vector3, Radius: number, Angle: number, Radians: number, Launch: number, Hold: number, Face: Vector3 }
+type Orbit = { Center: Vector3, Radius: number, Angle: number, Radians: number, Launch: number, Hold: number, Face: Vector3, Swell: number }
 type Flight = { From: Vector3, To: Vector3, Start: number, Impact: number, Height: number, Kind: string,
 	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Planted: Vector3?, Orbit: Orbit?, Depart: number?, BrakeFrom: Vector3?, BrakeStart: number?,
 	RunTo: Vector3?, RunStart: number?, -- a running charge's take-off point, and when the run to it starts
 	Fall: number?, -- a pillar pounce: when it leaves the column's top
 	Turn: number?, Facing: Vector3?, -- Motion.turn: seconds it takes to come round, and the facing it began with
-	Carry: Vector3? } -- Motion.carry: the velocity it starts with times its flight time, eased to rest at the landing
+	Carry: Vector3?, -- Motion.carry: the velocity it starts with times its flight time, eased to rest at the landing
+	Lean: number?, Seen: Vector3?, SeenAt: number? } -- Motion.lean: how far the body may point up or down, and where it was last
 -- A pillar pounce's dive crosses the floor at no more than this, studs per second (orchestrator, 10 Dec 2026): a plunging
 -- dive is not a glide, so it has its own limit, not the 50 of a bound. A long dive takes longer; the rise and the hold on
 -- the column keep their time.
@@ -183,7 +184,7 @@ function Motion.plungeImpact(id: number, aim: Vector3, now: number, impact: numb
 end
 function Motion.begin(id: number, kind: string, destination: Vector3, now: number, impact: number, aerialHeight: number?, face: Vector3?, depart: number?,
 	run: { Bound: number, Speed: number }?)
-	Motion.cancel(id)
+	Motion.cancel(id, true)
 	local e = Characters.GetEntity(id)
 	if not e then return false end
 	local target = Motion.clamp(id, destination)
@@ -233,14 +234,14 @@ function Motion.plant(id: number, look: Vector3)
 	if flight then flight.Planted = Vector3.new(look.X, 0, look.Z) end
 end
 -- The body of the flight just begun comes round to its heading over a time that grows with the angle (180 degrees in 0.9 s), not in
--- its first frame. Skarn's ground moves and climbs (23 Dec 2026): he snapped up to 180 degrees on planted paws.
-function Motion.turn(id: number)
+-- its first frame. Skarn's ground moves and climbs (23 Dec 2026): he snapped up to 180 degrees on planted paws. `seconds` gives it another time.
+function Motion.turn(id: number, seconds: number?)
 	local e, flight = Characters.GetEntity(id), flights[id]
 	if not e or not flight then return end
 	local from, to = e.Root.CFrame.LookVector, flight.Face or (flight.To - flight.From)
 	local flatFrom, flatTo = Vector3.new(from.X, 0, from.Z), Vector3.new(to.X, 0, to.Z)
 	if flatFrom.Magnitude < 1e-3 or flatTo.Magnitude < 1e-3 then return end
-	flight.Turn, flight.Facing = 0.2 + 0.7 * math.acos(math.clamp(flatFrom.Unit:Dot(flatTo.Unit), -1, 1)) / math.pi, flatFrom
+	flight.Turn, flight.Facing = seconds or 0.2 + 0.7 * math.acos(math.clamp(flatFrom.Unit:Dot(flatTo.Unit), -1, 1)) / math.pi, flatFrom
 end
 -- One eased yaw turn, the short way round.
 local function comeRound(from: Vector3, to: Vector3, s: number): Vector3
@@ -248,9 +249,30 @@ local function comeRound(from: Vector3, to: Vector3, s: number): Vector3
 	local yaw = a + ((b - a + math.pi) % (2 * math.pi) - math.pi) * s * s * (3 - 2 * s)
 	return Vector3.new(math.sin(yaw), 0, math.cos(yaw))
 end
+-- The body of the flight just begun points along its way, nose up in a climb and down in a dive, at most `most` radians, and lies level again as it
+-- lands (Skarn's storm: the creator wants him to move like a dragon, 24 Dec 2026). Without it a body stays level, as every boss's always has.
+local LEAN_RATE = math.rad(140) -- a second
+local leaned: { [number]: number } = {}
+function Motion.lean(id: number, most: number)
+	local flight = flights[id]
+	if flight then flight.Lean = most end
+end
+local function lean(id: number, flight: any, point: Vector3, now: number): number
+	local was, wanted = leaned[id] or 0, 0
+	local dt = now - (flight.SeenAt or now)
+	if flight.Lean and flight.Seen and dt > 0 then
+		local v = (point - flight.Seen) / dt
+		wanted = math.clamp(math.atan2(v.Y, math.max(Vector3.new(v.X, 0, v.Z).Magnitude, 12)), -flight.Lean, flight.Lean) * math.clamp((flight.Impact - now) / 0.4, 0, 1)
+	end
+	flight.Seen, flight.SeenAt = point, now
+	local is = was + math.clamp(wanted - was, -LEAN_RATE * dt, LEAN_RATE * dt)
+	leaned[id] = if math.abs(is) > 1e-4 then is else nil
+	return is
+end
 -- hold: seconds he stays on the ground first (a take-off crouch), taken out of the launch so the impact keeps its time.
-function Motion.orbit(id: number, center: Vector3, radius: number, laps: number, speed: number, now: number, hold: number?): number
-	Motion.cancel(id)
+-- swell: studs the lap rises over its height by its middle, and sinks again.
+function Motion.orbit(id: number, center: Vector3, radius: number, laps: number, speed: number, now: number, hold: number?, swell: number?): number
+	Motion.cancel(id, true)
 	local e = Characters.GetEntity(id)
 	if not e then return now end
 	local from = e.Root.Position
@@ -263,7 +285,7 @@ function Motion.orbit(id: number, center: Vector3, radius: number, laps: number,
 	local impact = now + launch + radians * radius / speed
 	flights[id] = { From = from, To = entry, Start = now, Impact = impact, Height = 0, Kind = "Orbit",
 		Perch = entry, Clear = 0, Anchored = e.Root.Anchored,
-		Orbit = { Center = center, Radius = radius, Angle = angle, Radians = radians, Launch = launch, Hold = math.min(hold or 0, launch / 2),
+		Orbit = { Center = center, Radius = radius, Angle = angle, Radians = radians, Launch = launch, Hold = math.min(hold or 0, launch / 2), Swell = swell or 0,
 			Face = e.Root.CFrame.LookVector } }
 	e.Root.Anchored = true
 	Characters.StopMoving(id)
@@ -320,7 +342,7 @@ function Motion.step(id: number, now: number)
 		-- from rest and meets the lap at its own pace (2u^2 - u^3: zero rate at the start, the mean rate at the end).
 		local across = flight.From:Lerp(flight.To, launch * launch * (2 - launch))
 		point = if launch < 1 then Vector3.new(across.X, flight.From.Y + (flight.To.Y - flight.From.Y) * launch, across.Z)
-			else orbit.Center + radial * orbit.Radius
+			else orbit.Center + radial * orbit.Radius + Vector3.new(0, math.sin(math.pi * progress) * orbit.Swell, 0)
 		-- w38: one eased yaw turn from his facing at the cue onto the lap, across the crouch and climb. The take showed a one-frame
 		-- 90-180 deg snap onto the launch line, and the climb's Y in that line froze the heading, then whipped it 44 deg a frame.
 		look = comeRound(orbit.Face, tangent, math.clamp(elapsed / orbit.Launch, 0, 1))
@@ -330,7 +352,9 @@ function Motion.step(id: number, now: number)
 		local u = math.clamp((now - (flight.BrakeStart :: number)) / math.max(flight.Start - (flight.BrakeStart :: number), 0.01), 0, 1)
 		point = flight.BrakeFrom:Lerp(flight.From, u * (2 - u))
 	end
-	e.Model:PivotTo(if look.Magnitude > 0.1 then CFrame.lookAt(point, point + Vector3.new(look.X, 0, look.Z)) else CFrame.new(point))
+	local nose = if flight.Lean or leaned[id] then lean(id, flight, point, now) else 0
+	local level = if look.Magnitude > 0.1 then CFrame.lookAt(point, point + Vector3.new(look.X, 0, look.Z)) else CFrame.new(point)
+	e.Model:PivotTo(if nose ~= 0 then level * CFrame.Angles(nose, 0, 0) else level)
 	if t >= 1 then Motion.cancel(id) end
 end
 -- Where a moving boss's lead-in brake ends (CharacterService.BrakeEnd), held off his target by his body's stop and inside his
@@ -358,8 +382,14 @@ function Motion.brakeFirst(id: number, to: Vector3, untilTime: number)
 end
 -- A felled body keeps the anchor settleCorpse gave it (F12: a Wyrm killed in flight was set on the
 -- floor, then this restored its pre-flight unanchored root and it fell through the arena).
-function Motion.cancel(id: number)
+-- `on`: another flight follows at once, so a body that points up or down goes on from there. Otherwise it lies level again.
+function Motion.cancel(id: number, on: boolean?)
 	local flight, e = flights[id], Characters.GetEntity(id)
+	if leaned[id] and not on then
+		leaned[id] = nil
+		local look = e and Vector3.new(e.Root.CFrame.LookVector.X, 0, e.Root.CFrame.LookVector.Z)
+		if e and look.Magnitude > 1e-3 then e.Model:PivotTo(CFrame.lookAt(e.Root.Position, e.Root.Position + look)) end
+	end
 	if flight and e then
 		if e.Fighter.State ~= "KO" then e.Root.Anchored = flight.Anchored end
 		Motion.own(e.Root)

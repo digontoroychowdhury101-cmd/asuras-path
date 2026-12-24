@@ -33,8 +33,8 @@ for _, step in Rules.Steps do
 	local text = Rules.text(step.Do, function(c) return InputMap.label(c, "Keyboard") end)
 	check(step.Id .. " names real keys", not string.find(text, "{", 1, true) and not string.find(text, "[?]", 1, true))
 end
-check("perilous step names the concrete inputs", Rules.text(Rules.Steps[8].Do, function(c) return InputMap.label(c, "Keyboard") end) == "When ▲ PERILOUS flashes, deflect with [F] or dodge with [Shift/Q].")
-check("air glide taught before bosses ask for it", string.find(Rules.Steps[10].Why, "Counter: Air Glide", 1, true) ~= nil)
+check("perilous step names the concrete inputs", Rules.text(Rules.Steps[8].Do, function(c) return InputMap.label(c, "Keyboard") end) == "When a red ! closes over it, deflect with [F] or dodge with [Shift/Q].")
+check("air glide taught before bosses ask for it", string.find(Rules.Steps[10].Why, require("../src/shared/BossEncounterRules").CounterCall["Air Glide"], 1, true) ~= nil)
 check("health ceiling and rally explained", string.find(Rules.Steps[6].Why, "ceiling", 1, true) and string.find(Rules.Steps[6].Why, "rest", 1, true))
 -- C3: a newcomer's AsuraAltars is the starting bonfire (comma list), so the card must still be due; any other altar ends it.
 check("stakes card due with only the bonfire and the glade kindled", Rules.onlyOpeningAltars("Altar_SanctuaryBonfire") and Rules.onlyOpeningAltars("Altar_SanctuaryBonfire,Altar_MonasteryGate") and Rules.onlyOpeningAltars("") and Rules.onlyOpeningAltars(nil))

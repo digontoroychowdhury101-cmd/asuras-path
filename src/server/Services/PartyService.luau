@@ -244,7 +244,7 @@ local function livingPosition(player: Player): Vector3?
 	if character and character:IsDescendantOf(workspace) then
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
 		local root = character:FindFirstChild("HumanoidRootPart")
-		if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
+		if humanoid and humanoid.Health > 0 and player:GetAttribute("AsuraDowned") ~= true and root and root:IsA("BasePart") then
 			return root.Position
 		end
 	end

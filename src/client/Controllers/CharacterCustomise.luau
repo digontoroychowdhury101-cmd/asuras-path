@@ -307,6 +307,7 @@ function Customise.Open(ui: any, input: any, camera: any, remote: RemoteEvent)
 		yaw += stick * Customise.TurnRate * dt
 		local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if body then camera.DialogueFrame = Customise.shot(body.CFrame, yaw) end
+		if ui.DeathShown then task.spawn(press, "Cancel") end -- a fallen player's Humanoid never says Died
 	end)
 	-- Dying closes the screen as a Cancel, so the death screen and its controls are never covered.
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")

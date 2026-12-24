@@ -2,8 +2,7 @@
 -- The victim of a killing finish (creator 15 Dec, "Kill outright") goes from its finisher pose straight into the KO
 -- fall: no idle or standing track plays between (16 Dec Play: the Unrelieved Guard stood upright for about 0.5 s as
 -- "DEFEATED" showed, because the victim clip is shorter than the 1.6 s execution and released the idle stance).
--- Covers an enemy with its own Death clip (the monk), a body with none (a player finished in a duel; EnemyDissolve or
--- the respawn takes it), and a survivor (a boss, or any foe under the old rule), who still stands back up as before.
+-- Covers an enemy with its own Death clip (the monk), a player (who falls whole and lies there until he wakes), and a survivor (a boss, or any foe under the old rule), who still stands back up as before.
 -- Real modules under Lune with engine services faked, as in test_alternate_heavy_clip; says nothing about the look.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -137,7 +136,7 @@ local function scene(catalog: any, definition: string?, heavyMove: string?)
 	local World = load("src/client/Controllers/WorldStateController.luau", catalog)
 	local PlaybackScale = load("src/client/Controllers/PlaybackScale.luau", catalog)
 	local ActorPose = load("src/client/Controllers/ActorPose.luau", catalog)
-	local Fighter = load("src/client/Controllers/FighterAnimations.luau", catalog, { Parent = { PlaybackScale = PlaybackScale, ActorPose = ActorPose } })
+	local Fighter = load("src/client/Controllers/FighterAnimations.luau", catalog, { Parent = { PlaybackScale = PlaybackScale, ActorPose = ActorPose, FallenArms = load("src/client/Controllers/FallenArms.luau", catalog) } })
 	local state = World.new(finder({ StateSnapshots = { OnClientEvent = quiet } }))
 	local fighter = Combat.new(1, "Unarmed", clock)
 	if heavyMove then
@@ -280,29 +279,213 @@ do
 end
 
 -------------------------------------------------------------------------------------------------
--- B. A body with no Death clip (a player finished in a duel), killed by the finish
+-- B. A player falls whole with his own clip and lies there (24 Dec: his clothes dropped through the ground and his bare head rolled off)
 -------------------------------------------------------------------------------------------------
+
+local DOWN = assert(Catalog.Player.Down.Custom, "the player's fall is published")
+local function knockedOut(s)
+	s.Fighter.Move, s.Fighter.ActiveHP = nil, 0
+	s.Fighter.State, s.Fighter.StateStart, s.Fighter.StateEnd = "KO", clock, math.huge
+	s.Publish()
+end
+
+do
+	local s = scene(Catalog, nil)
+	s.Entity.Root.AssemblyLinearVelocity = V3.new(0, 0, -30)
+	for _ = 1, 20 do
+		s.Entity.Root.CFrame *= CF.new(0, 0, -0.5)
+		s.Frame()
+	end
+	check("B-00 he was running, on a body clip of his own", list(playingIds(s)) ~= "" and not playingIds(s)[DOWN], list(playingIds(s)))
+	knockedOut(s)
+	s.Frame()
+	local down = s.Tracks[DOWN]
+	check("B-01 struck down on the run he falls from standing, and nothing else plays", list(playingIds(s)) == DOWN and down.TimePosition < 0.1, list(playingIds(s)))
+	for _ = 1, 210 do -- 3.5 s, until he wakes
+		s.Frame()
+	end
+	check("B-02 and lies still on the fall's last frame until he wakes", list(playingIds(s)) == DOWN and down.Speed == 0 and down.TimePosition >= down.Length - 0.1 and down.Played == 1,
+		("%s played %d at %.2f"):format(list(playingIds(s)), down.Played, down.TimePosition))
+	s.State:Destroy()
+end
+
+do
+	local s = scene(Catalog, nil)
+	knockedOut(s)
+	s.Frame()
+	local down = s.Tracks[DOWN]
+	while down.TimePosition < down.Length - 0.07 do s.Frame() end
+	down:Advance(0.2) -- one long frame runs the clip out
+	check("B-05 (the clip did run out)", not down.IsPlaying)
+	for _ = 1, 60 do s.Frame() end
+	check("B-05 one long frame at the end does not stand him back up", list(playingIds(s)) == DOWN and down.Speed == 0 and down.TimePosition >= down.Length - 0.1, list(playingIds(s)))
+	s.State:Destroy()
+end
+
+do -- a friend who comes near only now
+	local s = scene(Catalog, nil)
+	s.Fighter.Move, s.Fighter.ActiveHP = nil, 0
+	s.Fighter.State, s.Fighter.StateStart, s.Fighter.StateEnd = "KO", clock - 5, math.huge
+	s.Publish()
+	s.Frame()
+	check("B-06 a body met late lies there already", s.Tracks[DOWN].TimePosition >= s.Tracks[DOWN].Length - 0.1, s.Tracks[DOWN].TimePosition)
+	s.State:Destroy()
+end
 
 do
 	local s = scene(Catalog, nil)
 	finished(s, 0)
 	local at, what = runExecution(s, EXECUTION_FRAMES)
-	check("B-01 through the execution only the victim clip plays", at == nil, at and (("frame %d: %s"):format(at, what)))
-	s.Fighter.State, s.Fighter.StateStart, s.Fighter.StateEnd = "KO", clock, math.huge
-	s.Publish()
+	check("B-03 through a foe's finish only the victim clip plays", at == nil, at and (("frame %d: %s"):format(at, what)))
+	knockedOut(s)
+	s.Frame()
+	local down = s.Tracks[DOWN]
+	check("B-04 then he falls on from his knees", list(playingIds(s)) == DOWN and math.abs(down.TimePosition - 0.42 * down.Length) < 0.06, list(playingIds(s)))
+	s.State:Destroy()
+end
+
+do
+	Catalog.Player.Down.Custom = nil -- without the clip: the kneel is held, as before
+	local s = scene(Catalog, nil)
+	finished(s, 0)
+	runExecution(s, EXECUTION_FRAMES)
+	knockedOut(s)
 	for _ = 1, 30 do
 		s.Frame()
 	end
-	local ids = playingIds(s)
-	check("B-02 on KO the kneel is still held for the fold, and no idle plays", ids[VICTIM] and list(ids) == VICTIM, list(ids))
+	check("B-05 with no fall published the kneel is still held, and no idle plays", list(playingIds(s)) == VICTIM, list(playingIds(s)))
 	s.Fighter.State, s.Fighter.StateStart, s.Fighter.StateEnd = "Idle", clock, math.huge
 	s.Fighter.ActiveHP = s.Fighter.MaxHP
 	s.Publish()
 	for _ = 1, 10 do
 		s.Frame()
 	end
-	check("B-03 a body that rises on the same model lets the kneel go", not playingIds(s)[VICTIM], list(playingIds(s)))
+	check("B-06 a body that rises on the same model lets the kneel go", not playingIds(s)[VICTIM], list(playingIds(s)))
 	s.State:Destroy()
+	Catalog.Player.Down.Custom = DOWN
+end
+
+-- What he held comes to rest flat on the ground beside him, whichever weapon it is (his hands go down with the blade in them).
+do
+	roblox.implementProperty("BasePart", "LocalTransparencyModifier", function() return 0 end) -- the engine's own, never saved with a part
+	local rays = { hit = { Position = V3.new(0, 10, 0) } :: any }
+	local Services = { Workspace = { Raycast = function() return rays.hit end }, ServerStorage = roblox.Instance.new("Folder"),
+		ReplicatedStorage = finder({ AsurasPath = finder({ Simulation = finder({ WeaponSchema = Weapons }), Shared = finder({ GuardRoster = { WeaponMeshes = {} } }) }) }) }
+	local env = { game = { GetService = function(_, n) return assert(Services[n], n) end }, require = function(m) return m end, os = { clock = os.clock },
+		Vector3 = V3, CFrame = CF, Color3 = roblox.Color3, Enum = roblox.Enum, Instance = roblox.Instance, RaycastParams = { new = function() return {} end } }
+	local Models = luau.load(fs.readFile("src/server/Services/WeaponModels.luau"), { environment = env, debugName = "WeaponModels" })()
+	local Arms = luau.load(fs.readFile("src/client/Controllers/FallenArms.luau"), { environment = env, debugName = "FallenArms" })()
+	local function armed(id: string)
+		local model, hands = roblox.Instance.new("Model"), {}
+		local root = roblox.Instance.new("Part")
+		root.Size, root.CFrame, root.Parent = V3.new(2, 2, 1), CF.new(0, 13, 0) * CF.Angles(0, 0.7, 0), model
+		for n, name in { "RightHand", "LeftHand" } do
+			local hand = roblox.Instance.new("Part")
+			hand.Name, hand.Size = name, V3.new(0.8, 0.3, 0.8)
+			hand.CFrame, hand.Parent = root.CFrame * CF.new(if n == 1 then 1.5 else -1.5, -2, -1) * CF.Angles(-1, 0.4, 0.3), model
+			table.insert(hands, hand)
+		end
+		if not Models.attach(model, id) then
+			local part = Models.stockPart(id)
+			if part then
+				part.CFrame = hands[1].CFrame * CF.new(0, -hands[1].Size.Y * 0.5, -part.Size.Z * 0.5 + 0.4)
+				local weld = roblox.Instance.new("WeldConstraint")
+				weld.Part0, weld.Part1, weld.Parent = hands[1], part, part
+				part.Parent = model
+				Models.dress(part, id)
+			end
+		end
+		return model, root
+	end
+	local kinds = 0
+	for _, id in Weapons.WeaponKeys do
+		if id == "Unarmed" then continue end
+		kinds += 1
+		local model, root = armed(id)
+		rays.hit = nil
+		check("B-20 " .. id .. ": over a drop he does not leave it in the air", Arms.drop(model, root, 0) == nil)
+		rays.hit = { Position = V3.new(0, 10, 0) }
+		local drop = Arms.drop(model, root, 0)
+		check("B-21 " .. id .. ": he lets go", type(drop) == "table")
+		local moved = {}
+		for _, group in drop.Groups do for _, piece in group.Pieces do moved[piece.Part] = piece.Part.CFrame end end
+		check("B-22 " .. id .. ": it leaves the hand without a jump", not Arms.step(drop, 0) and (function()
+			for part, was in moved do if (part.Position - was.Position).Magnitude > 0.01 then return false end end
+			return true
+		end)())
+		check("B-23 " .. id .. ": and lies still after 0.3 s", Arms.step(drop, 0.31))
+		local low, high, near = math.huge, -math.huge, math.huge
+		for part, was in moved do
+			local own = { part }
+			for _, d in part:GetDescendants() do if d:IsA("BasePart") then table.insert(own, d) end end
+			for _, one in own do
+				local at = part.CFrame * was:ToObjectSpace(if one == part then was else one.CFrame) -- a fitting follows its blade (its weld)
+				local half = one.Size / 2
+				for x = -1, 1, 2 do for y = -1, 1, 2 do for z = -1, 1, 2 do
+					local p = at * V3.new(half.X * x, half.Y * y, half.Z * z)
+					low, high = math.min(low, p.Y), math.max(high, p.Y)
+					near = math.min(near, (p - root.Position).Magnitude)
+				end end end
+			end
+		end
+		check("B-24 " .. id .. ": on the ground, not in it, and no taller than it is thin", low >= 10 - 1e-3 and low < 10.1 and high < 12.1, ("%.2f to %.2f"):format(low - 10, high - 10))
+		check("B-25 " .. id .. ": within his reach", near < 6, near)
+	end
+	check("B-26 all eleven weapons", kinds == 11, kinds)
+	local bare, root = armed("Unarmed")
+	check("B-27 empty hands have nothing to let go of", Arms.drop(bare, root, 0) == false)
+end
+
+-- The server's half: joints kept, the Animator kept running, and the body held once it is down.
+do
+	local source = string.gsub(fs.readFile("src/server/CharacterService.luau"), "\r\n", "\n")
+	local bind = string.match(source, "local function bindModel%(.-\nend\n")
+	check("B-07 every fighter's joints outlive him, set as his body is bound", bind and string.find(bind, "humanoid.BreakJointsOnDeath = false", 1, true))
+	local kept = string.match(source, "local function mirrorHealth%(.-\nend\n")
+	local layer = string.match(source, "local function layDown%(.-\nend\n")
+	local aloft = false
+	local env = { airborne = function() return aloft end, math = math, Enum = roblox.Enum }
+	local mirror = luau.load(kept .. "return mirrorHealth", { environment = env, debugName = "mirrorHealth" })()
+	local lay = luau.load(layer .. "return layDown", { environment = env, debugName = "layDown" })()
+	local marked = string.find(bind, 'elseif e.Kind == "Player" and AnimationCatalog.Player.Down.Custom then\n\t\te.Model:SetAttribute("AsuraAuthoredDeath", true)', 1, true)
+	check("B-08 a player's body is marked as falling by its own clip", marked)
+	local function part() return { Anchored = false, CanCollide = true, CanQuery = true, CanTouch = true, AssemblyLinearVelocity = V3.zero, IsA = function(_, c) return c == "BasePart" end } end
+	local root, head, weld = part(), part(), { IsA = function() return false end }
+	local e = { Fighter = { State = "KO", ActiveHP = 0, MaxHP = 100 }, Humanoid = { MaxHealth = 100, Health = 40, GetState = function(self) return self.State end }, MirroredHealth = 40, Root = root,
+		Model = { GetAttribute = function() return true end, GetDescendants = function() return { root, head, weld } end } }
+	mirror(e)
+	check("B-09 his Humanoid keeps a hair of health, or his Animator stops", e.Humanoid.Health > 0 and e.Humanoid.Health < 0.05, e.Humanoid.Health)
+	aloft = true
+	lay(e)
+	check("B-10 over a drop he goes on falling", not root.Anchored and head.CanCollide)
+	aloft = false
+	root.AssemblyLinearVelocity = V3.new(9, 0, 0)
+	lay(e)
+	check("B-11 thrown back, he comes to rest first", not root.Anchored)
+	root.AssemblyLinearVelocity = V3.zero
+	e.Humanoid.State, root.CFrame = roblox.Enum.HumanoidStateType.Dead, { UpVector = V3.new(0, 1, 0) }
+	lay(e)
+	check("B-14 dead by Roblox's own reset, he is not held upright", not root.Anchored)
+	root.CFrame = { UpVector = V3.new(0.98, 0.2, 0) }
+	lay(e)
+	check("B-15 but once he has tipped over", root.Anchored)
+	root.Anchored, head.CanCollide, head.CanQuery, head.CanTouch = false, true, true, true
+	e.Humanoid.State, root.CFrame = roblox.Enum.HumanoidStateType.Running, { UpVector = V3.new(0, 1, 0) }
+	lay(e)
+	check("B-12 then he is held where he lies and blocks nobody", root.Anchored and not head.CanCollide and not head.CanQuery and not head.CanTouch)
+	local defeat = string.match(source, "local function handleDefeat%(.-\nend\n")
+	local lays, duel = string.find(defeat, "\tlayDown(e)\n", 1, true), string.find(defeat, "if e.Duel then", 1, true)
+	check("B-13 in a duel too", lays and duel and lays < duel)
+end
+
+-- Nothing may wait for a fallen player's Humanoid to say Died, or read his health as life.
+do
+	local function read(path) return fs.readFile(path) end
+	check("B-14 his death ends the crossing, the looks screen, a bell pull and a bell call",
+		string.find(read("src/client/Controllers/EndingController.luau"), 'if self.Ui.DeathShown then self:Stop("Interrupted")', 1, true)
+		and string.find(read("src/client/Controllers/CharacterCustomise.luau"), 'if ui.DeathShown then task.spawn(press, "Cancel")', 1, true)
+		and string.find(read("src/server/Services/BellService.luau"), 'player:GetAttribute("AsuraDowned") == true', 1, true)
+		and string.find(read("src/server/Services/PartyService.luau"), 'player:GetAttribute("AsuraDowned") ~= true', 1, true))
 end
 
 -------------------------------------------------------------------------------------------------

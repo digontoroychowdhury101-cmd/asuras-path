@@ -58,22 +58,27 @@ end
 function Loot.Claim(player: Player,id: string)
  local c=Catalog.Caches[id];local e=canClaim(player.UserId)
  if not c or not e or (e.Root.Position-Vector3.new(c.X,c.Y,c.Z)).Magnitude>10 then return end
+ local had: {string}={} -- what the player owned before: the card must not call it new
+ local before=Persistence.Get(player.UserId);local i=before and before.souls.inventory
+ if i then
+  for _,s in c.Spells do if i.spells[s] then table.insert(had,s) end end
+  for _,w in {c.Weapon,table.unpack(c.Extras or {})} do if i.weapons and i.weapons[w] then table.insert(had,w) end end
+ end
  local claimed=transact(player,function(i: any,profile: any)
   local live=canClaim(player.UserId);assert(live and (live.Root.Position-Vector3.new(c.X,c.Y,c.Z)).Magnitude<=10,"Too far from cache")
   local ok,reason=Inventory.claim(i,id);assert(ok,reason) -- refuses a second claim, so the materials below are paid once
   local m=profile.inventory.Materials
   for material,count in c.Materials or {} do m[material]=math.min(9007199254740991,(m[material] or 0)+count) end
  end)
- if claimed and player.Parent and c.Materials then
-  for material,count in c.Materials do Characters.Cue("MaterialFound",player.UserId,{material=material,count=count}) end
- end
+ if claimed and player.Parent then Characters.Cue("MaterialFound",player.UserId,{message=Catalog.FoundLines[id],cache=id,had=had}) end
 end
 function Loot.Forge(player: Player,id: string)
  local e=available(player.UserId);if not e or not nearSmith(e) then result(player,false,"Visit Master Smith Gao in the Loggia");return end
- transact(player,function(i: any)
+ local forged=transact(player,function(i: any)
   local live=available(player.UserId);assert(live and nearSmith(live),"Visit Master Smith Gao")
   local ok,reason=Inventory.forge(i,id);assert(ok,reason)
  end)
+ if forged and player.Parent then Characters.Cue("MaterialFound",player.UserId,{message=Catalog.Recipes[id].Name.." is yours. Ready it in the Arsenal.",recipe=id}) end
 end
 local function useTalisman(player: Player)
  local id=player.UserId;local e=available(id)

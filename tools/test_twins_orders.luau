@@ -162,6 +162,7 @@ do
 		toCFrame = function(p) return CF.new(p.X, p.Y, p.Z) * CF.Angles(0, math.rad(p.Yaw or 0), 0) end,
 		setMode = function(agent, mode, t) agent.Mode, agent.ModeSince = mode, t end,
 		isTargetable = function() return true end, clearThreat = function() end,
+		workspace = { GetAttribute = function() return nil end }, -- no switch is on (AsuraSkarnStorm)
 	}
 	local api = luau.load(chunk, { debugName = "AIService slices", environment = env })()
 	AIService.onEvent, AIService.onRemoved, AIService.updatePartyScale = api.onEvent, api.onRemoved, api.updatePartyScale

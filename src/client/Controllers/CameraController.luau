@@ -16,6 +16,7 @@ local Portrait = require(script.Parent.PortraitCamera)
 local Effects = require(Shared:WaitForChild("Shared"):WaitForChild("EffectsPreference") :: ModuleScript) :: any
 local Strike = require(Shared:WaitForChild("Simulation"):WaitForChild("StrikeGeometry") :: ModuleScript)
 local Clearance = require(script.Parent.CameraClearance)
+local Bodies = require(Shared:WaitForChild("Shared"):WaitForChild("BossBodies") :: ModuleScript) :: any
 
 type WorldState = WorldState.WorldState
 type Entity = WorldState.Entity
@@ -43,7 +44,7 @@ local BIG_ROOM = 8 -- studs further back per 1 of scale over 1, for a big boss c
 local BIG_NEAR, BIG_FAR = 9, 13 -- all of it within the first, none past the second
 local BIG_ABOVE = 4 -- studs per 1 of scale: higher than this he is flying over, not standing beside the player
 local LOCK_RANGE = 60
-local LOCK_BREAK_RANGE = 80
+local LOCK_BREAK_RANGE = 80 -- not for the boss of the player's own fight: Skarn's lap runs 180 studs out (sameFight)
 -- shortcut: a raised guard ignores a foe whose middle is further above or below than this, as on another floor (studs).
 -- A giant's middle is higher; measure from his feet before Flow reaches the bosses.
 local GUARD_HEIGHT = 6
@@ -54,7 +55,11 @@ local PITCH_MIN, PITCH_MAX = math.rad(-70), math.rad(55)
 local LOCK_STAND, LOCK_LOOK = math.rad(4), math.rad(18)
 -- Nearly over his head a foe would still leave the top of the picture. Then the lens comes in close and tilts on, as far as keeps
 -- it off the ground: LOCK_CLOSE studs behind him, LOCK_STEEP up, the foe no more than LOCK_TOP over the middle.
-local LOCK_CLOSE, LOCK_STEEP, LOCK_TOP = 9, math.rad(36), math.rad(29)
+local LOCK_CLOSE, LOCK_STEEP, LOCK_TOP = 9, math.rad(36), math.rad(32)
+-- A foe far off (from LOCK_RANGE on, wholly LOCK_FAR further out) is looked up at no more than puts him this high over the
+-- middle, just under the boss's bar: the player and the ground he stands on, where the marks appear, stay in the picture.
+local LOCK_FAR, LOCK_FAR_TOP = 40, math.rad(18)
+local OVER_UP, OVER_DOWN = 12, 4 -- the spring's pace: up in time to miss a sweeping neck, down without a bob
 -- A foe who runs past you is suddenly behind you: the view comes round to him in half a second, not in a tenth.
 local LOCK_TURN = math.rad(400) -- per second
 local LOCK_LEAD = math.rad(24)
@@ -114,6 +119,7 @@ type Fields = {
 	Sensitivity: number,
 	FovPunch: Spring,
 	Crane: Spring, -- extra downward pitch while the boom is squeezed (CameraClearance.crane)
+	Over: Spring, OverBack: Spring, -- the rise and the step back that keep the lens out of a big boss (CameraClearance.over)
 	BoomRatio: number,
 	FovClamp: number,
 	Shake: Vector3,
@@ -212,7 +218,7 @@ function Controller.new(state: WorldState): CameraController
 		Gliding = false, Sliding = false, SlideTurn = 0,
 		Sensitivity = 1,
 		FovPunch = spring(0),
-		Crane = spring(0), BoomRatio = 1,
+		Crane = spring(0), Over = spring(0), OverBack = spring(0), BoomRatio = 1,
 		FovClamp = 0,
 		Shake = Vector3.zero,
 		ShakeVelocity = Vector3.zero,
@@ -246,6 +252,12 @@ local function targetPoint(entity: Entity): Vector3?
 	return root.Position + Vector3.new(0, height, 0)
 end
 
+-- Whether he is the boss of the fight the player is in: then he can be locked, and stays locked, however far he flies.
+local function sameFight(entity: Entity): boolean
+	local fight = if entity.Boss then Players.LocalPlayer:GetAttribute("AsuraEncounter") else nil
+	return fight ~= nil and entity.Model:GetAttribute("AsuraEncounter") == fight
+end
+
 function Controller.Candidates(self: CameraController): { Entity }
 	local own = self.State:Own()
 	local origin = if own and own.Root then own.Root.Position else self.Camera.CFrame.Position
@@ -253,7 +265,7 @@ function Controller.Candidates(self: CameraController): { Entity }
 	for _, entity in self.State.Entities do
 		if self.State:IsHostile(entity) and self.State:IsAlive(entity) and entity.Root then
 			local root = entity.Root :: BasePart
-			if (root.Position - origin).Magnitude <= LOCK_RANGE then
+			if (root.Position - origin).Magnitude <= LOCK_RANGE or sameFight(entity) then
 				local at, onScreen = self.Camera:WorldToViewportPoint(root.Position)
 				if onScreen or (self.Locked and at.Z > 0) then -- locked on, a foe just past the picture's edge can still be switched to
 					table.insert(list, entity)
@@ -461,19 +473,25 @@ local function probeFilter(self: Fields, params: RaycastParams)
 	end
 end
 
--- The hostile, living bodies other than the player's own, written into one list reused every frame.
+-- The hostile, living bodies other than the player's own, written into one list reused every frame. A fallen beast or giant
+-- stays in it, marked Dead, while his body is there: only the lens still keeps out of him.
 local function hostileBodies(self: Fields, own: Entity): { Clearance.Body }
 	local bodies, count = self.Bodies, 0
 	for _, entity in self.State.Entities do
 		local root = entity.Root
-		if root and entity ~= own and self.State:IsHostile(entity) and self.State:IsAlive(entity) then
+		if not root or entity == own or not self.State:IsHostile(entity) then continue end
+		local shape = if entity.Boss then Bodies.Shapes[entity.Model:GetAttribute("AsuraBody")] else nil
+		local dead = not self.State:IsAlive(entity)
+		if not dead or shape and entity.Model.Parent then
 			count += 1
 			local body = bodies[count]
 			if body then
 				body.Model, body.Root, body.Locked, body.Boss = entity.Model, root, entity.Id == self.Locked, entity.Boss
 			else
-				bodies[count] = { Model = entity.Model, Root = root, Locked = entity.Id == self.Locked, Boss = entity.Boss }
+				body = { Model = entity.Model, Root = root, Locked = entity.Id == self.Locked, Boss = entity.Boss }
+				bodies[count] = body
 			end
+			body.Shape, body.Dead = shape, dead
 		end
 	end
 	while #bodies > count do
@@ -486,7 +504,7 @@ end
 local function bigDistance(bodies: { Clearance.Body }, at: Vector3): number
 	local furthest = 0
 	for _, body in bodies do
-		if body.Boss and not body.Locked then
+		if body.Boss and not body.Locked and not body.Dead then
 			local flat = Vector3.new(body.Root.Position.X - at.X, 0, body.Root.Position.Z - at.Z).Magnitude
 			local scale = if flat < BIG_FAR then body.Model:GetScale() else 1
 			if scale > 1 and body.Root.Position.Y - at.Y < BIG_ABOVE * scale then
@@ -524,11 +542,12 @@ function Controller.Update(self: CameraController, dt: number)
 	end
 	if root ~= self.FollowRoot then
 		followRoot(self, root)
+		self.Over, self.OverBack = spring(0), spring(0)
 	end
 
 	local target = self:LockedEntity()
 	if self.Locked and (not target or not self.State:IsAlive(target) or not target.Root
-		or ((target.Root :: BasePart).Position - root.Position).Magnitude > LOCK_BREAK_RANGE) then
+		or ((target.Root :: BasePart).Position - root.Position).Magnitude > LOCK_BREAK_RANGE and not sameFight(target)) then
 		self:SetLock(nil)
 		target = nil
 	end
@@ -575,6 +594,9 @@ function Controller.Update(self: CameraController, dt: number)
 			self.TargetPitch = steep
 			desiredDistance += (LOCK_CLOSE - desiredDistance) * math.min((steep - LOCK_LOOK) / (LOCK_STEEP - LOCK_LOOK) * 2, 1)
 		end
+		local out = flat.Magnitude * 2
+		local low = math.clamp(math.atan2(elevation, out) - LOCK_FAR_TOP, DEFAULT_PITCH, LOCK_LOOK)
+		self.TargetPitch += math.min(low - self.TargetPitch, 0) * math.clamp((out - LOCK_RANGE) / LOCK_FAR, 0, 1)
 		omega = CORRECTION_SPEED * TRAUMA_DRAG[self.HeadTier]
 		if humanoid then
 			humanoid.AutoRotate = false
@@ -657,11 +679,28 @@ function Controller.Update(self: CameraController, dt: number)
 	local plainHit = Workspace:Spherecast(pivot + plainOrigin, PROBE_RADIUS, plainBoom, params)
 	self.BoomRatio = if plainHit then plainHit.Distance / math.max(plainBoom.Magnitude, 1e-3) else 1
 	stepSpring(self.Crane, Clearance.crane(self.BoomRatio), 6, dt)
-	local pitch = math.max(self.Pitch.Value - self.Crane.Value, PITCH_MIN)
+	local craned = self.Pitch.Value - self.Crane.Value
+	local reach = math.min(self.Distance.Value + self.Room.Value, self.Occluded) -- a wall behind the player already holds it in
+	local clear: number? = nil
+	local over, back = Clearance.over(bodies, root.Position, function(rise: number, away: number): Vector3
+		if not clear then -- a big boss is near: how far the lens could step back before a wall
+			local way = CFrame.fromEulerAnglesYXZ(stand(math.max(craned, PITCH_MIN)), heading, 0)
+			local start = way:VectorToWorldSpace(Vector3.new(shoulder * 0.35, 0, 0))
+			local behind = way:VectorToWorldSpace(Vector3.new(shoulder, 0, self.Distance.Value + self.Room.Value + Clearance.OverBacks[#Clearance.OverBacks])) - start
+			local hit = Workspace:Spherecast(pivot + start, PROBE_RADIUS, behind, params)
+			clear = if hit then math.max(hit.Distance - 0.15, 0.5) else math.huge
+		end
+		return pivot + CFrame.fromEulerAnglesYXZ(stand(math.max(craned - rise, PITCH_MIN)), heading, 0):VectorToWorldSpace(Vector3.new(shoulder, 0, math.min(reach + away, clear :: number)))
+	end, self.Over.Value, self.OverBack.Value, dt)
+	local stepped = self.OverBack.Value
+	stepSpring(self.OverBack, back, if back > stepped then OVER_UP else OVER_DOWN, dt)
+	self.Occluded += math.max(self.OverBack.Value - stepped, 0) -- at once: the slow way back out is for walls, and a wall still stops it below
+	stepSpring(self.Over, over, if over > self.Over.Value then OVER_UP else OVER_DOWN, dt)
+	local pitch = math.max(craned - self.Over.Value, PITCH_MIN)
 	local rotation = CFrame.fromEulerAnglesYXZ(pitch + swayPitch, heading, self.Roll + swayRoll + self.MovementTilt.Value)
 	local boom = CFrame.fromEulerAnglesYXZ(stand(pitch) + swayPitch, heading, self.Roll + swayRoll + self.MovementTilt.Value)
 	local origin = pivot + boom:VectorToWorldSpace(Vector3.new(shoulder * 0.35, 0, 0))
-	local desired = pivot + boom:VectorToWorldSpace(Vector3.new(shoulder, 0, self.Distance.Value + self.Room.Value))
+	local desired = pivot + boom:VectorToWorldSpace(Vector3.new(shoulder, 0, self.Distance.Value + self.Room.Value + self.OverBack.Value))
 
 	local offset = desired - origin
 	local length = offset.Magnitude
@@ -723,8 +762,11 @@ function Controller.Heading(self: CameraController): CFrame
 	local own, target = self.State:Own(), self:LockedEntity()
 	local root, look = own and own.Root, view.LookVector * Vector3.new(1, 0, 1)
 	if not root or look.Magnitude < 1e-3 or self.BossShotState or self.DialogueFrame then return view end
-	local to = if target and target.Root then ((target.Root :: BasePart).Position - root.Position) * Vector3.new(1, 0, 1) else Vector3.zero
-	local yaw: number? = if to.Magnitude >= 1 then yawOf(to)
+	local up = if target and target.Root then (target.Root :: BasePart).Position - root.Position else Vector3.zero
+	local to = up * Vector3.new(1, 0, 1)
+	-- flying straight over the player he turns the line to him round in a frame: the way the lens is turned holds until it has come round
+	local yaw: number? = if self.Aloft and (to.Magnitude < up.Y / 2 or math.abs(wrap(yawOf(to) - self.Yaw.Value)) > math.rad(10)) then self.Yaw.Value
+		elseif to.Magnitude >= 1 then yawOf(to)
 		elseif self.Return or math.abs(self.SideYaw.Value) + math.abs(self.Centre.Value) > 0.01 then self.Yaw.Value else nil
 	if not yaw then return view end
 	return CFrame.new(view.Position) * CFrame.Angles(0, wrap(yaw - yawOf(look)), 0) * view.Rotation

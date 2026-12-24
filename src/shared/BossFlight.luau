@@ -93,9 +93,9 @@ Flight.Fallback = table.freeze({ FlyForward = "Hover", FlyBankLeft = "GlideBankL
 Flight.Beating = table.freeze({ Hover = true, FlyForward = true, FlyBankLeft = true, FlyBankRight = true, Glide = true, GlideBankLeft = true,
 	GlideBankRight = true } :: { [string]: boolean })
 
--- The server anchors a flying body for its whole flight, and also for the two sweeps it makes standing on its paws, so an anchored
--- root alone does not mean aloft. `was`: the last answer, held while he is still anchored after the move's name is cleared.
-local STANDING = { Tail = true, WingSweep = true } -- AsuraBossAttack of AzureTail and WingSweep
+-- The server anchors a flying body for its whole flight, and also for the two sweeps it makes standing on its paws and for the storm's
+-- rest (AsuraResting, passed here as "Rest"), so an anchored root alone does not mean aloft. `was`: the last answer, held while he is still anchored after the move's name is cleared.
+local STANDING = { Tail = true, WingSweep = true, Rest = true } -- AsuraBossAttack of AzureTail and WingSweep
 function Flight.standing(was: boolean?, attack: any, anchored: boolean): boolean
 	if attack == nil then return was == true and anchored end
 	return STANDING[attack] == true

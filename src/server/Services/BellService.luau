@@ -108,7 +108,7 @@ local function bind(model: Instance)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") then
+		if not humanoid or humanoid.Health <= 0 or player:GetAttribute("AsuraDowned") == true or not root or not root:IsA("BasePart") then
 			return
 		end
 		if (root.Position - part.Position).Magnitude > prompt.MaxActivationDistance + 4 then

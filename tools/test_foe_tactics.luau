@@ -502,7 +502,7 @@ do -- the word is over his hand on the very tick he begins to count how long it 
 	-- step away on that tick hid it for the whole count
 	for ticks = 1, 60 do
 		local s = stage()
-		s.run(ticks * Sim.TICK)
+		s.Now = 127.5 + ticks * Sim.TICK -- only as the clock nears a power of two do those sums round the wrong way
 		s.Mind.Hand, s.Mind.HandFrom, s.Mind.HandUntil, s.Mind.Shown, s.Mind.NextAt = "Listening", s.Now - 0.1, s.Now + 5, false, s.Now + 60
 		s.run(Sim.TICK)
 		assert(s.Mind.Shown and s.Stance == "Listening", "he counts, and nothing shows it")

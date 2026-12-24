@@ -28,6 +28,10 @@ OWN_CAMERA = "--own-camera" in ARGS
 AT = ARGS.pop(ARGS.index("--at") + 1) if "--at" in ARGS else "origin/ux/onboarding-overhaul"
 WANTED = [a for a in ARGS if not a.startswith("--")] or list(CLIPS)
 assert all(name in CLIPS for name in WANTED), "clips: " + ", ".join(CLIPS)
+if stray := [a for a in ARGS if a.startswith("--") and a not in ("--dry", "--own-camera")]:
+    raise SystemExit(f"{' '.join(stray)}: only --at COMMIT, --dry and --own-camera are known")
+if "ASURA_TICKET" not in os.environ:  # 24 Dec: a stray --help started a take beside another chat's film
+    raise SystemExit("through the job queue only: tools/job_queue.py add --kind film ...")
 CLEAR = 60  # percent of him in view within 6 studs, or the clip is void
 RISE = 3  # the camera is rolling before he rises, so the clip opens on an empty yard
 

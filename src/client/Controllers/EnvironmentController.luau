@@ -149,8 +149,10 @@ function Controller.Update(self: any, dt: number)
 	local definition = if boss ~= "" then World.Bosses[boss] else nil
 	local arena = if definition then definition.Region else nil
 	local key = Profiles.resolve(region, boss ~= "" and alive, self.Phase, arena)
+	local far = World.awayAt and World.awayAt(p.X, p.Y, p.Z) -- a place off the map has its own light, whatever the weather and the hour at home
+	if far then key = Profiles.far(far.Look, boss ~= "" and alive, self.Phase) end
 	-- Open overworld: the composed biome/time/weather profile (nil in the lobby, the domain and fights, which keep the keyed path below).
-	local composed = if self.Weather then self.Weather:Profile(if boss ~= "" and alive then { Phase = self.Phase, Arena = arena } else nil) else nil
+	local composed = if self.Weather and not far then self.Weather:Profile(if boss ~= "" and alive then { Phase = self.Phase, Arena = arena } else nil) else nil
 	local cave = (if self.Weather then self.Weather.Cavern or 0 else 0) >= 0.5
 	local leavingCave = self.Cave == true and not cave
 	setCave(self, cave)

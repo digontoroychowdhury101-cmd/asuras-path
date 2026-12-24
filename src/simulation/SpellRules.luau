@@ -39,7 +39,8 @@ function Rules.status(target: any,id: string,now: number)
  local s=assert(Spells.get(id))
  target.Stamina=math.max(0,target.Stamina-s.Status.Drain)
  if s.Status.Root>0 then target.RootUntil=math.max(target.RootUntil,now+s.Status.Root) end
- if s.Status.Interrupt and target.State~="KO" and target.State~="StanceBroken" and target.State~="DeathblowVictim" then
+ -- Firm below 1: a single blow does not stop it, a spell that interrupts does. Firm 1: nothing does but a broken stance (Hester's eclipse).
+ if s.Status.Interrupt and (target.Firm or 0)<1 and target.State~="KO" and target.State~="StanceBroken" and target.State~="DeathblowVictim" then
   target.Move=nil;target.Sprinting=false;target.State="Hitstun";target.StateStart=now;target.StateEnd=now+Rules.InterruptSeconds
  end
 end

@@ -47,7 +47,7 @@ function Bars.step(view: View, dt: number, locked: any?, focus: any?)
 	local count = 0
 	for _, entity in state.Entities do
 		local snapshot = entity.Snapshot
-		if entity ~= own and not entity.Boss and entity.Root and snapshot and state:IsAlive(entity) and state:IsHostile(entity) and origin then
+		if entity ~= own and not entity.Boss and entity.Root and snapshot and (entity.HeldHP or state:IsAlive(entity)) and state:IsHostile(entity) and origin then
 			local distance = (entity.Root.Position - origin).Magnitude
 			if distance <= SHOW_RANGE or entity == locked then
 				seen[entity] = true
@@ -83,7 +83,7 @@ function Bars.step(view: View, dt: number, locked: any?, focus: any?)
 			plate.Gui.Adornee = entity.Root
 		end
 		local snapshot = entity.Snapshot
-		local ratio = math.clamp(snapshot.ActiveHP / math.max(snapshot.MaxHP, 1), 0, 1)
+		local ratio = math.clamp((entity.HeldHP or snapshot.ActiveHP) / math.max(snapshot.MaxHP, 1), 0, 1)
 		-- The damage trail keeps draining while the plate is hidden.
 		plate.Trailing = if plate.Trailing > ratio then math.max(ratio, plate.Trailing - TRAIL_SPEED * dt) else ratio
 		if placement.Mode ~= "Hidden" then

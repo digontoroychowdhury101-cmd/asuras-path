@@ -18,6 +18,7 @@ Spacing.AllyGap = 3.4 -- two foes closing on one target keep at least this far a
 -- TurnMax, so a player who stunlocks one foe still has the other to answer.
 Spacing.TurnGap = 0.8
 Spacing.TurnMax = 3.0
+Spacing.TurnPass = 0.4 -- a Twin who has struck waits this much longer than his brother
 -- A blow opened on a target whose back is turned lands no sooner than this after its warning: time to see the mark at the
 -- screen's edge (EdgeMarks) and step aside or turn round.
 Spacing.RearLead = 0.6

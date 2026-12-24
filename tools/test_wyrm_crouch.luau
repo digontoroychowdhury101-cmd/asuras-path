@@ -26,7 +26,7 @@ check("Orbit, StormVanish and HeavenlyBreathRun crouch 0.35 s", moves.Orbit.Crou
 local others = 0
 for boss, list in Catalog do
 	if type(list) == "table" then
-		for _, a in list do if type(a) == "table" and a.Crouch ~= nil and boss ~= "Wyrm" then others += 1 end end
+		for _, a in list do if type(a) == "table" and a.Crouch ~= nil and boss ~= "Wyrm" and boss ~= "WyrmStorm" then others += 1 end end
 	end
 end
 check("no other boss's move carries a crouch", others == 0, others)
@@ -159,6 +159,50 @@ for t = 10, 11.14, 1 / 60 do
 end
 check("no tick turns him more than 6 degrees", worst < 6 and worst > 3, worst)
 check("and he stays on the floor", near(entity.Root.Position.Y, GROUND.Y))
+-- The storm's flights (24 Dec 2026): the lap swells over its height, his body points along the way, never jerks, and lies level as he lands.
+do
+	local function nose(): number return math.deg(math.asin(math.clamp(entity.Root.CFrame.LookVector.Y, -1, 1))) end
+	stand(GROUND)
+	local impact = Real.orbit(7, CENTER, 200, 0.25, 60, 200, 0.35, 35)
+	Real.lean(7, math.rad(35))
+	local top, up, down, jerk, was, t = 0, 0, 0, 0, 0, 200
+	local function fly(to: number)
+		while t < to - 1e-6 do
+			t += 1 / 60
+			Real.step(7, t)
+			top = math.max(top, entity.Root.Position.Y)
+			up, down, jerk, was = math.max(up, nose()), math.min(down, nose()), math.max(jerk, math.abs(nose() - was)), nose()
+		end
+	end
+	fly(impact - 0.5)
+	check("the lap climbs 35 studs over its height by its middle", near(top, 53 + 35, 0.5), top)
+	check("nose up in the climb, down in the sinking half, never past 35 degrees", up > 20 and up <= 35.01 and down < -4 and down >= -35.01, string.format("%.1f %.1f", up, down))
+	fly(impact - 1 / 60)
+	local before = nose()
+	Real.begin(7, "Aerial", V3.new(0, 14, 60), t, t + 1.3, 0)
+	Real.carry(7, V3.new(0, 0, 60))
+	Real.lean(7, math.rad(35))
+	local start = t
+	fly(t + 1 / 60)
+	check("the dive goes on from the lap's attitude", math.abs(nose() - before) < 2.6, nose() - before)
+	fly(start + 0.8)
+	check("he dives nose down", down < -15, down)
+	fly(start + 1.31)
+	check("and lies level when he lands", math.abs(nose()) < 1, nose())
+	check("his nose never jerks: 140 degrees a second at most", jerk <= 140 / 60 + 0.05, jerk)
+	stand(GROUND)
+	Real.orbit(7, CENTER, 200, 0.25, 60, 300, 0.35, 35)
+	Real.lean(7, math.rad(35))
+	t, was = 300, 0
+	fly(301.5)
+	check("broken off in the climb he lies level at once", math.abs(nose()) > 5 and (function() Real.cancel(7); return math.abs(nose()) < 0.01 end)())
+	stand(GROUND)
+	Real.orbit(7, CENTER, 200, 0.25, 60, 400, 0.35)
+	t, was, top, up, down = 400, 0, 0, 0, 0
+	fly(405)
+	check("without the storm every flight stays level and at one height, as ever", up < 0.01 and down > -0.01 and top <= 53.001, string.format("%.2f %.2f %.1f", up, down, top))
+	Real.cancel(7)
+end
 for _, id in { "AzureTail", "WingSweep" } do
 	table.clear(turns)
 	play(moves[id])

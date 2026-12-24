@@ -26,7 +26,8 @@ function Clearance.covers(root: CFrame, lo: Vector3, hi: Vector3, lens: Vector3,
 	return Clearance.crosses(root:PointToObjectSpace(lens), root:PointToObjectSpace(player), lo, hi, pad)
 end
 
-export type Body = { Model: Model, Root: BasePart, Locked: boolean, Boss: boolean? }
+type Shape = { Capsules: { { A: { number }, B: { number }, Radius: number } }, Reach: number } -- BossBodies.Shape
+export type Body = { Model: Model, Root: BasePart, Locked: boolean, Boss: boolean?, Shape: Shape?, Dead: boolean? }
 
 -- A body that has faded and is still in the fight. Its BaseParts stay cached until one joins or leaves
 -- the model. A fade covers the parts drawn (Transparency below 1) when it begins, and they are written
@@ -172,6 +173,7 @@ function Clearance.step(bodies: { Body }, cameraPosition: Vector3, playerPositio
 	table.clear(sights)
 	local toPlayer = (playerPosition - cameraPosition).Magnitude
 	for _, body in bodies do
+		if body.Dead then continue end
 		local model, position = body.Model, body.Root.Position
 		if (position - playerPosition).Magnitude <= Clearance.Range then
 			table.insert(sights, position)
@@ -180,7 +182,7 @@ function Clearance.step(bodies: { Body }, cameraPosition: Vector3, playerPositio
 		end
 		local record = records[model]
 		local toBody = (position - cameraPosition).Magnitude
-		local front = Clearance.shouldFade(toBody, toPlayer, (position - playerPosition).Magnitude, body.Locked)
+		local front = Clearance.shouldFade(toBody, toPlayer, (position - playerPosition).Magnitude, body.Locked or body.Shape ~= nil and not Clearance.hides(cameraPosition, playerPosition))
 		if front or (record and next(record.Pieces)) then
 			record = record or track(model)
 			if (record :: Record).Stale then refresh(model, body.Root, record :: Record) end
@@ -205,7 +207,131 @@ function Clearance.step(bodies: { Body }, cameraPosition: Vector3, playerPositio
 	end
 end
 
+-- The lens stays out of a boss bigger than the view (film 276: half a second among Skarn's loose horns and wing skin, his
+-- neck being as high as the lens): it rises over him and steps back.
+-- He is never drawn see-through for it; only while he hides the player from a lens that has not risen (`hides`).
+Clearance.OverMax, Clearance.OverStep = math.rad(50), math.rad(10) -- how far it may rise, and how finely that is searched
+Clearance.OverBacks = { 0, 4, 8 } -- studs it may step back: under his belly there is no way up alone
+Clearance.OverRoom = 1.5 -- studs of air wanted between the lens and his body
+Clearance.OverLead = 0.2 -- seconds ahead his own movement counts: he sweeps past faster than a calm lens can climb
+local OVER_NEAR = 24 -- studs beyond his reach within which the lens could touch him
+local OVER_RISEN = math.rad(12) -- from here on he is seen from above
+local OVER_JUMP = 20 -- studs in one frame: he vanished and came back elsewhere, which is no speed
+type Point = { Bone: Bone?, At: Vector3, Now: Vector3?, Speed: Vector3 }
+type Flesh = { Shape: Shape, Skin: Instance?, Points: { Point }, Retry: number }
+local flesh: { [Model]: Flesh } = setmetatable({}, { __mode = "k" }) :: any
+local froms: { Vector3 }, tos: { Vector3 }, radii: { number } = {}, {}, {} -- this frame's capsules, now and ahead
+local risen = false -- the lens looks down over him, or is about to
+
+-- Each capsule end rides the joint nearest to it in the bind pose, read from the joints' own offsets whatever clip plays now.
+-- Without joints (not streamed in yet, or a body of loose parts) it rides the root.
+local function bind(body: Body, shape: Shape, skin: Instance?): Flesh
+	local root, scale = body.Root.CFrame, body.Model:GetScale()
+	local joints: { { Bone: Bone, Rest: CFrame } } = {}
+	for _, bone in if skin then skin:GetDescendants() else {} do
+		if bone:IsA("Bone") then
+			local rest, node = CFrame.identity, bone :: Instance?
+			while node and node:IsA("Bone") do
+				rest = node.CFrame * rest
+				node = node.Parent
+			end
+			if node and node:IsA("BasePart") then table.insert(joints, { Bone = bone, Rest = root:ToObjectSpace(node.CFrame) * rest }) end
+		end
+	end
+	local points: { Point } = {}
+	for _, capsule in shape.Capsules do
+		for _, e in { capsule.A, capsule.B } do
+			local at, best, least = Vector3.new(e[1], e[2], e[3]) * scale, nil, math.huge
+			for _, joint in joints do
+				local gap = (joint.Rest.Position - at).Magnitude
+				if gap < least then best, least = joint, gap end
+			end
+			table.insert(points, { Bone = if best then best.Bone else nil, At = if best then best.Rest:PointToObjectSpace(at) else at, Speed = Vector3.zero })
+		end
+	end
+	return { Shape = shape, Skin = skin, Points = points, Retry = if #joints > 0 then math.huge else 1 }
+end
+
+local function gap(lens: Vector3): number
+	local least = math.huge
+	for i, from in froms do
+		local along, off = tos[i] - from, lens - from
+		local t = math.clamp(off:Dot(along) / math.max(along:Dot(along), 1e-6), 0, 1)
+		least = math.min(least, (off - along * t).Magnitude - radii[i])
+	end
+	return least
+end
+
+-- How far the lens should rise (radians) and step back (studs) to stand clear of the big bosses near the player, 0 and 0
+-- for not at all. `place` gives the lens's spot for a rise and a step back; `rises` and `backs` are where it is now.
+function Clearance.over(bodies: { Body }, player: Vector3, place: (rise: number, back: number) -> Vector3, rises: number, backs: number, dt: number): (number, number)
+	table.clear(froms); table.clear(tos); table.clear(radii)
+	for _, body in bodies do
+		local model, shape = body.Model, body.Shape
+		if not shape then continue end
+		local scale = model:GetScale()
+		if (body.Root.Position - player).Magnitude > shape.Reach * scale + OVER_NEAR then
+			flesh[model] = nil
+			continue
+		end
+		local skin, f = model:FindFirstChild("AsuraBossSkin"), flesh[model]
+		if f then f.Retry -= dt end
+		if not f or f.Shape ~= shape or f.Skin ~= skin or f.Retry <= 0 then
+			f = bind(body, shape, skin)
+			flesh[model] = f
+		end
+		local points = (f :: Flesh).Points
+		for _, p in points do
+			local at = if p.Bone then p.Bone.TransformedWorldCFrame:PointToWorldSpace(p.At) else body.Root.CFrame:PointToWorldSpace(p.At)
+			local moved = if p.Now then at - p.Now else Vector3.zero
+			-- smoothed: his body arrives in steps, about 25 a second
+			p.Speed = if moved.Magnitude > OVER_JUMP then Vector3.zero else p.Speed:Lerp(moved / math.max(dt, 1e-3), 1 - math.exp(-dt / 0.06))
+			p.Now = at
+		end
+		for i, capsule in shape.Capsules do
+			local a, b = points[i * 2 - 1], points[i * 2]
+			for ahead = 0, 2 do
+				local t = Clearance.OverLead * ahead / 2
+				table.insert(froms, (a.Now :: Vector3) + a.Speed * t)
+				table.insert(tos, (b.Now :: Vector3) + b.Speed * t)
+				table.insert(radii, capsule.Radius * scale)
+			end
+		end
+	end
+	risen = rises > OVER_RISEN
+	if #froms == 0 then return 0, 0 end
+	local start, now = place(0, 0), place(rises, backs)
+	-- What a spot costs: the way there, against what it wins. Standing in him is worth any way out, but not one through him.
+	local function cost(lens: Vector3, least: number): number
+		local sum = (lens - start).Magnitude + (lens - now).Magnitude * 0.35
+		if sum < least then sum += math.max(Clearance.OverRoom - gap(lens), 0) * 10 end
+		for n = 1, 2 do
+			if sum < least then sum += math.max(-gap(now:Lerp(lens, n / 3)), 0) * 10 end
+		end
+		return sum
+	end
+	local up, away, least = 0, 0, cost(start, math.huge)
+	if least <= (start - now).Magnitude * 0.35 then return 0, 0 end
+	for _, back in Clearance.OverBacks do
+		for rise = 0, Clearance.OverMax + 1e-6, Clearance.OverStep do
+			local sum = cost(place(rise, back), least)
+			if sum < least then up, away, least = rise, back, sum end
+		end
+	end
+	risen = risen or up > OVER_RISEN
+	return up, away
+end
+
+-- Whether a big boss hides the player from a lens that has not risen over him.
+function Clearance.hides(lens: Vector3, player: Vector3): boolean
+	for n = 1, if risen then 0 else 7 do
+		if gap(lens:Lerp(player, n / 8)) < 0 then return true end
+	end
+	return false
+end
+
 function Clearance.clear()
+	table.clear(flesh)
 	for model, record in records do
 		forget(model, record)
 	end

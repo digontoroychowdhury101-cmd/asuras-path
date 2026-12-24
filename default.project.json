@@ -473,6 +473,9 @@
           "BowlMemoryScenes": {
             "$path": "src/shared/BowlMemoryScenes.luau"
           },
+          "SkarnStorm": {
+            "$path": "src/shared/SkarnStorm.luau"
+          },
           "PartyScaling": {
             "$path": "src/shared/PartyScaling.luau"
           },
@@ -778,6 +781,9 @@
           },
           "GothicMarch": {
             "$path": "src/server/Services/GothicMarch.luau"
+          },
+          "FarGate": {
+            "$path": "src/server/Services/FarGate.luau"
           },
           "GothicCitadel": {
             "$path": "src/server/Services/GothicCitadel.luau"
@@ -1274,6 +1280,9 @@
             "ActorPose": {
               "$path": "src/client/Controllers/ActorPose.luau"
             },
+            "FallenArms": {
+              "$path": "src/client/Controllers/FallenArms.luau"
+            },
             "SkinWeaponFx": {
               "$path": "src/client/Controllers/SkinWeaponFx.luau"
             },
@@ -1576,6 +1585,9 @@
             },
             "FrameArt": {
               "$path": "src/client/Controllers/FrameArt.luau"
+            },
+            "GiftCard": {
+              "$path": "src/client/Controllers/GiftCard.luau"
             },
             "DeathStroke": {
               "$path": "src/client/Controllers/DeathStroke.luau"

@@ -218,7 +218,7 @@ local terminal: (e: any, seq: number, status: string, reason: string) -> () -- i
 -- Boss contacts wait here. A player target that could still defend is given the same bounded grace a weapon
 -- contact gets (graceFor), so a deflect or dash pressed in time but still in flight counts. At, State, Facing,
 -- Invulnerable and Slipped are stamped when the contact is first seen; Until is set only while it is held.
-type BossContact = { Source: number, Target: number, Damage: number, Posture: number, Kind: string,
+type BossContact = { Source: number, Target: number, Damage: number, Posture: number, Kind: string, Above: boolean?, Escaped: ((Vector3) -> boolean)?,
 	At: number?, State: string?, Facing: boolean?, Invulnerable: boolean?, Slipped: boolean?, Until: number? }
 local bossContacts: { BossContact } = {}
 local resolveBossContacts: () -> ()
@@ -549,6 +549,9 @@ end
 local dressArmor: (e: Entity, rebuilt: boolean?) -> ()
 local function bindModel(e: Entity)
 	local humanoid = e.Humanoid
+	-- Whoever falls stays whole. A player's clothes are welded on and collide with nothing: when the engine broke his joints they
+	-- dropped through the ground at once and only his bare head was left, rolling (film of 24 Dec).
+	humanoid.BreakJointsOnDeath = false
 	humanoid.MaxHealth = e.Fighter.MaxHP
 	humanoid.UseJumpPower = false
 	humanoid.JumpHeight = DEFAULT_JUMP
@@ -572,6 +575,8 @@ local function bindModel(e: Entity)
 		if death and death.Custom then
 			e.Model:SetAttribute("AsuraAuthoredDeath", true)
 		end
+	elseif e.Kind == "Player" and AnimationCatalog.Player.Down.Custom then
+		e.Model:SetAttribute("AsuraAuthoredDeath", true)
 	end
 	byModel[e.Model] = e
 	if e.Kind == "Player" then
@@ -1602,6 +1607,24 @@ local function settleCorpse(e: Entity)
 	e.Model:SetAttribute("AsuraDissolve", simTime)
 end
 
+-- A fallen player lies where he came down until he wakes: with ground under him and at rest he is held there, in nobody's way.
+-- Over a drop he goes on falling. After Roblox's "Reset Character" his Humanoid is really dead and no clip plays: he tips over
+-- first, or he would be held upright like a statue.
+local function layDown(e: Entity)
+	if e.Root.Anchored or airborne(e) or e.Root.AssemblyLinearVelocity.Magnitude > 1 then
+		return
+	end
+	if e.Humanoid:GetState() == Enum.HumanoidStateType.Dead and e.Root.CFrame.UpVector.Y > 0.5 then
+		return
+	end
+	e.Root.Anchored = true
+	for _, d in e.Model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+		end
+	end
+end
+
 local function finishDuel(loser: Entity)
 	local duelId = loser.Duel
 	local active = if duelId then duels[duelId] else nil
@@ -1638,6 +1661,7 @@ local function handleDefeat(e: Entity, now: number)
 		end
 		return
 	end
+	layDown(e)
 	if e.Duel then
 		finishDuel(e)
 		return
@@ -2390,9 +2414,12 @@ function Service.BreakStance(id: number, by: number)
 	end
 end
 
--- Geometry is evaluated by the boss scheduler; combat remains authoritative here.
-function Service.ApplyBossAttack(sourceId: number, targetId: number, damage: number, posture: number, kind: string): string
-	table.insert(bossContacts, { Source = sourceId, Target = targetId, Damage = damage, Posture = posture, Kind = kind })
+-- Geometry is evaluated by the boss scheduler; combat remains authoritative here. `above`: it falls from straight overhead, so it can be met
+-- whichever way the player looks; nobody can face the sky. `escaped`: whether a spot is shelter from this blow. Half the player's delay later, no more
+-- than a late roll is given, whoever has reached shelter is not struck: on their own screen they were there in time.
+function Service.ApplyBossAttack(sourceId: number, targetId: number, damage: number, posture: number, kind: string, above: boolean?,
+	escaped: ((Vector3) -> boolean)?): string
+	table.insert(bossContacts, { Source = sourceId, Target = targetId, Damage = damage, Posture = posture, Kind = kind, Above = above, Escaped = escaped })
 	return "Queued"
 end
 
@@ -2428,15 +2455,16 @@ function resolveBossContacts()
 	table.clear(bossContacts)
 	for _, c in queued do
 		local source, target = entities[c.Source], entities[c.Target]
+		if target and c.Escaped and c.Escaped(target.Root.Position) then continue end
 		if source and target and c.At == nil then
 			-- First sight: the contact's instant, and what it met.
 			local velocity = target.Root.AssemblyLinearVelocity
 			c.At, c.State = simTime, target.Fighter.State
 			c.Invulnerable = Combat.isInvulnerable(target.Fighter, simTime)
-			c.Facing = facingDot(target, source) >= FACING_DOT
+			c.Facing = c.Above == true or facingDot(target, source) >= FACING_DOT
 			c.Slipped = c.Kind == "PerilousGrab" and Vector3.new(velocity.X, 0, velocity.Z).Magnitude >= 24
 			local grace = graceFor(target)
-			if grace > 0 and not c.Slipped and Combat.couldDefend(target.Fighter, simTime) then
+			if grace > 0 and not c.Slipped and (c.Escaped or Combat.couldDefend(target.Fighter, simTime)) then
 				c.Until = simTime + grace
 			end
 		end
@@ -2444,7 +2472,7 @@ function resolveBossContacts()
 		if source and target and c.Until and simTime < c.Until - 1e-6 and alive(target) then
 			local f = target.Fighter
 			local acted = f.StateStart > (c.At :: number) and (f.State == "Startup" or f.State == "Active")
-			hold = not acted and not bossContactSettled(c, target)
+			hold = (c.Escaped ~= nil or not acted) and not bossContactSettled(c, target)
 		end
 		if hold then
 			table.insert(bossContacts, c)

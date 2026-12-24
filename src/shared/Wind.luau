@@ -28,9 +28,9 @@ function Wind.drift(sample: Sample, fall: number, share: number): (number, numbe
 	return sample.X * share, -fall, sample.Z * share
 end
 
--- Ambient wind loop volume for the same speed (the old shrine/other split was 0.12 / 0.22).
+-- Ambient wind loop volume for the same speed (3 dB under the first mix, creator 24 Dec).
 function Wind.ambience(sample: Sample): number
-	return math.clamp(0.1 + sample.Speed * 0.012, 0.1, 0.35)
+	return math.clamp(0.07 + sample.Speed * 0.0085, 0.07, 0.25)
 end
 
 return table.freeze(Wind)

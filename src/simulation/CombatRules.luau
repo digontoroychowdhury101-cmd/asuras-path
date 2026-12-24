@@ -200,6 +200,7 @@ export type Fighter = {
 	-- Its poise against being knocked out of what it does, while a warned spell is firm (BossAttackService); the larger of the two counts.
 	-- Never a shield for its stance: posture is still weighed by PoiseArmor alone.
 	Firm: number?,
+	BleedCap: number?, -- the most one bleed proc may take, in health; nil: its share of the whole life, whatever that is
 	StepScale: number?, -- its next dash is only this share of one (FoeTactics Room: a step away, not a flight)
 	-- A hand shown behind a raised guard (FoeTactics): it turns that weight of blow aside like a timed deflect. Reaching for a
 	-- heavy, it leaves the body bare to a light.
@@ -224,6 +225,7 @@ export type Stats = {
 	DexterityScale: number?,
 	PoiseArmor: number?,
 	ReachBonus: number?,
+	BleedCap: number?, -- absent: none
 	-- Id of a heavy in the fighter's weapon to throw in place of the weapon's own. Kept once set.
 	HeavyMove: string?,
 }
@@ -521,7 +523,8 @@ function Rules.applyStats(f: Fighter, stats: Stats, refill: boolean?)
  f.GuardPierce=stats.GuardPierce or 0;f.VoidScale=stats.VoidScale or 1;f.SignatureFinisher=stats.SignatureFinisher or false
  f.Qi=math.min(f.Qi,f.MaxQi)
 	local hpRatio = if f.MaxHP > 0 then f.ActiveHP / f.MaxHP else 1
-	f.MaxHP = math.clamp(stats.MaxHP or f.MaxHP, 1, 1600)
+	f.MaxHP = math.clamp(stats.MaxHP or f.MaxHP, 1, 4000) -- the snapshot carries up to 4,095
+	f.BleedCap = stats.BleedCap
 	f.MaxStamina = math.clamp(stats.MaxStamina or f.MaxStamina, 1, 600)
 	f.PostureCapacity = math.clamp(stats.PostureCapacity or f.PostureCapacity, 1, 600)
 	-- Absent means bare, as with infusions: stats that do not name armour (ranked, foes) must not inherit a suit.
@@ -1678,7 +1681,7 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 		defender.Bleed += bleed
 		defender.BleedDecayAt = now + Settings.Bleed.DecayDelay
 		if defender.Bleed >= Settings.Bleed.Max then
-			local burst = Rules.applyDamage(defender, Rules.effectiveMaxHP(defender) * Settings.Bleed.ProcDamageFraction, "Bleed", now)
+			local burst = Rules.applyDamage(defender, math.min(Rules.effectiveMaxHP(defender) * Settings.Bleed.ProcDamageFraction, defender.BleedCap or math.huge), "Bleed", now)
 			dealt += burst
 			if Settings.Bleed.ResetOnProc then
 				defender.Bleed = 0

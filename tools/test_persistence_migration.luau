@@ -89,8 +89,9 @@ if ACTIVE then
 	reloaded = Inventory.migrate(fresh)
 	check("claimed new caches survive migrate and validate", reloaded.caches.FrostWatchpost and reloaded.caches.SaltCaravan and Inventory.validate(reloaded))
 	for _, id in { "WaterfallAlcove", "SealedMausoleum", "FoundersKiln", "PagodaRafters", "FrostWatchpost", "SaltCaravan" } do
-		local at, c = Overworld.Caches[id].Position, Catalog.Caches[id]
-		check("cache " .. id .. " placed from Overworld", c.X == at.X and c.Y == at.Y and c.Z == at.Z and c.Region == Overworld.Caches[id].Region)
+		local x, y, z = Overworld.chestAt(id)
+		local c = Catalog.Caches[id]
+		check("cache " .. id .. " placed from Overworld", c.X == x and c.Y == y and c.Z == z and c.Region == Overworld.Caches[id].Region)
 	end
 	check("moved caches keep their rewards", Catalog.Caches.FoundersKiln.Materials.StarfallShard == 2 and Catalog.Caches.SealedMausoleum.Weapon == "Odachi")
 else

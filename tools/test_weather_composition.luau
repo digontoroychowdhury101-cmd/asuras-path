@@ -416,6 +416,30 @@ weather:Sample()
 weather:Reset()
 parts, emitters = counts(weather)
 check("Reset leaves nothing behind", parts == 0 and emitters == 0 and not weather.Active)
+do -- a far arena (AsuraFarArenas) keeps one clear midnight, whatever the hour and the weather at home
+	local before, away = now, true
+	modules.Overworld = setmetatable({ FarArenas = true, awayAt = function() return if away then {} else nil end }, { __index = Overworld })
+	local farWeather = load("src/client/Controllers/WeatherController.luau", controllerEnv).new(state)
+	modules.Overworld = Overworld
+	local snowAt
+	for slot = 1, 2000 do
+		local t = slot * slotLength + slotLength * 0.5
+		if Profiles.weatherMix("Snowfields", t).Snow == 1 and math.abs(Profiles.hourAt(t) - 12) < 3 then snowAt = t; break end
+	end
+	now = epoch + snowAt
+	place(-2134, 376, -4720)
+	away = false; farWeather:Sample()
+	check("test setup: snow and daylight at home", select(2, counts(farWeather)) == 1 and farWeather.Info.Precip.Snow > 0 and farWeather.Rates.Wisps == 0)
+	away = true; farWeather:Sample()
+	check("far away: the snow from home eases out", farWeather.SnowRateTarget == 0 and player:GetAttribute("AsuraWeather") == "Clear")
+	check("far away: no cloud deck, for it would lie under the floor", farWeather.Clouds.Enabled == false)
+	away = false; farWeather:Sample()
+	check("back at home the clouds are there again", farWeather.Clouds.Enabled == true)
+	away = true; farWeather:Sample()
+	check("far away: midnight, so no diamond dust in the sun", near(farWeather.Info.Hour % 24, 0, 1e-6) and farWeather.Rates.Glitter == 0 and farWeather.Rates.Wisps > 0)
+	farWeather:Reset()
+	now = before
+end
 -- Rain in a boss fight, conducted by the fight (Controller.Conduct): only in its own fight, leaning, hanging, on spots, gone afterwards.
 do
 	local V = roblox.Vector3
@@ -747,7 +771,7 @@ check("arena lanterns fill with the neutral light budget", Plan.Fill.Brightness 
 -- Lobby unchanged: the lobby / domain path (no weather wind) keeps its baked wind and fixed ambience.
 local foliage, sound, envSource = fs.readFile("src/client/Controllers/FoliageWind.luau"), fs.readFile("src/client/Controllers/SoundscapeController.luau"), fs.readFile("src/client/Controllers/EnvironmentController.luau")
 check("FoliageWind falls back to the baked lobby wind", string.find(foliage, "else self.BaseWind", 1, true) ~= nil and string.find(foliage, "self.Weather.Wind", 1, true) ~= nil)
-check("Soundscape keeps the lobby 0.12 / 0.22 levels without weather wind", string.find(sound, "elseif region == \"Sanctuary\" then 0.12 else 0.22", 1, true) ~= nil
+check("Soundscape keeps the lobby 0.12 and 0.155 elsewhere without weather wind", string.find(sound, "elseif region == \"Sanctuary\" then 0.12 else 0.155", 1, true) ~= nil
 	and string.find(sound, "Wind.ambience(w)", 1, true) ~= nil)
 -- music-ambience-levels.md 4.3: the periodic cues the voice duck used to miss now play on Ambience, and a boss score fades out.
 check("ridge cues, the ice crack and the monastery bell play on the Ambience bus, so speech ducks them",
@@ -1188,7 +1212,11 @@ do
 	local audio = {
 		id = function(key) return key end,
 		zone = function() end,
-		play = function(key) return voice(key) end,
+		play = function(key, _, volume)
+			local s = voice(key)
+			s.Volume = volume
+			return s
+		end,
 		at = function(key, position) return voice(key, position) end,
 		destroy = function() for _, s in sounds do s:Destroy() end end,
 		group = function() end,
@@ -1217,7 +1245,8 @@ do
 	local lakePhase: string? = nil
 	local Soundscape = load("src/client/Controllers/SoundscapeController.luau", {
 		game = { GetService = function(_, name) return signals[name] end },
-		script = { Parent = { SpatialAudio = audio, Footsteps = { start = function() end, stop = function() end } } },
+		script = { Parent = { SpatialAudio = audio, Footsteps = { start = function() end, stop = function() end },
+			SkillAudio = { foe = function(_, what) signals.Heard = (signals.Heard or "") .. what .. " " end } } },
 		workspace = { GetAttribute = function(_, key) if key == "AsuraShenLakePhase" then return lakePhase end return key == "AsuraCavern" end, FindFirstChild = function()
 			return { FindFirstChild = function()
 				return { FindFirstChild = function() return { GetAttribute = function() return true end } end }
@@ -1288,6 +1317,29 @@ do
 		foes[-1] = foe
 		space:Update(0.2)
 		check("it falls away when the new Monk is on you, and the wind stays", not scored() and live("Wind"))
+		do -- what is heard of him himself
+		foe.Snapshot = { State = "Idle" }
+		local function hear(seconds) signals.Heard = ""; for _ = 1, math.round(seconds / 0.2) do space:Update(0.2) end; return signals.Heard end
+		hear(6)
+		local calm = select(2, string.gsub(hear(9), "Breath ", ""))
+		check("in the quiet his breath is heard, every four seconds or so, and nothing else of him", (calm == 2 or calm == 3) and #signals.Heard == calm * 7)
+		foe.Root.Position += roblox.Vector3.new(3, 0, 0)
+		local stood = hear(1)
+		foe.Snapshot.State = "Active"
+		local struck = hear(4)
+		check("his rope sounds once as he comes to a stand", select(2, string.gsub(stood, "Rope", "")) == 1)
+		check("and nothing of it while he strikes", struck == "")
+		do -- another Monk becomes the nearest: neither has moved
+			foe.Snapshot.State = "Idle"; hear(3)
+			local other = { Root = { Position = position + roblox.Vector3.new(4, 0, 0) }, Model = foe.Model, Snapshot = { State = "Idle" } }
+			foes[-2] = other
+			check("no rope sounds because another of them is nearer", not string.find(hear(2), "Rope"))
+			foes[-2] = nil; hear(3)
+		end
+		attributes.AsuraFoeHurt, foe.Snapshot.State = true, "Blocking"
+		check("wounded, he breathes harder and sooner", select(2, string.gsub(hear(5.4), "BreathHurt", "")) >= 2)
+		attributes.AsuraFoeHurt = nil
+		end
 		attributes.AsuraAIMode = "Dead"
 		for _ = 1, 19 do space:Update(0.2) end
 		check("it waits after the kill", not scored())
@@ -1320,6 +1372,16 @@ do
 	position = roblox.Vector3.new(-4300, 535, -5800)
 	space:Update(0.2)
 	check("Frostmere at night: the snow night bed and the night theme", live("SnowNight") and live("ThemeNight") and not live("ThemeVesperhold"))
+	local function bed(name) for _, s in sounds do if s.Name == name and s.Parent then return s.Volume end end return nil end
+	local outside, night, back = bed("FrostmereBlizzard"), bed("SnowNight"), position
+	local G = Overworld.Vesperhold
+	local turn = roblox.CFrame.new(G.X, G.Y, G.Z) * roblox.CFrame.Angles(0, math.rad(G.Yaw), 0)
+	position = turn * roblox.Vector3.new(570, 286, -332)
+	space:Update(0.2)
+	check("the blizzard and the snow night stand full in the open and fall to two fifths inside the crypt", outside == 0.75 and night == 0.58
+		and math.abs((bed("FrostmereBlizzard") or 0) - 0.30) < 1e-6 and math.abs((bed("SnowNight") or 0) - 0.232) < 1e-6)
+	position = back
+	space:Update(0.2)
 	listening = false
 	space:Update(0.2)
 	check("losing the character releases environmental loops", not live("Wind") and not scored() and not live("SnowNight"))

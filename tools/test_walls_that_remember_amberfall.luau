@@ -169,7 +169,7 @@ check("the prompt cannot be reached from the front", find ~= nil and find.At[3] 
 check("one steady light, on the one candle, dim", candles == 1 and wall.Light.On == "Candle" and wall.Light.Brightness <= 1
 	and wall.Light.Range <= 12 and names.Candle.Color == "Wax")
 check("one sound: the kit's draught on the low crack", wall.Sound.Name == "Draught" and wall.Sound.Key == "Wind"
-	and wall.Sound.On == "CrackLow" and wall.Sound.Volume == 0.12 and wall.Sound.Reach == 16 and Kit.MaxSounds == 1)
+	and wall.Sound.On == "CrackLow" and wall.Sound.Volume == 0.085 and wall.Sound.Reach == 16 and Kit.MaxSounds == 1)
 do -- the row's source: no particles, tweens, Neon or flicker
 	local source = read("src/shared/HiddenWalls.luau")
 	local first = string.find(source, "Id = \"" .. ID .. "\"", 1, true)

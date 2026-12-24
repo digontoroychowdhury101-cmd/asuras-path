@@ -22,15 +22,17 @@ local Characters = {
 	Now = function() return now end,
 	GetEntity = function(id) return entities[id] end,
 	Cue = function(kind, id, data) table.insert(cues, { Kind = kind, Source = id, Data = data, Time = now }) end,
-	ApplyBossAttack = function(source, target, damage, posture, kind)
-		table.insert(hits, { Target = target, Damage = damage, Kind = kind, Time = now }); return "Hit"
+	ApplyBossAttack = function(source, target, damage, posture, kind, above)
+		table.insert(hits, { Target = target, Damage = damage, Kind = kind, Above = above, Time = now }); return "Hit"
 	end,
 	ApplyArea = function(source, target, damage, posture, unblockable)
 		table.insert(areas, { Target = target, Damage = damage, Unblockable = unblockable }); return areaResult[target] or "Hit"
 	end,
-	Teleport = function(id, cframe) table.insert(teleports, { Id = id, At = cframe.Position, Time = now }) end,
+	Teleport = function(id, cframe) table.insert(teleports, { Id = id, At = cframe.Position, Look = cframe.LookVector, Time = now }) end,
 }
 for _, name in { "StopMoving", "SetGuard", "Face" } do Characters[name] = function() end end
+local heard: (any) -> () = function() end
+Characters.Subscribe = function(listener) heard = listener; return function() end end
 local function actor(id: number, kind: string, position, encounter: string?)
 	local attributes = { AsuraEncounter = encounter }
 	local model = { Parent = true }
@@ -38,12 +40,13 @@ local function actor(id: number, kind: string, position, encounter: string?)
 	function model:GetAttribute(key) return attributes[key] end
 	function model:PivotTo(cframe) entities[id].Root.Position = cframe.Position end
 	entities[id] = { Id = id, Kind = kind, Fighter = { State = "Idle", InvulnerableUntil = -math.huge }, Model = model,
-		Humanoid = { HipHeight = 6 }, Root = { Position = position, CFrame = CF.new(position), Size = V3.new(4, 4, 4), AssemblyMass = 10 } }
+		Humanoid = { HipHeight = 6 }, Root = { Position = position, CFrame = CF.new(position), Size = V3.new(4, 4, 4), AssemblyMass = 10, AssemblyLinearVelocity = V3.zero } }
 	return entities[id]
 end
 
 -- The court: floor at 0 (spawn Y 3), a 440-stud square around the origin.
-local World = { Bosses = { AzureWyrm = { Spawn = V3.new(0, 3, 0), Arena = { Center = V3.new(0, 3, 0), Size = V3.new(440, 100, 440) } } }, FogGates = {} }
+-- As in the real World, its places are plain tables: arithmetic on them fails here as it would in the game.
+local World = { Bosses = { AzureWyrm = { Spawn = { X = 0, Y = 3, Z = 0 }, Arena = { Center = { X = 0, Y = 3, Z = 0 }, Size = { X = 440, Y = 100, Z = 440 } } } }, FogGates = {} }
 local made, debris = {}, {}
 local FakeInstance = { new = function(class)
 	local i = { ClassName = class, Destroyed = false }
@@ -55,10 +58,12 @@ local game = { GetService = function(_, name)
 	if name == "Debris" then return { AddItem = function(_, item, life) table.insert(debris, { Item = item, Life = life }) end } end
 	return { AsurasPath = { Shared = { BossTypes = {}, BossEncounterRules = Rules, WorldDefinitions = World, BossAttackCatalog = Catalog } } }
 end }
+local leans, walks, turns, turned, faces = {}, {}, 0, nil :: number?, {}
 local Motion = {
-	cancel = function() end, clamp = function(_, v) return v end, begin = function() end, step = function() end,
+	cancel = function() end, clamp = function(_, v) return v end, begin = function(_, _, to, _, _, _, face) table.insert(walks, to); table.insert(faces, face or false) end, step = function() end,
 	approach = function(_, _, aim) return aim end,
-	turn = function() end,
+	turn = function(_, seconds) turns += 1; turned = seconds end,
+	lean = function(id, most) table.insert(leans, most) end,
 	carry = function(_, velocity) table.insert(carries, velocity) end, -- the Orbit dive leaves at the lap's speed (w29q)
 	orbit = function(id, center, radius, laps, speed, t) table.insert(orbits, { Center = center, Radius = radius, Laps = laps }); return t + 6 end,
 }
@@ -325,6 +330,13 @@ check("the arrival falls from the sky in a column and throws a ring and a dust w
 -- rain and its lamp.
 local names = {}
 for _, item in camera:GetDescendants() do names[item.Name] = (names[item.Name] or 0) + 1 end
+-- Beam.TextureSpeed is 1 by default: a picture laid once over its strip slides off its end and comes in again behind (24 Dec, Hester's cracks).
+local slides = {}
+for _, item in camera:GetDescendants() do
+	if item:IsA("Beam") and item.TextureMode.Name == "Stretch" and item.TextureSpeed ~= 0 then slides[item.Name] = true end
+end
+slides.EyeArc = nil -- the storm eye's arcs crawl round it on purpose
+check("no other picture laid once over its strip slides along it: " .. tostring(next(slides)), next(slides) == nil)
 local strikesDrawn = names.ThunderBody or 0
 local eyes = names.ThunderEye or 0
 check(string.format("each thunder volley opens one storm eye with its two walls, no core, rim arcs, grit, wave, rain and lamp (%d eyes)", eyes),
@@ -529,6 +541,567 @@ do
 	end
 	walk("src")
 	check("no shipped source points at the local kit (" .. table.concat(left, ", ") .. ")", #left == 0)
+end
+
+-- The storm (creator, 24 Dec 2026, behind Workspace.AsuraSkarnStorm): the same six moves with the changes BossAttackCatalog.WyrmStorm lists.
+do
+	local storm = {}
+	for _, a in (Catalog :: any).WyrmStorm do
+		storm[a.Id] = table.clone(a)
+		check(a.Id .. ": in the game nobody knows when he snaps in his rest, nor how long it lasts", a.Rest == nil or a.Bite.Wait > 0 and a.Bite.Brief > 0 and a.Bite.Brief < 0.5)
+		if a.Bite then local steady = table.clone(a.Bite); steady.Wait, steady.Brief = 0, 0; storm[a.Id].Bite = steady end -- no chance in these checks
+		-- The rules are checked with a sky and a rest that stay put while his numbers are tuned; the chain has a check of its own with the real ones.
+		local calm = table.clone(a.Sky); calm.Every, calm.Low, calm.Flight, calm.Chain = 4, 2.6, 1.8, 1; storm[a.Id].Sky = calm
+		if a.Rest then storm[a.Id].Rest = 2 end
+		if a.Soar then storm[a.Id].Soar = { Chance = 0, Move = a.Soar.Move } end
+	end
+
+	check("the storm has the same six moves in the same order", (function()
+		for i, a in Catalog.Wyrm do if (Catalog :: any).WyrmStorm[i].Id ~= a.Id then return false end end
+		return #(Catalog :: any).WyrmStorm == 6
+	end)())
+	check("today's six moves are untouched", moves.Orbit.Laps == 1 and moves.DescendingThunder.Damage == 16 and (moves.WingSweep :: any).Gale == nil and (moves.AzureTail :: any).Rest == nil)
+	local function start(id: string): (number, number, number)
+		local c, h = #cues + 1, #hits + 1
+		Attacks.start(WYRM, storm[id], P1, { [P1] = true, [P2] = true }, now)
+		return c, h, now
+	end
+	local wyrm
+	local function fresh() reset(); wyrm = entities[WYRM]; actor(P3, "Player", V3.new(0, 3, 20)) end
+	local function live(): { any } -- what pushes a fighter now
+		local out = {}
+		for _, i in made do if i.ClassName == "LinearVelocity" and i.Parent and not i.Parent.Destroyed then table.insert(out, i) end end
+		return out
+	end
+
+	-- The switch absent: today's six moves, played to their end, carry nothing of the storm (Pipeline's rule: off means tested off).
+	for _, attack in Catalog.Wyrm do
+		fresh()
+		areaResult[P1] = "Whiff"
+		entities[P1].Root.Position = V3.new(30, 3, 0)
+		local c, clean = #cues + 1, true
+		Attacks.start(WYRM, attack, P1, { [P1] = true, [P2] = true }, now)
+		local ends = now + 40
+		while Attacks.step(WYRM, now) and now < ends do
+			now += 0.02
+			local model = wyrm.Model
+			if model:GetAttribute("AsuraResting") ~= nil or model:GetAttribute("AsuraStormFirm") ~= nil or wyrm.Fighter.Firm ~= nil then clean = false end
+		end
+		for i = c, #cues do
+			local d = cues[i].Data
+			if cues[i].Kind == "BossHush" or cues[i].Kind == "BossBoltBack" or d.stray or d.bite or d.gale or d.safe or d.tugs or d.last or d.counter == "Step Out" or d.counter == "Run Under" then clean = false end
+		end
+		check("switched off, " .. attack.Id .. " is today's: no hush, no sky, no rest, no gale, no calm spot, no sign", clean and now < ends)
+		check("switched off, " .. attack.Id .. " carries nobody who dodged", #live() == 0)
+		areaResult[P1] = nil
+		Attacks.cancel(WYRM)
+	end
+	do -- his only target falls while he flies his lap: today he comes down where they lie, not where they stood as it began
+		fresh()
+		entities[P1].Root.Position = V3.new(30, 3, 0)
+		local c = #cues + 1
+		Attacks.start(WYRM, moves.Orbit, P1, { [P1] = true }, now)
+		local began = now
+		while now < began + 2 and Attacks.step(WYRM, now) do now += 0.02 end
+		entities[P1].Fighter.State, entities[P1].Root.Position = "KO", V3.new(-20, 3, 60)
+		while now < began + 40 and Attacks.step(WYRM, now) do now += 0.02 end
+		local dive
+		for i = c, #cues do if cues[i].Data.stage == "dive" then dive = cues[i].Data end end
+		check("switched off, he still dives where the one who fell lies", dive ~= nil and (V3.new(dive.x, 0, dive.z) - V3.new(-20, 0, 60)).Magnitude < 25)
+		Attacks.cancel(WYRM)
+	end
+	check("switched off, nothing of the storm is in his list or his form", (function()
+		for _, attack in Catalog.Wyrm do for _, key in { "Sky", "Bite", "Firm", "Rest", "Hush", "Gale", "Near", "Safe", "Tugs", "Counter" } do if (attack :: any)[key] ~= nil then return false end end end
+		return true
+	end)())
+
+	-- the hush: stillness first, then the marks under where the target is by then
+	fresh()
+	local c, h, began = start("DescendingThunder")
+	local hush = since("BossHush", c)
+	check("the hush is told, with its end and the seven places", #hush == 1 and near(hush[1].Data.start, began) and near(hush[1].Data.finish, began + 1) and #hush[1].Data.points == 7
+		and near(hush[1].Data.points[1].x, 60))
+	run(began + 0.9)
+	check("no mark and no banner in the hush", #since("Telegraph", c) == 0 and #since("BossHazard", c) == 0)
+	check("he can't be knocked out of it by one blow, and his own sign says so", near(wyrm.Fighter.Firm or 0, 0.9) and wyrm.Model:GetAttribute("AsuraStormFirm") == true and wyrm.Model:GetAttribute("AsuraFirm") == nil)
+	run(began + 1.04)
+	local tell = since("Telegraph", c)
+	local marked = since("BossHazard", c, "mark")
+	check("then seven marks, where and when the hush said", #tell == 1 and #marked == 6 and near(tell[1].Data.x, 60) and near(tell[1].Data.impact, hush[1].Data.points[1].impact)
+		and near(marked[6].Data.x, hush[1].Data.points[7].x) and near(marked[6].Data.impact, hush[1].Data.points[7].impact))
+	check("with today's warning time", tell[1].Data.impact - now >= storm.DescendingThunder.Windup - 0.05)
+	check("the banner orders to step out", tell[1].Data.counter == "Step Out" and Rules.CounterCall["Step Out"] == "STEP OUT" and Rules.CounterKeys["Step Out"] ~= nil)
+	entities[P1].Root.Position = V3.new(60, 70, 0) -- high over the mark
+	run(tell[1].Data.impact + 0.03)
+	check("a bolt hits at any height", hitsOn(P1, h) == 1 and hits[h].Damage == storm.DescendingThunder.Damage)
+	check("the order on the banner holds until the seventh", near(tell[1].Data.last, tell[1].Data.impact + 6 * 0.24 + 0.35))
+	run(tell[1].Data.impact + 3 * 0.24 + 0.03)
+	check("one blow doesn't stop the bolts still to come", near(wyrm.Fighter.Firm or 0, 0.9))
+	run(tell[1].Data.last + 0.06)
+	check("after the seventh it does, and the sign is gone with it", wyrm.Fighter.Firm == nil and wyrm.Model:GetAttribute("AsuraStormFirm") == nil)
+	fresh()
+	entities[P1].Root.Position = V3.new(245, 3, 0)
+	c = start("DescendingThunder")
+	check("the rim is no shelter: the first bolt finds him 25 studs beyond the fight box", near(since("BossHush", c)[1].Data.points[1].x, 245))
+	Attacks.cancel(WYRM)
+	-- broken in the hush: the clients hear that it is over, and no bolt comes
+	fresh()
+	c, h = start("DescendingThunder")
+	run(now + 0.4)
+	wyrm.Fighter.State = "StanceBroken"
+	run(now + 4)
+	check("broken in the hush, nothing follows", #since("Telegraph", c) == 0 and #since("BossHazardCancel", c) == 1 and #hits < h and wyrm.Fighter.Firm == nil and wyrm.Model:GetAttribute("AsuraStormFirm") == nil)
+
+	-- the rest: open, not attacking, then free
+	fresh()
+	c, h, began = start("AzureTail")
+	local blow = Rules.impact(began, storm.AzureTail.Windup)
+	run(blow + 1.35 + 0.06)
+	check("after the tail he rests: no attack on him, but not free", wyrm.Model:GetAttribute("AsuraBossAttack") == nil and Attacks.step(WYRM, now) == true and wyrm.Fighter.Firm == nil)
+	check("he rests on his paws: the clients are told, for he is anchored as in flight", wyrm.Model:GetAttribute("AsuraResting") == true
+		and require("../src/shared/BossFlight").standing(false, "Rest", true) == true)
+	wyrm.Fighter.State = "Hitstun" -- a heavy into the opening
+	run(blow + 1.35 + 0.6)
+	wyrm.Fighter.State = "Idle"
+	run(blow + 1.35 + 1.9)
+	check("for two seconds, and a heavy into it doesn't end it", Attacks.step(WYRM, now) == true)
+	run(blow + 1.35 + 2.1)
+	check("then he is free, and nothing was called off", Attacks.step(WYRM, now) == false and #since("BossHazardCancel", c) == 0 and wyrm.Model:GetAttribute("AsuraResting") == nil)
+	-- his target falls: he turns to whoever still stands
+	fresh()
+	c, h, began = start("StormVanish")
+	entities[P1].Fighter.State = "KO"
+	run(began + storm.StormVanish.Duration + 0.1)
+	local other = since("BossTeleport", c, "warn")[1].Data
+	check("his target has fallen: he comes back beside the one who stands", near((V3.new(other.x, 0, other.z) - V3.new(-60, 0, 0)).Magnitude, 45, 0.5))
+	Attacks.cancel(WYRM)
+
+	-- the gale: everyone in front of him is carried, hurt or not; nobody behind him, nobody over it
+	fresh()
+	entities[P1].Root.Position, entities[P2].Root.Position = V3.new(30, 3, 0), V3.new(-30, 3, 0)
+	areaResult[P1] = "Whiff"
+	c, h, began = start("WingSweep")
+	run(Rules.impact(began, storm.WingSweep.Windup) + 0.03)
+	local blown = live()
+	check("a dodge saves from the harm of the gale, not from its wind", #blown == 1 and blown[1].Parent.Parent == entities[P1].Root and blown[1].PlaneVelocity.X > 0)
+	check("the client hears that it is the gale", since("BossHazard", c, "strike")[1].Data.gale == true)
+	Attacks.cancel(WYRM)
+	fresh()
+	areaResult[P1] = "Whiff"
+	entities[P1].Root.Position = V3.new(30, 12, 0)
+	c, h, began = start("WingSweep")
+	run(Rules.impact(began, storm.WingSweep.Windup) + 0.03)
+	check("two jumps over it: no wind at all", #live() == 0)
+	areaResult[P1] = nil
+	Attacks.cancel(WYRM)
+
+	-- the breath: two tugs in, then out over everyone's head who stands under him
+	fresh()
+	entities[P1].Root.Position, entities[P2].Root.Position = V3.new(15, 3, 0), V3.new(60, 3, 0)
+	c, h, began = start("HeavenlyBreathRun")
+	local breath = since("Telegraph", c)[1].Data
+	check("the breath is told with its calm spot and its tugs", breath.safe == 22 and #breath.tugs == 2 and breath.counter == "Run Under" and near(breath.impact - breath.tugs[2], 0.7))
+	run(breath.tugs[1] - 0.05)
+	check("no wind before the first tug", #live() == 0)
+	run(breath.tugs[1] + 0.03)
+	local drawn = live()
+	check("the first tug draws both towards him", #drawn == 2 and drawn[1].PlaneVelocity.X < 0 and drawn[2].PlaneVelocity.X < 0)
+	local studs = math.abs(drawn[1].PlaneVelocity.X) * 0.3
+	check("by about six studs, and it hurts nobody", studs > 5.5 and studs < 6.5 and #hits < h)
+	entities[P2].Root.AssemblyLinearVelocity = V3.new(-33.6, 0, 0) -- he sprints in, as the banner says
+	run(breath.tugs[2] + 0.03)
+	local fastest = 0
+	for _, wind in live() do fastest = math.min(fastest, wind.PlaneVelocity.X) end
+	check("the wind never slows one who already runs in", fastest <= -33.6 - 19)
+	check("the second tug too, and there is no third", #live() == 4)
+	run(breath.impact - 0.03)
+	check("still only two tugs each", #live() == 4)
+	run(breath.impact + storm.HeavenlyBreathRun.Duration + 0.1)
+	check("under him nobody is hurt; out in the lane they are", hitsOn(P1, h) == 0 and hitsOn(P2, h) == 1)
+	Attacks.cancel(WYRM)
+	check("the end takes every wind with it", #live() == 0)
+
+	-- the vanish: back beside the target, not 180 studs away
+	fresh()
+	c, h, began = start("StormVanish")
+	entities[P1].Root.Position = V3.new(100, 3, 0) -- he ran while the wyrm rose
+	run(began + storm.StormVanish.Duration + 0.1)
+	local back = since("BossTeleport", c, "warn")[1].Data
+	local gap = (V3.new(back.x, 0, back.z) - V3.new(100, 0, 0)).Magnitude
+	check(string.format("he comes back %d studs from his target", math.floor(gap + 0.5)), near(gap, 45, 0.5))
+	fresh()
+	start("Orbit")
+	check("a quarter lap", orbits[#orbits].Laps == 0.25)
+	Attacks.cancel(WYRM)
+	check("bolts reach any height, and no other move's reach grew", storm.DescendingThunder.Height >= 1000 and storm.WingSweep.Height == moves.WingSweep.Height and storm.AzureTail.Height == moves.AzureTail.Height)
+	-- the sky fights along: single bolts where a player stands, marked 1.1 s ahead, and never beside another answer
+	local sky = storm.Orbit.Sky
+	local function strays(from: number, stage: string): { any }
+		local out = {}
+		for _, kind in { "Telegraph", "BossHazard" } do for _, k in since(kind, from, stage) do if k.Data.stray then table.insert(out, k) end end end
+		table.sort(out, function(one, two) return one.Time < two.Time end)
+		return out
+	end
+	local function free(from: number, blows: { number }): boolean -- no bolt of the sky within 0.9 s of a blow of his
+		for _, k in strays(from, "mark") do for _, blow in blows do if math.abs(k.Data.impact - blow) < 0.9 - 1e-6 then return false end end end
+		return true
+	end
+	fresh()
+	wyrm.Fighter.ActiveHP, wyrm.Fighter.MaxHP = 2000, 2000
+	c, h, began = start("Orbit") -- the stub's flight lasts six seconds
+	run(began + 5.9)
+	local fell = strays(c, "mark")
+	check(string.format("in his flight the sky strikes on: %d bolts in six seconds", #fell), #fell == 4 or #fell == 6)
+	check("the first comes with an order and two seconds, every later one 1.1 s ahead", fell[1].Kind == "Telegraph" and fell[1].Data.counter == "Catch" and near(fell[1].Data.impact - fell[1].Time, 2)
+		and fell[2].Kind == "BossHazard" and near(fell[2].Data.impact - fell[2].Time, 2) and near(fell[3].Data.impact - fell[3].Time, 1.1) and Rules.CounterCall.Catch ~= nil and Rules.CounterKeys.Catch ~= nil)
+	check("one for each of them, where they stand", fell[1].Data.x == 60 and fell[2].Data.x == -60 and near(fell[1].Data.impact, fell[2].Data.impact))
+	check("it hurts who stays, for 22, at any height, and who left it not", hitsOn(P1, h) + hitsOn(P2, h) == #strays(c, "strike") and hits[h].Damage == 22)
+	check("it can be guarded and deflected, unlike the seven, and from above: whichever way the player looks", hits[h].Kind == "Barrage" and hits[h].Above == true and fell[1].Data.class == "Heavy")
+	run(began + 7.6)
+	check("none lands beside the dive", free(c, { since("Telegraph", c, "dive")[1].Data.impact }))
+	Attacks.cancel(WYRM)
+	fresh()
+	c, h, began = start("AzureTail")
+	blow = Rules.impact(began, storm.AzureTail.Windup)
+	run(blow + 1.35 + 1.95)
+	check("in his rest too, never beside the tail, and the last one falls before he is free", #strays(c, "mark") == 2 and free(c, { blow }) and strays(c, "mark")[1].Data.impact <= blow + 3.35 + 1e-6)
+	Attacks.cancel(WYRM)
+	fresh()
+	c, h, began = start("WingSweep")
+	blow = Rules.impact(began, storm.WingSweep.Windup)
+	run(blow + 3.3)
+	local first = strays(c, "mark")[1]
+	check("after the gale none is even marked until the feet have stood for half a second", first ~= nil and first.Time >= blow + 0.4 + 0.5 - 1e-6)
+	Attacks.cancel(WYRM)
+	for _, id in { "DescendingThunder", "HeavenlyBreathRun" } do
+		fresh()
+		Attacks.start(WYRM, storm.AzureTail, P1, { [P1] = true }, now) -- his sky is awake and due
+		run(now + 1)
+		Attacks.cancel(WYRM)
+		c, h, began = start(id)
+		run(began + 2.9)
+		check("the sky is silent in " .. id, #strays(c, "mark") == 0)
+		Attacks.cancel(WYRM)
+	end
+	-- the sky walks after a player: three bolts, six tenths apart, each where he stands by then
+	do
+		fresh()
+		local real
+		for _, a in (Catalog :: any).WyrmStorm do if a.Id == "Orbit" then real = a end end
+		local spec = real.Sky
+		c, h = #cues + 1, #hits + 1
+		began = now
+		Attacks.start(WYRM, real, P1, { [P1] = true, [P2] = true }, now)
+		local xs = {}
+		while now < began + 5.9 do
+			now += 0.02
+			Attacks.step(WYRM, now)
+			entities[P1].Root.Position = V3.new(60 + 10 * (now - began), 3, 0)
+		end
+		local his = 0
+		for _, k in strays(c, "mark") do if k.Data.x > 0 then table.insert(xs, k) else his += 1 end end
+		check("a chain of three goes with him", spec.Chain == 3 and #xs >= 4 and xs[2].Data.x > xs[1].Data.x and xs[3].Data.x > xs[2].Data.x)
+		check("and the other one has as many of his own", his == #xs)
+		check("six tenths apart", near(xs[2].Time - xs[1].Time, spec.Gap, 0.03) and near(xs[3].Time - xs[2].Time, spec.Gap, 0.03) and xs[4].Time - xs[3].Time > spec.Gap + 0.2)
+		Attacks.cancel(WYRM)
+	end
+	-- he moves like a dragon: up again out of a blow, a body that points along its way, steps in his rest
+	do
+		local real = {}
+		for _, a in (Catalog :: any).WyrmStorm do real[a.Id] = a end
+		check("today's Skarn has nothing of it", (function() for _, a in Catalog.Wyrm do for _, key in { "Lean", "Swell", "Soar", "Prowl" } do if (a :: any)[key] ~= nil then return false end end end return true end)())
+		check("after about half of his tail and wing blows he sweeps up", real.AzureTail.Soar.Chance > 0.3 and real.AzureTail.Soar.Chance < 0.7 and real.WingSweep.Soar ~= nil and real.DescendingThunder.Soar == nil)
+		fresh()
+		entities[P1].Root.Position = V3.new(150, 3, 60)
+		local up = table.clone(storm.AzureTail)
+		up.Soar = { Chance = 1, Move = real.AzureTail.Soar.Move }
+		table.clear(leans)
+		c, h = #cues + 1, #hits + 1
+		began = now
+		Attacks.start(WYRM, up, P1, { [P1] = true }, now)
+		local laps = #orbits
+		check("a blow on the ground does not lean", #leans == 0)
+		run(began + storm.AzureTail.Windup + 1.35 + 0.1)
+		check("no rest: he is in the air, round over his target and not round the court", wyrm.Model:GetAttribute("AsuraResting") == nil and #orbits == laps + 1 and near(orbits[#orbits].Center.X, 150) and near(orbits[#orbits].Center.Z, 60)
+			and orbits[#orbits].Radius <= 45 and orbits[#orbits].Center.Y >= 50)
+		check("and his body points along the way", #leans >= 1 and near(leans[#leans], math.rad(35), 0.001))
+		check("nothing was called off", #since("BossHazardCancel", c) == 0)
+		check("the AI hears of it once", Attacks.soared(WYRM) == true and Attacks.soared(WYRM) == false)
+		Attacks.cancel(WYRM)
+		fresh()
+		entities[P1].Root.Position = V3.new(150, 3, 60)
+		c, began, laps = #cues + 1, now, #orbits
+		Attacks.start(WYRM, up, P1, { [P1] = true }, now)
+		run(began + storm.AzureTail.Windup + 1.2)
+		wyrm.Fighter.State = "Hitstun" -- a heavy as his blow ends
+		run(began + storm.AzureTail.Windup + 1.35 + 0.1)
+		check("whoever makes him reel at the end of a blow gets the rest, whole", #orbits == laps and wyrm.Model:GetAttribute("AsuraResting") == true and Attacks.soared(WYRM) == false)
+		wyrm.Fighter.State = "Idle"
+		Attacks.cancel(WYRM)
+		-- two friends on one spot: each beat of the sky strikes each of them once
+		fresh()
+		entities[P2].Root.Position = entities[P1].Root.Position + V3.new(2, 0, 0)
+		c, h, began = start("Orbit")
+		while #strays(c, "strike") == 0 do run(now + 0.02) end
+		check("friends who stand together are struck once a beat, not once for every bolt", #strays(c, "strike") == 2 and hitsOn(P1, h) == 1 and hitsOn(P2, h) == 1, string.format("%d %d %d", #strays(c, "strike"), hitsOn(P1, h), hitsOn(P2, h)))
+		Attacks.cancel(WYRM)
+		fresh()
+		entities[P1].Root.Position = V3.new(150, 3, 60)
+		c, began, laps = #cues + 1, now, #orbits
+		Attacks.start(WYRM, up, P1, { [P1] = true }, now)
+		run(began + storm.AzureTail.Windup + 1.35 + 0.1)
+		while #since("Telegraph", c, "dive") == 0 and now < began + 14 do run(now + 0.02) end
+		local dive = since("Telegraph", c, "dive")[1]
+		check("he comes down with the dive everybody knows, warned as long as ever", dive ~= nil and dive.Data.move == "Orbit" and dive.Data.impact - dive.Time >= storm.Orbit.Windup - 0.05)
+		Attacks.cancel(WYRM)
+		fresh()
+		entities[P1].Root.Position, entities[P2].Root.Position = V3.new(60, 3, 0), V3.new(200, 3, 200)
+		storm.AzureTail.Rest = 1.2 -- the game's own, for the turn below
+		start("AzureTail")
+		while not wyrm.Model:GetAttribute("AsuraResting") do run(now + 0.02) end
+		check("in his rest he comes a few steps closer", near((walks[#walks] - V3.new(0, 14, 0)).Magnitude, storm.AzureTail.Prowl, 0.01) and walks[#walks].X > 6.5, walks[#walks].X)
+		-- he turns on the ground as fast as his paws can step: P1 stands square to his side, and a rest of 1.2 s brings him 60 degrees round
+		local function round(): number return math.deg(math.acos(math.clamp(faces[#faces]:Dot(wyrm.Root.CFrame.LookVector), -1, 1))) end
+		check("a rest brings him sixty degrees round and no further", near(round(), 60, 0.5) and near(turned or 0, 1.2, 0.01), string.format("%.1f in %.2f", round(), turned or 0))
+		Attacks.cancel(WYRM)
+		fresh()
+		entities[P1].Root.Position, entities[P2].Root.Position = wyrm.Root.Position + V3.new(30, 0, -52), V3.new(200, 3, 200)
+		start("AzureTail")
+		check("the storm's tail strikes all round and needs no aim: he stays as he lies", near(round(), 0, 0.01))
+		while not wyrm.Model:GetAttribute("AsuraResting") do run(now + 0.02) end
+		check("to one nearer his nose he comes round whole, at the same pace", near(round(), 30, 0.5) and near(turned or 0, 0.6, 0.01), string.format("%.1f in %.2f", round(), turned or 0))
+		storm.AzureTail.Rest = 2
+		Attacks.cancel(WYRM)
+		fresh()
+		Attacks.start(WYRM, Catalog.Wyrm[2], P1, { [P1] = true }, now)
+		check("today's Skarn turns as ever, to his target and in today's time", Catalog.Wyrm[2].Id == "AzureTail" and turned == nil and round() > 1)
+		Attacks.cancel(WYRM)
+		fresh()
+		entities[P1].Root.Position = V3.new(18, 3, 0)
+		start("AzureTail")
+		while not wyrm.Model:GetAttribute("AsuraResting") do run(now + 0.02) end
+		check("but not onto one who stands before him", near((walks[#walks] - V3.new(0, 14, 0)).Magnitude, 0, 0.01))
+		Attacks.cancel(WYRM)
+	end
+	-- two of his things meet: before the wind comes, a bolt is marked where it would carry him
+	fresh()
+	c, h, began = start("Orbit")
+	while #strays(c, "strike") == 0 do run(now + 0.02) end -- the sky's first bolt, with its order, is behind them
+	entities[P1].Root.Position, entities[P2].Root.Position = V3.new(30, 3, 0), V3.new(-60, 3, 0)
+	wyrm.Root.Position = V3.new(0, 14, 0)
+	areaResult[P1] = "Whiff"
+	c, h, began = start("WingSweep")
+	run(began + 0.06)
+	local waits = strays(c, "mark")
+	local blow1 = Rules.impact(began, storm.WingSweep.Windup)
+	check("one bolt waits where the gale would carry him, marked a good second ahead", #waits == 1 and near(waits[1].Data.x, 70, 1) and near(waits[1].Data.z, 0, 1) and waits[1].Data.impact - now > 1.5)
+	check("it falls nine tenths after the blow, half a second after his feet are down", near(waits[1].Data.impact, blow1 + 0.9))
+	entities[P1].Root.Position = V3.new(70, 3, 0)
+	run(waits[1].Data.impact + 0.03)
+	check("whoever let himself be carried there and stands still is struck", hitsOn(P1, h) == 1 and hits[#hits].Damage == 22)
+	check("nobody else is", hitsOn(P2, h) == 0)
+	Attacks.cancel(WYRM)
+	fresh()
+	c = start("WingSweep")
+	run(now + 0.3)
+	check("not before the sky's first bolt has been explained", #strays(c, "mark") == 0)
+	Attacks.cancel(WYRM)
+	-- the bite: once a rest, at whoever stands before his jaws
+	local bite = (storm.AzureTail :: any).Bite
+	local function resting(place: any, up: number?): (number, number, number) -- his tail has struck, and P1 stands at `place` as he comes to rest
+		fresh()
+		entities[P1].Root.Position, entities[P2].Root.Position = V3.new(200, 3, 200), V3.new(200, 3, 200)
+		local from, first, start0 = start("AzureTail")
+		while not wyrm.Model:GetAttribute("AsuraResting") do run(now + 0.02) end
+		wyrm.Root.Position = V3.new(0, 1 + wyrm.Humanoid.HipHeight + wyrm.Root.Size.Y / 2 + (up or 0), 0)
+		entities[P1].Root.Position = wyrm.Root.Position + place(wyrm.Root.CFrame.LookVector)
+		return from, first, start0
+	end
+	local function ahead(studs: number, aside: number?) return function(look: any) return look * studs + V3.new(-look.Z, 0, look.X) * (aside or 0) end end
+	c, h = resting(ahead(20))
+	local function warned(from: number): any -- the bite's own warning; the sky's first bolt has one too
+		for _, k in since("Telegraph", from) do if k.Data.bite then return k.Data end end
+		return nil
+	end
+	local function snap(): any -- he may wait for a bolt first
+		local stop = now + 1.6
+		while not warned(c) and now < stop do run(now + 0.02) end
+		return warned(c)
+	end
+	local told = snap()
+	check("he snaps at one before him: a second of warning, to be deflected", told.move == "Strike" and told.bite == true and told.counter == "Deflect" and told.impact - now > 0.9 and told.impact - now < 1.1)
+	run(now + 0.04)
+	check("and one blow doesn't stop it", near(wyrm.Fighter.Firm or 0, 0.9))
+	entities[P1].Root.Position = wyrm.Root.Position + ahead(20, 8)(wyrm.Root.CFrame.LookVector)
+	local mine = hitsOn(P1, h)
+	run(told.lock + 0.03)
+	local lock = since("BossHazard", c, "lock")[1]
+	check("the head goes with its prey until just before", lock ~= nil and (V3.new(lock.Data.x, 0, lock.Data.z) - V3.new(entities[P1].Root.Position.X, 0, entities[P1].Root.Position.Z)).Magnitude < 4)
+	run(told.impact + 0.03)
+	check("the jaws shut on one who stayed, and it can be deflected", hitsOn(P1, h) == mine + 1 and hits[#hits].Damage == bite.Damage and hits[#hits].Kind == "Barrage" and not hits[#hits].Above)
+	run(told.impact + bite.Open - 0.06)
+	check("then he stands open", Attacks.step(WYRM, now) == true)
+	run(told.impact + bite.Open + 0.1)
+	check("no bolt of the sky lands within nine tenths of a bite", (function() for _, k in since("BossHazard", c) do if k.Data.stray and math.abs(k.Data.impact - told.impact) < 0.88 then return false end end return true end)())
+	check("for 1.2 s, and has bitten once", Attacks.step(WYRM, now) == false and #since("BossHazard", c, "lock") == 1)
+	c, h = resting(ahead(20))
+	told = snap()
+	run(told.impact + 0.03)
+	heard({ Kind = "DeflectSpark", Source = P1, Target = WYRM })
+	run(told.impact + bite.Open + bite.Turned - 0.06)
+	check("a deflected bite leaves him open a second longer, and throws no bolt back", Attacks.step(WYRM, now) == true and #since("BossBoltBack", c) == 0)
+	local turned = since("BossHazard", c, "turned")
+	check("the clients hear once that it was turned aside, and by whom", #turned == 1 and turned[1].Data.bite == true and turned[1].Data.target == P1)
+	run(told.impact + bite.Open + bite.Turned + 0.1)
+	check("and no more than that", Attacks.step(WYRM, now) == false)
+	local brief = table.clone(bite)
+	brief.Brief = 1
+	;(storm.AzureTail :: any).Bite = brief
+	for _, turned in { false, true } do
+		c, h = resting(ahead(20))
+		told = snap()
+		run(told.impact + 0.03)
+		if turned then heard({ Kind = "DeflectSpark", Source = P1, Target = WYRM }) end
+		run(told.impact + 0.6)
+		check(if turned then "but whoever deflects it has his opening whole, and the second more" else "some rests end half a second after the bite", Attacks.step(WYRM, now) == turned)
+		if turned then
+			run(told.impact + bite.Open + bite.Turned - 0.06)
+			check("to the end", Attacks.step(WYRM, now) == true)
+		end
+		Attacks.cancel(WYRM)
+	end
+	;(storm.AzureTail :: any).Bite = bite
+	c, h = resting(ahead(20))
+	told = snap()
+	run(told.lock + 0.03)
+	mine = hitsOn(P1, h)
+	entities[P1].Root.Position = wyrm.Root.Position + ahead(20, 14)(wyrm.Root.CFrame.LookVector)
+	run(told.impact + 0.05)
+	check("a dash after that is out of it", hitsOn(P1, h) == mine)
+	for name, place in { ["behind him"] = ahead(-15), ["at his flank"] = ahead(2, 18), ["too far off"] = ahead(40) } do
+		c = resting(place)
+		run(now + 0.3)
+		check("he doesn't snap at one " .. name, warned(c) == nil)
+		Attacks.cancel(WYRM)
+	end
+	c = resting(ahead(20), 12)
+	run(now + 0.3)
+	check("nor in the air", warned(c) == nil)
+	Attacks.cancel(WYRM)
+	local was = turns
+	c, h = resting(ahead(20, 14))
+	told = snap()
+	check("he turns to his prey, never in one jerk", turns >= was + 2)
+	mine = hitsOn(P1, h)
+	wyrm.Fighter.State = "Hitstun"
+	run(now + 0.04)
+	wyrm.Fighter.State = "Idle"
+	check("the palm stops it: its mark goes, he stays open", #since("BossHazardCancel", c) == 1 and wyrm.Model:GetAttribute("AsuraResting") == true and wyrm.Fighter.Firm == nil)
+	run(now + 1.2)
+	check("and it never comes", hitsOn(P1, h) == mine)
+	c, h = resting(ahead(20))
+	told = snap()
+	wyrm.Fighter.State = "StanceBroken"
+	run(now + 0.04)
+	check("a broken stance takes the mark back too", #since("BossHazardCancel", c) >= 1)
+	Attacks.cancel(WYRM)
+	-- caught: a deflect as it lands sends it home, once; a deflect of anything else doesn't
+	fresh()
+	c, h, began = start("Orbit")
+	run(began + 1.8)
+	heard({ Kind = "DeflectSpark", Source = P1, Target = WYRM })
+	run(began + 1.84)
+	local before = #areas
+	check("a deflect before any bolt has struck is no catch", #since("BossBoltBack", c) == 0)
+	while #strays(c, "strike") == 0 do run(now + 0.02) end
+	local catcher = hits[h].Target
+	heard({ Kind = "DeflectSpark", Source = catcher, Target = WYRM })
+	run(now + 0.04)
+	local back = since("BossBoltBack", c)
+	check("the caught bolt gathers in his guard and is told with the moment it lands", #back == 1 and back[1].Data.source == catcher and near(back[1].Data.impact - back[1].Time, 0.45) and #areas == before)
+	run(back[1].Data.impact + 0.03)
+	check("then it strikes Skarn: 40 of his life, and his stance feels it", #areas == before + 1 and areas[#areas].Target == WYRM and areas[#areas].Damage == 40)
+	heard({ Kind = "DeflectSpark", Source = catcher, Target = WYRM })
+	run(now + 0.04)
+	check("only once", #since("BossBoltBack", c) == 1)
+	Attacks.cancel(WYRM)
+	-- a first try: a guard raised within half a second counts, until he has caught one
+	local function guarded(since_: number): number -- a bolt lands on a guard raised so many seconds before; how many catches there are then
+		local n = #strays(c, "strike")
+		local seen = #hits
+		while #strays(c, "strike") == n do run(now + 0.02) end
+		local who = hits[seen + 1] and hits[seen + 1].Target or P1
+		entities[who].Fighter.LastDeflectPress = now - since_
+		heard({ Kind = "Block", Source = WYRM, Target = who })
+		run(now + 0.04)
+		return #since("BossBoltBack", c)
+	end
+	fresh()
+	entities[P2] = nil
+	c, h, began = start("Orbit")
+	check("a guard held for long is a guard", guarded(1.2) == 0)
+	check("a first press half a second early still catches it", guarded(0.4) == 1)
+	Attacks.cancel(WYRM)
+	fresh()
+	entities[P2] = nil
+	c, h, began = start("Orbit")
+	guarded(0.4)
+	check("the next one asks for a true deflect", guarded(0.4) == 1)
+	Attacks.cancel(WYRM)
+	-- broken: what is marked never strikes, and the clients are told
+	fresh()
+	c, h, began = start("Orbit")
+	run(began + 2.4)
+	check("their bolts are on the way", #strays(c, "mark") == 2)
+	wyrm.Fighter.State = "StanceBroken"
+	run(began + 5)
+	check("his stance breaks: it never falls, and the mark is taken back", #strays(c, "strike") == 0 and #hits < h and #since("BossHazardCancel", c) >= 1)
+	Attacks.cancel(WYRM)
+	check("today's fight has no sky", (moves.Orbit :: any).Sky == nil and sky.Damage == 22)
+	-- the fight AIService opens
+	local roster = require("@lune/fs").readFile("src/server/Services/AIService.luau")
+	check("the switch turned while he slept: he is raised anew", string.find(roster, '(body.Model:GetAttribute("AsuraStorm") == true) ~= (workspace:GetAttribute("AsuraSkarnStorm") == true)', 1, true) ~= nil)
+	local screen = require("@lune/fs").readFile("src/client/Controllers/InterfaceController.luau")
+	check("the sky's own bolt never moves his body or marks it", string.find(screen, 'if sourceEntity and not data.stray and (cue.Kind == "Telegraph"', 1, true) ~= nil and string.find(screen, "if entity.Boss and not data.stray then self:Telegraph(", 1, true) ~= nil)
+	check("AIService gives him the storm's form only while the switch is on, and marks his model", string.find(roster, 'local storm = if workspace:GetAttribute("AsuraSkarnStorm") == true then (boss :: any).Storm else nil', 1, true) ~= nil
+		and string.find(roster, 'boss.Phases = { storm }', 1, true) ~= nil and string.find(roster, 'entity.Model:SetAttribute("AsuraStorm", if storm then true else nil)', 1, true) ~= nil)
+	local real = (require("../src/shared/WorldDefinitions") :: any).Bosses.AzureWyrm
+	-- A whole boss copied in the roster kept the old campaign's court: he flew off to it (simulated 24 Dec 2026).
+	check("the storm's form carries no place of its own", real.Storm.Spawn == nil and real.Storm.Arena == nil and real.Storm.Stats.MaxHP == 2000 and real.Phases[1].Stats.MaxHP == 1600
+		and real.Storm.Attacks == (Catalog :: any).WyrmStorm and real.Storm.AI == real.Phases[1].AI and real.Storm.GapCloser == nil)
+	-- Which move comes next (AIService.updateWyrm): whoever stands behind his shoulders meets the tail or sees him take off, never a whip round on the spot.
+	do
+		local ai = string.gsub(require("@lune/fs").readFile("src/server/Services/AIService.luau"), "\r\n", "\n")
+		local a, b = string.find(ai, "local ASIDE, BEHIND = ", 1, true), string.find(ai, "local function updateBoss(", 1, true)
+		local foe, picked, agent = nil, nil, nil
+		local him = { Root = { Position = V3.new(0, 14, 0), CFrame = CF.new(0, 14, 0) }, Fighter = { State = "Idle" }, Model = { SetAttribute = function() end } } -- looks along -Z
+		local pick = require("@lune/luau").load(string.sub(ai, a :: number, (b :: number) - 1) .. "\nreturn updateWyrm", { debugName = "updateWyrm", environment = {
+			math = math, table = table, string = string, BossRules = Rules, isTargetable = function() return true end, spreadTarget = function() end, setMode = function() end,
+			flat = function(v) return V3.new(v.X, 0, v.Z) end, Characters = { GetEntity = function() return foe end },
+			BossAttacks = { step = function() return false end, soared = function() return false end, start = function(_, attack) picked = attack.Id end },
+		} })()
+		local function drawn(at: any, last: string?): { [string]: number }
+			local all = {}
+			foe = { Id = P1, Root = { Position = at } }
+			for _ = 1, 300 do
+				agent = { Id = WYRM, Target = P1, Allowed = { [P1] = true }, Profile = { SightRange = 650 }, Mode = "Combat", WyrmLast = last }
+				pick(agent, { Phases = { { Attacks = (Catalog :: any).WyrmStorm } } }, him, 1)
+				all[picked :: any] = (all[picked :: any] or 0) + 1
+			end
+			return all
+		end
+		local side = drawn(V3.new(20, 3, 0))
+		check("one at his flank gets no wing blow: he could not come round for it in time", side.WingSweep == nil and side.Orbit ~= nil and side.AzureTail ~= nil and side.AzureTail < 150)
+		local front, back, again, far = drawn(V3.new(0, 3, -20)), drawn(V3.new(0, 3, 20)), drawn(V3.new(0, 3, 20), "AzureTail"), drawn(V3.new(0, 3, 40))
+		check("to one before him he draws from everything he has", front.AzureTail and front.WingSweep and front.Orbit and front.DescendingThunder and front.AzureTail < 150)
+		check("whoever stands behind him within its reach meets his tail", back.AzureTail == 300)
+		check("not twice running: then he takes off or calls the thunder", again.AzureTail == nil and again.WingSweep == nil and again.Orbit ~= nil and again.DescendingThunder ~= nil)
+		check("nor when it can't reach that far", far.AzureTail == nil and far.WingSweep == nil and far.Orbit ~= nil)
+	end
+	-- What the storm needs from the fight's rules; without them he would quietly be weaker and his bolts unfair.
+	local read = require("@lune/fs").readFile
+	check("the game's limit leaves him his whole life", (tonumber(string.match(read("src/simulation/CombatRules.luau"), "f%.MaxHP = math%.clamp%(stats%.MaxHP or f%.MaxHP, 1, (%d+)%)")) or 0) >= real.Storm.Stats.MaxHP)
+	check("a bolt from the sky can be met whichever way one looks", string.find(read("src/server/CharacterService.luau"), "c.Above == true or facingDot", 1, true) ~= nil)
 end
 
 print(string.format("wyrm kit: %d passed, %d failed", passed, failed))

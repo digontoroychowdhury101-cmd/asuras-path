@@ -220,7 +220,7 @@ local tactics = fs.readFile("src/server/Services/BossTactics.luau")
 check("a pursuit's ring can be jumped like the flat ring it is", string.find(tactics, 'Id = "Pursuit".-Height = 4') ~= nil)
 check("and so can Anselm's wave and landing", find("Chimera", "BloodWave").Height == 4 and find("Chimera", "GuandaoSkyfall").Height == 4)
 -- 6. Skarn's wind blows away from him.
-check("Skarn's wind carries the player away from him", string.find(fs.readFile("src/server/Services/BossAttackService.luau"), "local outward = direction(p - point, w.Forward)", 1, true) ~= nil)
+check("Skarn's wind carries the player away from him", string.find(fs.readFile("src/server/Services/BossAttackService.luau"), "push(w, victim, direction(p - point, w.Forward), a.Gust, 0.4)", 1, true) ~= nil)
 
 print(string.format("hit areas: %d passed, %d failed", passed, failed))
 if failed > 0 then error("hit areas regression failed") end

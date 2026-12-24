@@ -10,6 +10,7 @@ local Tags = game:GetService("CollectionService")
 local Shared = game:GetService("ReplicatedStorage").AsurasPath.Shared
 local Effects = require(Shared.EffectsPreference)
 local WorldMap = require(Shared.WorldMap)
+local Overworld = require(Shared.Overworld) :: any
 local Budget = {}
 Budget.__index = Budget
 
@@ -101,6 +102,7 @@ local function look(self: any, camera: Camera)
 	self.Threshold = if self.Low then 0.028 else 0.013
 	self.At = at
 	self.Lobby = WorldMap.isLobby(Players.LocalPlayer:GetAttribute("AsuraRegion"), at.X, at.Z)
+	self.Away = Overworld.FarArenas == true and Overworld.awayAt(at.X, at.Y, at.Z) ~= nil -- in a far arena nothing of the world shows, its silhouettes included
 end
 
 local function updatePart(self: any, row: any)
@@ -114,7 +116,7 @@ local function updatePart(self: any, row: any)
 	-- Underground campaign meshes cannot contribute to a cloud-top vista, and outside the lobby the camera is over the
 	-- overworld, 1,600+ studs from the sky island. The 900-stud radius preloads their visual state long before a portal
 	-- arrival and follows the camera for shots.
-	if distance > Limits.MapCut and (if row.Sanctuary then not (self.Lobby or row.KeepFar) else self.Lobby or not row.KeepFar) then
+	if distance > Limits.MapCut and (self.Away or if row.Sanctuary then not (self.Lobby or row.KeepFar) else self.Lobby or not row.KeepFar) then
 		fade = 1
 	end
 	local value = math.max(row.Original, fade)
@@ -171,7 +173,7 @@ local function settleFew(self: any)
 	local at, lobby = self.At, self.Lobby
 	for model, row in self.Far do
 		if not model.Parent then self.Far[model] = nil; continue end
-		local shown = Budget.farShown((row.Center - at).Magnitude, row.Beyond, row.Shown, lobby)
+		local shown = Budget.farShown((row.Center - at).Magnitude, row.Beyond, row.Shown, lobby or self.Away == true)
 		if row.Shown ~= shown then
 			row.Shown = shown
 			for _, p in row.Parts do

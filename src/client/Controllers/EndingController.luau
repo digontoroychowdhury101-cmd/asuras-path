@@ -119,6 +119,7 @@ end
 
 function Controller.Update(self: any, dt: number)
 	if not self.Active then return end
+	if self.Ui.DeathShown then self:Stop("Interrupted"); return end -- a fallen player's Humanoid never says Died
 	self.Clock += dt
 	self.Elapsed += dt
 	local beat = Ending.Scene[self.Index]

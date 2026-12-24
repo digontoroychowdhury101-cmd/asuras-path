@@ -144,7 +144,7 @@ local controllers = table.clone(environment) :: any
 controllers.script = { Parent = {
 	SpatialAudio = Audio, CombatVfx = presentation, HitLooks = { on = function() return false end }, CombatFeedback = presentation, WeaponTrails = presentation,
 	SkinWeaponFx = presentation, EnemyDissolve = presentation, FighterAnimations = presentation,
-	Footsteps = { start = noop, stop = noop },
+	Footsteps = { start = noop, stop = noop }, SkillAudio = { foe = noop },
 } }
 local GameFeel = load("GameFeelController", controllers)
 local Soundscape = load("SoundscapeController", controllers)

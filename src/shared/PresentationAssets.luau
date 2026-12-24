@@ -209,10 +209,10 @@ Assets.Audio = {
 	-- ledger assets/SFX_DEC17_UPLOADED.json. Hit_<weapon> serves every move kind but Heavy (CombatCueNames chain).
 	Hit_Unarmed = "rbxassetid://77966556000519", Hit_Unarmed_Heavy = "rbxassetid://121267215231649", Block_Unarmed = "rbxassetid://96101672651593",
 	Hit_Jian = "rbxassetid://119610002957909", Hit_Jian_Heavy = "rbxassetid://88159522763815", Block_Jian = "rbxassetid://131196534426734",
-	Hit_Dao = "rbxassetid://101417118576496", Hit_Dao_Heavy = "rbxassetid://120468197086514", Block_Dao = "rbxassetid://136230725962260",
-	Hit_Guandao = "rbxassetid://100420658087533", Hit_Guandao_Heavy = "rbxassetid://83776528754720", Block_Guandao = "rbxassetid://105483076341287",
+	Hit_Dao = "rbxassetid://121953404892172", Hit_Dao_Heavy = "rbxassetid://84659815895966", Block_Dao = "rbxassetid://136230725962260",
+	Hit_Guandao = "rbxassetid://100420658087533", Hit_Guandao_Heavy = "rbxassetid://70866765352719", Block_Guandao = "rbxassetid://105483076341287",
 	Hit_Odachi = "rbxassetid://70410962932289", Hit_Odachi_Heavy = "rbxassetid://112641780059398", Block_Odachi = "rbxassetid://85148626983501",
-	Hit_TwinDaggers = "rbxassetid://77634546057229", Hit_TwinDaggers_Heavy = "rbxassetid://72919982490621", Block_TwinDaggers = "rbxassetid://133774374428041",
+	Hit_TwinDaggers = "rbxassetid://118069201410405", Hit_TwinDaggers_Heavy = "rbxassetid://117359993328830", Block_TwinDaggers = "rbxassetid://133774374428041",
 	Hit_ChainScythe = "rbxassetid://131826344744777", Hit_ChainScythe_Heavy = "rbxassetid://120177589397754", Block_ChainScythe = "rbxassetid://104137824823164",
 	Hit_WarFan = "rbxassetid://87489754332304", Hit_WarFan_Heavy = "rbxassetid://119938460148849", Block_WarFan = "rbxassetid://102241361811075",
 	Hit_Catalyst = "rbxassetid://127608282166907", Hit_Catalyst_Heavy = "rbxassetid://100481814353511", Block_Catalyst = "rbxassetid://81245032355619",
@@ -251,7 +251,7 @@ Assets.Audio = {
 	Death_TollCaptain = "rbxassetid://110060127515866",
 	Hit_CorruptWanderingMonk = "rbxassetid://123472955507496",
 	Hit_CursedSwordsman = "rbxassetid://92972058050368",
-	Hit_DeserterQuartermaster = "rbxassetid://106519354606714",
+	Hit_DeserterQuartermaster = "rbxassetid://106309947430348",
 	Hit_GraveRobberCaptain = "rbxassetid://74874615128840",
 	Hit_HollowBellWarden = "rbxassetid://103163219151677",
 	Hit_SaltRoadBandit = "rbxassetid://74621838101659",
@@ -369,6 +369,11 @@ Assets.Audio = {
 	Swing_HeavenPiercingGuandao_Heavy = "rbxassetid://122710055123257",
 	-- The player's posture breaks by armour (GameFeelController): Cinnabar and iron clatter; the Pilgrim keeps the stumble.
 	StanceBreak_CinnabarGuard = "rbxassetid://77748690404034", StanceBreak_IronOath = "rbxassetid://77748690404034",
+	-- Uploaded 24 Dec 2026 on the creator's yes. Six hits got drier takes with them (assets/SFX_DRY_HITS_UPLOADED.json); the old
+	-- ones and their loudness: Hit_Dao 101417118576496 1.88, Hit_Dao_Heavy 120468197086514 1, Hit_TwinDaggers 77634546057229 2.43,
+	-- Hit_TwinDaggers_Heavy 72919982490621 1.64, Hit_Guandao_Heavy 83776528754720 1, Hit_DeserterQuartermaster 106519354606714 1.
+	Voice_Voss_Hit2 = "rbxassetid://98365113985516",
+	Voice_Voss_Hit3 = "rbxassetid://98527468601389",
 }
 Assets.Textures = {
 	-- CC0 Effekseer samples; uploaded and typed-preloaded 6/6 on 2026-10-26 (assets/GITHUB_UPLOADED.json).
@@ -386,16 +391,19 @@ Assets.SunsetSky = { Front = "rbxassetid://108067720936233", Back = "rbxassetid:
 -- Each factor is 10^(live LUFS - retake LUFS)/20, for the retakes more than 1 dB apart (SFX_AUDITIONS section 34).
 Assets.AudioGain = {
 	Hit_CalamityBoneCleaver_Heavy = 1.36, Hit_Catalyst = 2.51, Hit_ChainScythe = 1.51, Hit_ChainScythe_Heavy = 1.36,
-	Hit_Dao = 1.88, Hit_Jian = 1.95, Hit_Odachi = 1.24, Hit_PrayerOfTheDefiled = 2.40, Hit_TwinDaggers = 2.43,
-	Hit_TwinDaggers_Heavy = 1.64, Hit_Unarmed_Heavy = 1.84,
+	Hit_Dao = 1.92, Hit_Dao_Heavy = 1.51, Hit_Guandao_Heavy = 1.23, Hit_DeserterQuartermaster = 1.19, Voice_Voss_Hit2 = 1.62, Voice_Voss_Hit3 = 1.62, Hit_Jian = 1.95, Hit_Odachi = 1.24, Hit_PrayerOfTheDefiled = 2.40, Hit_TwinDaggers = 3.04,
+	Hit_TwinDaggers_Heavy = 2.25, Hit_Unarmed_Heavy = 1.84,
 	-- Group B (agy, 20 Dec): dB as gain. Cairn_BoulderBurst +3, stingers Intro_Wu +7, Intro_Wyrm -4.5, Sig_Shen +5.5, Sig_Bull +4.5, Ult_BlazingSun -2.
 	-- styl-vfx take g2d (20 Dec): Skarn's arrival landed only 3-6 dB over the boss score at 40 studs; +4 dB each.
 	Skarn_BoltStrike = 1.58, Skarn_GroundImpact = 1.58,
 	Cairn_BoulderBurst = 1.41, Stinger_Intro_Wu = 2.24, Stinger_Intro_Wyrm = 0.60, Stinger_Sig_Shen = 1.88, Stinger_Sig_Bull = 1.68,
 	Stinger_Ult_BlazingSun = 0.79,
+	SaltreachSurf = 5, -- played at 0.32: 1.6 is over the 1.4 that SpatialAudio allows a call
 }
 -- Seconds of quiet lead-in skipped so the blow lands on the hit: loud 147 ms late became 2, and 76 ms became 16 (23 Dec). An entry
 -- belongs to today's file; drop it when that key gets a new one.
 Assets.AudioStart = { Deflect = 0.145, HeavyImpactArmour = 0.06 }
+-- Files whose energy is nearly all rumble nobody hears: everything under 400 Hz is cut so they can be played loud enough.
+Assets.AudioRumble = { ForestDay = true }
 Assets.Limits = { Voices = 32, Bursts = 16, Shards = 96, Stains = 20, TrailActors = 24, Scenery = 100 }
 return table.freeze(Assets)

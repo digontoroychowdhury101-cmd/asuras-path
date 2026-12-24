@@ -459,6 +459,7 @@ check(G.Awards[2]==1 and G.Drops()==1,"duplicate defeat event cannot repeat loot
 G.Setup({1});put(1,G.RelicPosition);check(G.TakeRelic(1),"relic is available after the encounter");put(1,gate.Outside)
 now+=LakeRules.SummonSeconds;G.Update();put(1,gate.Inside);G.Update()
 actors[1].Fighter.State="KO";G.Update()
+G.Update();check(actors[1].Root.Position.X==gate.Inside.X and actors[1].Root.Position.Z==gate.Inside.Z,"a fallen player lies where he fell, not at the gate")
 check(not G.Sealed[gate.Id] and G.Drops()==0 and G.Lake.State=="Stilled" and G.Present(gate.Boss),"party wipe reopens a stilled lake with Shen waiting")
 G.Sessions[1]=nil;G.Update()
 check(G.Lake.State=="Dormant" and not G.Present(gate.Boss) and not G.Walkable(),"the last summoner leaving resets a waiting lake")

@@ -50,7 +50,7 @@ export type Mode = "Idle" | "Patrol" | "Alert" | "Engage" | "Combat" | "StanceBr
 export type TelegraphClass = "Light" | "Heavy" | "Perilous"
 export type AgentInfo = { Kind: "Mob" | "Boss", Definition: string, SpawnId: string?, Region: string, Essence: number, Ledger: DamageShare.Ledger }
 
-type PendingAttack = { Action: "Light" | "Heavy" | "WeaponArt", At: number, Answer: ThreatCode.Answer?, Run: boolean? } -- Run: a running attack (FoeTactics)
+type PendingAttack = { Action: "Light" | "Heavy" | "WeaponArt", At: number, Answer: ThreatCode.Answer?, Run: boolean?, Move: string? } -- Run: a running attack (FoeTactics); Move: the blow it was warned as (every other foe)
 -- Origin/StandY: a thrown wave's landing point and the thrower's standing height (nil: the source's own root).
 -- DirX/DirZ: horizontal aim direction for a linear thrust corridor (wave.HalfWidth).
 type PendingShockwave = { At: number, Wave: Shockwave, Cancelable: boolean, Origin: Vector3?, StandY: number?, Target: number?, DirX: number?, DirZ: number?,
@@ -92,7 +92,8 @@ type Agent = {
 	-- Boss only
 	Boss: BossDef?,
 	AwaitingEntry: boolean,
-	WyrmCursor: number?,
+	WyrmCursor: number?, WyrmLast: string?,
+	Step: { Till: number, To: Vector3 }?, -- walking in while it warns (StepIn)
 	Attended: { [number]: number }?, -- when the boss was last on each fighter (BossTargeting)
 	HeldId: number?,
 	HeldSince: number?,
@@ -120,14 +121,14 @@ type Noise = { Position: Vector3, Time: number, Source: number, Target: number }
 local AIService = {}
 
 local PLAYER_REACTION = 0.25
-local PERILOUS_LEAD = 0.45
+local PERILOUS_LEAD = 0.65 -- the warning sting starts 0.5 s before the blow; the rest is for a slow connection (DEFLECT_WARNINGS, 24 Dec 2026)
 local NOISE_LIFETIME = 1.5
 local LOS_HEIGHT = Vector3.new(0, 1.5, 0)
 local CLOSE_DETECT = 6
 local SCALE_INTERVAL = 0.25
 
 local agents: { [number]: Agent } = {}
-local turns: { [number]: { Holder: number, Since: number, Until: number } } = {} -- target id -> whose attack turn (MobSpacing)
+local turns: { [number]: { Holder: number, Since: number, Until: number, Struck: boolean? } } = {} -- target id -> whose attack turn (MobSpacing)
 local finishes: { [number]: number } = {} -- target id -> the tick a foe last pressed a finish on it
 local spawnAgents: { [string]: number } = {}
 local bossAgents: { [string]: number } = {}
@@ -528,7 +529,7 @@ local function publishTelegraph(agent: Agent, move: Combat.MoveData, class: Tele
 		-- The swing's shape on the ground, for the warning the client draws (VFX kit): how far it reaches from the foe, across
 		-- how wide an arc, and which way the foe faces. The ground is the root less its standing height.
 		local root = if e then e.Root else nil
-		local at, frame = if root then root.Position else nil, if root then root.CFrame else nil
+		local at, frame = if agent.Step then agent.Step.To elseif root then root.Position else nil, if root then root.CFrame else nil
 		local stand = if e and root and e.Humanoid and root.Size then e.Humanoid.HipHeight + root.Size.Y * 0.5 else 3
 		Characters.Cue("Telegraph", agent.Id, { class = class, move = move.Id, impact = impactAt,
 			kind = if move.DamageType == "Pierce" then "WeaponThrust" else "WeaponCut",
@@ -552,6 +553,31 @@ end
 -- A finish is asked for only while its victim stays broken this much longer: on the tick they stand up the same press is a heavy
 -- nobody was warned of.
 local FINISH_SPARE = 0.05
+-- A boss with a short blade (BossRoster StepIn, in studs; absent: it stands and cuts, as ever) begins to warn that much further off than it
+-- reaches, walks in while it warns, stands, and then cuts. Not for a look with a MeleeLead clip: that one is planted while it warns.
+local STRIDE_PACE = 10 -- studs a second
+local STRIDE_STAND = 0.1 -- seconds it stands before the blow: the ground it marks is the ground it cuts
+
+local function endStep(agent: Agent)
+	agent.Step = nil
+	Characters.SetPace(agent.Id, 1)
+	Characters.StopMoving(agent.Id)
+end
+-- Walks `studs` towards the target; false when its partner or the court's edge is in the way.
+local function stride(agent: Agent, self: Entity, target: Entity, studs: number, now: number): boolean
+	local at, arena = self.Root.Position, (agent.Boss :: any).Arena
+	local way = flatUnit(target.Root.Position - at)
+	local partner = BossMotion.partner(self)
+	local where = if partner then BossMotion.standing(partner) else nil
+	local far = Bodies.stride(at.X, at.Z, way.X, way.Z, studs, if partner and where then { x = where.X, z = where.Z, gap = BossMotion.duoGap(self, partner) } else nil,
+		if arena then { x = arena.Center.X, z = arena.Center.Z, hx = arena.Size.X / 2 - 4, hz = arena.Size.Z / 2 - 4 } else nil)
+	if far < studs then return false end
+	local to = at + way * far
+	agent.Step = { Till = now + far / STRIDE_PACE, To = to }
+	Characters.SetPace(agent.Id, STRIDE_PACE / (Settings.Movement.WalkSpeed * math.max(Combat.speedMultiplier(self.Fighter), 0.1)))
+	Characters.MoveTo(agent.Id, to)
+	return true
+end
 
 -- True when the target's back is turned on this foe.
 local function unseen(agent: Agent): boolean
@@ -560,30 +586,47 @@ local function unseen(agent: Agent): boolean
 	return flatUnit(target.Root.CFrame.LookVector):Dot(flatUnit(self.Root.Position - target.Root.Position)) < 0.3
 end
 
-local function queueAttack(agent: Agent, f: Combat.Fighter, action: "Light" | "Heavy" | "WeaponArt", now: number, ready: number?)
+-- Whether the server lets a warned blow begin on this very tick, and as the blow it was warned as. Struck, dodging, out of stamina, or
+-- guarding out of its own combination, a foe would throw it late or throw another.
+local function begins(f: Combat.Fighter, action: "Light" | "Heavy" | "WeaponArt", id: string?, now: number): boolean
+	if not id then return not Schema.isStunned(f.State) end -- a foe that fights by a list keeps its own order
+	if action == "Light" and f.Sprinting and f.State == "Idle" then return false end -- they fled and it ran after them: pressed now, it is a running blow
+	local move = Combat.selectMove(f, action, now)
+	return move.Id == id and (Schema.canAct(f.State, action, f.Stamina, f.Posture,
+		Combat.context(f, now, { StaminaCost = move.StaminaCost, QiCost = if move.QiCost > 0 then move.QiCost else nil })))
+end
+
+-- Warns a blow and throws it when its warning has run. False: it warned of nothing.
+local function queueAttack(agent: Agent, f: Combat.Fighter, action: "Light" | "Heavy" | "WeaponArt", now: number, ready: number?): boolean
 	local move = Combat.selectMove(f, action, now)
 	local e = if agent.Boss then Characters.GetEntity(agent.Id) else nil
 	local look = e and e.Model:GetAttribute("AsuraLookKey")
 	local shortest = if type(look) == "string" then AnimationRules.MeleeLead[look] else nil
 	if f.State == "Idle" and unseen(agent) then shortest = math.max(shortest or 0, Spacing.RearLead) end
+	if agent.Step then shortest = math.max(shortest or 0, agent.Step.Till - now + STRIDE_STAND + move.Timing.StartupSeconds) end
 	local attackAt, _, impactAt = Telegraph.plan(move, now, PLAYER_REACTION, ready, if type(look) == "string" then AnimationRules.LightLead[look] else nil, shortest)
 	-- A boss's follow-up whose combo window will have shut is not warned: the press would wait out the recovery and land late.
-	if agent.Boss and f.State == "Recovery" and not Combat.comboWindowOpen(f, attackAt) then return end
+	if agent.Boss and f.State == "Recovery" and not Combat.comboWindowOpen(f, attackAt) then return false end
+	local atOnce = attackAt <= now + 1e-6
+	if atOnce and not begins(f, action, move.Id, now) then return false end
 	publishTelegraph(agent, move, Telegraph.classify(move), impactAt)
 	local answer = if agent.Kind == "Mob" then meleeAnswer(move, agent.Definition) else nil
-	if attackAt <= now + 1e-6 then
+	if atOnce then
 		Characters.PushIntent(agent.Id, action)
 		agent.SubmittedThreat = answer
 	else
-		agent.Pending = { Action = action, At = attackAt, Answer = answer }
+		agent.Pending = { Action = action, At = attackAt, Answer = answer, Move = move.Id }
 	end
+	return true
 end
 
-local function react(agent: Agent, self: Entity, target: Entity, now: number)
+-- True: it pressed a deflect or a dodge this tick. That press goes in first, so a blow warned on the same tick would never come.
+local function react(agent: Agent, self: Entity, target: Entity, now: number): boolean
 	local f = self.Fighter
 	local tf = target.Fighter
 	local profile = agent.Profile
-	if now >= agent.DeflectAt then
+	local pressed = now >= agent.DeflectAt
+	if pressed then
 		agent.DeflectAt = math.huge
 		Characters.PushIntent(agent.Id, "Deflect")
 	end
@@ -592,11 +635,11 @@ local function react(agent: Agent, self: Entity, target: Entity, now: number)
 	end
 	local move = tf.Move
 	if tf.State ~= "Startup" or move == nil or tf.MoveStart == agent.PlannedFor then
-		return
+		return pressed
 	end
 	local distance = (target.Root.Position - self.Root.Position).Magnitude
 	if distance > move.Reach + tf.ReachBonus + 4 then
-		return
+		return pressed
 	end
 	agent.PlannedFor = tf.MoveStart
 	local impact = tf.MoveStart + move.Timing.StartupSeconds
@@ -609,8 +652,9 @@ local function react(agent: Agent, self: Entity, target: Entity, now: number)
 		elseif f.Stamina > Settings.Stamina.Costs.Dash then
 			local away = flatUnit(self.Root.Position - target.Root.Position)
 			Characters.PushIntent(agent.Id, "Dash", nil, away.X, away.Z)
+			return true
 		end
-		return
+		return pressed
 	end
 	if readable and agent.Rng:NextNumber() < profile.DeflectChance then
 		agent.DeflectAt = math.max(press, now)
@@ -618,6 +662,7 @@ local function react(agent: Agent, self: Entity, target: Entity, now: number)
 		agent.GuardUntil = impact + move.Timing.ActiveSeconds + 0.1
 		Characters.SetGuard(agent.Id, true)
 	end
+	return pressed
 end
 
 -- Every agent walk goes through here; a long-bodied boss bends its path round the arena pillars.
@@ -694,6 +739,14 @@ local function strafePoint(agent: Agent, self: Entity, target: Entity, spacing: 
 	return target.Root.Position + away * spacing + perpendicular * 3
 end
 
+-- A Twin who has struck lets his brother go first, if they are on the same player. He could open again the moment he stood, so he never gave the turn away, and the other made no
+-- ordinary swing while he lived. shortcut: ordinary groups have the same fault, mend them when their fights are measured.
+local function yields(agent: Agent, self: Entity, turn: any, now: number): boolean
+	local brother = if agent.Boss and turn.Holder == agent.Id and turn.Struck then BossMotion.partner(self) else nil
+	local mind = brother and agents[brother.Id]
+	return mind ~= nil and mind.Mode == "Combat" and mind.Target == agent.Target and now < turn.Until + Spacing.TurnPass
+end
+
 local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 	local f = self.Fighter
 	local tf = target.Fighter
@@ -706,10 +759,11 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 	local distance = apart(agent, self, target)
 	fitBody(agent, self)
 	local reach = reachOf(agent, f)
-	-- An ordinary foe keeps its attack turn while its own swing runs or it reels from the player's punish.
-	local turn = if agent.Boss then nil else turns[target.Id]
+	-- An ordinary foe keeps its attack turn while its own swing runs or it reels from the player's punish. So does a Twin while his brother lives.
+	local turn = if agent.Boss and not BossMotion.partner(self) then nil else turns[target.Id]
 	if turn and turn.Holder == agent.Id and (agent.Pending ~= nil or f.State ~= "Idle") then
 		turn.Until = now + Spacing.TurnGap
+		turn.Struck = f.State ~= "Idle"
 	end
 
 	Characters.Face(agent.Id, leadPoint(target))
@@ -744,8 +798,12 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 		Characters.StopMoving(agent.Id)
 		return
 	end
+	if agent.Step then return end -- update ends it
+	local stepIn = if agent.Boss then (agent.Boss :: any).StepIn or 0 else 0
+	-- Its step over or struck short, with the blow still to come, it goes on closing in like any other boss.
+	local hold = if stepIn == 0 then reach * 0.95 elseif agent.Pending then reach else (reach + stepIn) * 0.95
 	-- 5% of a colossus's reach is more than the stud his standoff leaves inside it (BossBodies.bodyFight).
-	if distance > (if agent.Boss and (agent.Boss :: any).Colossal then reach - 0.5 else reach * 0.95) then
+	if distance > (if agent.Boss and (agent.Boss :: any).Colossal then reach - 0.5 else hold) then
 		closeIn(agent, self, target, reach)
 		return
 	end
@@ -782,8 +840,10 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 	if f.State ~= "Idle" and not comboOpen then
 		return
 	end
+	local short = if stepIn > 0 then distance - reach * 0.95 else 0 -- studs still missing to its own reach
 	if comboOpen then
-		if agent.Rng:NextNumber() <= profile.ComboContinueChance then
+		if short <= 0 and agent.Rng:NextNumber() <= profile.ComboContinueChance
+			and not (agent.Boss and turn and not Spacing.mayOpen(turn.Holder, agent.Id, turn.Since, turn.Until, now)) then -- a Twin breaks his chain off too
 			-- Plant before the follow-up: the body used to keep walking into the target through the chain.
 			Characters.StopMoving(agent.Id)
 			queueAttack(agent, f, "Light", now)
@@ -792,7 +852,8 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 	end
 	-- Another of the pack is mid-swing on this target: wait in reach on the target's front arc, so the
 	-- swing that opens when the turn passes is one the player can see coming, never a blind flank crit.
-	if turn and not Spacing.mayOpen(turn.Holder, agent.Id, turn.Since, turn.Until, now) then
+	if turn and (yields(agent, self, turn, now) or not Spacing.mayOpen(turn.Holder, agent.Id, turn.Since, turn.Until, now)) then
+		if agent.Boss then closeIn(agent, self, target, reach) return end -- a Twin waits on his own flank: the front is where his brother stands
 		local look = flatUnit(target.Root.CFrame.LookVector)
 		local away = flatUnit(self.Root.Position - target.Root.Position)
 		local side = if away.Magnitude > 0 then flatUnit(away + look) else look
@@ -807,20 +868,19 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 	if agent.Rng:NextNumber() > profile.Aggression then
 		return
 	end
-	if not agent.Boss then
-		turns[target.Id] = { Holder = agent.Id, Since = now, Until = now + Spacing.TurnGap }
-	end
 	local weapon = Weapons.get(f.Weapon)
 	local roll = agent.Rng:NextNumber()
 	-- An ordinary foe's new opener waits for the target to be able to answer; combo follow-ups stay true links
 	-- (light-hitstun defend point) and bosses keep their own tuned pressure.
 	local ready = if agent.Boss then nil else Combat.defendableAt(target.Fighter, now)
-	if roll < profile.ArtChance and f.Qi >= weapon.WeaponArt.QiCost then
-		queueAttack(agent, f, "WeaponArt", now, ready)
-	elseif roll < profile.ArtChance + profile.HeavyChance then
-		queueAttack(agent, f, "Heavy", now, ready)
-	else
-		queueAttack(agent, f, "Light", now, ready)
+	if short > 0 and not stride(agent, self, target, short, now) then -- it walks round, and warns of nothing
+		closeIn(agent, self, target, reach)
+		return
+	end
+	local action: "Light" | "Heavy" | "WeaponArt" = if roll < profile.ArtChance and f.Qi >= weapon.WeaponArt.QiCost then "WeaponArt"
+		elseif roll < profile.ArtChance + profile.HeavyChance then "Heavy" else "Light"
+	if queueAttack(agent, f, action, now, ready) and (not agent.Boss or BossMotion.partner(self)) then
+		turns[target.Id] = { Holder = agent.Id, Since = now, Until = now + Spacing.TurnGap }
 	end
 end
 
@@ -1177,6 +1237,7 @@ local function spreadTarget(agent: Agent, self: Entity, now: number, free: boole
 	agent.Target = Targeting.pick(id, attended, candidates)
 end
 
+local ASIDE, BEHIND = math.cos(math.rad(70)), math.cos(math.rad(100)) -- further round than his paws bring him before a wing blow; behind his shoulders
 local function updateWyrm(agent: Agent, boss: BossDef, self: Entity, now: number): boolean
 	if BossAttacks.step(agent.Id, now) then spreadTarget(agent, self, now, false) return true end
 	local allowed = agent.Allowed
@@ -1201,6 +1262,23 @@ local function updateWyrm(agent: Agent, boss: BossDef, self: Entity, now: number
 	local moves = boss.Phases[1].Attacks
 	if not moves then return true end
 	local distance = flat(target.Root.Position - self.Root.Position).Magnitude
+	if (moves[1] :: any).Sky then -- the storm: his next move is drawn, never the same twice running and never two flights
+		if BossAttacks.soared(agent.Id) then agent.WyrmLast = "Orbit" end -- he swept up out of his last blow by himself
+		local open, last = {}, agent.WyrmLast
+		local flew = last == "Orbit" or last == "StormVanish" or last == "HeavenlyBreathRun"
+		-- He does not whip round on the ground: whoever stands behind his shoulders gets the tail that lies there, or sees him take off.
+		local before = flat(target.Root.Position - self.Root.Position).Unit:Dot(self.Root.CFrame.LookVector)
+		for _, attack in moves do
+			local id = attack.Id
+			local flight, close = id == "Orbit" or id == "StormVanish" or id == "HeavenlyBreathRun", id == "AzureTail" or id == "WingSweep" or id == "HeavenlyBreathRun"
+			if id ~= last and not (flight and flew) and not (close and distance > attack.Radius) and not (before < ASIDE and id == "WingSweep") then table.insert(open, attack) end
+			if before < BEHIND and id == "AzureTail" and last ~= id and distance <= attack.Radius then open = { attack }; break end
+		end
+		local attack = if #open > 0 then open[BossRules.pickMove(open, nil, math.random())] else moves[1]
+		agent.WyrmLast, agent.Pending = attack.Id, nil
+		BossAttacks.start(agent.Id, attack, target.Id, allowed, now)
+		return true
+	end
 	local cursor = agent.WyrmCursor or 0
 	for offset = 0, #moves - 1 do
 		local i = (cursor + offset) % #moves + 1
@@ -1260,6 +1338,8 @@ local function updateBoss(agent: Agent, boss: BossDef, self: Entity, now: number
 	agent.TacticsBusy = busy
 	if busy then
 		agent.Pending = nil
+		-- One Twin's named attack holds the turn: his brother starts no ordinary swing into it (24 Dec 2026: 777 of 904 double hits were that).
+		if BossMotion.partner(self) then turns[agent.Target] = { Holder = agent.Id, Since = now, Until = now + Spacing.TurnGap, Struck = true } end
 		return true
 	end
 	local special = boss.Phases[agent.Phase].Special
@@ -1533,6 +1613,7 @@ local function update(agent: Agent, now: number)
 	end
 	updatePartyScale(agent, self, now)
 
+	if agent.Step and (now >= agent.Step.Till or f.State ~= "Idle" or agent.TacticsBusy) then endStep(agent) end
 	local boss = agent.Boss
 	if boss and updateBoss(agent, boss, self, now) then
 		return
@@ -1570,8 +1651,8 @@ local function update(agent: Agent, now: number)
 	if pending and fired then
 		agent.Pending = nil
 		-- Too winded to run and then strike: the warned knee is dropped, never swapped for a jab nobody was shown.
-		if agent.Boss and Schema.isStunned(f.State) then
-			self.Model:SetAttribute("AsuraTelegraph", nil) -- struck out of it: pressed now, it would land after its mark
+		if not begins(f, pending.Action, pending.Move, now) then
+			self.Model:SetAttribute("AsuraTelegraph", nil) -- pressed now, it would land after its mark
 		elseif not pending.Run or (f.Stamina >= Combat.attackStaminaCost(f, Weapons.get(f.Weapon).RunningAttack) + Settings.Stamina.SprintCostPerSecond * Tempo.TickSeconds
 			and Characters.SetSprint(agent.Id, true)) then
 			Characters.PushIntent(agent.Id, pending.Action)
@@ -1587,10 +1668,11 @@ local function update(agent: Agent, now: number)
 		target = nil
 		agent.Target = 0
 	end
+	local reacted = false
 	if target and (agent.Mode == "Combat" or agent.Mode == "Engage") then
 		scoreAnnounce(agent, target)
 		if agent.Mind == nil then
-			react(agent, self, target, now)
+			reacted = react(agent, self, target, now)
 		else
 			tacticsTick(agent, agent.Mind, self, target, now, fired)
 		end
@@ -1738,8 +1820,8 @@ local function update(agent: Agent, now: number)
 		end
 		if agent.Mind then
 			tacticsThink(agent, agent.Mind, self, target, now, fired)
-		elseif not (fired and agent.Boss) then -- a boss never warns a second swing on the tick its warned one goes in
-			decide(agent, self, target, now) -- ordinary foes still can, until each has a list of its own
+		elseif not fired and not reacted then -- never a second warning on the tick the warned blow goes in: it would paint over the first
+			decide(agent, self, target, now)
 		end
 	end
 end
@@ -1994,6 +2076,11 @@ local function spawnBoss(bossId: string, awaitingEntry: boolean): number?
 		warn("[AIService] Unknown boss " .. bossId)
 		return nil
 	end
+	local storm = if workspace:GetAttribute("AsuraSkarnStorm") == true then (boss :: any).Storm else nil -- Skarn as the weather itself (BossRoster)
+	if storm then
+		boss = table.clone(boss)
+		boss.Phases = { storm }
+	end
 	local spawn = {}
 	bossSpawns[bossId] = spawn
 	local opening = boss.Phases[1]
@@ -2040,6 +2127,7 @@ local function spawnBoss(bossId: string, awaitingEntry: boolean): number?
 		applyPhase(agent, boss, 1, entity)
 		entity.Model:SetAttribute("AsuraBossTitle", boss.Title)
 		entity.Model:SetAttribute("AsuraEncounter", boss.Id)
+		entity.Model:SetAttribute("AsuraStorm", if storm then true else nil)
 		BossAppearance.apply(entity.Model, boss.Archetype, boss.Scale)
 		if boss.Id == "AzureWyrm" then
 			local size = boss.Arena.Size
@@ -2052,7 +2140,7 @@ local function spawnBoss(bossId: string, awaitingEntry: boolean): number?
 		end
 		if awaitingEntry then
 			local stand = entity.Humanoid.HipHeight + entity.Root.Size.Y * 0.5
-			local floorLift = if boss.Id == "AzureWyrm" then 1 else 0
+			local floorLift = if boss.Id == "AzureWyrm" or (boss :: any).Away then 1 else 0
 			Characters.Teleport(id, home + Vector3.yAxis * (stand - 3 + floorLift))
 		end
 	end
@@ -2075,6 +2163,7 @@ local function spawnBoss(bossId: string, awaitingEntry: boolean): number?
 		partnerPhase.AI.Aggression, partnerPhase.AI.GuardChance, partnerPhase.AI.DeflectChance = 0.5, 0.95, 0.05
 		partnerPhase.AttackInterval = 4
 		partnerBoss.Phases, partnerBoss.Partner = { partnerPhase }, nil
+		;(partnerBoss :: any).StepIn = (partner :: any).StepIn -- his own blade's, not his brother's
 		local ally = newAgent(partnerId, "Boss", boss.Id, partnerPhase.AI, boss.Region, 0, home * CFrame.new(16, 0, 0), {})
 		ally.Boss, ally.Mode, ally.Ledger = partnerBoss, "Engage", agent.Ledger
 		local partnerEntity = Characters.GetEntity(partnerId)
@@ -2103,6 +2192,13 @@ local arrivalSeen: { [number]: boolean } = {} -- players who have watched Skarn'
 
 function AIService.SpawnBoss(bossId: string, participants: { number }?): number?
 	local id = BossDuo.alive(bossId)
+	local waiting = if id then agents[id] else nil
+	local body = if id then Characters.GetEntity(id) else nil
+	if waiting and waiting.AwaitingEntry and body and (World.Bosses[bossId] :: any).Storm
+		and (body.Model:GetAttribute("AsuraStorm") == true) ~= (workspace:GetAttribute("AsuraSkarnStorm") == true) then
+		AIService.DespawnBoss(bossId) -- the switch was turned while he slept in his court: he rises as the fight it now asks for
+		id = nil
+	end
 	if id then
 		local agent, entity = agents[id], Characters.GetEntity(id)
 		if not agent or not agent.AwaitingEntry or not entity then return id end

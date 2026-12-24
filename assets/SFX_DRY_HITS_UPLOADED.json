@@ -1,0 +1,69 @@
+{
+ "note": "Uploaded by tools/assets/upload_approved.py",
+ "audio": {
+  "Hit_Dao": {
+   "cueKey": "Hit_Dao",
+   "assetId": "rbxassetid://121953404892172",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/dry/Hit_Dao_c.ogg",
+   "sha256": "562e83fb768fc17f5e1bbc50c20f00877350400ea156f80e45dec656fa14c65c",
+   "uploaded": "2026-12-24 22:05",
+   "moderationState": "Approved"
+  },
+  "Hit_Dao_Heavy": {
+   "cueKey": "Hit_Dao_Heavy",
+   "assetId": "rbxassetid://84659815895966",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/dry/Hit_Dao_Heavy_a.ogg",
+   "sha256": "dbe6feb0f1ef8e8dda8814c532ba24c448c1d71de17cbf5f47304920de16c335",
+   "uploaded": "2026-12-24 22:05",
+   "moderationState": "Approved"
+  },
+  "Hit_TwinDaggers": {
+   "cueKey": "Hit_TwinDaggers",
+   "assetId": "rbxassetid://118069201410405",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/dry/Hit_TwinDaggers_b.ogg",
+   "sha256": "c6e7574e507a477cd67ac51a31139e11ab5b60be4414841e79a5c2b81dd91129",
+   "uploaded": "2026-12-24 22:05",
+   "moderationState": "Approved"
+  },
+  "Hit_TwinDaggers_Heavy": {
+   "cueKey": "Hit_TwinDaggers_Heavy",
+   "assetId": "rbxassetid://117359993328830",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/dry/Hit_TwinDaggers_Heavy_c.ogg",
+   "sha256": "9d20ab1004e9163e2507952284d3148290a0055f996b51ff0dc73dc9e42915af",
+   "uploaded": "2026-12-24 22:05",
+   "moderationState": "Approved"
+  },
+  "Hit_Guandao_Heavy": {
+   "cueKey": "Hit_Guandao_Heavy",
+   "assetId": "rbxassetid://70866765352719",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/dry/Hit_Guandao_Heavy_c.ogg",
+   "sha256": "e2cd5db366587e9eea8d074d1f3057d9f91119bb52a4b11a001bef8818b4d739",
+   "uploaded": "2026-12-24 22:05",
+   "moderationState": "Approved"
+  },
+  "Hit_DeserterQuartermaster": {
+   "cueKey": "Hit_DeserterQuartermaster",
+   "assetId": "rbxassetid://106309947430348",
+   "source": "outputs/orchestration/evidence/cutscenes/sound/dry/Hit_DeserterQuartermaster_a.ogg",
+   "sha256": "64306570239488e623e54f8c04de0b3b0b91c2ab13d59c517e444ce3025d4e53",
+   "uploaded": "2026-12-24 22:05",
+   "moderationState": "Approved"
+  },
+  "Voice_Voss_Hit2": {
+   "cueKey": "Voice_Voss_Hit2",
+   "assetId": "rbxassetid://98365113985516",
+   "source": "outputs/orchestration/evidence/voss/hit_sound/Voice_Voss_Hit_b1.ogg",
+   "sha256": "ca93b300b8d7a984e7ff8fe86ee7aff0344c061ab2945508a09d7c4d99a70f6f",
+   "uploaded": "2026-12-24 22:06",
+   "moderationState": "Approved"
+  },
+  "Voice_Voss_Hit3": {
+   "cueKey": "Voice_Voss_Hit3",
+   "assetId": "rbxassetid://98527468601389",
+   "source": "outputs/orchestration/evidence/voss/hit_sound/Voice_Voss_Hit_c2.ogg",
+   "sha256": "61d998330f7202527b7e6834f98aba0f9402f543e602f3df9424a8bc7418ec0d",
+   "uploaded": "2026-12-24 22:06",
+   "moderationState": "Approved"
+  }
+ }
+}

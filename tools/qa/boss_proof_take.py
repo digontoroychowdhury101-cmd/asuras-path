@@ -1,7 +1,8 @@
 """Films the moments of 24 December's boss batch in the saved game: a broken stance held on the knee, the finisher, a struck guard,
 the Bulwark's hammer, Hester running and her spells, and the sky after a boss is laid to rest.
-    PYTHONUTF8=1 python3 tools/qa/boss_proof_take.py [--only twins,hester,skarn,drust,wyrm]     # through tools/job_queue.py only, kind film
+    PYTHONUTF8=1 python3 tools/qa/boss_proof_take.py [--only twins,hester,skarn,drust,wyrm,word]     # through tools/job_queue.py only, kind film
 wyrm (only when named): Skarn's dive, tail and wing, each twice, with every long frame, and the stones that stand out of his court's floor.
+word (only when named): the Bulwark's hammer five times with the switch AsuraRedWord on, then twice without it: the red word today beside the new rule.
 drust (only when named): his claw and bite on his reserved site, once as they are and once with the switch AsuraTrueBlows on.
 Everything is made in Play and nothing is saved. take.json, beside the films, holds what happened; open the pictures before calling it good."""
 import argparse, json, sys, time
@@ -82,6 +83,13 @@ with Take() as take:
         moment("bulwark_break", "break:IronBull", 10, "StanceBroken")
         moment("bulwark_hammer", "cast:IronBull_ColossalHammer", 9, "cast ColossalHammer")
         moment("bulwark_guard", "guard:IronBull", 9, "guarded IronBull true")
+        go("end:TwinSentinels", "cleared")
+    if "word" in parts:
+        opened("TwinSentinels", 25)
+        for name, on, casts in (("word_new", True, 5), ("word_today", False, 2)):  # new first: the game counts the lessons of both
+            attr("AsuraRedWord", on)
+            for n in range(1, casts + 1):
+                moment(f"{name}_{n}", "cast:IronBull_ColossalHammer", 6, "cast ColossalHammer")
         go("end:TwinSentinels", "cleared")
     if "hester" in parts:
         opened("SovereignWu", 25)

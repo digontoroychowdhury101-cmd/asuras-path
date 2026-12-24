@@ -85,7 +85,8 @@ function Target.update(view: View, entity: any?, dt: number, blocked: boolean)
 	if fresh then view.Id, view.Trailing = entity.Id, 1 end
 	KnotPips.draw(view.Knots, entity.Model, fresh)
 	local maxHP = math.max(snapshot.MaxHP, 1)
-	local ratio = math.clamp(snapshot.ActiveHP / maxHP, 0, 1)
+	local life = entity.HeldHP or snapshot.ActiveHP
+	local ratio = math.clamp(life / maxHP, 0, 1)
 	view.Trailing = if view.Trailing > ratio then math.max(ratio, view.Trailing - TRAIL_SPEED * dt) else ratio
 	local drawn = view.Drawn
 	if drawn.Ratio ~= ratio then
@@ -100,7 +101,7 @@ function Target.update(view: View, entity: any?, dt: number, blocked: boolean)
 		view.Name.Text = entity.Name
 		drawn.Name = entity.Name
 	end
-	local current, maximum = math.ceil(snapshot.ActiveHP), math.floor(maxHP + 0.5)
+	local current, maximum = math.ceil(life), math.floor(maxHP + 0.5)
 	if drawn.Current ~= current or drawn.Maximum ~= maximum then
 		view.Numbers.Text = string.format("%d / %d", current, maximum)
 		drawn.Current, drawn.Maximum = current, maximum

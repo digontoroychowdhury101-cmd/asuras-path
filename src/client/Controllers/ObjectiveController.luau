@@ -14,6 +14,7 @@ local WaypointMarker = require(script.Parent:WaitForChild("WaypointMarker") :: M
 local Visibility = require(script.Parent:WaitForChild("HudVisibility") :: ModuleScript)
 local WorldState = require(script.Parent:WaitForChild("WorldStateController") :: ModuleScript)
 local RouteGuide = require(ReplicatedStorage.AsurasPath.Shared.RouteGuide)
+local Overworld = require(ReplicatedStorage.AsurasPath.Shared.Overworld) :: any
 local RouteGates = require(ReplicatedStorage.AsurasPath.Shared.RouteGates)
 local Progress = require(ReplicatedStorage.AsurasPath.Shared.ProgressionRules)
 local TutorialRules = require(ReplicatedStorage.AsurasPath.Shared.TutorialRules)
@@ -210,6 +211,8 @@ function Controller.Update(self: ObjectiveController, dt: number)
 	local character = self.Player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local goal = if objective then self.Marker:Locate(objective.Target) else nil
+	-- a far arena lies off the map: every mark would point 6,000 studs back at the world
+	if root and Overworld.awayAt(root.Position.X, root.Position.Y, root.Position.Z) then goal = nil end
 	-- Staged route (#28): the next doorway or portal on the walked route, with the walked distance.
 	local stage = if goal and root then RouteGuide.next(root.Position, goal, RouteGates.decode(self.Player:GetAttribute("AsuraOpenGates"))) else nil
 	if stage then goal = if stage.Kind == "Portal" then self.Marker:Locate({ Kind = "Portal" }) else stage.Position end

@@ -50,12 +50,18 @@ function Controller.new(state: any, camera: any, input: any, ui: any): CombatHud
 		local data = cue.Data
 		local mine = entity ~= nil and ui.BossId ~= nil and entity.Model:GetAttribute("AsuraEncounter") == ui.BossId
 		if mine and type(data.counter) == "string" and type(data.impact) == "number" and Visibility.of(ui).Combat then
-			local count = (taught[data.counter] or 0) + 1
-			taught[data.counter] = count
-			local keys = BossRules.CounterKeys[data.counter]
+			local red = not Workspace:GetAttribute("AsuraRedWord") or BossRules.perilous(data.kind) -- the switch is off until its film
+			if not red and (tonumber(data.pulse) or 1) > 1 then return end -- one lesson for the whole string
+			-- The calm ground under Skarn's breath can only be reached from near: everyone farther off is told the answer that holds for them.
+			local own, order = state:Own(), data.counter
+			if data.safe and own and own.Root and Vector3.new(own.Root.Position.X - data.x, 0, own.Root.Position.Z - data.z).Magnitude > data.safe + 30 then order = "Air Glide" end
+			local count = (taught[order] or 0) + 1
+			taught[order] = count
+			if not red and count > BossRules.CounterHintCount then return end
+			local keys = BossRules.CounterKeys[order]
 			local hint = if keys and count <= BossRules.CounterHintCount then TutorialRules.text(keys, function(c: string) return input:Hint(c) end) else nil
-			Callouts.warn(self.Callouts, BossRules.CounterCall[data.counter] or data.counter, data.impact - Workspace:GetServerTimeNow(), hint)
-		end
+			Callouts.warn(self.Callouts, BossRules.CounterCall[order] or order, (data.last or data.impact) - Workspace:GetServerTimeNow(), hint, cue.Source, not red)
+		elseif cue.Kind == "BossHazardCancel" then Callouts.release(self.Callouts, cue.Source) end
 	end))
 	local previous = self.PreviousCommand
 	input.OnCommand = function(command: string)
@@ -77,7 +83,7 @@ function Controller.Update(self: CombatHud, dt: number)
 	if self.Bar.Root.Visible ~= barVisible then self.Bar.Root.Visible = barVisible end
 	local focus = locked
 	if not focus and os.clock() < self.FocusUntil then focus = self.State:Get(self.FocusId) end
-	if focus and not self.State:IsAlive(focus) then focus = nil end
+	if focus and not focus.HeldHP and not self.State:IsAlive(focus) then focus = nil end -- a killed foe's bar stays until the blade has gone in
 	-- The last foe's plate ends with the fight: not across the player's own death, and not across a respawn or Travel to somewhere else.
 	local own = self.State:Own()
 	local ownDown = snapshot ~= nil and snapshot.State == "KO"

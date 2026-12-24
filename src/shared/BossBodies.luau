@@ -266,6 +266,26 @@ function Bodies.chargeStop(fx: number, fz: number, tx: number, tz: number, stop:
 	return fx + dx / d * limit, fz + dz / d * limit
 end
 
+-- How many studs of `want` a body may walk along the unit direction (wx, wz): never nearer than `gap` to the partner at (ox, oz) unless it
+-- already stands nearer and this leads it away, and never outside `box`. Shortened, never turned.
+function Bodies.stride(fx: number, fz: number, wx: number, wz: number, want: number, partner: { x: number, z: number, gap: number }?,
+	box: { x: number, z: number, hx: number, hz: number }?): number
+	local function free(n: number): boolean
+		local x, z = fx + wx * n, fz + wz * n
+		if box and (math.abs(x - box.x) > box.hx or math.abs(z - box.z) > box.hz) then return false end
+		if not partner then return true end
+		local before = (fx - partner.x) ^ 2 + (fz - partner.z) ^ 2
+		local after = (x - partner.x) ^ 2 + (z - partner.z) ^ 2
+		return after >= partner.gap * partner.gap or after > before
+	end
+	local n = want
+	while n > 0 do
+		if free(n) then return n end
+		n -= 0.25
+	end
+	return 0
+end
+
 -- The engage point for one of two bodies closing on the same target (the Twins, F10: Zhao and the
 -- Bull both stood on the same closeIn point, 0.6 studs apart): the closeIn point, swung round the
 -- target until it is at least `gap` from the partner at (ox, oz).

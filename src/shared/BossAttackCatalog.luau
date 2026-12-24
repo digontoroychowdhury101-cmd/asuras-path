@@ -117,4 +117,50 @@ local Catalog = {
 			Arc = 100, Duration = 3, HalfWidth = 7, Height = 10, Element = "Thunder", Crouch = 0.35 }),
 	},
 }
+-- Skarn as the weather itself (creator, 24 Dec 2026), fought while Workspace.AsuraSkarnStorm is on: his own six moves, with these changes.
+-- Rest: seconds he stands on the ground after a move is spent, comes round to his target and can be hit; the dive's Recovery is its rest.
+-- Hush: seconds in which wind and rain stand still before the marks. Gale: the wind carries everyone it catches, hurt or not. Near: studs from his
+-- target to where he comes back. Safe: studs round the ground under him that his breath passes over. Tugs, Tug: seconds before the breath at which
+-- the wind draws everyone Tug studs in. Counter: the answer the banner orders, where the kind's own would be wrong.
+-- The numbers are setting p03 of the search of 24 Dec (19 settings, 20 simulated fights a player, 2,000 life, a burst of bleeding at most 100): who only walks
+-- off his marks wins 50%, who heeds every warning 25, a newcomer 20, somebody on a first evening 0; who sends bolts and bites back wins in half the time.
+local STORM: { [string]: { [string]: any } } = {
+	Orbit = { Laps = 0.25, Firm = true, Damage = 36, Swell = 35 },
+	AzureTail = { Rest = 1.2, Firm = true, Damage = 36 },
+	WingSweep = { Rest = 1.2, Firm = true, Gale = true, Meet = true, Damage = 34 }, -- Meet: a bolt of the sky waits where this wind would carry its target
+	DescendingThunder = { Rest = 1.2, Firm = true, Hush = 1, Damage = 34, Posture = 30, Height = 1000, Counter = "Step Out", Late = 0.35 }, -- Late: the seventh waits so much longer than the beat,
+	StormVanish = { Rest = 1.2, Firm = true, Near = 45 },
+	HeavenlyBreathRun = { Rest = 1.2, Firm = true, Safe = 22, Tugs = { 1.4, 0.7 }, Tug = 6, Counter = "Run Under" },
+}
+-- The sky fights along: single bolts, each marked Windup seconds ahead where a player stands; the first of a fight First seconds, with an order on the
+-- banner. Every: seconds between them at full life, Low when he is nearly down, Flight while he is out of reach. BossAttackService.stepSky says when none
+-- may fall. The safe answer is to step out. The brave one is Voss's: stand and catch it (a deflect as it lands, whichever way the player looks). It goes back to him: Back is
+-- what it hurts, BackPosture what it takes from his stance (384), which nothing else in his fight wears down so fast, Return its seconds in the blade and on the way.
+-- Chain: so many bolts follow one player, Gap seconds apart, each marked where they stand by then: the sky walks after them.
+-- Learn: until a player has caught one, a guard raised at most so many seconds before it lands counts as a catch too, so everyone learns that it can be done.
+local SKY = table.freeze({ Every = 3, Low = 1.8, Flight = 1.4, Windup = 1.1, First = 2, Radius = 9, Damage = 22, Posture = 20, Height = 1000, Back = 40, BackPosture = 55, Return = 0.45, Learn = 0.5, Chain = 3, Gap = 0.6 })
+-- The bite (his own clip Strike, 1.4 s, contact 0.5): once a rest he snaps at whoever stands before his jaws, the one thing of his that asks for the
+-- right moment. Sight: how far from his root he notices them, Front: the cosine of half the angle he snaps in; his flank is the safe place. The mark
+-- goes with its prey until Lock seconds before the bite. Ahead, Radius: where the jaws shut (muzzle 21.8 studs before his root). Open: he stands
+-- so long after it, and Turned seconds longer when it was deflected. Wait: he snaps at some moment within so many seconds of his rest, never at a
+-- known one. Brief: after so many of all bites he is off again after Dash seconds, unless it was deflected: only the brave can count on the opening.
+local BITE = table.freeze({ Sight = 32, Front = 0.5, Windup = 1, Lock = 0.3, Ahead = 19, Radius = 7.5, Height = 9, Damage = 34, Posture = 30, Open = 1.2, Turned = 1, Wait = 0.6, Brief = 0.35, Dash = 0.5 })
+-- He moves like a dragon (creator, 24 Dec 2026). LEAN: his body points along its way, up to 35 degrees; Swell: his lap climbs so far above its height and
+-- comes down again. Soar: after so many of his tail and wing blows he does not rest, but sweeps up, half round over his target, and comes down beside
+-- him: the dive of Orbit, so its mark, its warning and its opening are known. Prowl: in his rest he comes up to so many studs closer, on his paws.
+local LEAN, PROWL = math.rad(35), 8
+local storm = {}
+for i, attack in Catalog.Wyrm do
+	local own = table.clone(attack) :: any
+	own.Sky = SKY
+	for key, value in STORM[attack.Id] or {} do own[key] = value end
+	own.Lean = LEAN
+	if own.Rest then own.Bite, own.Prowl = BITE, PROWL end
+	storm[i] = own
+end
+local over
+for _, own in storm do if own.Id == "Orbit" then over = table.clone(own) end end
+over.OrbitRadius, over.OrbitHeight, over.Laps, over.Speed, over.Swell, over.Over = 45, 55, 0.45, 55, 15, true
+for _, own in storm do if own.Id == "AzureTail" or own.Id == "WingSweep" then own.Soar = { Chance = 0.5, Move = over } end end
+(Catalog :: any).WyrmStorm = storm
 return Catalog

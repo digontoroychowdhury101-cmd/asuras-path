@@ -20,6 +20,7 @@ local Weapons = require(Shared.Simulation.WeaponSchema) :: any
 local Characters = require(script.Parent:WaitForChild("CharacterService") :: ModuleScript)
 local AI = require(script.Parent:WaitForChild("AIService") :: ModuleScript)
 local PreStream = require(script.Parent:WaitForChild("PreStream") :: ModuleScript)
+local FarGate = require(script.Parent:WaitForChild("FarGate") :: ModuleScript) :: any
 local PartyScaling = require(Shared.Shared.PartyScaling)
 local Crews = require(Shared.Shared.RobberCrews)
 local BossArenas = require(script.Parent.BossArenas)
@@ -817,12 +818,14 @@ local function onPlayerDeath(s: Session)
 	end
 	local position = e.Root.Position
 	local region = World.regionAt(position.X, position.Y, position.Z) or s.Region or World.startingAltar().Region
+	local far = Overworld.awayAt and Overworld.awayAt(position.X, position.Y, position.Z)
+	local lost = if far then toCFrame(far.Gate.Outside).Position else position -- a far arena is shut to the fallen: what they lose waits at its gate
 	local unbanked = s.Unbanked
 	s.Unbanked = 0
 	-- The previous bloodstain is forfeit the moment a new death occurs.
 	destroyStain(s)
 	enqueue(s, "RecordDeath", function(store: any): (boolean, string?)
-		local ok, err, dropped = store:RecordDeath(s.UserId, region, position.X, position.Y, position.Z, unbanked)
+		local ok, err, dropped = store:RecordDeath(s.UserId, region, lost.X, lost.Y, lost.Z, unbanked)
 		if ok then
 			local record = souls(s.UserId)
 			local stain = record and record.world.bloodstain
@@ -834,6 +837,7 @@ local function onPlayerDeath(s: Session)
 		return ok, err
 	end)
 	local altar = World.Altars[s.ActiveAltar] or World.startingAltar()
+	if far then PreStream.start(s.Player, nil, toCFrame(altar.Spawn).Position) end -- the way back loads under the death screen
 	local function refill()
 		s.Elixirs = s.MaxElixirs
 		s.ElixirsDirty = true
@@ -1233,7 +1237,14 @@ local function endFight(gateId: string, victory: boolean, wipe: boolean?)
 	end
 	fights[gateId] = nil
 	setGate(gateId, false)
-	if (fight.Gate.Summons or fight.Gate.Court) and victory then
+	if fight.Gate.Away then
+		-- Winners stay and look around; if the boss was lost instead, whoever still stands is set back to the threshold.
+		if victory then
+			FarGate.won(gateId, os.clock())
+		else
+			for userId in fight.Participants do Characters.Teleport(userId, toCFrame(fight.Gate.Threshold)) end
+		end
+	elseif (fight.Gate.Summons or fight.Gate.Court) and victory then
 		-- Put the survivors on the causeway before releasing the water under them; a court's victors leave by its gate.
 		for userId in fight.Participants do
 			local e = Characters.GetEntity(userId)
@@ -1300,7 +1311,8 @@ local function startFight(gate: FogGate, entrants: { number })
 		local e = Characters.GetEntity(userId)
 		if not participants[userId] and e and e.Fighter.State ~= "KO" and not e.Respawning and not Characters.IsInDuel(userId)
 			and position and (inBounds(if gate.Summons then gate.Trigger else boss.Arena, position) or (gate.Muster ~= nil and inBounds(gate.Muster, position)))
-			and (not s.Bosses[boss.Id] or victorOf(s, gate)) and not s.Fight and admits(s, gate) then
+			and (not s.Bosses[boss.Id] or victorOf(s, gate)) and not s.Fight and admits(s, gate)
+			and not (gate.Away and FarGate.moving(userId)) then
 			participants[userId] = true
 			table.insert(list, userId)
 		end
@@ -1365,10 +1377,93 @@ local function helpFriend(userId: number, gate: FogGate): (boolean, string)
 	return true, "FogTraversed"
 end
 
+-- A far arena's gate (gate.Away): the step in and the step back out both go through FarGate.
+local farDeps: any = {
+	Player = function(id: number): any return if sessions[id] then sessions[id].Player else nil end,
+	Position = entityPosition,
+	Able = function(id: number): boolean
+		local s, e = sessions[id], Characters.GetEntity(id)
+		return running and s ~= nil and not s.Leaving and s.Fight == nil and e ~= nil and e.Fighter.State ~= "KO" and e.Fighter.State ~= "DeathblowVictim" -- a hold would end the finish, and its death with it
+			and not e.Respawning and not Characters.IsInDuel(id)
+	end,
+	Hold = function(id: number, seconds: number) Characters.Cinematic(id, seconds) end,
+	Move = function(id: number, to: CFrame) Characters.Teleport(id, to) end,
+	Veil = function(id: number, seconds: number)
+		-- no name: a name is announced as an arrival at a checkpoint
+		Characters.Cue("PortalTransit", id, { to = "", name = "", fade = seconds })
+	end,
+	Stream = function(player: any, from: Vector3?, to: Vector3): any return PreStream.start(player, from, to) end,
+	Wait = function(seconds: number) task.wait(seconds) end,
+}
+
+-- Everyone at the gate who may enter goes along; a victor only beside someone who has yet to fell the boss (R-04). A fight under
+-- way does not shut the gate: who comes later arrives at the threshold and watches.
+local function stepIn(userId: number, gate: FogGate): (boolean, string)
+	local s = sessions[userId]
+	local door = toCFrame(gate.Placement).Position
+	local at = entityPosition(userId)
+	if FarGate.moving(userId) or not at then return false, "Moving" end
+	if (at - door).Magnitude > 28 then return false, "TooFar" end
+	if not admits(s, gate) or not courtReady(gate) then return false, "Unavailable" end
+	local group, victors, fresh = { userId }, {}, not s.Bosses[gate.Boss]
+	for otherId, other in sessions do
+		local p = entityPosition(otherId)
+		if otherId == userId or not p or not farDeps.Able(otherId) or not admits(other, gate) then continue end
+		local here = (p - door).Magnitude <= 28
+		if other.Bosses[gate.Boss] then
+			if here then table.insert(victors, otherId) end
+		elseif here then
+			fresh = true
+			table.insert(group, otherId)
+		elseif gate.Place and inBounds(gate.Place, p) then
+			fresh = true -- a friend already waits inside
+		end
+	end
+	if not fresh then return false, "BossFelled" end
+	for _, id in victors do table.insert(group, id) end
+	task.spawn(FarGate.travel, farDeps, group, gate.Threshold)
+	return true, "FogTraversed"
+end
+
+-- The key at the threshold: back into the world, alone. Once the fight is sealed only winning or dying leads out.
+local function stepOut(userId: number, gate: FogGate): (boolean, string)
+	local s, at = sessions[userId], entityPosition(userId)
+	if not s or not at or not gate.Threshold or FarGate.moving(userId) then return false, "Moving" end
+	if s.Fight then return false, "InBossFight" end
+	if not farDeps.Able(userId) then return false, "Moving" end
+	if (at - toCFrame(gate.Threshold).Position).Magnitude > 28 then return false, "TooFar" end
+	task.spawn(FarGate.travel, farDeps, { userId }, gate.Outside)
+	return true, "FogTraversed"
+end
+
+-- Ten times a second, for a far gate: what its place needs besides the fight rules in updateGates.
+local function tendFar(gate: FogGate, floor: number, fighting: boolean)
+	local now = os.clock()
+	local door = toCFrame(gate.Placement).Position
+	local awaited = false
+	for userId, s in sessions do
+		local p = entityPosition(userId)
+		if not p or not farDeps.Able(userId) then continue end
+		local inside = gate.Place ~= nil and inBounds(gate.Place, p)
+		if inside and p.Y < floor - FarGate.Sink and not FarGate.moving(userId) then
+			Characters.Teleport(userId, toCFrame(gate.Threshold)) -- off the edge of the ice
+		end
+		local coming = not s.Bosses[gate.Boss] and admits(s, gate)
+		local near = coming and not inside and (p - door).Magnitude <= FarGate.Near
+		if FarGate.approach(gate.Id, userId, near, now) then PreStream.start(s.Player, nil, toCFrame(gate.Threshold).Position) end
+		if near or (coming and inside) then awaited = true end
+	end
+	if awaited and not fighting and now >= (previewAt[gate.Id] or 0) and not FarGate.resting(gate.Id, now) and courtReady(gate) then
+		previewAt[gate.Id] = now + 1
+		task.spawn(AI.PreviewBoss, gate.Boss)
+	end
+end
+
 local function traverseGate(userId: number, gate: FogGate): (boolean, string)
 	local s, e = session(userId), Characters.GetEntity(userId)
 	if not s or not e or e.Fighter.State == "KO" or e.Respawning then return false, "Unavailable" end
 	if s.Fight or Characters.IsInDuel(userId) then return false, "InBossFight" end
+	if gate.Away then return stepIn(userId, gate) end
 	if victorOf(s, gate) and friendWaiting(userId, gate) then return helpFriend(userId, gate) end -- R-04
 	if s.Bosses[gate.Boss] then return false, "BossFelled" end
 	if fights[gate.Id] then return false, "ArenaOccupied" end
@@ -1431,15 +1526,21 @@ local function updateGates()
 					table.insert(entrants, userId)
 				end
 			end
+			if gate.Away then
+				-- Winners may stand inside for as long as they like: only someone who has yet to fell the boss starts it again.
+				local fresh = false
+				for _, userId in entrants do fresh = fresh or not sessions[userId].Bosses[boss.Id] end
+				if not fresh or FarGate.resting(gateId, os.clock()) then entrants = {} end
+			end
 			if #entrants > 0 and courtReady(gate) then
 				startFight(gate, entrants) -- startFight turns away a party of victors alone (R-04)
 			end
-			if gate.Court and fights[gateId] == nil then
+			if gate.Court and not gate.Away and fights[gateId] == nil then
 				-- The court's door and walls are the server's: whoever stands inside with no fight (a client that dropped the
 				-- door, a teleport) is put back at the gate.
 				for userId, s in sessions do
-					local position = entityPosition(userId)
-					if position and s.Fight == nil and trespass(position) then
+					local e = Characters.GetEntity(userId)
+					if e and e.Fighter.State ~= "KO" and s.Fight == nil and trespass(e.Root.Position) then -- a fallen player lies where he fell until he wakes
 						Characters.Teleport(userId, toCFrame(gate.Outside))
 					end
 				end
@@ -1486,9 +1587,9 @@ local function updateGates()
 			end
 			for userId, s in sessions do
 				if not fight.Participants[userId] then
-					local position = entityPosition(userId)
-					if position and trespass(position) and s.Fight == nil then
-						Characters.Teleport(userId, toCFrame(gate.Outside))
+					local e = Characters.GetEntity(userId)
+					if e and e.Fighter.State ~= "KO" and trespass(e.Root.Position) and s.Fight == nil then
+						Characters.Teleport(userId, toCFrame(if gate.Away then gate.Threshold else gate.Outside))
 					end
 				end
 			end
@@ -1501,6 +1602,7 @@ local function updateGates()
 				endFight(gateId, false, living == 0)
 			end
 		end
+		if gate.Away then tendFar(gate, boss.Spawn.Y - 3, fights[gateId] ~= nil) end
 	end
 end
 
@@ -1750,6 +1852,9 @@ local function hooks(): Characters.Hooks
 					if gatePart and (position - gatePart.Position).Magnitude <= GATE_RADIUS + PROMPT_SLACK then return openGate(userId, gate) end
 				end
 			end
+			local far = Overworld.awayAt and Overworld.awayAt(position.X, position.Y, position.Z)
+			local back = far and gateParts[far.Gate.Id .. "_Return"]
+			if back and (position - back.Position).Magnitude <= GATE_RADIUS + PROMPT_SLACK then return stepOut(userId, far.Gate) end
 			local altar, distance = nearestAltar(position)
 			if altar and distance <= altar.Radius + PROMPT_SLACK then
 				return restAt(s, altar)
@@ -1844,6 +1949,27 @@ function WorldService.Start()
 			local ok, reason = openGate(player.UserId, gate)
 			player:SetAttribute("AsuraResult", (if ok then "" else "!") .. reason)
 		end))
+		if gate.Away then
+			-- The same veil on the far side, 10 studs behind whoever arrives.
+			prompt.ActionText, prompt.ObjectText = "Step through", World.Bosses[gate.Boss].Name
+			local t = gate.Threshold
+			local mark = toCFrame(t) * CFrame.new(0, 0, 10)
+			local far = table.clone(gate) :: any
+			far.Id = gate.Id .. "_Return"
+			far.Placement = { X = mark.X, Y = t.Y - 3 + gate.Size.Y / 2, Z = mark.Z, Yaw = t.Yaw }
+			buildGate(far, gatesFolder)
+			local back = Instance.new("ProximityPrompt")
+			back.ActionText, back.ObjectText, back.HoldDuration = "Return", "The Way Back", 0.35
+			InputMap.applyPrompt(back)
+			back.RequiresLineOfSight = false
+			local hold = Instance.new("Attachment")
+			hold.Name, hold.Position, hold.Parent = "CourtGateHandle", Vector3.new(0, -gate.Size.Y / 2 + 4, -1), gateParts[far.Id]
+			back.MaxActivationDistance, back.Parent = GATE_RADIUS, hold
+			table.insert(connections, back.Triggered:Connect(function(player: Player)
+				local ok, reason = stepOut(player.UserId, gate)
+				player:SetAttribute("AsuraResult", (if ok then "" else "!") .. reason)
+			end))
+		end
 	end
 	setLake("Dormant")
 	for _, anchor in CollectionService:GetTagged(LakeRules.RelicTag) do watchRelic(anchor) end

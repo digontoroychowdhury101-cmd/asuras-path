@@ -5,6 +5,8 @@ Run only through the job queue (work/orch_v/queue/README.md). Nothing is saved: 
 the water is really drawn over the feet. --film: one 28 s film of the fight at each of these lifts, the pilot answering him.
 --side: a low side view of the fighters and the ruler, a still and a 12 s film. The dark water and the step rings are in the game since
 version 828, so LakeLook.client.luau is only the side camera now.
+--red-word: 28 s with the switch AsuraRedWord on, then 28 s without it: the red word today beside the new rule. New first, because the game counts
+the lessons of both; read each film's sound with tools/qa/sting_level.py.
 take.json, beside the pictures, holds what landed and where both fighters' feet were."""
 import argparse, json, os, sys, time
 from pathlib import Path
@@ -17,6 +19,7 @@ args = argparse.ArgumentParser()
 args.add_argument("--lifts", type=floats, default=[])
 args.add_argument("--film", type=floats, default=[0.0])
 args.add_argument("--side", action="store_true")
+args.add_argument("--red-word", action="store_true")
 args = args.parse_args()
 
 LAKE = 'return tostring(workspace:GetAttribute("AsuraShenLake"))'
@@ -113,3 +116,11 @@ with Take() as take:
         keep(f"film {lift}", row)
         fighting()  # still up: a film that ends on the shrine shows no fight
         attr("AnselmPilot", "Stand")
+    for name, on in (("word_new", True), ("word_today", False)) if args.red_word else ():
+        attr("AsuraRedWord", on)
+        fighting()
+        attr("AnselmPilot", "Fight")
+        keep(name, {"video": str(take.film(name, 28))})
+        fighting()
+        attr("AnselmPilot", "Stand")
+        time.sleep(3)

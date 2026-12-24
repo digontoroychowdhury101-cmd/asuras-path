@@ -283,6 +283,7 @@ do
 			BossAppearance = { apply = function() end, phase = function(m, set) m:SetAttribute("AsuraAnimationSet", set) end },
 			Random = { new = function() return { NextNumber = function() return 0.5 end, NextInteger = function(_, a) return a end } end },
 			CFrame = CF, Vector3 = V3, warn = warned,
+			workspace = { GetAttribute = function() return nil end }, -- no switch is on (AsuraSkarnStorm)
 			toCFrame = function(p) return CF.new(p.X, p.Y, p.Z) * CF.Angles(0, math.rad(p.Yaw or 0), 0) end,
 			setMode = function(agent, mode, t) agent.Mode, agent.ModeSince = mode, t end,
 			isTargetable = function() return true end, clearThreat = function() end,
@@ -662,10 +663,10 @@ do
 
 	-- 6i. Thunderfall's Salt Caravan cache listing is unchanged.
 	local caravan = Catalog.Caches.SaltCaravan
-	check("Salt Caravan: listed by name, in the Arid Basin at (-9510, 48, -1410)", caravan ~= nil and caravan.Name == "Salt Caravan"
-		and caravan.Region == "AridBasin" and caravan.X == -9510 and caravan.Y == 48 and caravan.Z == -1410)
+	check("Salt Caravan: listed by name, in the Arid Basin at (-9510, 51.1, -1410)", caravan ~= nil and caravan.Name == "Salt Caravan"
+		and caravan.Region == "AridBasin" and caravan.X == -9510 and math.abs(caravan.Y - 51.1) < 0.01 and caravan.Z == -1410)
 	check("Salt Caravan: it sits where the overworld places it", Overworld.Caches.SaltCaravan ~= nil and Overworld.Caches.SaltCaravan.Position.X == caravan.X
-		and Overworld.Caches.SaltCaravan.Position.Y == caravan.Y and Overworld.Caches.SaltCaravan.Position.Z == caravan.Z and caravan.Region == Overworld.Caches.SaltCaravan.Region)
+		and select(2, Overworld.chestAt("SaltCaravan")) == caravan.Y and Overworld.Caches.SaltCaravan.Position.Z == caravan.Z and caravan.Region == Overworld.Caches.SaltCaravan.Region)
 	check("Salt Caravan: it pays Thunderfall and nothing else", #caravan.Spells == 1 and caravan.Spells[1] == "Thunderfall" and caravan.Weapon == nil
 		and caravan.Extras == nil and caravan.Materials == nil)
 	assert(store4:Load(802))

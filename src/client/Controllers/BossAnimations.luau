@@ -206,7 +206,7 @@ local function syncGait(model: Model, state: string?)
 	local airborne = false
 	if flying then
 		-- a corpse is anchored on the floor (CharacterService.settleCorpse): anchored counts as aloft only until KO (an authored Death keeps Health at 0.01)
-		gait.Standing = Flight.standing(gait.Standing, model:GetAttribute("AsuraBossAttack"), root.Anchored)
+		gait.Standing = Flight.standing(gait.Standing, if model:GetAttribute("AsuraResting") then "Rest" else model:GetAttribute("AsuraBossAttack"), root.Anchored)
 		airborne = (root.Anchored and state ~= "KO" and not gait.Standing) or math.abs(gait.Vy or 0) > flying.AirVy
 		if gait.Air ~= airborne then
 			gait.EdgeAt = if gait.Air ~= nil and not busy then clock else nil

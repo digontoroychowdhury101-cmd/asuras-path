@@ -307,6 +307,25 @@ do
 		local outcome = Combat.resolveHit(striker, foe, T0 + 0.15, { Facing = true, Region = "Torso" }, {})
 		check("a heavy into a foe stepping back" .. (if turning then " with his hand out is turned" else " lands"), outcome == (if turning then "Deflected" else "Hit"))
 	end
+	local SpellRules = require("../src/simulation/SpellRules")
+	for _, case in { { nil, "Hitstun" }, { 0.9, "Hitstun" }, { 1, "Startup" } } do -- an interrupting spell stops all but the firmest
+		local foe = Combat.new(-5, "Catalyst", T0)
+		assert(Combat.tryAttack(foe, "Heavy", T0))
+		foe.Firm = case[1]
+		SpellRules.status(foe, "ThunderclapPalm", T0 + 0.05)
+		check("a palm into a foe of firmness " .. tostring(case[1]), foe.State == case[2])
+	end
+	for _, case in { { nil, 300 }, { 100, 100 } } do -- one proc takes 15% of the whole life, or no more than the foe's own cap
+		local foe, striker = Combat.new(-4, "Unarmed", T0), Combat.new(4, "Jian", T0)
+		Combat.applyStats(foe, { MaxHP = 2000, BleedCap = case[1] }, true)
+		foe.Bleed = Settings.Bleed.Max
+		assert(Combat.tryAttack(striker, "Light", T0))
+		Combat.step(striker, striker.StateEnd + 1e-4, 1 / 60, {})
+		local events, burst = {}, nil
+		Combat.resolveHit(striker, foe, striker.StateStart, { Facing = true, Region = "Torso" }, events)
+		for _, event in events do if event.Kind == "BleedProc" then burst = event.Value end end
+		check("a bleed proc on 2,000 life takes " .. case[2], foe.MaxHP == 2000 and burst ~= nil and math.abs(burst - case[2]) < 1e-6)
+	end
 	local paidTicks = 0
 	local zone = Combat.new(11, "Jian", T0)
 	defender(60 + 6 * 48, function(f, k, t)

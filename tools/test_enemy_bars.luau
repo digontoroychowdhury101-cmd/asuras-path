@@ -52,12 +52,12 @@ local Bars = luau.load(fs.readFile(path), { debugName = path, environment = env 
 local own = { Root = { Position = Vector3.new(0, 0, 0) } }
 local stance, thinks = nil, nil
 local foeModel = { Name = "GuardModel", GetAttribute = function(_, name) return if name == "AsuraFoeStance" then stance elseif name == "AsuraFoeTactics" then thinks else nil end }
-local foe = { Id = 2, Model = foeModel, Root = { Position = Vector3.new(10, 0, 0) },
+local foe: any = { Id = 2, Model = foeModel, Root = { Position = Vector3.new(10, 0, 0) },
 	Snapshot = { ActiveHP = 50, MaxHP = 100, Posture = 100, PostureCapacity = 100, State = "StanceBroken" } }
 local state = {
 	Entities = { own, foe },
 	Own = function() return own end,
-	IsAlive = function() return true end,
+	IsAlive = function(_, e: any) return not (e.Snapshot and e.Snapshot.State == "DeathblowVictim" and e.Snapshot.ActiveHP <= 0) end, -- as WorldStateController has it
 	IsHostile = function(_, entity: any) return entity ~= own end,
 }
 local view = Bars.new({}, state)
@@ -139,6 +139,44 @@ check(string.find(plateSource, "PARRY_WINDOW = Settings.Posture.DeflectWindow + 
 	"the parry cue is read from CombatSettings.Posture.DeflectWindow")
 check(lead ~= nil and lead >= 0.12 and lead <= 0.25, "the reaction lead is a human reaction time")
 check(lead ~= nil and math.abs(lead - 0.17) < 1e-9, "the lead is the timing contract's 0.17 s (gold 0.27 s before impact at today's window)")
+
+-- A finish takes the life as the button goes down; the bars fall as the blade goes in (WorldStateController.DeathblowLands).
+do
+	local world = fs.readFile("src/client/Controllers/WorldStateController.luau")
+	local from = assert(string.find(world, "	local function decode()", 1, true))
+	local to = assert(string.find(world, "	decode()\n	table.insert(entity.Connections", from, true))
+	local text, waits = nil, {}
+	local entity: any = { Age = 0 }
+	local decode = luau.load(string.sub(world, from, to - 1) .. "\nreturn decode", { debugName = "decode", environment = setmetatable({
+		Combat = { unpackString = function(name) return table.clone(text[name]) end }, Controller = { DeathblowLands = 0.46 }, entity = entity, MAX_SAMPLE_AGE = 0.25, FALL_SHOWN = 0.3,
+		model = { GetAttribute = function() return text.Now end }, Workspace = workspace, os = env.os,
+		task = { delay = function(wait, done) table.insert(waits, { wait, done }) end } }, { __index = getfenv() }) })() :: any
+	local function sample(state: string, hp: number, elapsed: number): any
+		return { State = state, ActiveHP = hp, MaxHP = 100, Posture = 0, PostureCapacity = 100, StateElapsed = elapsed, SampleTick = 0, SampleStamp = 0 }
+	end
+	text = { Now = "before", before = sample("StanceBroken", 80, 0.5), struck = sample("DeathblowVictim", 0, 0.06), late = sample("DeathblowVictim", 0, 0.3) }
+	decode()
+	check(entity.HeldHP == nil, "nothing is held before a finish")
+	text.Now = "struck"; decode()
+	check(entity.HeldHP == 80 and #waits == 1 and math.abs(waits[1][1] - 0.4) < 1e-6, "as the finish starts the bars keep the life he had, for what is left of the 0.46 s")
+	foe.Snapshot, foe.HeldHP = entity.Snapshot, entity.HeldHP
+	Bars.step(view, 1 / 12, nil, nil)
+	check(view.Plates[foe].Fill.Size.X == 0.8, "and the bar over his head shows it")
+	text.Now = "late"; decode()
+	check(#waits == 1 and entity.HeldHP == 80, "a second sample of the same finish starts no second wait")
+	waits[1][2]()
+	foe.Snapshot, foe.HeldHP = entity.Snapshot, entity.HeldHP
+	Bars.step(view, 1 / 12, nil, nil)
+	check(view.Plates[foe] ~= nil and view.Plates[foe].Fill.Size.X == 0, "as the blade goes in it falls")
+	waits[2][2]()
+	foe.HeldHP = entity.HeldHP
+	Bars.step(view, 1 / 12, nil, nil)
+	check(entity.HeldHP == nil and view.Plates[foe] == nil, "and then the bar of a dead foe goes")
+	check(string.find(fs.readFile("src/client/Controllers/CombatHud.luau"), "if focus and not focus.HeldHP and not self.State:IsAlive(focus)", 1, true) ~= nil, "the plate at the top waits with it")
+	for _, name in { "TargetPlate", "DuoBars", "BossHud" } do
+		check(string.find(fs.readFile("src/client/Controllers/" .. name .. ".luau"), "entity.HeldHP or", 1, true) ~= nil, name .. " waits with it")
+	end
+end
 
 print(string.format("enemy bars: %d passed, %d failed", passed, failed))
 if failed > 0 then error("enemy bars regression failed") end

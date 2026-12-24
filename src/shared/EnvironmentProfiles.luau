@@ -152,6 +152,15 @@ Profiles.WyrmApex = table.freeze({
 	Hush = 0.2, -- stops of exposure lost while his weather hangs still: a grey card's camera face goes from 101 to about 93 (from the two
 	-- card readings of light B; not measured itself), and the limit is 90
 })
+-- Far arenas (Overworld.Courts[..].Look, AsuraFarArenas): one night sea of ice, the same light in the fight and out of it, so
+-- walking in changes nothing. As bright as any fight (Profiles.Floor) and as misty as the floor allows: the plate has
+-- an edge with nothing beyond it, which must not show. Phase two turns it crimson like every other.
+local frostSea = profile(0.4, rgb(84, 98, 124), rgb(122, 138, 168), rgb(214, 226, 248), rgb(128, 146, 176), 0.34, 2.2, 0.05, 0, -0.2)
+frostSea.CB_ColorCorrection.Contrast = 0.14
+byKey["Far:FrostSea"], byKey["Unbound:FrostSea"] = frostSea, unbound(frostSea)
+function Profiles.far(look: string, encounter: boolean, phase: number): string
+	return (if encounter and phase >= 2 then "Unbound:" else "Far:") .. look
+end
 -- `p` with its light sunk by `share` (0..1). Only the exposure moves, so everything keeps its contrast to everything else.
 function Profiles.hushed(p: any, share: number): any
 	if share <= 0 then return p end
@@ -182,7 +191,7 @@ function Profiles.isUnbound(key: string): boolean
 end
 -- The ashen night skybox: the Colosseum itself and every second phase.
 function Profiles.nightSky(key: string): boolean
-	return Profiles.isUnbound(key) or key == "AshColosseum" or key == "Combat:AshColosseum"
+	return Profiles.isUnbound(key) or key == "AshColosseum" or key == "Combat:AshColosseum" or string.sub(key, 1, 4) == "Far:"
 end
 -- Which skybox a profile uses: the ashen night set, the Shrine's golden hour, or the place default.
 function Profiles.skyFor(key: string): string?

@@ -232,7 +232,7 @@ Camp.Props = table.freeze({
 -- Two looping beds, both quiet and short-reaching. Keys are PresentationAssets.Audio slots (project-owned uploads).
 Camp.Sounds = table.freeze({
 	{ Name = "LampBurning", Key = "VesperTorch", On = "LampGlow", Volume = 0.25, Reach = 40 },
-	{ Name = "WindInCanvas", Key = "Wind", On = "CartCanopy", Volume = 0.15, Reach = 50 },
+	{ Name = "WindInCanvas", Key = "Wind", On = "CartCanopy", Volume = 0.105, Reach = 50 },
 } :: { CampSound })
 -- One steady lantern light. Nothing in the camp flickers or pulses.
 Camp.Light = table.freeze({ On = "LampGlow", Range = 16, Brightness = 0.9 })

@@ -26,12 +26,12 @@ Rules.Steps = {
 		Why = "That pale part is recoverable. Heavy blows lower your ceiling (▼) until you rest." },
 	{ Id = "Heal", Title = "Heal", Keys = { "Heal" }, Do = "While wounded, drink from the gourd with {Heal}.",
 		Why = "Drinking at full health keeps the charge. Resting at an altar refills the gourd." },
-	{ Id = "Perilous", Title = "Perilous attack", Keys = { "Guard", "Dash" }, Do = "When ▲ PERILOUS flashes, deflect with {Guard} or dodge with {Dash}.",
-		Why = "Perilous attacks break through a held guard. Bosses name the counter on the warning." },
+	{ Id = "Perilous", Title = "Perilous attack", Keys = { "Guard", "Dash" }, Do = "When a red ! closes over it, deflect with {Guard} or dodge with {Dash}.",
+		Why = "A red blow breaks through a held guard. A boss's warning tells you what to do." },
 	{ Id = "Deathblow", Title = "Deathblow", Keys = { "Heavy" }, Do = "Break its posture, then finish it with {Heavy}.",
 		Why = "Deflects and steady hits fill posture; a broken foe takes a deathblow." },
 	{ Id = "Glide", Title = "Air Glide", Keys = { "Jump", "Aim" }, Do = "Jump, jump again in the air, then hold {Jump} or {Aim} to glide.",
-		Why = "A boss cue reading \"Counter: Air Glide\" means get airborne over the sweep." },
+		Why = "When a boss's warning says GLIDE OVER IT, this is what it asks for." },
 } :: { Step }
 
 Rules.ClientSignals = table.freeze({ LockOn = true, Glide = true }) :: { [string]: boolean }

@@ -53,6 +53,7 @@ function methods.IsA(self, class) return self.ClassName == class or class == "In
 	or (class == "GuiButton" and self.ClassName == "TextButton") end
 function methods.SetAttribute(self, k, v) self._.Attributes[k] = v end
 function methods.GetAttribute(self, k) return self._.Attributes[k] end
+function methods.ClearAllChildren(self) for _, c in self:GetChildren() do c:Destroy() end end
 function methods.Destroy(self) for _, c in self:GetChildren() do c:Destroy() end; self.Parent = nil; self._.Gone = true end
 local lighting, soundService = new("Lighting"), new("SoundService")
 local loaded = {}
@@ -60,6 +61,7 @@ local services = { ContentProvider = { PreloadAsync = function(_, list) for _, p
 	TweenService = { Create = function(_, target, info, goal)
 		local t = { Target = target, Info = info, Goal = goal, Completed = signal() }
 		function t.Play(self) self.At = clock + (info.Delay or 0); table.insert(tweens, self) end
+		function t.Cancel(self) local i = table.find(tweens, self); if i then table.remove(tweens, i) end end
 		return t
 	end } }
 services.RunService.RenderStepped = signal()
@@ -333,6 +335,115 @@ do
 	check("reduced motion: nothing flies or tears, the stroke fades in", count(frame, "Ash") == 0 and frame:FindFirstChild("AshStroke"):FindFirstChild("Stroke"):FindFirstChild("Layer1").ImageTransparency == 0)
 	screen:Stop(); run(1.5); prefs.ReducedMotion, prefs.ReducedEffects = false, true
 	screen:Play(); check("reduced effects: a little ash only", count(frame, "Ash") == 4); screen:Stop(); run(1.5); prefs.ReducedEffects = false
+end
+-- The gift card (GiftCard): what a chest, the beads or Gao's forge gave, one card for each thing ------------------
+do
+	local Catalog, Spells, Weapons = require("../src/shared/ArsenalCatalog"), require("../src/simulation/SpellSchema"), require("../src/simulation/WeaponSchema")
+	local Hud = load("HudForge")
+	local cues, fits = 0, 0
+	local gave = { ArsenalCatalog = Catalog, NarrativeCatalog = require("../src/shared/NarrativeCatalog"), EffectsPreference = { reducedMotion = function() return prefs.ReducedMotion end },
+		SpellSchema = Spells, WeaponSchema = Weapons, FrameArt = Frames, HotbarArt = load("HotbarArt"), HudForge = Hud, HudLayout = Layout,
+		HudKit = { Sounds = { Objective = "s" }, cue = function() cues += 1 end },
+		InspectionStage = { build = function(world, source) local m = new("Model"); m.Parent = world; new("Part").Parent = world; return m end },
+		ArsenalTabs = { Discipline = {} }, HudVisibility = { of = function(ui) return { Guidance = ui.Guidance } end },
+		ViewportModel = { new = function() return { SetModel = function() fits += 1 end, GetMinimumFitCFrame = function() return "fit" end } end } }
+	-- the schools' names and colours are the Arsenal's own table, read from its file
+	local tabs = src("ArsenalTabs")
+	for _, school in Spells.Disciplines do
+		check("the Arsenal names the school " .. school, string.find(tabs, school .. " = { Name = ", 1, true) ~= nil)
+		gave.ArsenalTabs.Discipline[school] = { Name = school, Color = roblox.Color3.new(1, 1, 1) }
+	end
+	check("the Arsenal hands its schools on", string.find(tabs, "Tabs.Discipline = DISCIPLINE", 1, true) ~= nil)
+	local place = {}
+	function place.WaitForChild(_, name) return if gave[name] then name else place end
+	function place.FindFirstChild(_, name) if Weapons.Weapons[name] then return { IsA = function() return true end } end return place end
+	place.Parent = place
+	local e = table.clone(env)
+	e.script, e.require, e.workspace = { Parent = place }, function(name) return assert(gave[name], name) end, space
+	local guiService = { MenuIsOpen = false }
+	e.game = { GetService = function(_, name) return if name == "ReplicatedStorage" then place elseif name == "GuiService" then guiService else services[name] end }
+	e.Rect, e.CFrame = { new = function(...) return { ... } end }, { fromOrientation = function() return setmetatable({}, { __mul = function(a) return a end }) end, Angles = function() return {} end }
+	local Gift = luau.load(src("GiftCard"), { debugName = "GiftCard", environment = setmetatable(e, { __index = _G }) })()
+
+	check("the card is off in the file", Gift.Enabled == false and not Gift.on() and Gift.give({ cache = "SealedMausoleum" }) == false)
+	space:SetAttribute(Gift.Attribute, true); services.RunService.Studio = false
+	check("outside Studio its attribute does nothing", not Gift.on()); services.RunService.Studio = true
+	-- everything each chest and each forging gives has its own card, with words that fit
+	local function all(data) local list = {}; for _, g in Gift.gifts(data) do list[g.Kind .. g.Id] = g end; return list end
+	local function fitting(tag, g)
+		local w = Gift.words(g, "K")
+		check(tag .. " " .. g.Id .. " says what it is and what it does", #w.Kind > 0 and #w.Name > 0 and #w.Use > 0 and #w.How > 0)
+		check(tag .. " " .. g.Id .. " fits three rows", #w.Use <= 138, #w.Use)
+	end
+	for id, c in Catalog.Caches do
+		local list, n = all({ cache = id }), 0
+		for _, g in list do n += 1; fitting(id, g) end
+		local want = (if c.Weapon then 1 else 0) + #(c.Extras or {}) + #c.Spells
+		for m, count in c.Materials or {} do want += 1; check(id .. " tells how much " .. m, list["Material" .. m] and list["Material" .. m].Count == count) end
+		check(id .. " has a card for each thing", n == want and #Gift.gifts({ cache = id }) == want, n)
+	end
+	for id, r in Catalog.Recipes do local g = Gift.gifts({ recipe = id }); check(id .. " forged has one card", #g == 1 and g[1].Id == r.Reward); fitting(id, g[1]) end
+	for id in Spells.ById or {} do fitting("scroll", { Kind = "Spell", Id = id }) end
+	check("ore from a foe, or nothing known, keeps the line", not Gift.give({ material = "SpiritIronOre", count = 1 }) and not Gift.give({ cache = "nowhere" }) and not Gift.give({}))
+	check("the key shows on keys and pads, not on touch", string.find(Gift.words({ Kind = "Spell", Id = "WindSlash" }, "K").How, "press K", 1, true) and not string.find(Gift.words({ Kind = "Spell", Id = "WindSlash" }, "").How, "press", 1, true))
+
+	local again = Gift.gifts({ cache = "PagodaRafters", had = { "DragonsMaw" } })
+	check("what the player already had is not called new", again[3].Id == "DragonsMaw" and Gift.words(again[3], "K").How == "You already had this one" and Gift.words(again[1], "K").How ~= "You already had this one")
+
+	-- a real chest of two scrolls and two weapons, read one card at a time
+	local gui = new("ScreenGui"); gui.AbsoluteSize = roblox.Vector2.new(1600, 900)
+	gui._.Events = {}; gui.GetPropertyChangedSignal = function() return signal() end
+	local ui = { Gui = gui, Guidance = true, Input = { MenuOpen = false, Label = function() return "K" end } }
+	local function pass(seconds) local n = math.floor(seconds * 30 + 0.5); for _ = 1, n do Gift.update(ui, 1 / 30); run(1 / 30) end end
+	Gift.update(ui, 1); check("nothing given: nothing built", gui:FindFirstChild("GiftCard") == nil)
+	check("a chest is taken over by the card", Gift.give({ cache = "SealedMausoleum" }))
+	pass(1)
+	local root = gui:FindFirstChild("GiftCard")
+	local function up(name) return root.Visible and root:FindFirstChild("Title").Text == name end
+	check("first the weapon, with its model", up(Weapons.Weapons.Odachi.Name) and root:FindFirstChild("Page").Text == "1 of 4" and fits == 1 and root:FindFirstChild("Seat"):FindFirstChild("Model").CurrentCamera ~= nil)
+	check("the menu's stand is left out", #root:FindFirstChild("Seat"):FindFirstChild("Model"):FindFirstChildOfClass("WorldModel"):GetChildren() == 1)
+	pass(Gift.Seconds); check("then the next", up(Weapons.Weapons.Guandao.Name) and root:FindFirstChild("Page").Text == "2 of 4")
+	pass(Gift.Seconds); check("then a scroll with its painted icon", up(Spells.get("GraveTendrils").Name) and root:FindFirstChild("Seat"):FindFirstChild("Icon") ~= nil and #root:FindFirstChild("Seat"):GetChildren() == 1)
+	-- it steps aside, and the reading time waits with it
+	Gift.give({ material = "SpiritIronOre", count = 2 }); check("ore gained meanwhile does not touch the count", root:FindFirstChild("Page").Text == "3 of 4")
+	for _, block in { function(on) guiService.MenuIsOpen = on end, function(on) ui.Input.MenuOpen = on end, function(on) ui.BossEntity = if on then "boss" else nil end, function(on) ui.Guidance = not on end } do
+		block(true); pass(20); check("a menu, a boss or a talk hides the card", not root.Visible)
+		block(false); pass(0.2); check("afterwards the same card is back", up(Spells.get("GraveTendrils").Name))
+	end
+	pass(Gift.Seconds); check("the last scroll", up(Spells.get("BlackflameSurge").Name) and root:FindFirstChild("Page").Text == "4 of 4")
+	pass(Gift.Seconds + 0.5); check("then it is gone, and its picture with it", not root.Visible and #root:FindFirstChild("Seat"):GetChildren() == 0 and cues == 4, cues)
+	Gift.give({ spell = "SutraOfMending" }); pass(1); Gift.give({ cache = "FrostWatchpost" }); pass(0.1)
+	check("a second gift waits its turn", up("Sutra of Mending") and root:FindFirstChild("Page").Text == "1 of 2")
+	pass(Gift.Seconds); check("and follows", up(Spells.get("WindSlash").Name) and root:FindFirstChild("Page").Text == "2 of 2")
+	Gift.clear(); check("cleared with the interface", gui:FindFirstChild("GiftCard") == nil)
+
+	-- where it hangs
+	local o, f = Layout.Gift.Outer, Layout.Gift.Field
+	for _, v in { { 844, 390 }, { 1024, 576 }, { 1096, 604 }, { 1221, 503 }, { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1080 }, { 2560, 1440 }, { 3440, 1440 } } do
+		local w, h = v[1], v[2]
+		local tag = w .. "x" .. h .. " gift card"
+		local function rect(touch) local x, y, s = Layout.gift(w, h, touch); return { X = x - o[1] * s, Y = y - o[2] * s, W = (f[1] + o[1] + o[3]) * s, H = (f[2] + o[2] + o[4]) * s }, s end
+		local r, s = rect(false)
+		check(tag .. " on screen", r.X >= 0 and r.Y >= 0 and r.X + r.W <= w and r.Y + r.H <= h)
+		check(tag .. " readable", 14 * s >= 11, s)
+		for _, other in { "ActionBar", "Vitals", "Spells", "Objective", "Compass", "Minimap" } do check(tag .. " clear of " .. other, not Layout.overlaps(r, Layout.rect(other, w, h))) end
+		if w >= 1000 then check(tag .. " leaves the fighter free", r.X > w * 0.55, r.X / w) end
+	end
+	-- the HUD is about 58 pixels lower than the window: Roblox's own top bar
+	for _, v in { { 1096, 546 }, { 1221, 445 }, { 1280, 662 }, { 1366, 710 }, { 1920, 1022 }, { 3440, 1382 } } do
+		local x, y, s = Layout.gift(v[1], v[2]); local tag = v[1] .. "x" .. v[2] .. " gift card"
+		local r = { X = x - o[1] * s, Y = y - o[2] * s, W = (f[1] + o[1] + o[3]) * s, H = (f[2] + o[2] + o[4]) * s }
+		for _, other in { "Objective", "Compass", "Spells", "Vitals" } do check(tag .. " clear of " .. other, not Layout.overlaps(r, Layout.rect(other, v[1], v[2]))) end
+		-- a pane 445 high has 78 pixels between the objective and the toast: there the card covers the empty end of a long line
+		if v[2] > 500 then check(tag .. " clear of the toast", not Layout.overlaps(r, Layout.toastRect(v[1], v[2]))) end
+	end
+	for _, v in { { 667, 317 }, { 750, 332 }, { 844, 390 }, { 932, 430 }, { 1024, 768 }, { 1180, 762 } } do
+		local x, y, s = Layout.gift(v[1], v[2], true); local tag, t = v[1] .. "x" .. v[2] .. " gift card on touch", Layout.touch(v[1], v[2])
+		local r = { X = x - o[1] * s, Y = y - o[2] * s, W = (f[1] + o[1] + o[3]) * s, H = (f[2] + o[2] + o[4]) * s }
+		check(tag .. " on screen", r.X >= 0 and r.Y >= 0 and r.X + r.W <= v[1] and r.Y + r.H <= v[2])
+		for _, other in { "Minimap", "Compass", "Objective", "Cluster", "Spells" } do check(tag .. " clear of " .. other, not Layout.overlaps(r, t[other])) end
+	end
+	space:SetAttribute(Gift.Attribute, nil)
 end
 print(string.format("interface art: %d passed, %d failed", passed, failed))
 if failed > 0 then error("interface art failed") end

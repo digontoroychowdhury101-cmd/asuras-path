@@ -17,6 +17,7 @@ export type Snapshot = Combat.Snapshot
 -- Transit age correction is capped (TIMING_CONTRACT §4): beyond this a remote action is shown late rather than
 -- fast-forwarded, so a lag spike never skips a windup. Equal to the server's 150 ms rewind envelope.
 local MAX_SAMPLE_AGE = 0.15
+local FALL_SHOWN = 0.3 -- how long a killed foe's bar stays after the finishing blade has gone in, for its fall to be seen
 -- A refused dash's correction climbs back up a height change up to this many studs (a step), or any larger one
 -- along a walkable grade (rise <= run, e.g. stairs: MAX_FOLLOW_GRADE); a steeper drop was a fall off a ledge, and
 -- only the horizontal travel is undone. Coming back down is always followed, then settled on the ground: Windows
@@ -39,6 +40,7 @@ export type Entity = {
 	Previous: Snapshot?,
 	UpdatedAt: number,
 	Age: number, -- seconds the snapshot had already aged in transit when it arrived (capped, see MAX_SAMPLE_AGE)
+	HeldHP: number?, -- the life its bars still show: a finish takes it as the button goes down, the bar falls as the blade goes in
 	Connections: { RBXScriptConnection },
 }
 
@@ -299,6 +301,15 @@ function Controller.Track(self: WorldState, model: Model)
 				entity.Age = if snapshot.SampleStamp > 0
 					then math.clamp(Workspace:GetServerTimeNow() - snapshot.SampleStamp, 0, MAX_SAMPLE_AGE)
 					else 0
+				local wait = Controller.DeathblowLands - snapshot.StateElapsed - entity.Age
+				if snapshot.State == "DeathblowVictim" and last and last.State ~= "DeathblowVictim" and wait > 0 then
+					entity.HeldHP = last.ActiveHP
+					task.delay(wait, function()
+						local struck = entity.Snapshot
+						entity.HeldHP = if struck then struck.ActiveHP else nil
+						task.delay(FALL_SHOWN, function() entity.HeldHP = nil end)
+					end)
+				end
 			end
 		end
 	end

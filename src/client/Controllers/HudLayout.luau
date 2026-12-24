@@ -58,6 +58,32 @@ function Layout.toastRect(width: number, height: number): Rect
 	return { X = (width - w) / 2, Y = height - Layout.toastBottom(height) - t.Height, W = w, H = t.Height }
 end
 
+-- The gift card (GiftCard): in the right column, halfway between the objective and the spell slots, clear of the fighter
+-- and above the toast. On touch it hangs under the objective, between the map and the buttons; a narrow window has no room
+-- on the right, so there it hangs under the compass. Returns the plain field's corner and its scale;
+-- Outer is how far the bronze reaches past the field on each side (left, top, right, bottom).
+Layout.Gift = { Field = { 500, 140 }, Outer = { 14, 32, 16, 24 }, Base = 0.88, MinScale = 0.8 }
+function Layout.gift(width: number, height: number, touch: boolean?): (number, number, number)
+	local g, f = Layout.Gift, Layout.factor(height)
+	local s = math.min(math.max(g.Base * f, g.MinScale), (width - 2 * Layout.Margin) / (g.Field[1] + g.Outer[1] + g.Outer[3]))
+	local objective = Layout.Regions.Objective
+	if touch then
+		local r = Layout.touch(width, height)
+		local left, right = r.Minimap.X + r.Minimap.W + Layout.Margin, math.min(r.Cluster.X, r.Spells.X) - Layout.Margin
+		s = math.min(s, (right - left) / (g.Field[1] + g.Outer[1] + g.Outer[3]))
+		return (left + right - (g.Field[1] + g.Outer[3] - g.Outer[1]) * s) / 2, r.Objective.Y + r.Objective.H + 8 + g.Outer[2] * s, s
+	elseif width < 1000 then
+		local clear = width - 28 - objective.Size[1] * objective.Base * f - (g.Field[1] + g.Outer[3]) * s
+		return math.max(math.min((width - g.Field[1] * s) / 2, clear), g.Outer[1] * s), 76 + g.Outer[2] * s, s
+	end
+	local top = objective.Offset[2] + objective.Size[2] * objective.Base * f
+	local bottom = height + Layout.Regions.Spells.Offset[2] - Layout.SpellSize[2] * Layout.SpellBase * f
+	local x, tall = width - 20 - (g.Field[1] + g.Outer[3]) * s, (g.Field[2] + g.Outer[2] + g.Outer[4]) * s
+	local toast = Layout.toastRect(width, height)
+	if x - g.Outer[1] * s < toast.X + toast.W then bottom = math.max(math.min(bottom, 2 * (toast.Y - 6) - tall - top), top + tall) end
+	return x, (top + bottom - tall) / 2 + g.Outer[2] * s, s
+end
+
 -- Post-F26 step 6: a centre warning banner outranks the toast. While one is up, the toast's slot
 -- steps down to just under the banner's text (screen pixels; 0 when the two already clear).
 function Layout.toastShift(slotTop: number, bannerBottom: number?): number

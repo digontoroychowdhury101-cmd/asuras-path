@@ -206,6 +206,10 @@ export type FogGate = {
 	-- A court's forecourt before the door (its party goes in together) and its grounds out to the outer walls.
 	Muster: Bounds?,
 	Grounds: Bounds?,
+	-- A far arena (AsuraFarArenas): Placement and Outside stay in the world, all else lies in Place, off the map; a group arrives at Threshold.
+	Away: boolean?,
+	Threshold: Placement?,
+	Place: Bounds?,
 }
 
 -- Layout anchors for the Shrine of the Ascendant, the sky lobby above the sea of clouds. The
@@ -998,7 +1002,10 @@ function World.contains(bounds: Bounds, x: number, y: number, z: number): boolea
 	return math.abs(x - c.X) <= s.X * 0.5 and math.abs(y - c.Y) <= s.Y * 0.5 and math.abs(z - c.Z) <= s.Z * 0.5
 end
 
+World.awayAt = Overworld.awayAt :: any -- the far court whose place holds a point (nil with AsuraFarArenas off)
 function World.regionAt(x: number, y: number, z: number): RegionId?
+	local away = Overworld.awayAt and Overworld.awayAt(x, y, z) -- a far arena belongs to its court's region
+	if away then return away.Region end
 	for _, id in World.RegionOrder do
 		if World.contains(World.Regions[id].Bounds, x, y, z) then
 			return id
@@ -1137,7 +1144,8 @@ do
 	for id, boss in World.Bosses do
 		assert(boss.Id == id, "Boss id mismatch " .. id)
 		local region = World.Regions[boss.Region]
-		assert(region and inside(region.Bounds, boss.Arena.Center), "Boss arena outside region " .. id)
+		local far = World.CourtGates[boss.FogGate]
+		assert(region and (inside(region.Bounds, boss.Arena.Center) or (far and far.Away)), "Boss arena outside region " .. id)
 		assert(inside(boss.Arena, boss.Spawn), "Boss spawn outside arena " .. id)
 		local gate = World.FogGates[boss.FogGate] or World.CourtGates[boss.FogGate]
 		assert(boss.Inactive or (gate and gate.Boss == id), "Boss fog gate mismatch " .. id)

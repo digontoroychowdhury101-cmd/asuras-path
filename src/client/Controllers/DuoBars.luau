@@ -122,12 +122,13 @@ function Duo.update(view: View, state: any, locked: any?, hidden: boolean)
 		if row.Tag and entity.Root and row.Tag.Adornee ~= entity.Root then row.Tag.Adornee = entity.Root end
 		local maximum = math.max(s.MaxHP, 1)
 		local fallen = s.State == "KO"
-		local fill = if fallen then 0 else math.clamp(s.ActiveHP / maximum, 0, 1)
+		local life = entity.HeldHP or s.ActiveHP
+		local fill = if fallen then 0 else math.clamp(life / maximum, 0, 1)
 		if drawn.Fill ~= fill then
 			row.Fill.Size = UDim2.fromScale(fill, 1)
 			drawn.Fill = fill
 		end
-		local recover = if fallen then 0 else math.clamp((s.ActiveHP + s.RecoverableHP) / maximum, 0, 1)
+		local recover = if fallen then 0 else math.clamp((life + s.RecoverableHP) / maximum, 0, 1)
 		if drawn.Recover ~= recover then
 			row.Recover.Size = UDim2.fromScale(recover, 1)
 			drawn.Recover = recover

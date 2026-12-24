@@ -478,7 +478,7 @@ function Controller.WaypointBearing(self: WorldMapView): number?
 	local way = self.Waypoint
 	local own = self.State:Own()
 	local root = own and own.Root
-	if not way or not root then return nil end
+	if not way or not root or self.Lobby then return nil end -- the waypoint waits on the map while the map is shut
 	return WorldMap.waypointBearing(root.Position.X, root.Position.Z, way.X, way.Z)
 end
 
@@ -486,6 +486,7 @@ function Controller.Update(self: WorldMapView, dt: number)
 	local own = self.State:Own()
 	local root = own and own.Root
 	self.Lobby = WorldMap.isLobby(Players.LocalPlayer:GetAttribute("AsuraRegion"), root and root.Position.X, root and root.Position.Z)
+		or (root ~= nil and Overworld.awayAt(root.Position.X, root.Position.Y, root.Position.Z) ~= nil) -- a far arena is on no map either
 	local open = UiWindow.isOpen(self.Window)
 	local paused = self.Input.MenuOwners.Pause ~= nil
 	if not paused then self.PauseGrace = false end

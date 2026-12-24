@@ -130,7 +130,7 @@ end
 
 -- Aloft: anchored by BossMotion for a flight (not for a sweep he makes standing), or climbing or falling fast.
 local function aloft(s: Session): boolean
-	s.Standing = Flight.standing(s.Standing, s.Actor:GetAttribute("AsuraBossAttack"), s.Root.Anchored)
+	s.Standing = Flight.standing(s.Standing, if s.Actor:GetAttribute("AsuraResting") then "Rest" else s.Actor:GetAttribute("AsuraBossAttack"), s.Root.Anchored)
 	return (s.Root.Anchored and not s.Standing) or math.abs(s.Root.AssemblyLinearVelocity.Y) > 12
 end
 
@@ -142,7 +142,7 @@ local function layer(s: Session, l: Layered, dt: number)
 		l.Turn = { Velocity = Vector3.zero }
 	end
 	l.At = at
-	local _, yaw = root.CFrame:ToOrientation()
+	local tip, yaw = root.CFrame:ToOrientation()
 	GaitVelocity.step(l.Turn, clock, at, yaw, 400 * scale / 5.8)
 	local airborne = aloft(s)
 	local key = s.Actor:GetAttribute("AsuraAnimationPlaying")
@@ -169,8 +169,14 @@ local function layer(s: Session, l: Layered, dt: number)
 		local d = root.CFrame:VectorToObjectSpace(focus.Position - head.TransformedWorldCFrame.Position)
 		aim = { Yaw = math.atan2(-d.X, -d.Z), Pitch = math.atan2(d.Y, math.sqrt(d.X * d.X + d.Z * d.Z)) }
 	end
+	-- his storm: the wave through his trunk follows the upper wing of the clip, and how his body tips
+	local supple, wing = s.Actor:GetAttribute("AsuraStorm") == true, nil
+	if supple and l.Bones.L_Wing1 and l.Bones.L_Wing2 then
+		local d = root.CFrame:VectorToObjectSpace(l.Bones.L_Wing2.TransformedWorldCFrame.Position - l.Bones.L_Wing1.TransformedWorldCFrame.Position)
+		wing = d.Y / math.max(d.Magnitude, 1e-3)
+	end
 	local speed = l.Turn.Velocity.Magnitude / scale
-	local pose = Layer.step(l.State, dt, { YawRate = l.Turn.YawRate or 0, Airborne = airborne, Target = aim, Clip = clip, Contact = contact,
+	local pose = Layer.step(l.State, dt, { Supple = supple, Wing = wing, Tip = tip, YawRate = l.Turn.YawRate or 0, Airborne = airborne, Target = aim, Clip = clip, Contact = contact,
 		Strength = if airborne and speed > 4 then 1 else 0.6 })
 	for name, a in pose do -- every turn is worked out on the clip's pose first, then written: about the root's axes, however he leans
 		local bone = l.Bones[name]

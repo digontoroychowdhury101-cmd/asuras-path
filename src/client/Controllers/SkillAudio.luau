@@ -117,11 +117,15 @@ function Sfx.quiet(parent: Instance)
 end
 
 local STANCES: { [string]: string } = { Listening = "Listen", Reach = "Reach", Open = "Open" }
+-- A foe's own sound ("Breath", "Rope", "Listen"), at its body. One without that key stays quiet.
+function Sfx.foe(entity: any, what: string)
+	if entity.Root then
+		Sfx.play({ Entity = entity, Own = false, Trove = Kit.trove() }, what .. "_" .. tostring(entity.Model:GetAttribute("AsuraDefinition")))
+	end
+end
 function Sfx.stance(entity: any, stance: any)
 	local prefix = STANCES[tostring(stance)]
-	if prefix and entity.Root then
-		Sfx.play({ Entity = entity, Own = false, Trove = Kit.trove() }, prefix .. "_" .. tostring(entity.Model:GetAttribute("AsuraDefinition")))
-	end
+	if prefix then Sfx.foe(entity, prefix) end
 end
 
 function Sfx.score(cast: any, spell: string, phase: string)

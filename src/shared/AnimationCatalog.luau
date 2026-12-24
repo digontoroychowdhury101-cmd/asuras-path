@@ -391,6 +391,8 @@ Catalog.Player = {
 	Fall = slot("Player.Fall", "rbxassetid://124701634730274", "Fall", true, "Idle"),
 	Land = slot("Player.Land", "rbxassetid://129018566197755", "IdleLook", false, "Idle"),
 	Slide = slot("Player.Slide", "rbxassetid://123745425489483", "Sit", true, "Idle"),
+	-- His death, whatever killed him: the knees give, the hands catch, he lies face down and stays (the opening's fall, live since 17 Dec).
+	Down = slot("Player.Down", "rbxassetid://78171547068762", "Sit", false, "Action4"),
 } :: { [string]: Slot }
 -- Whether the live jump, fall and landing hold a sword themselves (FighterAnimations OWN_AIR): true once the redrawn ones have ids.
 Catalog.SwordArms = false

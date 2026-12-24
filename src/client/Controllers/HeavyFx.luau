@@ -120,7 +120,7 @@ end
 -- P, Before: the weight now and a frame ago, in the world. Long: line let out past the left hand. Move, T, Seq: the cut it is
 -- in; Since, From: how far into it the cut was first seen, and where the weight was then. Shown: links drawn last frame.
 type Line = {
-	Source: any, Model: Model, Parts: { BasePart }, Stiff: { BasePart }, Arms: Instance?, Folder: Folder, Shown: number,
+	Source: any, Model: Model, Parts: { BasePart }, Stiff: { BasePart }, Arms: Instance?, Grip: BasePart?, Folder: Folder, Shown: number,
 	P: Vector3, Before: Vector3, Long: number, Bow: number,
 	Move: string?, T: number, Seq: number, Since: number, From: Vector3, Swept: boolean, Thumped: boolean,
 	Began: number?, Target: any?, Reach: number?, Caught: number?, Tip: Vector3, Left: Vector3?,
@@ -380,9 +380,10 @@ function Heavy.start(state: any): () -> ()
 			-- The links the server hangs from the fist, one stiff stick. It builds the weapon again whenever his armour changes.
 			local arms = model:FindFirstChild("ArsenalWeapon")
 			if arms ~= line.Arms or #line.Stiff < STIFF_LINKS then
-				line.Arms, line.Stiff = arms, {}
+				line.Arms, line.Stiff, line.Grip = arms, {}, nil
 				for _, piece in if arms then arms:GetChildren() else {} do
 					if piece.Name == "WeightedChain" then table.insert(line.Stiff, piece :: BasePart) end
+					if piece.Name == "SickleGrip" then line.Grip = piece :: BasePart end
 				end
 			end
 			for _, piece in line.Stiff do
@@ -419,7 +420,8 @@ function Heavy.start(state: any): () -> ()
 				put(line.Parts[n], at)
 			end
 			line.Shown = count
-			local butt = right.CFrame:PointToWorldSpace(Vector3.new(0, 0, 0.2)) -- the end of the sickle's grip
+			local grip = line.Grip -- its own place, not the fist's: a fallen man has let go of it (FallenArms)
+			local butt = if grip then grip.CFrame:PointToWorldSpace(Vector3.new(0, 0, 1)) else right.CFrame:PointToWorldSpace(Vector3.new(0, 0, 0.2)) -- the grip's end
 			local sag = math.sqrt(math.max(0, HANDS_LENGTH ^ 2 - (from - butt).Magnitude ^ 2)) * 0.4
 			for n = 1, Heavy.Hands do
 				local k = (n - 0.5) / Heavy.Hands

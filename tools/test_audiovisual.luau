@@ -16,6 +16,7 @@ local function instance(class,name)
   end,
   __newindex=function(self,key,value)
    if rawget(self,'RestrictPbr') and key=='RenderFidelity' then error('Plugin-only mesh write') end
+   if class=='EqualizerSoundEffect' and not ({LowGain=1,MidGain=1,HighGain=1,Enabled=1,Priority=1,Parent=1,Name=1,Dead=1})[key] then error(key..' is not a member of EqualizerSoundEffect') end -- the engine throws
    rawset(self,key,value)
   end})
  table.insert(objects,p);return p
@@ -116,6 +117,11 @@ fallback:Destroy()
 local library=instance('Folder','AsuraAudio');library.Parent=SoundService
 local sound=instance('Sound','Clash');sound.SoundId='rbxassetid://123';sound.Parent=library
 local anchor=instance('Part');anchor.Parent=workspace
+local woods=instance('Sound','ForestDay');woods.SoundId='rbxassetid://124';woods.Parent=library
+local birds=audio.play('ForestDay',SoundService,1.35,true)
+local cut=birds and birds:FindFirstChildOfClass('EqualizerSoundEffect')
+check(cut~=nil and cut.LowGain==-40 and cut.HighGain==0 and birds.Played,'the forest day bed plays with its rumble cut')
+birds:Destroy()
 local loop=audio.play('Clash',anchor,.2,true)
 check(loop.Looped and loop.RollOffMode=='InverseTapered' and loop.RollOffMaxDistance==120,'spatial rolloff')
 local s=audio.play('Clash',anchor)

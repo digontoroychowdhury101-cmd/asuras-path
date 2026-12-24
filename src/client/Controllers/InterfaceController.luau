@@ -23,6 +23,7 @@ local CameraController = require(script.Parent:WaitForChild("CameraController") 
 local InputController = require(script.Parent:WaitForChild("InputController") :: ModuleScript)
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
 local HudLayout = require(script.Parent:WaitForChild("HudLayout") :: ModuleScript)
+local GiftCard = require(script.Parent:WaitForChild("GiftCard") :: ModuleScript)
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local Style = require(script.Parent.CombatHudStyle)
 local BossHud = require(script.Parent.BossHud)
@@ -101,8 +102,8 @@ local REASONS: { [string]: string } = {
 -- Successes worth a line (most speak through their own cue).
 local NOTICES: { [string]: string } = {
 	RelicTaken = "Something answers from the lake below.",
-	SutraLearned = "The beads teach you the Sutra of Mending. Something answers from the lake below.",
-	BeadsTaken = "The beads teach you the Sutra of Mending. Slot it from the Spells tab.",
+	SutraLearned = "The beads teach you the Sutra of Mending: chant it to heal. Something answers from the lake below.",
+	BeadsTaken = "The beads teach you the Sutra of Mending: chant it to heal. Slot it from the Spells tab.",
 }
 
 -- When the boss victory banner rose (os.clock): a BossPaid payout written under it lands while it is still up.
@@ -811,6 +812,10 @@ function Controller.new(state: WorldState, camera: CameraController, input: Inpu
 		if type(result) == "string" then
 			local failed = string.sub(result, 1, 1) == "!"
 			local text = if failed then REASONS[string.sub(result, 2)] else NOTICES[result]
+			-- The beads teach a scroll: the card tells it, and the line is left with the lake.
+			if (result == "SutraLearned" or result == "BeadsTaken") and GiftCard.give({ spell = "SutraOfMending" }) then
+				text = if result == "SutraLearned" then NOTICES.RelicTaken else nil
+			end
 			if text then
 				self:ShowToast(text)
 			end
@@ -1052,12 +1057,12 @@ end
 -- Transient text
 -------------------------------------------------------------------------------------------------
 
-function Controller.ShowToast(self: Interface, text: string)
+function Controller.ShowToast(self: Interface, text: string, seconds: number?)
 	if not Visibility.of(self).Notices then return end -- nothing stale outlives the death screen
 	setText(self.Toast, text)
 	self.Toast.TextTransparency = 0
 	self.Toast.TextStrokeTransparency = 0.6
-	self.ToastUntil = os.clock() + 2.4
+	self.ToastUntil = os.clock() + (seconds or 2.4)
 end
 
 local function textHeight(label: TextLabel, size: Vector2, cache: TextBoundsCache): number
@@ -1321,7 +1326,7 @@ function Controller.OnCue(self: Interface, cue: Cue)
 		-- 2026: the rise ran on the gait's Hover and the arrival on Land, and DescendingThunder's tail held the take-off edge).
 		-- His Orbit's lap sends no Telegraph either: its start cue defers the clip onto the lap's end, so the dive Telegraph that
 		-- follows lands the strike contact (w29s: taken as the first contact, the strike pose came 2.5 s after he landed).
-		if sourceEntity and (cue.Kind == "Telegraph" or cue.Kind == "BossSwing" or cue.Kind == "BossPhase" or cue.Kind == "BossEnrage"
+		if sourceEntity and not data.stray and (cue.Kind == "Telegraph" or cue.Kind == "BossSwing" or cue.Kind == "BossPhase" or cue.Kind == "BossEnrage"
 			or (cue.Kind == "BossTeleport" and data.stage == "depart") or cue.Kind == "BossOrbit") then
 			BossAnimations.action(sourceEntity.Model, cue.Kind == "BossPhase" or cue.Kind == "BossEnrage",
 				if data.run then data.move .. "Run" else data.move, data.kind, data.impact or data.finish)
@@ -1441,8 +1446,10 @@ function Controller.OnCue(self: Interface, cue: Cue)
 	elseif cue.Kind == "WeaponReinforced" and cue.Source == own then
 		local weapon = tostring(data.weapon or "")
 		self:ShowBanner("WEAPON REINFORCED", string.format("%s  +%d", WEAPON_NAME[weapon] or weapon, tonumber(data.level) or 0), 2.6)
+	elseif cue.Kind == "MaterialFound" and cue.Source == own and GiftCard.give(data) then
+		return -- a chest or a forged remembrance: one card for each thing it gave
 	elseif cue.Kind == "MaterialFound" and cue.Source == own then
-		self:ShowToast(string.format("+%d %s  ·  Master Smith Gao forges with it", tonumber(data.count) or 1, tostring(MATERIAL_NAME[tostring(data.material)] or data.material)))
+		self:ShowToast(data.message or string.format("+%d %s  ·  Master Smith Gao forges with it", tonumber(data.count) or 1, tostring(MATERIAL_NAME[tostring(data.material)] or data.material)), if data.message then 6 else nil)
 	elseif cue.Kind == "GourdRefilled" and cue.Source == own then
 		self:ShowToast(string.format("Gourd refilled  (x%d)", tonumber(data.charges) or 0))
 	elseif cue.Kind == "MinibossReward" and cue.Source == own then
@@ -1455,7 +1462,7 @@ function Controller.OnCue(self: Interface, cue: Cue)
 	elseif cue.Kind == "Telegraph" then
 		local entity = self.State:Get(cue.Source)
 		if entity and type(data.impact) == "number" then
-			if entity.Boss then self:Telegraph(entity, tostring(data.class or "Heavy"), data.impact) end -- mobs: EnemyBars
+			if entity.Boss and not data.stray then self:Telegraph(entity, tostring(data.class or "Heavy"), data.impact) end -- mobs: EnemyBars; stray: a bolt of the sky, his body does nothing
 			-- Perilous counters are named by CombatCallouts.warn (top callout priority), not a toast.
 		end
 	end
@@ -1611,6 +1618,7 @@ function Controller.Update(self: Interface, dt: number)
 		self.Toast.TextStrokeTransparency = math.max(self.Toast.TextTransparency, 0.6)
 	end
 	self:YieldToast()
+	GiftCard.update(self, dt)
 	if now > self.BannerUntil and self.Banner.TextTransparency < 1 then
 		local fade = math.min(1, self.Banner.TextTransparency + dt * 1.2)
 		self.Banner.TextTransparency = fade
@@ -1624,6 +1632,7 @@ function Controller.Destroy(self: Interface)
 	BossMusic.stop(self.BossScore)
 	BossAnimations.clear()
 	ShenPresentation.clear()
+	GiftCard.clear()
 	for _, disconnect in self.Disconnects do
 		disconnect()
 	end

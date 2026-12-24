@@ -126,6 +126,20 @@ Callouts.event(view, { Kind = "CounterHit", Source = 1, Target = 9, Value = 20 }
 check(string.find(view.Text.Text, "PERILOUS", 1, true) ~= nil, "a held perilous warning is not overwritten by COUNTER")
 check(view.Text.Position.Y.Scale == Callouts.WarnLine and Callouts.WarnLine > 2 / 3, "the perilous warning sits in the lower third, off the foe it warns of")
 
+-- 5b. The warned blow never comes: its line makes room at once, but only its own (the storm's breath is announced for five seconds).
+for _, case in { { 9, true }, { 8, false } } do
+	later(view)
+	Callouts.warn(view, "Run Under", 5, nil, case[1])
+	Callouts.event(view, { Kind = "StanceBreak", Source = 1, Target = 9, Value = 0 })
+	check((string.find(view.Text.Text, "POSTURE BROKEN", 1, true) ~= nil) == case[2], if case[2] then "his stance breaks: POSTURE BROKEN replaces his own warning" else "a break does not wipe the warning of his brother")
+	later(view)
+	Callouts.warn(view, "Run Under", 5, nil, case[1])
+	Callouts.release(view, 9)
+	Callouts.event(view, { Kind = "DeflectSpark", Source = 1, Target = 9, Value = 0 })
+	check((view.Text.Text == "PARRY!") == case[2], if case[2] then "called off, his warning no longer keeps PARRY! away" else "another foe's warning stays")
+end
+later(view)
+
 -- 6. A live CRITICAL line (PARRY!, POSTURE BROKEN) is not replaced by COUNTER; once it has gone, COUNTER shows.
 later(view)
 Callouts.event(view, { Kind = "DeflectSpark", Source = 1, Target = 9, Value = 0 })
@@ -153,6 +167,74 @@ local _, inCallouts = string.gsub(source, '"COUNTER"', "")
 local _, inCues = string.gsub(fs.readFile("src/shared/ContactCues.luau"), 'Text = "COUNTER"', "")
 check(inCallouts == 0 and inCues == 1, "the COUNTER word is written once, in ContactCues.Counter")
 check(string.find(source, 'if mine and event.Kind == "CounterHit" then counter(view)', 1, true) ~= nil, "COUNTER is called only from the player's own CounterHit")
+
+-- 9. The red word (Workspace AsuraRedWord, off): on, only a grab or a sweep shouts PERILOUS, 8 of the 32 attacks. Every other answer is spelled out
+-- its first three times, once for a whole string, in ivory and without the word.
+do
+	local Rules = require("../src/shared/BossEncounterRules")
+	local all, red = 0, {}
+	for _, list in require("../src/shared/BossAttackCatalog") do
+		for _, move in list do
+			all += 1
+			if Rules.perilous(move.Kind) then if not table.find(red, move.Id) then table.insert(red, move.Id) end; check(move.Unblockable == true and select(2, Rules.classify(move.Kind)) ~= "Deflect", move.Id .. " is saved by a guard or a deflect") end
+		end
+	end
+	table.sort(red)
+	check(table.concat(red, " ") == "AbbotSweep AzureTail CrimsonEmbrace CryptHand FeralClaws RidgeMaw SlabSweep WingSweep", `{all} attacks, red: {table.concat(red, " ")}`)
+
+	view = newView()
+	Callouts.warn(view, "GLIDE OVER IT", 1, "[Space]", nil, true)
+	check(view.Text.Text == "GLIDE OVER IT  ·  [Space]" and view.Text.TextColor3 == "Ivory", "a lesson is the order and its keys, not red")
+	Callouts.warn(view, "SLIDE AWAY", 1, nil)
+	check(view.Text.Text == "▲ PERILOUS — SLIDE AWAY ▲" and view.Text.TextColor3 == "Danger", "a red one takes its line")
+
+	local function hud(on: boolean) -- the real CombatHud, its panels stubbed: returns what a cue makes the banner say
+		local said, heard = {}, nil :: any
+		local quiet = setmetatable({}, { __index = function() return function() return {} end end })
+		local parts: { [string]: any } = {
+			HudKit = quiet, ActionBar = quiet, EnemyBars = quiet, EdgeMarks = quiet,
+			CombatCallouts = { new = function() return {} end, warn = function(_, call, _, hint, _, lesson) table.insert(said, { Call = call, Hint = hint, Red = not lesson }) end },
+			TargetPlate = { new = function() return { Root = { Destroying = { Once = function() end } } } end },
+			HudVisibility = { of = function() return { Combat = true } end },
+			BossEncounterRules = Rules, TutorialRules = require("../src/shared/TutorialRules"),
+		}
+		local here: { [string]: any } = {
+			script = env.script, require = function(name: any) return parts[name] end,
+			game = { GetService = function(_, name: string)
+				return if name == "Workspace" then { GetAttribute = function(_, key: string) return key == "AsuraRedWord" and on or nil end, GetServerTimeNow = function() return 0 end }
+					else { WaitForChild = function() return { Shared = parent } end }
+			end },
+		}
+		setmetatable(here, { __index = getfenv() })
+		local Hud = luau.load(fs.readFile("src/client/Controllers/CombatHud.luau"), { debugName = "CombatHud", environment = here })() :: any
+		local foe = { Model = { GetAttribute = function() return "Boss" end } }
+		Hud.new({ OnEvent = function() return function() end end, OnCue = function(_, listener) heard = listener; return function() end end, Own = function() return nil end, Get = function() return foe end },
+			{}, { Hint = function(_, c: string) return c end }, { Gui = {}, BossId = "Boss" })
+		return said, function(kind: string, pulse: number?)
+			heard({ Kind = "Telegraph", Source = -1, Data = { kind = kind, counter = select(2, Rules.classify(kind)), impact = 1, pulse = pulse } })
+		end
+	end
+	local said, cue = hud(true)
+	for _ = 1, 5 do for pulse = 1, 4 do cue("PerilousCut", pulse) end end
+	check(#said == 3 and said[1].Call == "DEFLECT IT" and said[1].Hint ~= nil and not said[1].Red, `five strings of four cuts are told {#said} times`)
+	for _ = 1, 5 do cue("PerilousGrab", 1) end
+	check(#said == 8 and said[8].Red and said[8].Call == "SLIDE AWAY" and said[8].Hint == nil, "a grab shouts every time, its keys only at first")
+	cue("Shockwave", 1)
+	check(#said == 9 and not said[9].Red and said[9].Call == "GLIDE OVER IT", "each answer has its own three")
+	said, cue = hud(false)
+	for pulse = 1, 4 do cue("PerilousCut", pulse) end
+	check(#said == 4 and said[4].Red, "off, everything shouts as before")
+end
+
+-- 10. The warning's line stays off the health and stamina plate, on the smallest window too (row C045).
+do
+	local Layout = require("../src/client/Controllers/HudLayout")
+	for _, screen in { { 1096, 604 }, { 1280, 720 }, { 1920, 1080 } } do
+		local w, h = screen[1], screen[2]
+		local banner = { X = w / 2 - 260, Y = h * Callouts.WarnLine - 24, W = 520, H = 48 } -- its pop, a tenth of a second, reaches 8 px further
+		for _, name in { "Vitals", "ActionBar" } do check(not Layout.overlaps(banner, Layout.rect(name, w, h)), string.format("%dx%d: the warning lies on %s", w, h, name)) end
+	end
+end
 
 print(string.format("counter callout: %d passed, %d failed", passed, failed))
 if failed > 0 then error("counter callout regression failed") end

@@ -173,8 +173,8 @@ check("a release seats the feet without a landing", frame(x + 1, 16, true) == 0)
 
 -- The Storm Crown wind.
 local crown = SfxCues.Crown
-check("the crown wind is the uploaded loop at 0.30 with a 2-3 s fade",
-	crown.Key == "StormHeightWind" and crown.Gain == 0.30 and crown.Fade >= 2 and crown.Fade <= 3)
+check("the crown wind is the uploaded loop at 0.65 with a 2-3 s fade",
+	crown.Key == "StormHeightWind" and crown.Gain == 0.65 and crown.Fade >= 2 and crown.Fade <= 3)
 check("the crown's centre has the wind", SfxCues.onCrown(-6400, -8250, 1640, -6400, 1643, -8250))
 check("the rim has the wind", SfxCues.onCrown(-6400, -8250, 1640, -6400 + 261, 1641, -8250))
 check("past the rim has none", not SfxCues.onCrown(-6400, -8250, 1640, -6400 + 263, 1641, -8250))

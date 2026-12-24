@@ -338,7 +338,9 @@ function Controller.Sample(self: any)
 	-- The domain keeps its own night; the lobby is outside every region box.
 	if not region or region == "AshColosseum" or type(epoch) ~= "number" then return self:Reset() end
 	local weights = Overworld.blendAt(position.X, position.Z, position.Y)
-	local t = workspace:GetServerTimeNow() - epoch
+	-- a far arena keeps one clear midnight, whatever the hour and the weather at home (its light: Profiles.far)
+	local far = Overworld.FarArenas == true and Overworld.awayAt(position.X, position.Y, position.Z) ~= nil
+	local t = if far then (24 - Profiles.Clock.StartHour) / 24 * Profiles.Clock.DayLength else workspace:GetServerTimeNow() - epoch
 	local player = Players.LocalPlayer
 	local encounter = player:GetAttribute("AsuraEncounter")
 	local ridge = if region == "Snowfields" then Overworld.vesperholdWeight(position.X, position.Z) else 0
@@ -355,10 +357,10 @@ function Controller.Sample(self: any)
 	-- inside the Hollow's vault (LandmarkWorld flags it): a cave grade and no rain; the doorway band eases it at the wall
 	local cavern = if workspace:GetAttribute("AsuraCavern") == true then basin else 0
 	local covered = sheltered(position, if ridge > 0 then 230 else 60) or cavern > 0.5
-	local live = Profiles.weatherAt(weights, t)
+	local live = if far then nil else Profiles.weatherAt(weights, t)
 	if live then live = Profiles.toward(self.Live, live, Profiles.Living.Ease * SAMPLE) end
 	self.Live = live -- .Wet is the ground's wetness here
-	local mix = if live then live.Light else Profiles.weatherBlend(weights, t)
+	local mix = if far then { Clear = 1 } elseif live then live.Light else Profiles.weatherBlend(weights, t)
 	local skyMix = if live then live.Sky else mix
 	-- One volumetric deck over the whole overworld; the ridge thickens the same instance (Profiles.clouds), never a second one.
 	local sky = Profiles.clouds({ Weights = weights, Mix = skyMix, Time = t, Vesperhold = ridge, WyrmApex = storm, Stars = stars })
@@ -370,6 +372,7 @@ function Controller.Sample(self: any)
 			self.Clouds = clouds
 		end
 		self.Clouds.Cover, self.Clouds.Density, self.DeckColor = sky.Cover * (1 - cavern), sky.Density, sky.Color -- no cloud deck under the vault
+		self.Clouds.Enabled = not far -- a far arena stands above the deck: it would lie under the floor
 		if not self.Atmos and not self.StormSky then self.Clouds.Color = sky.Color end -- with either of them Update writes it, every frame
 	end
 	self.Rates = Profiles.ambience({ Weights = weights, Mix = mix, Time = t, Stars = stars, Sheltered = covered,

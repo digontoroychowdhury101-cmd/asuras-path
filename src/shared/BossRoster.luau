@@ -77,6 +77,12 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	wyrm.Phases = { opening }
 	opening.AI.SightRange, opening.AI.HearingRange = 650, 650
 	opening.GapCloser = nil
+	-- Skarn as the weather itself: the form AIService gives him instead while Workspace.AsuraSkarnStorm is on. His moves with the storm's numbers
+	-- (BossAttackCatalog.WyrmStorm) and more life. Only the form: his court is still moved to its place in the world after this.
+	local storm = table.clone(opening)
+	storm.Attacks, storm.Stats = Attacks.WyrmStorm, table.clone(opening.Stats)
+	storm.Stats.MaxHP, storm.Stats.BleedCap = 2000, 100 -- without the cap one burst of bleeding took 300 of him
+	wyrm.Storm = storm
 	local duo = world.Bosses.TwinSentinels
 	duo.Phases = { duo.Phases[1] }
 	-- The Titan is one supplied sculpt, so one form: the KO ends the fight (Titan imported the way Shen was, 3 Dec 2026).
@@ -118,6 +124,8 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	world.Bosses.VenerableBaize.MotionRamp = 0.3
 	-- and brakes to a stand over 0.35 s, the length of his authored stop step (orchestrator 20 Dec, Titan's walk table option c).
 	world.Bosses.VenerableBaize.StopRamp = 0.35
+	-- His far arena (AsuraFarArenas) is 453 studs from corner to corner; at 220 he would lose sight of whoever runs there.
+	for _, p in world.Bosses.VenerableBaize.Phases do p.AI.SightRange, p.AI.HearingRange = 480, 480 end
 	-- The Bull fights with his own boss-only maul and tower shield (post-F26 step 6, D1).
 	-- Shown as the Horned Bulwark. The id, weapon id and "Bull" clip prefix still refer to the Bull.
 	duo.Partner = { Name = "The Horned Bulwark", Weapon = "IronBullMaul", Stats = { MaxHP = 1600, MaxStamina = 320, PostureCapacity = 460, PoiseArmor = 0.9,

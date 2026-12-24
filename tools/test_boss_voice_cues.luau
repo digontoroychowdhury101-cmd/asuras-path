@@ -83,7 +83,13 @@ check("a second hit inside the gap is silent", #VoiceCues.hit(drust, 901, 10 + V
 check("a hit after the gap plays", #VoiceCues.hit(drust, 901, 10 + VoiceCues.HitGap + 0.001) == 1)
 check("each body keeps its own gap", #VoiceCues.hit(drust, 902, 10.1) == 1)
 check("the Bull's body snorts", same(VoiceCues.hit(body({ AsuraEncounter = "TwinSentinels", AsuraLookKey = "Bull" }), 903, 1), { "Bulwark_HelmSnort" }))
-check("Zhao's body is Voss", same(VoiceCues.hit(body({ AsuraEncounter = "TwinSentinels", AsuraLookKey = "GeneralZhao" }), 904, 1), { "Voice_Voss_Hit" }))
+check("Zhao's body is Voss", (VoiceCues.hit(body({ AsuraEncounter = "TwinSentinels", AsuraLookKey = "GeneralZhao" }), 904, 1)[1]:sub(1, 14) == "Voice_Voss_Hit"))
+local grunts, twice, before = {}, false, ""
+for i = 1, 200 do
+	local key = VoiceCues.pick("TwinSentinels", "Hit", "Voss")[1]
+	twice, before, grunts[key] = twice or key == before, key, true
+end
+check("Voss has three grunts and never the same one twice running", not twice and grunts.Voice_Voss_Hit and grunts.Voice_Voss_Hit2 and grunts.Voice_Voss_Hit3)
 check("Hester in phase 2 hisses", same(VoiceCues.hit(body({ AsuraEncounter = "SovereignWu", AsuraBossPhase = 2 }), 905, 1), { "Hester_HitHiss" }))
 check("a body with no boss says nothing", #VoiceCues.hit(body({}), 906, 1) == 0)
 check("a boss with no hit row says nothing and keeps no clock", #VoiceCues.hit(body({ AsuraEncounter = "Nobody" }), 907, 1) == 0)

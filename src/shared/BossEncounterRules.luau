@@ -82,6 +82,11 @@ Rules.AttackKinds = table.freeze({ PerilousSweep = true, PerilousThrust = true, 
 function Rules.warning(kind: string): string
 	return if kind == "Barrage" or kind == "ShieldCharge" or kind == "Hurl" then "Heavy" else "Perilous"
 end
+-- With Workspace's AsuraRedWord on, only these shout PERILOUS: he is at your body, and neither a held guard nor a deflect saves you. All 32 boss
+-- attacks shouted it, so it warned of nothing (24 Dec 2026). The rest are spelled out the first CounterHintCount times, without the word.
+function Rules.perilous(kind: any): boolean
+	return kind == "PerilousGrab" or kind == "PerilousSweep" or kind == "Tail"
+end
 function Rules.classify(kind: string): (boolean, string)
 	if kind == "PerilousSweep" or kind == "Tail" then return true, "Double Jump" end
 	if kind == "PerilousThrust" or kind == "PerilousCut" then return true, "Deflect" end
@@ -94,14 +99,16 @@ end
 -- first few boss warnings of each kind carry this hint (#13).
 Rules.CounterKeys = table.freeze({ ["Air Glide"] = "{Jump} {Jump}, hold {Jump}", ["Double Jump"] = "{Jump} then {Jump} in the air",
 	Deflect = "tap {Guard} on impact", ["Slide Dash"] = "{Slide} away, then {Dash}", ["Bullet Jump"] = "{Slide} + {Jump}", Evade = "{Dash} through it",
-	["Deflect Each"] = "tap {Guard} as each one arrives" })
+	["Deflect Each"] = "tap {Guard} as each one arrives",
+	["Step Out"] = "leave the marks, or {Dash} clear", ["Run Under"] = "run to him, or {Jump} {Jump} and glide",
+	Catch = "tap {Guard} as it lands" })
 Rules.CounterHintCount = 3
 -- What the warning banner tells the player to do. A counter's own name read as the boss's move on the banner
 -- ("PERILOUS — AIR GLIDE" under a boss that neither flies nor glides: Studio c19 critique, 9 Dec 2026), so the banner
 -- gives the order. The names above stay the ids the rules, the plates and the tutorial key on.
 Rules.CounterCall = table.freeze({ ["Air Glide"] = "GLIDE OVER IT", ["Double Jump"] = "JUMP TWICE", Deflect = "DEFLECT IT",
 	["Slide Dash"] = "SLIDE AWAY", ["Bullet Jump"] = "SLIDE-JUMP OUT", Evade = "DASH THROUGH",
-	["Deflect Each"] = "DEFLECT EACH ONE" })
+	["Deflect Each"] = "DEFLECT EACH ONE", ["Step Out"] = "STEP OUT", ["Run Under"] = "RUN UNDER HIM", Catch = "DEFLECT IT OR MOVE" })
 -- When a move's nth strike (from 0) lands after its impact: its own broken rhythm, else an even beat.
 function Rules.pulseOffset(attack: any, n: number): number
 	if attack.Pulses then return attack.Pulses[n + 1] or attack.Pulses[#attack.Pulses] end

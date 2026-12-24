@@ -160,7 +160,7 @@ Kit.Notice = table.freeze({
 
 -- Each draught is a quiet loop on the low crack: a fair clue for a player standing at it.
 local function draught(): { Name: string, Key: string, On: string, Volume: number, Reach: number }
-	return { Name = "Draught", Key = "Wind", On = "CrackLow", Volume = 0.12, Reach = 16 }
+	return { Name = "Draught", Key = "Wind", On = "CrackLow", Volume = 0.085, Reach = 16 }
 end
 
 -- Rows. Spots were picked by a scan beside each road (tools/test_walls_that_remember.luau re-checks them): flat

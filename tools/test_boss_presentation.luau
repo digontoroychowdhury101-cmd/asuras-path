@@ -617,7 +617,8 @@ for _, kind in { "PerilousSweep", "Tail", "PerilousThrust", "PerilousCut", "Peri
 		type(call) == "string" and call == string.upper(call) and call ~= string.upper(counter) and #call <= 20)
 end
 check("the banner shows the order", string.find(src("src/client/Controllers/CombatHud.luau"),
-	"Callouts.warn(self.Callouts, BossRules.CounterCall[data.counter] or data.counter,", 1, true) ~= nil)
+	"Callouts.warn(self.Callouts, BossRules.CounterCall[order] or order,", 1, true) ~= nil)
+check("whoever stands too far to run under Skarn's breath is told to glide over it", string.find(src("src/client/Controllers/CombatHud.luau"), '> data.safe + 30 then order = "Air Glide" end', 1, true) ~= nil)
 check("hints only on the first few warnings", BossRules.CounterHintCount == 3 and string.find(src("src/client/Controllers/CombatHud.luau"), "count <= BossRules.CounterHintCount", 1, true))
 check("felled-in-flight bosses come down before dissolving", string.find(src("src/server/CharacterService.luau"), "A boss felled mid-flight", 1, true) ~= nil)
 

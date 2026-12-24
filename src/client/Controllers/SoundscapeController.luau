@@ -14,13 +14,14 @@ local VesperholdLayout = require(Shared.Shared.VesperholdLayout)
 local ShenLakeRules = require(Shared.Shared.ShenLakeRules)
 local SfxCues = require(Shared.Shared.SfxCues)
 local Footsteps = require(script.Parent.Footsteps)
+local Sfx = require(script.Parent.SkillAudio)
 local gate = Overworld.Vesperhold
 local ridge = CFrame.new(gate.X, gate.Y, gate.Z) * CFrame.Angles(0, math.rad(gate.Yaw), 0)
 -- Distance tests use the same rolloff as the played voice. The bell carries across the fork. These cues play on the
 -- Ambience bus, so speech and a boss score duck them.
 local ridgeCues = {
 	{ Key = "VesperBellGreat", Position = ridge * Vector3.new(-57, 71, -170), Range = 710, Min = 85, Gain = 0.40, Delay = 41 },
-	{ Key = "VesperBellDistant", Position = ridge * Vector3.new(-57, 71, -170), Range = 900, Min = 120, Gain = 0.30, Delay = 60, Distant = true },
+	{ Key = "VesperBellDistant", Position = ridge * Vector3.new(-57, 71, -170), Range = 900, Min = 120, Gain = 1.0, Delay = 60, Distant = true },
 	{ Key = "VesperTimber", Position = ridge * Vector3.new(104, -11, 87), Range = 115, Gain = 0.32, Delay = 19 },
 	{ Key = "VesperRaven", Position = ridge * Vector3.new(-47, -15, 414), Range = 205, Gain = 0.31, Delay = 29 },
 	{ Key = "VesperChain", Position = ridge * Vector3.new(104, -11, 87), Range = 90, Gain = 0.35, Delay = 31 },
@@ -49,16 +50,19 @@ local forge = Vector3.new(-86, 603, 899) -- Objectives.Opening.Smith
 local FORGE_RANGE = 60
 local HEARTBEAT_GAIN = 0.22 -- a survival alert on Effects (no voice duck), held about 7 dB under speech
 local ambientKeys = { Snowfields = "FrostmereBlizzard", MountainAscent = "AshenStairWind" }
--- Primary beds play at 0.30 unless listed; the blizzard sits lower to leave room for SnowNight on top of it.
-local BED_GAIN = { FrostmereBlizzard = 0.26 }
+-- The creator's choice of 24 Dec from "The sound of the world": less wind, and each place's own sound over it. SnowNight
+-- keeps its old distance under the blizzard, and rock keeps the blizzard out of the crypt.
+local BED_GAIN = { BasinBirdsInsects = 1.2, VesperWindSpires = 0.60, FrostmereBlizzard = 0.75, AshenStairWind = 0.75 }
+local CRYPT_SHARE, CRYPT_INNER, CRYPT_OUTER = 0.4, 45, 75
 -- win-87 ElevenLabs score: one quiet theme across the five overworld regions, picked by time of day; the lobby keeps its own.
 local overworld = { Forest = true, GoldenRavine = true, AridBasin = true, Snowfields = true, MountainAscent = true }
 local MUSIC_GAIN = 0.32 -- over the stacked night beds once the Music and Ambience bus levels apply
-local SCORE_GAIN = { VesperChoir = 0.24 } -- inside the keep the choir takes the theme's place, a little under it
+local SCORE_GAIN = { VesperChoir = 0.12 } -- inside the keep the choir takes the theme's place, a little under it
 -- The blades are the music: while a foe with the new fight (FoeTactics) is on somebody near you the theme falls away, leaving
 -- feet, breath and steel. It returns once he has been down or gone for DUEL_HOLD seconds. Bosses keep their score.
 local DUEL_RANGE, DUEL_HOLD = 40, 4
 local FIGHTING = { Engage = true, Combat = true, StanceBroken = true }
+local BREATH, BREATH_HURT, ROPE_GAP = 4.2, 2.6, 1 -- seconds between two of his breaths, the same once he is wounded, and between two sounds of his rope
 local Controller = {}
 Controller.__index = Controller
 local function stop(s: Sound?, immediate: boolean?)
@@ -73,7 +77,7 @@ end
 -- Overworld: loudness follows the one wind sample; the lobby and domain (no weather wind) keep their fixed levels.
 local function windVolume(self: any, region: string): number
 	local w = if self.Weather then self.Weather.Wind else nil
-	return if w then Wind.ambience(w) elseif region == "Sanctuary" then 0.12 else 0.22
+	return if w then Wind.ambience(w) elseif region == "Sanctuary" then 0.12 else 0.155
 end
 
 local function setLoop(self: any, key: string, enabled: boolean, gain: number, at: Vector3?, min: number?, max: number?)
@@ -181,13 +185,38 @@ local function crownWind(self: any, position: Vector3)
 	end
 end
 
+-- What the quiet lets through of the nearest one: his breath, harder once he is wounded, and the rope at his belt as he comes to a stand. His feet and
+-- his blows sound by themselves (Footsteps, WeaponTrails).
+local function heard(self: any, e: any)
+	local at = e.Root.Position
+	if self.DuelFoe ~= e then self.DuelFoe, self.DuelAt, self.DuelMoved = e, at, false end -- another Monk is nearest now: he has not moved, the eye has
+	local still = self.DuelAt and (at - self.DuelAt).Magnitude < 0.4
+	self.DuelAt = at
+	local state = e.Snapshot and e.Snapshot.State
+	if state ~= "Idle" and state ~= "Blocking" then self.DuelMoved = true; return end
+	if not still then self.DuelMoved = true
+	elseif self.DuelMoved and self.Time >= self.RopeAt then
+		self.DuelMoved, self.RopeAt = false, self.Time + ROPE_GAP
+		Sfx.foe(e, "Rope")
+	end
+	if self.Time >= self.BreathAt then
+		local hurt = e.Model:GetAttribute("AsuraFoeHurt") == true
+		self.BreathAt = self.Time + (if hurt then BREATH_HURT else BREATH)
+		Sfx.foe(e, if hurt then "BreathHurt" else "Breath")
+	end
+end
+
 local function duel(self: any, position: Vector3): boolean
+	local foe, near = nil, DUEL_RANGE
 	for _, e in self.State.Entities do
-		if e.Root and e.Model:GetAttribute("AsuraFoeTactics") and FIGHTING[e.Model:GetAttribute("AsuraAIMode")]
-			and (e.Root.Position - position).Magnitude < DUEL_RANGE then
-			self.DuelUntil = self.Time + DUEL_HOLD
-			return true
-		end
+		local gap = if e.Root and e.Model:GetAttribute("AsuraFoeTactics") and FIGHTING[e.Model:GetAttribute("AsuraAIMode")]
+			then (e.Root.Position - position).Magnitude else math.huge
+		if gap < near then foe, near = e, gap end
+	end
+	if foe then
+		self.DuelUntil = self.Time + DUEL_HOLD
+		heard(self, foe)
+		return true
 	end
 	return self.Time < self.DuelUntil
 end
@@ -215,19 +244,22 @@ local function updateEnvironment(self: any, position: Vector3, region: string, i
 	local ambient = if atBasin and not storm then "BasinBirdsInsects" elseif ridgeWeight > 0.3 then "VesperWindSpires" else ambientKeys[region] or "Wind"
 	if ambient ~= "Wind" and Audio.id(ambient) == "" then ambient = "Wind" end
 	local gain = if ambient == "Wind" then windVolume(self, region) else BED_GAIN[ambient] or 0.30
+	local snow = CRYPT_SHARE + (1 - CRYPT_SHARE) * math.clamp(((position - crypt).Magnitude - CRYPT_INNER) / (CRYPT_OUTER - CRYPT_INNER), 0, 1)
+	if ambient == "FrostmereBlizzard" then gain *= snow end
 	if self.AmbientKey ~= ambient or not (self.Ambient and self.Ambient.Parent) then
 		stop(self.Ambient)
 		self.Ambient = Audio.play(ambient, SoundService, gain, true)
 		Audio.group(self.Ambient, "Ambience")
 		self.AmbientKey = ambient
-	elseif ambient == "Wind" then
+	else
 		self.Ambient.Volume = gain
 	end
 
 	local dark = night(self)
-	setLoop(self, "ForestDay", region == "Forest" and not atBasin and not dark, 0.20)
-	setLoop(self, "ForestNight", region == "Forest" and not atBasin and dark, 0.22)
-	setLoop(self, "SnowNight", region == "Snowfields" and ridgeWeight <= 0.3 and dark, 0.20)
+	setLoop(self, "ForestDay", region == "Forest" and not atBasin and not dark, 1.35)
+	setLoop(self, "ForestNight", region == "Forest" and not atBasin and dark, 1.0)
+	setLoop(self, "SnowNight", region == "Snowfields" and ridgeWeight <= 0.3 and dark, 0.58 * snow)
+	if self.EnvironmentLoops.SnowNight then self.EnvironmentLoops.SnowNight.Volume = 0.58 * snow end
 	-- One score at a time: the keep's choir replaces the theme there, so it never plays against it or a boss score.
 	local theme = if not overworld[region] or SoundService:GetAttribute("AsuraBossMusic") ~= nil or SoundService:GetAttribute("AsuraChant")
 			or duel(self, position) then nil
@@ -235,22 +267,22 @@ local function updateEnvironment(self: any, position: Vector3, region: string, i
 		elseif ridgeWeight > 0.3 then "ThemeVesperhold" elseif dark then "ThemeNight" else "ThemeDay"
 	score(self, theme)
 	local falling = self.Weather and self.Weather.Falling -- 0..1 with the living weather or a fight that conducts the rain, else nil
-	setLoop(self, "VesperRain", if falling then falling > 0.05 else ridgeWeight > 0 and rain, 0.24)
+	setLoop(self, "VesperRain", if falling then falling > 0.05 else ridgeWeight > 0 and rain, 0.9)
 	local rainLoop = self.EnvironmentLoops.VesperRain
-	if falling and rainLoop then rainLoop.Volume = 0.3 * falling end
+	if falling and rainLoop then rainLoop.Volume = 1.5 * falling end
 	local torch = if ridgeWeight > 0 then nearestTorch(position) else nil
-	setLoop(self, "VesperTorch", torch ~= nil, 0.30, torch, 6, 45)
-	setLoop(self, "VesperCryptDrips", region == "Snowfields" and (position - crypt).Magnitude < 60, 0.34, crypt, 8, 60)
+	setLoop(self, "VesperTorch", torch ~= nil, 1.05, torch, 6, 45)
+	setLoop(self, "VesperCryptDrips", region == "Snowfields" and (position - crypt).Magnitude < 60, 0.75, crypt, 8, 60)
 	setLoop(self, "ForgeInterior", region == "Sanctuary" and (position - forge).Magnitude < FORGE_RANGE, 0.35, forge, 8, FORGE_RANGE)
-	setLoop(self, "BasinRainTunnel", tunnelAt ~= nil and landmark ~= nil and landmark:GetAttribute("BoreCarved") == true, 0.34, tunnelAt, 10, 70)
+	setLoop(self, "BasinRainTunnel", tunnelAt ~= nil and landmark ~= nil and landmark:GetAttribute("BoreCarved") == true, 1.0, tunnelAt, 10, 70)
 	local shore: Vector3? = nil
 	if atBasin and ellipse > 1e-4 then
 		local r = 1 / math.sqrt(ellipse)
 		shore = Vector3.new(basinCentre.X + (position.X - basinCentre.X) * r, basinWater,
 			basinCentre.Z + (position.Z - basinCentre.Z) * r)
 	end
-	setLoop(self, "BasinLake", shore ~= nil and (position - (shore :: Vector3)).Magnitude < 82, 0.32, shore, 8, 82)
-	setLoop(self, "BasinRibbons", atBasin and (position - ribbons).Magnitude < 38, 0.26, ribbons, 5, 38)
+	setLoop(self, "BasinLake", shore ~= nil and (position - (shore :: Vector3)).Magnitude < 82, 0.50, shore, 8, 82)
+	setLoop(self, "BasinRibbons", atBasin and (position - ribbons).Magnitude < 38, 0.78, ribbons, 5, 38)
 	local templeChimes = landmark and landmark:GetAttribute("ColossalTempleChimes")
 	local chimes = if typeof(templeChimes) == "Vector3" then templeChimes else defaultChimes
 	setLoop(self, "BasinChimes", atBasin and (position - chimes).Magnitude < 45, 0.23, chimes, 5, 45)
@@ -266,7 +298,7 @@ local function updateEnvironment(self: any, position: Vector3, region: string, i
 			sea = candidate
 		end
 	end
-	setLoop(self, "SaltreachSurf", sea ~= nil, 0.32, sea, 20, 200)
+	setLoop(self, "SaltreachSurf", sea ~= nil, 0.32, sea, 120, 200)
 	crownWind(self, position)
 	if region == "Snowfields" and self.Time >= self.IceAt and (position - nearIce).Magnitude < 200 then
 		local sound = Audio.at("FrostmereIceCrack", nearIce, 0.35)
@@ -286,7 +318,7 @@ end
 function Controller.new(state: any, movement: any, weather: any?, camera: any?): any
 	local self = setmetatable({ State = state, Movement = movement, Weather = weather, LastMovement = "", Loop = nil,
 		Ambient = nil, AmbientKey = nil, EnvironmentLoops = {}, Water = nil, Tick = 0,
-		BellAt = 9, IceAt = 17, RidgeAt = { 9, 23, 5, 7, 13 }, Time = 0, DuelUntil = 0, Links = {} }, Controller)
+		BellAt = 9, IceAt = 17, RidgeAt = { 9, 23, 5, 7, 13 }, Time = 0, DuelUntil = 0, BreathAt = 0, RopeAt = 0, Links = {} }, Controller)
 	for _, item in Tags:GetTagged(AMBIENCE_BED) do fileBed(item) end
 	table.insert(self.Links, Tags:GetInstanceAddedSignal(AMBIENCE_BED):Connect(fileBed))
 	Footsteps.start(state, camera) -- the camera shakes a little under Cairn's steps

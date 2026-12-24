@@ -153,8 +153,8 @@ local function strip(root: Part, name: string, texture: string, color: Color3, p
 	beam.FaceCamera = true
 	beam.Transparency = NumberSequence.new(1)
 	-- every image spans its strip once: Beam's default wraps it every stud, so glows read as flat slabs with hard ends and
-	-- the scorch as a pale tiled square (the 11 Dec Thunder takes)
-	beam.TextureMode, beam.TextureLength = Enum.TextureMode.Stretch, 1
+	-- the scorch as a pale tiled square (the 11 Dec Thunder takes). Speed 0: by default it also slides one length a second, seam and all.
+	beam.TextureMode, beam.TextureLength, beam.TextureSpeed = Enum.TextureMode.Stretch, 1, 0
 	if props then
 		for k, v in props do (beam :: any)[k] = v end
 	end
@@ -1538,7 +1538,7 @@ function WyrmEffects.cue(cue: Cue, origin: Vector3, entity: Actor?, _targetRoot:
 	local forward = Vector3.new(d.fx, 0, d.fz)
 	if d.stage == "mark" or d.stage == "dive" then
 		mark(cue, at, forward, d.radius, math.rad(d.arc or 360), trackArea)
-		if cue.Kind == "Telegraph" and d.move == "DescendingThunder" then stormEye(cue, at, entity, trackArea) end
+		if cue.Kind == "Telegraph" and d.move == "DescendingThunder" and not d.stray then stormEye(cue, at, entity, trackArea) end
 		if cue.Kind == "Telegraph" and d.move == "HeavenlyBreathRun" then mouthGlow(cue, entity, trackArea) end
 		if cue.Kind == "Telegraph" and SWIPE[d.move] then swipe(cue, entity, trackArea) end
 	elseif d.stage == "strike" then

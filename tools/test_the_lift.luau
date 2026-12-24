@@ -755,7 +755,7 @@ local worldSource = read("src/server/Services/WorldService.luau")
 local deathFirst = string.find(worldSource, "\nlocal function onPlayerDeath(", 1, true)
 local _, deathLast = string.find(worldSource, "\nend\n", deathFirst or 1, true)
 check("WorldService keeps onPlayerDeath", deathFirst ~= nil and deathLast ~= nil)
-local function death(liftAnswer: boolean?, liftFails: boolean?)
+local function death(liftAnswer: boolean?, liftFails: boolean?, far: any)
 	local log = { recorded = nil, stain = nil, delays = {}, resets = 0, shelters = 0, returned = nil, fellAt = nil }
 	local fall = Vector3.new(40, 12, -7)
 	local session = { UserId = A, Unbanked = 120, Elixirs = 1, MaxElixirs = 4, ElixirsDirty = false, ActiveAltar = "Home", Region = "Bellwood" }
@@ -768,7 +768,10 @@ local function death(liftAnswer: boolean?, liftFails: boolean?)
 		Characters = { GetEntity = function() return { Root = { Position = fall } } end, Cue = function() end },
 		Recovery = { claimDeath = function() return true end },
 		World = { regionAt = function() return "Bellwood" end, startingAltar = function() return nil end,
-			Altars = { Home = { Region = "Bellwood", Placement = { X = 1, Z = 2 }, Radius = 10 } } },
+			Altars = { Home = { Region = "Bellwood", Placement = { X = 1, Z = 2 }, Spawn = { X = 1, Z = 2 }, Radius = 10 } } },
+		Overworld = { awayAt = function() return far end }, -- the far court he fell in, if any
+		toCFrame = function(p) return { Position = Vector3.new(p.X, p.Y or 0, p.Z) } end,
+		PreStream = { start = function(_player, _from, at) log.loads = at end },
 		destroyStain = function() end,
 		enqueue = function(s, _name, fn) assert(fn(store)) end,
 		souls = function() return { world = { bloodstain = { x = 40, y = 12, z = -7 } } } end,
@@ -810,6 +813,10 @@ if deathFirst and deathLast then
 	local lifted, ls = death(true)
 	check("held, then lifted (the return never runs): no refill, no reset, the Essence stays dropped", ls.Elixirs == 1 and lifted.resets == 0
 		and lifted.stain ~= nil and ls.Unbanked == 0)
+	check("on the map nothing is loaded ahead", log.loads == nil and lifted.loads == nil)
+	local away = death(false, false, { Gate = { Outside = { X = 500, Y = 60, Z = 900 } } })
+	check("fallen in a far arena: the Essence waits outside its gate, and the altar loads under the death screen", away.recorded
+		and away.recorded.x == 500 and away.recorded.y == 60 and away.recorded.z == 900 and away.loads ~= nil and away.loads.X == 1 and away.loads.Z == 2)
 end
 
 -------------------------------------------------------------------------------------------------

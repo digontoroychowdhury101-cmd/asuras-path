@@ -347,7 +347,8 @@ end
 for cid, cache in Arsenal.Caches do
 	local at = O.Caches[cid]
 	if at then
-		check("cache " .. cid .. " sits on its overworld placement", cache.Region == at.Region and cache.X == at.Position.X and cache.Y == at.Position.Y and cache.Z == at.Position.Z)
+		local x, y, z = O.chestAt(cid)
+		check("cache " .. cid .. " sits on its overworld placement", cache.Region == at.Region and cache.X == x and cache.Y == y and cache.Z == z)
 	else
 		check("cache " .. cid .. " is a lobby cache", cache.Region == "Sanctuary")
 	end

@@ -41,7 +41,11 @@ local function brain(source, env)
 	local chunk = helpers .. "\n" .. think .. [[
 
 local function updatePartyScale() end
-local function updateBoss() return false end
+local function updateBoss(agent, boss, self, now)
+	if not BossTactics then return false end
+]] .. between(source, "	local busy = BossTactics.step(agent.Id", "	local special = boss.Phases[agent.Phase].Special") .. [[
+	return false
+end
 local function updateSignature() return false end
 local function perceive(agent) return Characters.GetEntity(1), nil end
 ]] .. loop .. "\nreturn { update = update, mindFor = mindFor, tacticsEvent = tacticsEvent }"
@@ -94,7 +98,7 @@ local function body(id, weapon, x, z, stats, definition)
 	return e
 end
 
--- opts: { Source, Mob, Count, Seed, Seconds, Policy(fight, player, now), Setup(fight)? }. Returns the fight's record.
+-- opts: { Source, Mob, Count, Seed, Seconds, Policy(fight, player, now), Setup(fight)?, Pair?, Named? }. Returns the fight's record.
 function Sim.fight(opts)
 	local now = 100
 	local entities, agents, order, events = {}, {}, {}, {}
@@ -148,8 +152,15 @@ function Sim.fight(opts)
 	local turns = {}
 	local env = { Characters = Characters, Settings = Settings, World = World, Weapons = Weapons, Tempo = Tempo, Schema = Schema, Combat = Combat, Spacing = Spacing,
 		Bodies = Bodies, ThreatCode = ThreatCode, GuardRoster = GuardRoster, Tactics = Tactics, Vector3 = Vector3, agents = agents, turns = turns, finishes = {}, AIService = {},
-		BossRules = { scoreAnnounce = function() return false end }, AnimationRules = require("../src/shared/BossAnimationRules"), Zones = {}, Telemetry = nil,
-		BossMotion = { partner = function() return nil end },
+		BossRules = { scoreAnnounce = function() return false end, crowded = require("../src/shared/BossEncounterRules").crowded }, AnimationRules = require("../src/shared/BossAnimationRules"), Zones = {}, Telemetry = nil,
+		-- Pair: two foes with Boss set are brothers, as the Twins are. Named(id, ..., now): whether that one is in a listed attack.
+		BossMotion = { standing = function(e) return e.Root.Position end, duoGap = function() return 2.5 end, partner = function(e)
+			if opts.Pair then
+				for id, other in entities do if id < 0 and other ~= e and other.Fighter.State ~= "KO" then return other end end
+			end
+			return nil
+		end },
+		BossTactics = if opts.Named then { step = opts.Named } else nil,
 	}
 	local mind = brain(opts.Source, env)
 
@@ -228,7 +239,7 @@ function Sim.fight(opts)
 		table.clear(events)
 		for _, agent in agents do
 			mind.update(agent, now)
-			Characters.SetPace(agent.Id, (if agent.Mind then Tactics.pace(agent.Mind, entities[agent.Id].Fighter, agent.Pending ~= nil and agent.Pending.Run == true) else nil) or Spacing.pace(agent.Mode, (player.Root.Position - entities[agent.Id].Root.Position).Magnitude, 4))
+			if not agent.Boss then Characters.SetPace(agent.Id, (if agent.Mind then Tactics.pace(agent.Mind, entities[agent.Id].Fighter, agent.Pending ~= nil and agent.Pending.Run == true) else nil) or Spacing.pace(agent.Mode, (player.Root.Position - entities[agent.Id].Root.Position).Magnitude, 4)) end
 			local tell = entities[agent.Id].Model.Attributes.AsuraTelegraph
 			if not tell then warned[agent.Id] = nil end -- withdrawn
 			if tell and tell ~= (warned[agent.Id] and warned[agent.Id].Raw) then
