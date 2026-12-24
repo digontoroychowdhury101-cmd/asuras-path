@@ -1073,10 +1073,11 @@ do
 	do
 		local ai = string.gsub(require("@lune/fs").readFile("src/server/Services/AIService.luau"), "\r\n", "\n")
 		local a, b = string.find(ai, "local ASIDE, BEHIND = ", 1, true), string.find(ai, "local function updateBoss(", 1, true)
-		local foe, picked, agent = nil, nil, nil
+		local foe, picked, agent, warned = nil, nil, nil, nil
 		local him = { Root = { Position = V3.new(0, 14, 0), CFrame = CF.new(0, 14, 0) }, Fighter = { State = "Idle" }, Model = { SetAttribute = function() end } } -- looks along -Z
 		local pick = require("@lune/luau").load(string.sub(ai, a :: number, (b :: number) - 1) .. "\nreturn updateWyrm", { debugName = "updateWyrm", environment = {
 			math = math, table = table, string = string, BossRules = Rules, isTargetable = function() return true end, spreadTarget = function() end, setMode = function() end,
+			answersSpell = function() return warned end, -- the way he answers a spell he sees (AsuraSpellDodge); nil: he saw none
 			flat = function(v) return V3.new(v.X, 0, v.Z) end, Characters = { GetEntity = function() return foe end },
 			BossAttacks = { step = function() return false end, soared = function() return false end, start = function(_, attack) picked = attack.Id end },
 		} })()
@@ -1097,6 +1098,11 @@ do
 		check("whoever stands behind him within its reach meets his tail", back.AzureTail == 300)
 		check("not twice running: then he takes off or calls the thunder", again.AzureTail == nil and again.WingSweep == nil and again.Orbit ~= nil and again.DescendingThunder ~= nil)
 		check("nor when it can't reach that far", far.AzureTail == nil and far.WingSweep == nil and far.Orbit ~= nil)
+		warned = "Fly"
+		for _, at in { V3.new(0, 3, -20), V3.new(0, 3, 20) } do
+			local up = drawn(at)
+			check("roused by a spell he flies, whoever stands where", up.AzureTail == nil and up.WingSweep == nil and up.DescendingThunder == nil and up.Orbit ~= nil and up.StormVanish ~= nil)
+		end
 	end
 	-- What the storm needs from the fight's rules; without them he would quietly be weaker and his bolts unfair.
 	local read = require("@lune/fs").readFile

@@ -59,7 +59,8 @@ local player = {
 	GetAttribute = function() return nil end, GetAttributeChangedSignal = function() return quiet end,
 }
 local Workspace: any = {
-	Children = {}, GetServerTimeNow = function() return clock end, WaitForChild = function() return nil end, GetAttribute = function() return nil end,
+	Children = {}, GetServerTimeNow = function() return clock end, WaitForChild = function() return nil end, Attributes = {},
+	GetAttribute = function(self, name) return self.Attributes[name] end,
 	Blockcast = function() return nil end,
 	Raycast = function(_, origin, direction)
 		if 0 > origin.Y or 0 < origin.Y + direction.Y then
@@ -140,8 +141,12 @@ local function clipLength(id: string): number
 			return Trajectories.forMove(name).ClipLength
 		end
 	end
+	if id == Catalog.universal("Deflect").Custom then
+		return 0.317
+	end
 	return 1
 end
+local DEFLECT = assert(Catalog.universal("Deflect").Custom, "the parry clip is published")
 local function newTrack(id: string)
 	local t = { Animation = { AnimationId = id }, IsPlaying = false, Length = clipLength(id), Speed = 1, Looped = false, Seeks = 0 }
 	local position = 0
@@ -201,7 +206,7 @@ local function scene()
 		end,
 		AnimationPlayed = quiet, GetPlayingAnimationTracks = function() return {} end,
 	}
-	local humanoid = { RigType = roblox.Enum.HumanoidRigType.R15, FindFirstChildOfClass = function() return animator end, GetState = function() return roblox.Enum.HumanoidStateType.Running end }
+	local humanoid = { RigType = roblox.Enum.HumanoidRigType.R15, FindFirstChildOfClass = function() return animator end, MoveDirection = V3.zero, GetState = function() return roblox.Enum.HumanoidStateType.Running end }
 	local entity = { Id = 1, Model = model, Root = root, Humanoid = humanoid, Boss = false, Snapshot = nil, UpdatedAt = clock, Age = 0, Connections = {} }
 	state.Entities[1] = entity
 	local function publish()
@@ -227,7 +232,7 @@ local function scene()
 		clock += 1 / 60
 	end
 	frame()
-	return { State = state, Fighter = fighter, Publish = publish, Frame = frame, Tracks = tracks, Releases = releases, Model = model }
+	return { State = state, Fighter = fighter, Publish = publish, Frame = frame, Tracks = tracks, Releases = releases, Model = model, Entity = entity, Animations = animations }
 end
 local function frames(s, count: number)
 	for _ = 1, count do
@@ -962,6 +967,109 @@ do
 	feel:Destroy()
 	check("G-29 teardown stops a whoosh its swing still owns", pending ~= nil and pending.Stopped == true)
 	wire:Destroy()
+end
+
+-------------------------------------------------------------------------------------------------
+-- B. The raised blade (workspace.AsuraRaisedBlade): from a parry that worked into the cut
+-------------------------------------------------------------------------------------------------
+
+do
+	-- A parry is pressed now; `spark` is the news that it turned a blow.
+	local function press(s)
+		local f = s.Fighter
+		f.Move, f.State, f.StateStart, f.StateEnd = nil, "Deflecting", clock, clock + Settings.Posture.DeflectWindow + Settings.Posture.DeflectRecovery
+		f.ActionSeq += 1
+		s.Publish()
+		s.Pressed = clock
+	end
+	local function spark(s, id: number)
+		for _, listener in s.State.EventListeners do
+			listener({ Kind = "DeflectSpark", Source = id, Target = 2, Value = 1, Time = clock })
+		end
+	end
+	local function run(s, seconds: number)
+		local till = clock + seconds
+		while clock < till - 1e-6 do
+			if s.Fighter.State == "Deflecting" and clock >= s.Fighter.StateEnd then
+				s.Fighter.State, s.Fighter.StateStart, s.Fighter.StateEnd = "Idle", clock, math.huge
+				s.Publish()
+			end
+			s.Frame()
+		end
+	end
+	local function up(s): boolean
+		local t = s.Tracks[DEFLECT]
+		return t ~= nil and t.IsPlaying and t.Speed == 0 and t.TimePosition >= 0.13 and t.TimePosition <= 0.23
+	end
+	local function parry(after: number, to: number)
+		local s = scene()
+		press(s)
+		run(s, after)
+		spark(s, 1)
+		run(s, to)
+		return s
+	end
+
+	local s = parry(0.08, 0.3)
+	check("B-01 switched off, the blade goes home as before", not s.Tracks[DEFLECT].IsPlaying)
+	Workspace.Attributes.AsuraRaisedBlade = true
+	s = scene()
+	press(s)
+	run(s, 0.25)
+	check("B-02 an empty press is on its way home", s.Tracks[DEFLECT].IsPlaying and s.Tracks[DEFLECT].Speed > 0 and s.Tracks[DEFLECT].TimePosition > 0.23, s.Tracks[DEFLECT].TimePosition)
+	run(s, 0.15)
+	check("B-02 and gets there", not s.Tracks[DEFLECT].IsPlaying)
+	s = scene()
+	press(s)
+	run(s, 0.05)
+	spark(s, 2)
+	run(s, 0.35)
+	check("B-03 somebody else's parry raises nothing here", not s.Tracks[DEFLECT].IsPlaying)
+
+	for _, after in { 0.02, 0.1, 0.2, 0.28 } do -- the last ones as a slow connection brings them, the clip already on its way home
+		s = parry(after, 0.2)
+		check(("B-04 parried %.2f s after the press, the blade is up 0.2 s later"):format(after), up(s), s.Tracks[DEFLECT].TimePosition)
+		run(s, 0.17)
+		check(("B-04 and still up at 0.37 s (%.2f)"):format(after), up(s), s.Tracks[DEFLECT].TimePosition)
+		run(s, 0.08)
+		local t = s.Tracks[DEFLECT]
+		check(("B-05 with no cut it comes down at half speed (%.2f)"):format(after), t.IsPlaying and t.Speed > 0 and t.Speed < 1, t.Speed)
+		run(s, 0.3)
+		check(("B-05 and is home, once (%.2f)"):format(after), not t.IsPlaying)
+		run(s, 0.5)
+		check(("B-05 and stays there (%.2f)"):format(after), not t.IsPlaying)
+	end
+
+	s = parry(0.08, 0.2)
+	s.Fighter.State = "Idle"
+	assert(Combat.tryAttack(s.Fighter, "Light", clock))
+	s.Publish()
+	s.Frame()
+	local cut = s.Tracks[Catalog.weapon("Jian", "Light1").Custom]
+	check("B-06 the cut takes over from the raised blade on its first frame", cut and cut.IsPlaying and cut.TimePosition < 0.05 and not s.Tracks[DEFLECT].IsPlaying)
+
+	s = parry(0.08, 0.3)
+	s.Entity.Humanoid.MoveDirection = V3.new(0, 0, -1)
+	s.Frame()
+	check("B-07 walking lets it go at once", not s.Tracks[DEFLECT].IsPlaying)
+	for _, state in { "Dashing", "Hitstun", "Blocking" } do
+		s = parry(0.08, 0.3)
+		s.Fighter.State, s.Fighter.StateStart, s.Fighter.StateEnd = state, clock, clock + 0.3
+		s.Publish()
+		s.Frame()
+		check("B-07 " .. state .. " lets it go at once", not s.Tracks[DEFLECT].IsPlaying)
+	end
+
+	s = parry(0.08, 0.3)
+	press(s)
+	s.Frame()
+	local t = s.Tracks[DEFLECT]
+	check("B-08 a second press starts the parry anew", t.IsPlaying and t.Speed > 0 and t.TimePosition < 0.05, t.TimePosition)
+	run(s, 0.4)
+	check("B-08 and, empty, goes home though the first one worked", not t.IsPlaying)
+	s.Animations:Destroy()
+	check("B-09 nothing listens on after the end", #s.State.EventListeners == 0, #s.State.EventListeners)
+	Workspace.Attributes.AsuraRaisedBlade = nil
 end
 
 -------------------------------------------------------------------------------------------------

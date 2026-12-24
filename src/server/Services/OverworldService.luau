@@ -46,6 +46,9 @@ local root: Folder? = nil
 local folders: { [string]: Folder } = {}
 local connections: { RBXScriptConnection } = {}
 local transit: { [number]: number } = {}
+local boarding: { [number]: boolean } = {} -- Overworld.GroundFirst: a lift taken whose far end is still being written
+local wanted: { [number]: { number } } = {} -- Overworld.GroundFirst: ground asked for by a player who does not stand on it yet, { x, z }
+local planned: { [string]: boolean } = {} -- the keys of every tile that will be written
 local startedAt = 0
 local failed: string? = nil
 local blockoutDone = false -- the background blockout pass has finished (or failed); Ready() waits on it
@@ -427,6 +430,26 @@ end
 -- Transit (return gate, lifts): same cinematic fade and cue as the Sanctuary portal
 -------------------------------------------------------------------------------------------------
 
+-- Overworld.GroundFirst. Asks for the ground at a place for a player who is on the way there (joining, travelling, waking): it is written
+-- before everything else. True once it stands; also when there is nothing to wait for (off the map, or the generator has failed).
+local function askGround(userId: number, at: Vector3): boolean
+	local F = Overworld.Frame
+	if not Overworld.Active or failed or at.X < F.MinX or at.X >= F.MaxX or at.Z < F.MinZ or at.Z >= F.MaxZ then
+		return true
+	end
+	if blockoutDone and total > 0 and Terrain.Stands(at.X, at.Z, planned) then
+		return true
+	end
+	wanted[userId] = { at.X, at.Z }
+	return false
+end
+
+-- The same for the shrine in a joining player's record. A shrine that is not on the overworld (the Sanctuary's) stands already.
+function OverworldService.AskAltar(userId: number, altarId: string?): boolean
+	local altar = if type(altarId) == "string" then Overworld.Altars[altarId] else nil
+	return altar == nil or askGround(userId, Vector3.new(altar.Spawn.X, altar.Spawn.Y, altar.Spawn.Z))
+end
+
 local function carry(player: Player, destination: CFrame, toId: string, toName: string)
 	local userId = player.UserId
 	local clock = os.clock()
@@ -435,6 +458,25 @@ local function carry(player: Player, destination: CFrame, toId: string, toName: 
 	end
 	local e = Characters.GetEntity(userId)
 	if not e or e.Fighter.State == "KO" or e.Respawning or Characters.IsInDuel(userId) then
+		return
+	end
+	if Overworld.GroundFirst and not askGround(userId, destination.Position) then
+		-- the far end is not written yet (a long lift on a young server): the fade waits for it, not the traveller behind the fade
+		if boarding[userId] then
+			return
+		end
+		boarding[userId] = true -- not transit: that would keep the guard from rescuing them meanwhile
+		local from = e.Root.Position
+		task.spawn(function()
+			while running and player.Parent and not askGround(userId, destination.Position) do
+				task.wait(0.1)
+			end
+			boarding[userId] = nil
+			local now = Characters.GetEntity(userId)
+			if running and player.Parent and now and (now.Root.Position - from).Magnitude <= 32 then -- not if they walked off meanwhile
+				carry(player, destination, toId, toName)
+			end
+		end)
 		return
 	end
 	transit[userId] = clock + COOLDOWN
@@ -536,6 +578,15 @@ local function focus(): { { number } }
 			local v = e.Root.AssemblyLinearVelocity
 			table.insert(points, { p.X, p.Z })
 			table.insert(points, { p.X + v.X * LEAD, p.Z + v.Z * LEAD })
+		elseif Overworld.GroundFirst and p then
+			local gate = Overworld.Altars[Overworld.Gateway].Placement
+			table.insert(points, { gate.X, gate.Z }) -- in the lobby: the glade is where the portal leads
+		end
+		local w = wanted[player.UserId]
+		if w and p and (p.X - w[1]) ^ 2 + (p.Z - w[2]) ^ 2 < 128 ^ 2 then
+			wanted[player.UserId] = nil -- arrived: from here the ground follows the body
+		elseif w then
+			table.insert(points, w)
 		end
 	end
 	return points
@@ -604,10 +655,15 @@ local carved: { [string]: boolean } = {}
 local function written(regionId: string): boolean
 	return regionTotal[regionId] ~= nil and regionDone[regionId] == regionTotal[regionId]
 end
+local function carvable(regionId: string, spec: any): boolean
+	local left = landLeft["Carve_" .. spec.Id] -- Overworld.GroundFirst: only the tiles the cave itself runs through
+	if left then return left == 0 end
+	return written(regionId) and (spec.Through == nil or written(spec.Through))
+end
 local function carveInteriors()
 	for regionId, specs in Biome.Interiors :: any do
 		for _, spec in specs do
-			if spec.Carve and not carved[spec.Id] and written(regionId) and (spec.Through == nil or written(spec.Through)) then
+			if spec.Carve and not carved[spec.Id] and carvable(regionId, spec) then
 				carved[spec.Id] = true
 				for _, b in Biome.carveBoxes(spec) do
 					local cf = CFrame.new(b.Center[1], b.Center[2], b.Center[3]) * CFrame.Angles(0, math.rad(b.Yaw), 0)
@@ -655,8 +711,16 @@ local function generate()
 			table.insert(tileSites[key], id)
 		end
 	end
+	local waits: { [string]: { [string]: number } } = {}
 	for id, box in boxes do
-		local area = "Landmark_" .. id
+		waits["Landmark_" .. id] = box
+	end
+	if Overworld.GroundFirst then -- the caves, courts and small finds wait for their own ground, not for their whole region's
+		for area, box in require(Shared.Shared.GroundPlaces).boxes(World.Bosses, Biome) do
+			waits[area] = box
+		end
+	end
+	for area, box in waits do
 		local keys = Terrain.TilesUnder(plan, box)
 		landLeft[area] = #keys
 		for _, key in keys do
@@ -665,6 +729,7 @@ local function generate()
 		end
 	end
 	for _, tile in plan do
+		planned[tile.Key] = true
 		for id in tile.Regions do
 			regionTotal[id] = (regionTotal[id] or 0) + 1
 		end
@@ -688,6 +753,7 @@ local function generate()
 				landLeft[area] -= 1
 				if root and landLeft[area] == 0 then
 					root:SetAttribute("GroundReadySeconds_" .. area, os.clock() - startedAt) -- that landmark's carve can start
+					if string.sub(area, 1, 6) == "Carve_" then task.spawn(carveInteriors) end
 				end
 			end
 			for _, id in tileSites[tile.Key] or {} do
@@ -823,7 +889,7 @@ local function buildUnderhall(layout: UnderhallPlan, terrain: Terrain, parent: I
 		params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { terrain }
 		params.IgnoreWater = true
 		local hit: RaycastResult? = nil
-		local deadline = os.clock() + 120
+		local deadline = if Overworld.GroundFirst then math.huge else os.clock() + 120 -- its ground may stand behind the players' own
 		repeat
 			if parent.Parent == nil then error("map removed") end
 			if tilesReady() then
@@ -951,7 +1017,9 @@ function OverworldService.Start()
 	map.Parent = Workspace
 	table.insert(connections, Players.PlayerRemoving:Connect(function(player: Player)
 		transit[player.UserId] = nil
+		wanted[player.UserId] = nil
 	end))
+	if Overworld.GroundFirst then PreStream.Ground = askGround end
 	task.spawn(generate)
 	if UnderhallLayout then
 		local layout = UnderhallLayout
@@ -1006,7 +1074,9 @@ function OverworldService.Start()
 			if not running then
 				return
 			end
-			local arrival = Overworld.Altars[Overworld.Gateway].Placement
+			local arrival: any = Overworld.Altars[Overworld.Gateway].Placement
+			local _, coming = next(wanted)
+			if coming then arrival = { X = coming[1], Z = coming[2] } end -- somebody is on the way: the landmarks near them first
 			Landmarks.build(folders, function(area: string): boolean
 				return OverworldService.WaitReady(900, area)
 			end, Vector3.new(arrival.X, 0, arrival.Z)) -- the landmarks nearest the arrival glade (Bellwood) load first
@@ -1052,6 +1122,8 @@ function OverworldService.Destroy()
 	end
 	table.clear(connections)
 	table.clear(transit)
+	table.clear(wanted)
+	PreStream.Ground = nil
 	if root then
 		root:Destroy()
 		root = nil

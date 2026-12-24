@@ -83,6 +83,7 @@ local REASONS: { [string]: string } = {
 	ArenaOccupied = "Another warrior is facing this foe. Wait for the fog to lift.",
 	BossFelled = "This foe has already fallen.",
 	LakeStirring = "The lake already stirs. Go down to the water.",
+	RelicFirst = "He rises only for whoever lifts his relic, in the temple above.",
 	NotAtAltar = "Kneel at an Incense Altar first.",
 	NoAltar = "There is no altar here.",
 	TooFar = "Move closer to the altar.",
@@ -102,6 +103,7 @@ local REASONS: { [string]: string } = {
 -- Successes worth a line (most speak through their own cue).
 local NOTICES: { [string]: string } = {
 	RelicTaken = "Something answers from the lake below.",
+	LakeHelped = "He rose for another's relic. Lift it yourself, and the win is yours.",
 	SutraLearned = "The beads teach you the Sutra of Mending: chant it to heal. Something answers from the lake below.",
 	BeadsTaken = "The beads teach you the Sutra of Mending: chant it to heal. Slot it from the Spells tab.",
 }

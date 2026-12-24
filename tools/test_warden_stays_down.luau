@@ -78,7 +78,7 @@ local mods = {
 	BossEncounterRules = require("../src/shared/BossEncounterRules"), BossHandoff = require("../src/shared/BossHandoff"), SkarnArrival = require("../src/shared/SkarnArrival"),
 	BossBodies = require("../src/shared/BossBodies"), BossTargeting = require("../src/shared/BossTargeting"), BossAnimationRules = require("../src/shared/BossAnimationRules"),
 	MonasteryZones = require("../src/shared/MonasteryZones"), CampaignZones = require("../src/shared/CampaignZones"),
-	MobSpacing = require("../src/shared/MobSpacing"), FoeTactics = require("../src/shared/FoeTactics"), GuardRoster = Roster, ThreatCode = require("../src/shared/ThreatCode"), ProgressionRules = require("../src/shared/ProgressionRules"), -- P-02
+	MobSpacing = require("../src/shared/MobSpacing"), FoeTactics = require("../src/shared/FoeTactics"), SpellDodge = require("../src/shared/SpellDodge"), GuardRoster = Roster, ThreatCode = require("../src/shared/ThreatCode"), ProgressionRules = require("../src/shared/ProgressionRules"), -- P-02
 }
 local aiSource = read("src/server/Services/AIService.luau")
 

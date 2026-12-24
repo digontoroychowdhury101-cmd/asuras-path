@@ -38,6 +38,7 @@ local Spacing = require(Shared.Shared.MobSpacing)
 local Tactics = require(Shared.Shared.FoeTactics)
 local GuardRoster = require(Shared.Shared.GuardRoster)
 local ThreatCode = require(Shared.Shared.ThreatCode)
+local SpellDodge = require(Shared.Shared.SpellDodge)
 local Environment = require(script.Parent.EnvironmentService)
 
 type Entity = Characters.Entity
@@ -98,6 +99,8 @@ type Agent = {
 	HeldId: number?,
 	HeldSince: number?,
 	TacticsBusy: boolean?, -- a BossTactics move ran on the last step
+	SeenCast: SpellDodge.Seen?, -- the last spell he saw begun (SpellDodge)
+	DodgeRested: number?, -- when he may answer the next
 	WyrmRest: { [Weld | Bone]: CFrame }?,
 	WyrmRestSkin: Instance?,
 	Phase: number,
@@ -1237,8 +1240,41 @@ local function spreadTarget(agent: Agent, self: Entity, now: number, free: boole
 	agent.Target = Targeting.pick(id, attended, candidates)
 end
 
+-- A boss who stands free and sees a spell begin answers it with his body, a person's time later (SpellDodge). One begun while his own
+-- blow is on its way, or in the opening after it, always finds him: he is not asked then, and later it is too old to notice.
+local function answersSpell(agent: Agent, boss: BossDef, self: Entity, now: number): SpellDodge.Way?
+	if workspace:GetAttribute("AsuraSpellDodge") ~= true then return nil end
+	if agent.TacticsBusy or agent.Pending or self.Fighter.State ~= "Idle" or (agent.Mode ~= "Combat" and agent.Mode ~= "Engage") then return nil end
+	local target = if agent.Target ~= 0 then Characters.GetEntity(agent.Target) else nil
+	local cast = if target then (target.Fighter :: any).Cast else nil
+	if not target or not cast then return nil end
+	local to = target.Root.Position - self.Root.Position
+	local line = flatUnit(to)
+	if line:Dot(flatUnit(self.Root.CFrame.LookVector)) < SpellDodge.View then return nil end
+	local lands = SpellDodge.lands(cast, flat(to).Magnitude, self.Model:GetScale() * 4)
+	if not lands then return nil end
+	local way = SpellDodge.way(boss.Id, (boss :: any).Planted == true, self.Fighter.Weapon)
+	local due, seen = SpellDodge.due(agent.SeenCast, cast, way, now, lands, agent.DodgeRested or 0, function() return agent.Rng:NextNumber() end)
+	agent.SeenCast = seen
+	if not due then return nil end
+	if way == "Aside" then
+		if self.Fighter.Stamina <= Settings.Stamina.Costs.Dash or self.Fighter.RootUntil > now then return nil end
+		local side = if agent.Rng:NextNumber() < 0.5 then 1 else -1
+		self.Fighter.StepScale = 1 -- a full spring, and he can be struck all through it
+		Characters.PushIntent(agent.Id, "Dash", nil, -line.Z * side, line.X * side)
+	elseif way == "Brace" then
+		agent.GuardUntil = lands + SpellDodge.Hold
+		Characters.SetGuard(agent.Id, true)
+	elseif not BossAttacks.rouse(agent.Id, now, SpellDodge.Opening) then
+		return nil
+	end
+	agent.DodgeRested = now + SpellDodge.Rest
+	return way
+end
+
 local ASIDE, BEHIND = math.cos(math.rad(70)), math.cos(math.rad(100)) -- further round than his paws bring him before a wing blow; behind his shoulders
 local function updateWyrm(agent: Agent, boss: BossDef, self: Entity, now: number): boolean
+	local risen = answersSpell(agent, boss, self, now) ~= nil
 	if BossAttacks.step(agent.Id, now) then spreadTarget(agent, self, now, false) return true end
 	local allowed = agent.Allowed
 	if not allowed then return true end
@@ -1271,8 +1307,8 @@ local function updateWyrm(agent: Agent, boss: BossDef, self: Entity, now: number
 		for _, attack in moves do
 			local id = attack.Id
 			local flight, close = id == "Orbit" or id == "StormVanish" or id == "HeavenlyBreathRun", id == "AzureTail" or id == "WingSweep" or id == "HeavenlyBreathRun"
-			if id ~= last and not (flight and flew) and not (close and distance > attack.Radius) and not (before < ASIDE and id == "WingSweep") then table.insert(open, attack) end
-			if before < BEHIND and id == "AzureTail" and last ~= id and distance <= attack.Radius then open = { attack }; break end
+			if id ~= last and not (flight and flew) and not (close and distance > attack.Radius) and not (before < ASIDE and id == "WingSweep") and (flight or not risen) then table.insert(open, attack) end
+			if not risen and before < BEHIND and id == "AzureTail" and last ~= id and distance <= attack.Radius then open = { attack }; break end
 		end
 		local attack = if #open > 0 then open[BossRules.pickMove(open, nil, math.random())] else moves[1]
 		agent.WyrmLast, agent.Pending = attack.Id, nil
@@ -1295,6 +1331,7 @@ end
 
 local function updateBoss(agent: Agent, boss: BossDef, self: Entity, now: number): boolean
 	local f = self.Fighter
+	f.StepScale = nil -- left by a spring that was refused, it would cut his next dodge short
 	if agent.TransitionEnd < math.huge then
 		if agent.RevealAt and now >= agent.RevealAt then
 			agent.RevealAt = nil
@@ -1334,6 +1371,7 @@ local function updateBoss(agent: Agent, boss: BossDef, self: Entity, now: number
 	-- re-pick before the step, so a move it starts this tick is aimed at the new target
 	-- and never with a blow already warned: that one is for the player who was shown it
 	spreadTarget(agent, self, now, not agent.TacticsBusy and agent.Pending == nil and f.State == "Idle" and agent.Mode == "Combat")
+	if answersSpell(agent, boss, self, now) then return true end
 	local busy = BossTactics.step(agent.Id, boss, agent.Phase, agent.Target, agent.Allowed, now)
 	agent.TacticsBusy = busy
 	if busy then
@@ -1896,6 +1934,9 @@ local function awaitGround(spawnId: string): boolean
 		return true
 	end
 	local flag = "SiteReady_Spawn_" .. spawnId
+	if Overworld.GroundFirst then
+		return map:GetAttribute(flag) ~= nil -- a rest never waits for ground far away: WorldService raises this foe once its ground stands
+	end
 	local deadline = os.clock() + GROUND_TIMEOUT
 	while not map:GetAttribute(flag) do
 		if os.clock() >= deadline or not map.Parent then

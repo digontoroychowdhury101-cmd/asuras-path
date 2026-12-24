@@ -136,6 +136,9 @@ local parryHit=audio.play('Deflect',anchor)
 check(parryHit.PlaybackRegionsEnabled and parryHit.PlaybackRegion[1]==assets.AudioStart.Deflect and assets.AudioStart.Deflect>=.14,'the deflect clang starts past its fade-in')
 check(audio.play('Deflect',anchor,1,false,1,nil,{.3,.4}).PlaybackRegion[1]==.3,'a slice asked for wins over the start')
 check(not audio.play('Clash',anchor).PlaybackRegionsEnabled,'other clips play from the top')
+audio.preload({'Deflect','Deflect'});audio.preload({'Deflect'})
+local held={};for _,k in SoundService:GetChildren()do if k.Name=='Kept_Deflect'then table.insert(held,k)end end
+check(#held==1 and held[1].SoundId==audio.id('Deflect') and not held[1].Played,'a fetched sound is kept, once and silent, so it cannot go cold again')
 local positional=audio.at('Clash',vec(1,2,3));local emitter=positional.Parent
 check(emitter:IsA('BasePart'),'positional sound attached to part')
 positional:Destroy();check(emitter.Dead,'eviction cleans up sound anchor')

@@ -4,6 +4,7 @@
 --   Call:Invoke("safe", on)      nothing can kill the player
 --   Call:Invoke("die")           the player falls, by the game's own death
 --   Call:Invoke("win")           Drust falls, both phases, by the game's own death. Returns the seconds it took
+--   Call:Invoke("fall")          the player stands in the air just past the edge of the ice, so the game brings him back
 --   Call:Invoke("way out")       "x, z" just past the threshold, for the walk back
 --   Call:Invoke("state")
 local Players = game:GetService("Players")
@@ -27,6 +28,8 @@ function ops.gate(player)
 	local a = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.WorldDefinitions).Altars[s.ActiveAltar].Spawn
 	Characters.SetRespawnPoint(player.UserId, CFrame.new(a.X, a.Y, a.Z) * CFrame.Angles(0, math.rad(a.Yaw), 0))
 	Characters.Teleport(player.UserId, CFrame.new(-2146, 376.5, -4720) * CFrame.Angles(0, math.rad(-90), 0))
+	-- a bare teleport leaves the camera looking north, past the gate: the game's own veil turns it with him
+	Characters.CueTo(player, "PortalTransit", player.UserId, { to = "", name = "", fade = 0.5 })
 	return "at the gate"
 end
 function ops.safe(player, on)
@@ -45,6 +48,11 @@ function ops.win()
 		task.wait(1)
 	end
 	return string.format("%s after %.1f s", if drust() then "STILL STANDS" else "down", os.clock() - began)
+end
+function ops.fall(player)
+	local c = court().Arena.Center
+	Characters.Teleport(player.UserId, CFrame.new(c.X, court().Floor + 4, c.Z + 706)) -- the plate ends at 700
+	return "off the ice"
 end
 ops["way out"] = function()
 	local t = court().Gate.Threshold

@@ -94,6 +94,7 @@ end
 export type Slicer = {
 	Yields: number, Backoffs: number, Skipped: number, Scale: number,
 	Begin: () -> (), Check: () -> boolean, Reserve: (number) -> boolean, Limit: () -> number, Wait: () -> (),
+	Firm: boolean?, -- ground a player is about to need: slow frames never cut its slice below the plain budget
 }
 
 -- Frame time slice. Check() yields one frame (yield, task.wait) once the slice limit (budget * Scale) has passed since the
@@ -116,6 +117,11 @@ function OverworldTerrain.NewSlicer(budget: number, clock: () -> number, yield: 
 		if frameDt then
 			if frameDt() > SLOW_DT then
 				self.Backoffs += 1
+				if self.Firm then
+					self.Scale = 1
+					began = clock()
+					return
+				end
 				if self.Scale <= MIN_SCALE then
 					self.Skipped += 1
 					yield()
@@ -654,6 +660,55 @@ function OverworldTerrain.Refocus(tiles: { any }, from: number, points: { { numb
 	table.move(tail, 1, #tail, from, tiles)
 end
 
+local RING = 1280 -- studs (ten tiles) of ground kept written round every player and look-ahead point (Overworld.GroundFirst)
+
+-- Overworld.GroundFirst, instead of Refocus: brings the tiles of tiles[from..] whose centre lies within RING of any of points to the
+-- front, nearest first and marked Near. All the others keep their order, so only the ring's own tiles are ever sorted.
+function OverworldTerrain.Ring(tiles: { any }, from: number, points: { { number } })
+	if #points == 0 or from >= #tiles then
+		return
+	end
+	local ring, rest = {}, {}
+	for i = from, #tiles do
+		local tile = tiles[i]
+		local cx, cz = (tile.X0 + tile.X1) / 2, (tile.Z0 + tile.Z1) / 2
+		local best = math.huge
+		for _, p in points do
+			best = math.min(best, (cx - p[1]) ^ 2 + (cz - p[2]) ^ 2)
+		end
+		tile.Near = best <= RING * RING
+		if tile.Near then
+			tile.Rank = best
+			table.insert(ring, tile)
+		else
+			table.insert(rest, tile)
+		end
+	end
+	table.sort(ring, function(a: any, b: any) return a.Rank < b.Rank end)
+	table.move(ring, 1, #ring, from, tiles)
+	table.move(rest, 1, #rest, from + #ring, tiles)
+end
+
+local STAND = 256 -- studs of written ground round a point before anybody is set down on it
+
+-- Whether every tile of planned (tile key -> true) within STAND studs of (x, z) is written.
+function OverworldTerrain.Stands(x: number, z: number, planned: { [string]: boolean }): boolean
+	local F = Overworld.Frame
+	for i = math.floor((x - STAND - F.MinX) / TILE), math.floor((x + STAND - F.MinX) / TILE) do
+		for j = math.floor((z - STAND - F.MinZ) / TILE), math.floor((z + STAND - F.MinZ) / TILE) do
+			local key = i .. "," .. j
+			if planned[key] and not OverworldTerrain.Manifest[key] then
+				local dx = math.max(F.MinX + i * TILE - x, 0, x - F.MinX - (i + 1) * TILE)
+				local dz = math.max(F.MinZ + j * TILE - z, 0, z - F.MinZ - (j + 1) * TILE)
+				if dx * dx + dz * dz <= STAND * STAND then
+					return false
+				end
+			end
+		end
+	end
+	return true
+end
+
 local FALL_MARGIN = 24 -- studs below a written tile's lowest shell before a body counts as fallen through
 
 local function tileKeyAt(x: number, z: number): string?
@@ -739,7 +794,12 @@ function OverworldTerrain.Build(regionIds: { string }?, onTile: ((number, number
 	mark = clock()
 	slicer.Begin()
 	for i = 1, #tiles do
-		if order and focus and i % REFOCUS_EVERY == 0 then
+		if order and focus and Overworld.GroundFirst then
+			if i % REFOCUS_EVERY == 1 then
+				OverworldTerrain.Ring(tiles, i, focus())
+			end
+			slicer.Firm = tiles[i].Near
+		elseif order and focus and i % REFOCUS_EVERY == 0 then
 			OverworldTerrain.Refocus(tiles, i, focus())
 		end
 		local tile = tiles[i]
@@ -758,6 +818,7 @@ function OverworldTerrain.Build(regionIds: { string }?, onTile: ((number, number
 		if onTile then onTile(i, #tiles, tile) end
 		slicer.Check() -- a tile that costs less than the budget shares its frame with the next one
 	end
+	slicer.Firm = nil
 	dropPool()
 	disconnectHeartbeat()
 	stats.Yields = slicer.Yields

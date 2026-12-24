@@ -52,7 +52,7 @@ function Magic.Start()
   end
   for id,p in pending do
    if Characters.GetActor(id)~=p.Actor or p.Actor.Fighter~=p.Fighter or not Rules.valid(p.Fighter,p.Cast) then
-    pending[id]=nil;Characters.Cue("SpellInterrupted",id,{spell=p.Cast.Id})
+    pending[id]=nil;p.Fighter.Cast=nil;Characters.Cue("SpellInterrupted",id,{spell=p.Cast.Id})
    elseif now>=p.Cast.Release then pending[id]=nil;Effects.release(p.Actor,p.Cast.Id,p.Cast.Potency,now) end
   end
   Effects.step(now,dt)

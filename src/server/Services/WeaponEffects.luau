@@ -93,7 +93,7 @@ function Effects.Start()
     if landed[id]==f.MoveStart then continue end
     for _,target in Geometry.targets(e,e.Root.Position,move.Reach+f.ReachBonus) do
      local delta=target.Root.Position-e.Root.Position
-     if delta.Magnitude>0.1 and delta.Unit:Dot(e.Root.CFrame.LookVector)>0.5 and not Combat.isInvulnerable(target.Fighter,now) then
+     if delta.Magnitude>0.1 and delta.Magnitude<=move.Reach+f.ReachBonus and delta.Unit:Dot(e.Root.CFrame.LookVector)>0.5 and not Combat.isInvulnerable(target.Fighter,now) then
       local outcome=Characters.ResolveWeaponHit(e.Id,target.Id)
       if outcome=="Hit" or outcome=="CounterHit" or outcome=="Armored" then throw(e,target,move) end
       break

@@ -24,7 +24,9 @@ function Rules.begin(f: any,id: string,now: number,cooldowns: {[string]: number}
  f.Qi-=s.QiCost;f.Sprinting=false;f.Move=nil
  f.State="Recovery";f.StateStart=now;f.StateEnd=now+timing.Total
  cooldowns[id]=now+s.Cooldown
- return {Id=id,Start=now,Release=now+timing.Startup,End=now+timing.Total,Potency=potency*(f.SpellScale or 1)},"Casting"
+ local cast={Id=id,Start=now,Release=now+timing.Startup,End=now+timing.Total,Potency=potency*(f.SpellScale or 1)}
+ f.Cast=cast -- what a boss sees him do (SpellDodge)
+ return cast,"Casting"
 end
 function Rules.valid(f: any,c: Cast): boolean
  return f.State=="Recovery" and f.Move==nil and f.StateStart==c.Start and f.ActiveHP>0

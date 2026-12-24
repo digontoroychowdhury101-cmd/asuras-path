@@ -378,8 +378,8 @@ local function unload(id: string)
 	end
 end
 
-local function regionReady(map: Instance, region: string): boolean
-	return map:GetAttribute("RegionReadySeconds_" .. region) ~= nil or map:GetAttribute("AllReadySeconds") ~= nil
+local function regionReady(map: Instance, region: string, id: string): boolean
+	return map:GetAttribute("GroundReadySeconds_Place_" .. id) ~= nil or map:GetAttribute("RegionReadySeconds_" .. region) ~= nil or map:GetAttribute("AllReadySeconds") ~= nil
 end
 
 local function sweep(map: Instance)
@@ -398,7 +398,7 @@ local function sweep(map: Instance)
 		local id = wall.Id
 		if near <= Kit.Activate then
 			idleSince[id] = nil
-			if not models[id] and regionReady(map, wall.Region) then
+			if not models[id] and regionReady(map, wall.Region, wall.Id) then
 				build(map, wall)
 			end
 		elseif models[id] then

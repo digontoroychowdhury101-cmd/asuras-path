@@ -201,16 +201,17 @@ local sChars = {
 }
 local sGeometry = {
 	endpoint = function(origin, direction, distance) return origin + direction * distance end,
+	aim = function(_, _, direction) return direction end,
 	ground = function(origin) return origin end,
 	teleport = function() end,
-	segment = function() return 0 end,
+	segment = function() return 0 end, shaped = function() return false end, touch = function(e) return e.Root.Position end,
 	targets = function(source, origin, range)
-		local list = {}
+		local list, at = {}, {}
 		for _, e in bodies do
-			if e ~= source and e.Fighter.State ~= "KO" and (e.Root.Position - origin).Magnitude <= range then table.insert(list, e) end
+			if e ~= source and e.Fighter.State ~= "KO" and (e.Root.Position - origin).Magnitude <= range then table.insert(list, e); at[e] = e.Root.Position end
 		end
 		table.sort(list, function(a, b) return a.Id < b.Id end)
-		return list
+		return list, at
 	end,
 }
 local sGame = { GetService = function()

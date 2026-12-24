@@ -185,6 +185,19 @@ local function dissolve()
 	task.delay(0.75, function() gui:Destroy() end)
 end
 
+-- Workspace.AsuraGroundFirst: the picture lifts only once this device itself has ground under the fighter, or after GROUND_GRACE.
+local GROUND_GRACE = 15 -- seconds
+local bodySince: number? = nil
+local function standing(root: Instance): boolean
+	if workspace:GetAttribute("AsuraGroundFirst") ~= true then return true end
+	bodySince = bodySince or os.clock()
+	if os.clock() - (bodySince :: number) > GROUND_GRACE then return true end
+	if player.GameplayPaused or not root:IsA("BasePart") then return false end
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { player.Character :: Instance }
+	return workspace:Raycast(root.Position, Vector3.new(0, -24, 0), params) ~= nil
+end
+
 local started = os.clock()
 local alive = true
 script.Destroying:Once(function()
@@ -195,7 +208,7 @@ while alive do
 	local hud = playerGui:FindFirstChild("AsuraHUD")
 	local character = player.Character
 	if not fieldPending and player:GetAttribute("AsuraClientReady") == true and hud and hud:FindFirstChild("Vitals")
-		and character and character:FindFirstChild("HumanoidRootPart") then
+		and character and character:FindFirstChild("HumanoidRootPart") and standing(character.HumanoidRootPart) then
 		dissolve()
 		break
 	end

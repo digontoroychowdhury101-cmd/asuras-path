@@ -268,6 +268,40 @@ local function action(actor: Actor, key: string, slot: Catalog.Slot?, elapsed: n
 	end
 end
 
+-- The raised blade (off until workspace.AsuraRaisedBlade): after a parry that worked, a player's blade stays where it
+-- turned the blow until the cut begins, instead of going home and waiting there. An empty press goes home as before, so
+-- a blade that is up never means a guard that is still open. Only a picture: no window, state or input is touched.
+local RAISED = "Raised"
+local RAISED_AT = 0.2 -- seconds into the Deflect clip: the blade is up from 0.13 to 0.22, then on its way home
+local RAISED_FOR = 0.4 -- since the parry; the soonest cuts are under way by 0.31
+local LOWERING = 0.5 -- with no cut, the clip's own way home at half speed
+
+-- Whether this frame belongs to the raised blade; it then has the action layer.
+local function raised(self: any, actor: Actor, entity: any, state: string, elapsed: number, own: boolean, walking: boolean): boolean
+	local at = self.Parried[entity.Id]
+	if not at or actor.Definition or Workspace:GetAttribute("AsuraRaisedBlade") ~= true then
+		return false
+	end
+	local since = os.clock() - at
+	local up = actor.ActionKey == RAISED
+	local walks = if own and entity.Humanoid then entity.Humanoid.MoveDirection.Magnitude > 0.1 else walking
+	-- It starts in the press that parried (a parry older than this press belongs to the one before) and may outlast it.
+	if walks or not (if state == "Deflecting" then since <= elapsed else up and state == "Idle") then
+		return false
+	end
+	if not up then
+		local shown = if actor.Action and actor.ActionKey and string.sub(actor.ActionKey, 1, 7) == "Deflect" then actor.Action.TimePosition else RAISED_AT
+		actor.Finished = nil
+		action(actor, RAISED, universalSlot(actor, "Deflect"), math.min(shown, RAISED_AT), false)
+		actor.Timeline = nil -- its own clock from here, not the press's
+	end
+	local clip = actor.Action
+	if clip and clip.TimePosition >= RAISED_AT then
+		actor.Held, actor.Nominal = since < RAISED_FOR, LOWERING
+	end
+	return true
+end
+
 -- Kept step (off until workspace.AsuraKeptStep): as a swing's drawn step goes home, the player's real body walks up under
 -- it instead, so a cut gains the ground it showed. The server judges the blow at full stretch, before any of this.
 local KEEP_RATE = 30 -- studs/s
@@ -845,9 +879,16 @@ function Animations.new(state: any): any
 		end)
 	end)
 	local self = setmetatable({
-		State = state, Actors = {} :: { [Model]: Actor }, Near = {}, Stats = { Seats = 0, Unloaded = 0 },
+		State = state, Actors = {} :: { [Model]: Actor }, Near = {}, Parried = {} :: { [number]: number }, Stats = { Seats = 0, Unloaded = 0 },
 		OnRelease = nil :: ((model: Model, move: string, key: string, at: Vector3) -> ())?,
 	}, Animations)
+	if state.OnEvent then -- test scenes hand in a state without events
+		self.Unlisten = state:OnEvent(function(event: any)
+			if event.Kind == "DeflectSpark" then
+				self.Parried[event.Source] = os.clock()
+			end
+		end)
+	end
 	return self
 end
 
@@ -1113,6 +1154,8 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 		end
 	elseif state == "Blockstun" then
 		action(actor, "GuardImpact" .. actor.Serial, weaponSlot(actor, weapon, "GuardImpact"), elapsed, false)
+	elseif raised(self, actor, entity, state, elapsed, own, walking) then
+		-- held up from the parry into the cut
 	elseif state == "Deflecting" then
 		action(actor, "Deflect" .. actor.Serial, universalSlot(actor, "Deflect"), elapsed, false)
 	elseif state == "Dashing" then
@@ -1155,7 +1198,7 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 	elseif actor.Action and actor.LocalBegan and not presented and actor.ActionKey and string.sub(actor.ActionKey, 1, 7) == "Dodge:i" then
 		-- A predicted dodge that never became the server's (refused, timed out, or left behind) ends now.
 		stopAction(actor)
-	elseif actor.Action and (actor.Attack or POSES[actor.ActionKey or ""] or string.sub(actor.ActionKey or "", 1, 4) == "Lead") then
+	elseif actor.Action and (actor.Attack or actor.ActionKey == RAISED or POSES[actor.ActionKey or ""] or string.sub(actor.ActionKey or "", 1, 4) == "Lead") then
 		-- Back to neutral: an attack plays out its last recovery frames, held poses release.
 		if not actor.Attack or not actor.Action.IsPlaying or actor.Action.Length - actor.Action.TimePosition > 0.15 then
 			stopAction(actor)
@@ -1344,6 +1387,9 @@ function Animations.PostAnimate(self: any, dt: number)
 end
 
 function Animations.Destroy(self: any)
+	if self.Unlisten then
+		self.Unlisten()
+	end
 	for _, actor in self.Actors do
 		release(actor)
 	end

@@ -18,6 +18,7 @@ local Characters = require(script.Parent:WaitForChild("CharacterService") :: Mod
 local EnemyAppearance = require(script.Parent:WaitForChild("EnemyAppearance") :: ModuleScript) :: any
 local Skin = require(script.Parent:WaitForChild("BossSkin") :: ModuleScript) :: any
 local Persistence = require(script.Parent:WaitForChild("PersistenceService") :: ModuleScript) :: any
+local PreStream = require(script.Parent:WaitForChild("PreStream") :: ModuleScript)
 local ProfileStore = require(script.Parent:WaitForChild("ProfileStore") :: ModuleScript) :: any
 local hasTelemetry, Telemetry = pcall(function() return require(script.Parent:FindFirstChild("Telemetry") :: ModuleScript) :: any end)
 
@@ -150,6 +151,9 @@ local function play(run: Run)
 	local player, id = run.Player, run.Player.UserId
 	local x = Rules.Arena.X + run.Lane * Rules.Arena.Lane
 	local mine, theirs = ground(x, Rules.Arena.Z + Rules.Arena.Gap / 2), ground(x, Rules.Arena.Z - Rules.Arena.Gap / 2)
+	while player.Parent and PreStream.Ground and not PreStream.Ground(id, mine) do
+		task.wait(0.1) -- a skip waits too: it wakes beside this same ground
+	end
 	run.Before = snapshot(id)
 	loans[id] = { Stats = ProfileStore.DeriveStats(Rules.loanView()) }
 	Characters.ApplyStats(id, loans[id].Stats, true)

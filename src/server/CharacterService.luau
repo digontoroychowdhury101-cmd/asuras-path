@@ -53,6 +53,7 @@ export type EnemySpec = {
 
 export type Hooks = {
 	RespawnPoint: ((userId: number) -> CFrame?)?,
+	WakeReady: ((userId: number) -> boolean)?, -- whether the ground at the respawn point is written yet
 	Stats: ((userId: number) -> Combat.Stats?)?,
 	Loadout: ((userId: number) -> (string?, string?))?,
 	CanEquip: ((userId: number, weapon: string) -> boolean)?,
@@ -197,6 +198,7 @@ local byModel: { [Model]: Entity } = {}
 local playerConnections: { [number]: { RBXScriptConnection } } = {}
 local pendingSpawn: { [number]: boolean } = {}
 local retryAt: { [number]: number } = {}
+local awaited: { [number]: boolean } = {} -- Service.Await
 local connections: { RBXScriptConnection } = {}
 local frameEvents: { Event } = {}
 local eventPoints: { [Event]: Vector3 } = {}
@@ -1644,6 +1646,14 @@ local function finishDuel(loser: Entity)
 	end)
 end
 
+-- A fallen fighter wakes only where there is ground. One woken elsewhere (the Lift: where they fell) stood on it already.
+local function wakeReady(e: Entity): boolean
+	local hook = hooks.WakeReady
+	if not hook or e.SpawnOverride then return true end
+	local ok, ready = pcall(hook, e.Id)
+	return not ok or ready
+end
+
 local function handleDefeat(e: Entity, now: number)
 	local f = e.Fighter
 	if f.State ~= "KO" then
@@ -1668,7 +1678,7 @@ local function handleDefeat(e: Entity, now: number)
 	end
 	if e.RespawnAt == math.huge then
 		e.RespawnAt = now + Settings.Respawn.PlayerDelay
-	elseif now >= e.RespawnAt and not e.Respawning then
+	elseif now >= e.RespawnAt and not e.Respawning and wakeReady(e) then
 		local player = e.Player
 		if player and player.Parent then
 			e.Respawning = true
@@ -1854,7 +1864,7 @@ local function step()
 			end
 			table.insert(live, e)
 			Lag.record(e.History, now, e.Root.CFrame, e.Root.AssemblyLinearVelocity)
-		elseif e.Kind == "Player" and not e.Respawning and not pendingSpawn[e.Id] and clock >= (retryAt[e.Id] or 0) then
+		elseif e.Kind == "Player" and not e.Respawning and not pendingSpawn[e.Id] and clock >= (retryAt[e.Id] or 0) and wakeReady(e) then
 			-- Character vanished outside the combat flow (destroyed, reset): restore one.
 			local player = e.Player
 			if player and player.Parent then
@@ -1962,6 +1972,7 @@ function Service.Start()
 		removeEntity(id, false)
 		pendingSpawn[id] = nil
 		retryAt[id] = nil
+		awaited[id] = nil
 		local list = playerConnections[id]
 		if list then
 			disconnectAll(list)
@@ -1970,7 +1981,7 @@ function Service.Start()
 	end))
 	for _, player in Players:GetPlayers() do
 		trackPlayer(player)
-		if profileReady(player) then
+		if profileReady(player) and not awaited[player.UserId] then
 			ensurePlayer(player)
 		end
 	end
@@ -2310,7 +2321,7 @@ function Service.ScaleEnemy(id: number, scale: number, shape: any?)
 	for _, capsule in base.Capsules do
 		table.insert(capsules, { Region = capsule.Region, A = capsule.A * scale, B = capsule.B * scale, Radius = capsule.Radius * scale })
 	end
-	e.History.Profile = { Capsules = capsules, BoxOffset = CFrame.new(base.BoxOffset.Position * scale), BoxHalfSize = base.BoxHalfSize * scale, Reach = base.Reach * scale }
+	e.History.Profile = { Capsules = capsules, BoxOffset = CFrame.new(base.BoxOffset.Position * scale), BoxHalfSize = base.BoxHalfSize * scale, Reach = base.Reach * scale, Shaped = shape ~= nil }
 	Lag.clear(e.History)
 end
 
@@ -2390,7 +2401,8 @@ function Service.ResolveWeaponHit(sourceId: number, targetId: number): string
  return result
 end
 
-function Service.ApplyArea(sourceId: number, targetId: number, damage: number, posture: number, unblockable: boolean): string
+-- `at`: where it touched a body too large to be one point.
+function Service.ApplyArea(sourceId: number, targetId: number, damage: number, posture: number, unblockable: boolean, at: Vector3?): string
 	local source, target = entities[sourceId], entities[targetId]
 	if not source or not target or not alive(target) or not hostile(source, target) then
 		return "Ignored"
@@ -2398,7 +2410,7 @@ function Service.ApplyArea(sourceId: number, targetId: number, damage: number, p
 	local before = #frameEvents
 	local outcome = Combat.applyArea(source.Fighter, target.Fighter, simTime, damage, posture, unblockable, facingDot(target, source) >= FACING_DOT, frameEvents)
 	for index = before + 1, #frameEvents do
-		eventPoints[frameEvents[index]] = target.Root.Position
+		eventPoints[frameEvents[index]] = at or target.Root.Position
 	end
 	return outcome
 end
@@ -2535,6 +2547,11 @@ end
 -- Account, progression and match API used by Bootstrap and Matchmaking
 -------------------------------------------------------------------------------------------------
 
+-- A player whose record is loaded but whose ground is not written yet gets no body, whoever else calls for the roster meanwhile.
+function Service.Await(id: number, waiting: boolean)
+	awaited[id] = if waiting then true else nil
+end
+
 function Service.RefreshRoster()
 	for id, e in entities do
 		local player = e.Player
@@ -2546,7 +2563,7 @@ function Service.RefreshRoster()
 		end
 	end
 	for _, player in Players:GetPlayers() do
-		if profileReady(player) then
+		if profileReady(player) and not awaited[player.UserId] then
 			ensurePlayer(player)
 		end
 	end

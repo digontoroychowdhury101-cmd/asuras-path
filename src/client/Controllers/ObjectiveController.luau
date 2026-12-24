@@ -107,7 +107,7 @@ function Controller.Facts(self: ObjectiveController): Objectives.Facts
 	local region = player:GetAttribute("AsuraRegion")
 	local stain = player:GetAttribute("AsuraBloodstain")
 	local bosses = Objectives.parseAltars(player:GetAttribute("AsuraBosses"))
-	local lakeState = workspace:GetAttribute(LakeRules.StateAttribute)
+	local lakeState = if player:GetAttribute("AsuraLakeKey") then workspace:GetAttribute(LakeRules.StateAttribute) else nil -- he rises only for who lifted his relic
 	local opening = player:GetAttribute("AsuraOpening")
 	local training = player:GetAttribute("AsuraTutorial")
 	local tier = tonumber(player:GetAttribute("AsuraReinforce")) or 0

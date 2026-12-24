@@ -57,7 +57,7 @@ function Controller.new(state: any, camera: any, input: any, ui: any): CombatHud
 			if data.safe and own and own.Root and Vector3.new(own.Root.Position.X - data.x, 0, own.Root.Position.Z - data.z).Magnitude > data.safe + 30 then order = "Air Glide" end
 			local count = (taught[order] or 0) + 1
 			taught[order] = count
-			if not red and count > BossRules.CounterHintCount then return end
+			if not red and count > BossRules.CounterHintCount and not BossRules.Kept[data.move] then return end
 			local keys = BossRules.CounterKeys[order]
 			local hint = if keys and count <= BossRules.CounterHintCount then TutorialRules.text(keys, function(c: string) return input:Hint(c) end) else nil
 			Callouts.warn(self.Callouts, BossRules.CounterCall[order] or order, (data.last or data.impact) - Workspace:GetServerTimeNow(), hint, cue.Source, not red)

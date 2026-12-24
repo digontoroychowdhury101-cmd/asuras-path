@@ -85,14 +85,14 @@ local function newClient(folder: Instance, say: (string) -> ())
 	end
 
 	-- Once a frame: at is the local character's position (nil while it has none).
-	function client.step(at: Vector3?, cleared: { [string]: boolean }, ready: (string) -> boolean, _now: number)
+	function client.step(at: Vector3?, cleared: { [string]: boolean }, ready: (string, string) -> boolean, _now: number)
 		for _, scene in Kit.Scenes do
 			local s = scene.Site
 			local near = if at then math.sqrt((at.X - s.X) ^ 2 + (at.Z - s.Z) ^ 2) else math.huge
 			local shown = Kit.shown(scene, cleared)
 			if models[scene.Id] and (not shown or near > Kit.Drop) then
 				drop(scene)
-			elseif not models[scene.Id] and shown and near <= Kit.Raise and ready(scene.Region) then
+			elseif not models[scene.Id] and shown and near <= Kit.Raise and ready(scene.Region, scene.Id) then
 				models[scene.Id] = build(scene)
 			end
 		end
@@ -112,9 +112,9 @@ folder.Name = "ClearedGround"
 folder.Parent = Workspace
 local client = newClient(folder, print)
 
-local function ready(region: string): boolean
+local function ready(region: string, id: string): boolean
 	local map = Workspace:FindFirstChild(Kit.MapRoot)
-	return map ~= nil and (map:GetAttribute("RegionReadySeconds_" .. region) ~= nil or map:GetAttribute("AllReadySeconds") ~= nil)
+	return map ~= nil and (map:GetAttribute("GroundReadySeconds_Place_" .. id) ~= nil or map:GetAttribute("RegionReadySeconds_" .. region) ~= nil or map:GetAttribute("AllReadySeconds") ~= nil)
 end
 local cleared = Kit.parseCleared(player:GetAttribute(Kit.Attribute))
 player:GetAttributeChangedSignal(Kit.Attribute):Connect(function()

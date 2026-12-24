@@ -4,7 +4,7 @@
 -- Ring slots are allocated once; recording overwrites in place and sampling returns multiple values.
 
 export type Capsule = { Region: string, A: Vector3, B: Vector3, Radius: number }
-export type Profile = { Capsules: { Capsule }, BoxOffset: CFrame, BoxHalfSize: Vector3, Reach: number }
+export type Profile = { Capsules: { Capsule }, BoxOffset: CFrame, BoxHalfSize: Vector3, Reach: number, Shaped: boolean? } -- Shaped: a beast's or a colossus's own body (BossBodies)
 
 export type History = {
 	Capacity: number,

@@ -166,7 +166,8 @@ class Take:
             self.tool("start_stop_play", is_start=False)
             self.note("play stopped")
 
-    def start(self) -> None:
+    def ready(self) -> None:
+        """A quiet PC with room, and the one Development window in Edit and in front."""
         end = time.time() + 300  # a full test run just before this one leaves the PC busy for a while
         while True:
             reading = powershell(LOAD % 60).split()
@@ -194,6 +195,9 @@ class Take:
         if studios[0]["mode"] != "Edit":
             raise Refused("a Play is already running")
         self.focus()
+
+    def start(self) -> None:
+        self.ready()
         self.tool("start_stop_play", is_start=True)
         self.playing = True
         title = subprocess.run([sys.executable, str(HERE / "pass_title.py"), self.sid, "300"], capture_output=True, text=True)

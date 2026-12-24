@@ -18,7 +18,7 @@ local burns: {[string]: Burn}={}
 local function valid(j: Job): boolean
  return Characters.GetActor(j.Source.Id)==j.Source and j.Source.Fighter==j.Fighter and j.Fighter.State~="KO" and j.Source.Duel==j.Duel and j.Source.Root.Parent~=nil
 end
-local function strike(j: Job,target: any,now: number)
+local function strike(j: Job,target: any,now: number,at: Vector3)
  local s=j.Spell
  if not Characters.IsHostile(j.Source.Id,target.Id) or target.Duel~=j.Duel then return end
  if s.Speed>0 and Rules.projectileParry(target.Fighter,now) then
@@ -28,7 +28,7 @@ local function strike(j: Job,target: any,now: number)
   if held then target.Fighter.Qi=math.min(target.Fighter.MaxQi,target.Fighter.Qi+15) end
   return
  end
- local outcome=Characters.ApplyArea(j.Source.Id,target.Id,s.Damage*j.Potency,s.Posture*j.Potency,s.Status.IgnoreGuard)
+ local outcome=Characters.ApplyArea(j.Source.Id,target.Id,s.Damage*j.Potency,s.Posture*j.Potency,s.Status.IgnoreGuard,at)
  if outcome~="Hit" and outcome~="KO" and outcome~="GuardBroken" then return end
  Rules.status(target.Fighter,s.Id,now)
  target.Model:SetAttribute("RootUntil",target.Fighter.RootUntil)
@@ -36,7 +36,7 @@ local function strike(j: Job,target: any,now: number)
   local key=j.Source.Id..":"..target.Id;local old=burns[key]
   burns[key]={Source=j.Source,SourceFighter=j.Fighter,Target=target,Fighter=target.Fighter,Duel=j.Duel,Stacks=math.min(5,(if old then old.Stacks else 0)+s.Status.Burn),At=now+1,Until=now+4}
  end
- Characters.Cue("SpellHit",j.Source.Id,{spell=s.Id,position=target.Root.Position,root=s.Status.Root})
+ Characters.Cue("SpellHit",j.Source.Id,{spell=s.Id,position=at,root=s.Status.Root})
 end
 local function chanting(m: Mend): boolean
  local f=m.Fighter
@@ -60,16 +60,13 @@ local function pulse(j: Job,now: number)
  local pointed=s.Shape=="Pillars" or s.Shape=="Impact" or s.Shape=="Column"
  local origin=if pointed then j.Point else j.Origin
  local range=if pointed then s.Radius else s.Range
- for _,e in Geometry.targets(j.Source,origin,range) do
-  local delta=e.Root.Position-origin
-  local inside=s.Shape~="Cone" or delta.Magnitude<0.1 or delta.Unit:Dot(j.Direction)>=math.cos(math.rad(s.Arc/2))
-  if inside then strike(j,e,now) end
- end
+ local targets,at=Geometry.targets(j.Source,origin,range,if s.Shape=="Cone" then j.Direction else nil,s.Arc)
+ for _,e in targets do strike(j,e,now,at[e]) end
  Characters.Cue("SpellPulse",j.Source.Id,{spell=s.Id,position=origin,direction=j.Direction,range=range})
 end
 function Effects.release(source: any,id: string,potency: number,now: number)
  local s=Spells.get(id);if not s or not source.Root.Parent then return end
- local origin=source.Root.Position;local direction=source.Root.CFrame.LookVector
+ local origin=source.Root.Position;local direction=Geometry.aim(source,s,source.Root.CFrame.LookVector)
  -- A Column stands on the ground under the caster, so a levitating channel still reaches the floor.
  local point=if s.Shape=="Column" then Geometry.ground(origin) else Geometry.endpoint(origin,direction,s.Range)
  if s.Shape=="Self" then
@@ -83,11 +80,14 @@ function Effects.release(source: any,id: string,potency: number,now: number)
    if s.Status.Decoy then source.Model:SetAttribute("PhantomPosition",origin);source.Model:SetAttribute("PhantomUntil",now+2) end
   end
  end
- local targets=if s.Shape=="Pillars" then Geometry.targets(source,origin,s.Range) else {}
+ local targets: {any},at: {[any]: Vector3}={},{}
+ if s.Shape=="Pillars" then targets,at=Geometry.targets(source,origin,s.Range) end
  local points={}
  for n=1,s.Pulses do
   local target=targets[((n-1)%math.max(1,#targets))+1]
-  local impact=if target then target.Root.Position else point
+  -- A great body is marked near its middle, as far as the spell reaches: the tip of a tail is elsewhere by the time the pillar rises.
+  local impact=if not target then point elseif Geometry.shaped(target) then (Geometry.touch(target,origin,target.Root.Position,target.Root.Position,math.huge,
+   function(p: Vector3): boolean return (p-origin).Magnitude<=s.Range end) or at[target]) else at[target]
   -- The floor warning for each pillar needs where and when it erupts, in the order the jobs below run.
   if s.Shape=="Pillars" then table.insert(points,{x=impact.X,y=impact.Y,z=impact.Z,at=now+n*s.Delay}) end
   if s.Shape~="Self" then
@@ -111,14 +111,22 @@ function Effects.step(now: number,dt: number)
     j.Travel=math.min(distance,j.Travel+(if s.Speed>0 then s.Speed*dt else distance))
     local current=j.Origin+j.Direction*j.Travel
     do
-     local hitTargets=Geometry.targets(j.Source,(previous+current)/2,(current-previous).Magnitude/2+s.Radius+3)
-     table.sort(hitTargets,function(a: any,b: any): boolean return (a.Root.Position-previous).Magnitude<(b.Root.Position-previous).Magnitude end)
-     for _,e in hitTargets do
-      if not j.Hits[e.Id] and Geometry.segment(e.Root.Position,previous,current)<=s.Radius+1.5 then
+     local middle=(previous+current)/2
+     local hitTargets,at=Geometry.targets(j.Source,middle,(current-previous).Magnitude/2+s.Radius+3)
+     local reached={}
+     for _,e in hitTargets do -- 1.5: half a man's width; a shaped body is measured from its skin, and only what lies ahead of the caster counts
+      if not Geometry.shaped(e) then at[e]=Geometry.touch(e,middle,previous,current,s.Radius+1.5) or at[e];table.insert(reached,e);continue end
+      local skin=Geometry.touch(e,middle,previous,current,s.Radius,function(p: Vector3): boolean return (p-j.Origin):Dot(j.Direction)>=-0.1 end)
+      if skin then at[e]=skin;table.insert(reached,e) end
+     end
+     table.sort(reached,function(a: any,b: any): boolean return (at[a]-previous).Magnitude<(at[b]-previous).Magnitude end)
+     for _,e in reached do
+      if not j.Hits[e.Id] and Geometry.segment(at[e],previous,current)<=s.Radius+(if Geometry.shaped(e) then 0.01 else 1.5) then
        j.Hits[e.Id]=true
-       if s.Shape=="Impact" then
-        j.Point=e.Root.Position;Geometry.teleport(j.Source,j.Point);pulse(j,now);remove=true;break
-       else strike(j,e,now) end
+       if s.Shape=="Impact" then -- he lands before a large body, not inside it, and the blast is where he struck it
+        j.Point=if Geometry.shaped(e) then at[e] else e.Root.Position
+        Geometry.teleport(j.Source,if Geometry.shaped(e) then previous else j.Point);pulse(j,now);remove=true;break
+       else strike(j,e,now,at[e]) end
        if not s.Pierces then remove=true;break end
       end
      end

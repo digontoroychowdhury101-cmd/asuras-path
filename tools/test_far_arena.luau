@@ -65,7 +65,7 @@ for name, p in { threshold = gate.Threshold, inside = gate.Inside, spawn = court
 end
 check("the threshold is outside the arena and inside its muster, so nobody arrives in the fight", not inside(arena, gate.Threshold) and inside(gate.Muster, gate.Threshold, 5))
 check("a short walk: 30 studs to the arena, 160 to him", near(gate.Threshold.Z - (arena.Center.Z + arena.Size.Z / 2), 30) and near(gate.Threshold.Z - court.Spawn.Z, 160))
-check("the trigger covers the arena", inside(arena, gate.Trigger.Center) and gate.Trigger.Size.X >= arena.Size.X - 8 and gate.Trigger.Size.Z >= arena.Size.Z - 8)
+check("the trigger is the whole arena, with no strip at its edge where a runner is seen and not counted", inside(arena, gate.Trigger.Center) and gate.Trigger.Size.X == arena.Size.X and gate.Trigger.Size.Z == arena.Size.Z)
 do -- the unseen walls: pressed against one a fighter is still in the arena, and it never closes on who has just stepped in
 	local Faces = luau.load(fs.readFile("src/shared/ArenaFaces.luau"), { debugName = "ArenaFaces", environment = { math = math, table = table, ipairs = ipairs, pairs = pairs } })()
 	local source = fs.readFile("src/server/Services/BossArenas.luau")
@@ -76,7 +76,6 @@ do -- the unseen walls: pressed against one a fighter is still in the arena, and
 		nearest = math.min(nearest, math.max(x, z))
 	end
 	check("the unseen walls' inner face lies on the arena's edge", near(nearest, arena.Size.X / 2) and near(nearest, arena.Size.Z / 2))
-	check("and 3 studs behind the trigger", near(nearest - gate.Trigger.Size.X / 2, 3) and near(nearest - gate.Trigger.Size.Z / 2, 3))
 	check("the camera passes through them", source:find('wall:AddTag("AsuraCameraFade")', 1, true) ~= nil)
 end
 check("he and his four pillars stand inside the walls", inside(arena, court.Spawn, 20) and arena.Size.X / 2 > 60 + 4 and arena.Size.Z / 2 > 50 + 4)
@@ -190,6 +189,18 @@ end
 local X, Z = arena.Center.X, arena.Center.Z
 local mark = Vector3.new(gate.Threshold.X, gate.Threshold.Y, gate.Threshold.Z)
 local function atMark(p) return (p - mark).Magnitude <= 12 end
+do -- wherever the ten checks a second happen to catch a walker (1.6 studs apart) or a runner (2.4), the fight starts
+	local missed = 0
+	for _, step in { 1.6, 2.4 } do
+		for k = 0, 19 do
+			local w = trial()
+			w.join(1, gate.Outside); w.tick(); w.press(1, gate); w.tick()
+			for z = mark.Z - 5 - k * step / 20, Z + arena.Size.Z / 2 - 30, -step do w.go(1, X, z) end
+			if not w.fights[gate.Id] then missed += 1 end
+		end
+	end
+	check("walking or running in always starts the fight", missed == 0)
+end
 do -- alone: in, walk in, die, come back, win, stay, leave
 	local w = trial()
 	w.join(1, gate.Outside)

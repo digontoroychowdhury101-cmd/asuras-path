@@ -70,6 +70,7 @@ type Session = {
 	Hearth: { From: Vector3, Last: Vector3, Begun: boolean, Since: number? }?, -- M5-02: live only, never saved
 	Faults: { [string]: string }?, -- the last fault reported for each step of the once-a-second pass (guarded)
 	FlashbackSince: number?, -- the Abbot's flashback: when the player began standing in it; live only
+	LakeTold: number?, -- the lake's Since when this player was told that Anselm rises only for his relic; live only
 }
 
 type Fight = {
@@ -837,7 +838,9 @@ local function onPlayerDeath(s: Session)
 		return ok, err
 	end)
 	local altar = World.Altars[s.ActiveAltar] or World.startingAltar()
-	if far then PreStream.start(s.Player, nil, toCFrame(altar.Spawn).Position) end -- the way back loads under the death screen
+	local wake = toCFrame(altar.Spawn).Position
+	if PreStream.Ground then PreStream.Ground(s.UserId, wake) end
+	if far or PreStream.Ground then PreStream.start(s.Player, nil, wake) end -- the way back loads under the death screen
 	local function refill()
 		s.Elixirs = s.MaxElixirs
 		s.ElixirsDirty = true
@@ -1023,9 +1026,13 @@ local function travel(s: Session, altarId: string): (boolean, string)
 	local player = Players:GetPlayerByUserId(s.UserId)
 	local entity = Characters.GetEntity(s.UserId)
 	travelling[s.UserId] = true
+	local life = s.Life
+	while player and player.Parent and s.Life == life and PreStream.Ground and not PreStream.Ground(s.UserId, at) do
+		task.wait(0.1) -- still at the shrine: nobody is set down where the ground is not written yet
+	end
 	PreStream.start(player, if entity then entity.Root.Position else nil, at)(TRAVEL_STREAM)
 	travelling[s.UserId] = nil
-	if not player or player.Parent == nil or sessions[s.UserId] ~= s then
+	if not player or player.Parent == nil or sessions[s.UserId] ~= s or s.Life ~= life then
 		return false, "Unavailable"
 	end
 	refusal, origin = travelRefusal(s, altarId)
@@ -1138,13 +1145,19 @@ end
 
 local function setLake(state: LakeRules.State)
 	lake.State, lake.Since = state, os.clock()
-	if state == "Dormant" then table.clear(lake.Summoners) end
+	if state == "Dormant" then
+		for userId in lake.Summoners do
+			local s = sessions[userId]
+			if s then s.Player:SetAttribute("AsuraLakeKey", nil) end
+		end
+		table.clear(lake.Summoners)
+	end
 	Workspace:SetAttribute(LakeRules.StateAttribute, state)
 	Workspace:SetAttribute(LakeRules.PhaseAttribute, state .. ":" .. tostring(Workspace:GetServerTimeNow()))
 	local gate = lakeGate()
 	if gate then BossArenas.still(gate.Boss, LakeRules.walkable(state)) end
 	for prompt in relicPrompts do
-		showRelic(prompt, state == "Dormant")
+		showRelic(prompt, LakeRules.offered(state))
 	end
 end
 
@@ -1164,6 +1177,7 @@ end
 
 -- The relic in the colossal temple's upper hall (LandmarkWorld.shenRelic, tagged ShenLakeRules.RelicTag): taking it wakes Shen.
 -- A player who has already felled Shen only learns the Sutra; the lake stays quiet for them.
+-- While he waits another player may take it too: only a win beside your own relic is yours (endFight).
 local function takeRelic(userId: number, prompt: ProximityPrompt): (boolean, string)
 	local s, e, gate = session(userId), Characters.GetEntity(userId), lakeGate()
 	if not s or not e or not gate or e.Fighter.State == "KO" or e.Respawning then return false, "Unavailable" end
@@ -1175,11 +1189,14 @@ local function takeRelic(userId: number, prompt: ProximityPrompt): (boolean, str
 		if grantBeads(s) then return true, "BeadsTaken" end
 		return false, "BossFelled"
 	end
-	if lake.State ~= "Dormant" then return false, "LakeStirring" end
+	if lake.Summoners[userId] or not LakeRules.offered(lake.State) then return false, "LakeStirring" end
 	local learned = grantBeads(s)
 	lake.Summoners[userId] = true
-	setLake(LakeRules.step(lake.State, "Relic", 0))
-	task.spawn(AI.PreviewBoss, gate.Boss)
+	s.Player:SetAttribute("AsuraLakeKey", true) -- their tracker and thread lead to the lake; everyone else's still lead to the relic
+	if lake.State == "Dormant" then
+		setLake(LakeRules.step(lake.State, "Relic", 0))
+		task.spawn(AI.PreviewBoss, gate.Boss)
+	end
 	return true, if learned then "SutraLearned" else "RelicTaken"
 end
 
@@ -1191,7 +1208,7 @@ local function watchRelic(anchor: Instance)
 	InputMap.applyPrompt(prompt)
 	prompt.Parent = anchor
 	relicPrompts[prompt] = true
-	showRelic(prompt, lake.State == "Dormant")
+	showRelic(prompt, LakeRules.offered(lake.State))
 	table.insert(connections, prompt.Triggered:Connect(function(player: Player)
 		if not prompt.Enabled then return end
 		local ok, reason = takeRelic(player.UserId, prompt)
@@ -1253,6 +1270,7 @@ local function endFight(gateId: string, victory: boolean, wipe: boolean?)
 			end
 		end
 	end
+	local keys = if fight.Gate.Summons then table.clone(lake.Summoners) else nil -- the lake forgets them as it falls asleep
 	if fight.Gate.Summons then
 		setLake(LakeRules.step(lake.State, if victory then "Felled" else "Wipe", 0))
 	end
@@ -1264,12 +1282,14 @@ local function endFight(gateId: string, victory: boolean, wipe: boolean?)
 			s.Fight = nil
 			s.Player:SetAttribute("AsuraEncounter", nil)
 			if victory then
-				s.Bosses[fight.BossId] = true
+				-- Whoever fought on the lake without the relic has helped: paid once, but it is not their win.
+				local helped = keys ~= nil and not keys[userId] and not s.Bosses[fight.BossId]
+				if helped then s.Player:SetAttribute("AsuraResult", "LakeHelped") else s.Bosses[fight.BossId] = true end
 				publish(s)
 				flush(s)
 				local credited = not fight.Credited or fight.Credited[userId] == true
 				enqueue(s, "BossDefeat", function(store: any): (boolean, string?)
-					local ok, err, paid = store:RecordBossDefeat(userId, fight.BossId, boss.Essence, credited)
+					local ok, err, paid = store:RecordBossDefeat(userId, fight.BossId, boss.Essence, credited, helped)
 					-- Expansion C-01: once the write lands, the earner alone hears what it paid (BossHud's reward line). A victory
 					-- that paid nothing, or a refused write, sends no cue. An offline suite may load this without the per-player cue.
 					if ok and paid and Characters.CueTo and (paid.essence > 0 or next(paid.materials) ~= nil) then
@@ -1317,7 +1337,22 @@ local function startFight(gate: FogGate, entrants: { number })
 			table.insert(list, userId)
 		end
 	end
-	if gate.Court or gate.Summons then
+	if gate.Summons then
+		-- Anselm rises only for his relic: someone who lifted it must stand on the water. The others are told once, except his
+		-- victors: they wait for a friend, and the relic is no use to them.
+		local held = false
+		for _, userId in list do held = held or lake.Summoners[userId] == true end
+		if not held then
+			for _, userId in list do
+				local s = sessions[userId]
+				if s and not s.Bosses[gate.Boss] and s.LakeTold ~= lake.Since then
+					s.LakeTold = lake.Since
+					s.Player:SetAttribute("AsuraResult", "!RelicFirst")
+				end
+			end
+			return
+		end
+	elseif gate.Court then
 		-- R-04: a victor fights only beside a friend; with no one who has yet to fell the boss, the victors stay out.
 		local helped = false
 		for _, userId in list do
@@ -1792,12 +1827,46 @@ local function onCharacterSpawned(id: number, kind: Characters.EntityKind)
 	publish(s)
 end
 
+-- Overworld.GroundFirst: each foe rises as soon as its own ground stands, so those round a player never wait for a region far away.
+local function populate()
+	local waiting: { any } = {}
+	for _, id in World.RegionOrder do
+		for _, entry in World.spawnsIn(id) do
+			table.insert(waiting, entry)
+		end
+	end
+	while running and #waiting > 0 do
+		local map = Workspace:FindFirstChild(Overworld.Root)
+		local later = {}
+		for _, entry in waiting do
+			if not running then
+				return
+			elseif map and Overworld.Regions[entry.Region] and not (map:GetAttribute("SiteReady_Spawn_" .. entry.Id) or map:GetAttribute("AllReadySeconds")) then
+				table.insert(later, entry)
+			else
+				if map and Overworld.Regions[entry.Region] and not map:GetAttribute("SiteReady_Spawn_" .. entry.Id) then
+					warn("[World] Ground under " .. entry.Id .. " never became ready; not spawned.") -- the whole map is written and his mark never came
+				end
+				AI.SpawnMob(entry.Id)
+				task.wait()
+			end
+		end
+		waiting = later
+		task.wait(0.25)
+	end
+end
+
 local function hooks(): Characters.Hooks
 	return {
 		RespawnPoint = function(userId: number): CFrame?
 			local s = session(userId)
 			local altar = if s then World.Altars[s.ActiveAltar] else nil
 			return toCFrame((altar or World.startingAltar()).Spawn)
+		end,
+		WakeReady = function(userId: number): boolean
+			local s = session(userId)
+			local altar = if s then World.Altars[s.ActiveAltar] else nil
+			return PreStream.Ground == nil or PreStream.Ground(userId, toCFrame((altar or World.startingAltar()).Spawn).Position)
 		end,
 		Stats = function(userId: number): any
 			local record = souls(userId)
@@ -2037,6 +2106,10 @@ function WorldService.Start()
 	-- Rig creation yields on asset loads; populate regions off the startup path. One rig a frame: once a region's ground
 	-- is written, its spawns stop waiting, and building them back to back cost the server two 0.5 s steps (5e-1, t 11-12).
 	task.spawn(function()
+		if Overworld.GroundFirst then
+			populate()
+			return
+		end
 		for _, id in World.RegionOrder do
 			for _, entry in World.spawnsIn(id) do
 				if running then

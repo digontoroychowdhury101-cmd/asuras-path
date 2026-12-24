@@ -331,6 +331,19 @@ local function startWyrm(id: number, e: any, victim: any, current: Active, a: Wy
 		wyrmTell(id, e, current, w, root, current.Impact, "mark")
 	end
 end
+-- Skarn's rest on the ground, after a blow struck from it, cut short because he saw a spell coming (SpellDodge). Its first `least` seconds are the
+-- player's, and all of it is after a flight (he never flies twice running) and once he has begun to bite.
+function Service.rouse(id: number, now: number, least: number): boolean
+	local current = active[id]
+	local w = current and current.Wyrm
+	local rest = w and (w.Move :: any).Rest
+	if not w or not rest or not w.Resting or w.Bite or now < (w.Ends or math.huge) - rest + least then return false end
+	if w.Move.Id == "StormVanish" or w.Move.Id == "HeavenlyBreathRun" or w.Move.Id == "Orbit" then return false end
+	local sky = skies[id]
+	if sky and #sky.Live > 0 then return false end -- his marks still lie on the floor
+	finish(id)
+	return true
+end
 function Service.start(id: number, attack: Types.Attack, target: number, allowed: { [number]: boolean }?, now: number)
 	finish(id)
 	local e, victim = Characters.GetEntity(id), Characters.GetEntity(target)

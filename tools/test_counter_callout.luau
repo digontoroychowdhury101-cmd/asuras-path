@@ -210,8 +210,8 @@ do
 		local foe = { Model = { GetAttribute = function() return "Boss" end } }
 		Hud.new({ OnEvent = function() return function() end end, OnCue = function(_, listener) heard = listener; return function() end end, Own = function() return nil end, Get = function() return foe end },
 			{}, { Hint = function(_, c: string) return c end }, { Gui = {}, BossId = "Boss" })
-		return said, function(kind: string, pulse: number?)
-			heard({ Kind = "Telegraph", Source = -1, Data = { kind = kind, counter = select(2, Rules.classify(kind)), impact = 1, pulse = pulse } })
+		return said, function(kind: string, pulse: number?, move: string?)
+			heard({ Kind = "Telegraph", Source = -1, Data = { kind = kind, counter = select(2, Rules.classify(kind)), impact = 1, pulse = pulse, move = move } })
 		end
 	end
 	local said, cue = hud(true)
@@ -221,6 +221,13 @@ do
 	check(#said == 8 and said[8].Red and said[8].Call == "SLIDE AWAY" and said[8].Hint == nil, "a grab shouts every time, its keys only at first")
 	cue("Shockwave", 1)
 	check(#said == 9 and not said[9].Red and said[9].Call == "GLIDE OVER IT", "each answer has its own three")
+	for _ = 1, 5 do for pulse = 1, 3 do cue("PerilousThrust", pulse, "LightningSpear") end end
+	check(#said == 14 and not said[14].Red and said[14].Call == "DEFLECT IT" and said[14].Hint == nil, `the worst killers keep their order, once a string and without the word: {#said - 9} of 5`)
+	for id in Rules.Kept do
+		local found = false
+		for _, list in require("../src/shared/BossAttackCatalog") do for _, move in list do if move.Id == id then found = true; check(not Rules.perilous(move.Kind), id .. " does not shout") end end end
+		check(found, id .. " is a real attack")
+	end
 	said, cue = hud(false)
 	for pulse = 1, 4 do cue("PerilousCut", pulse) end
 	check(#said == 4 and said[4].Red, "off, everything shouts as before")

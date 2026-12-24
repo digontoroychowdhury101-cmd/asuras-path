@@ -4,7 +4,7 @@
 --   Summoning  the relic was taken. CrackAt seconds in, Shen's blow splits the cavern; from WindAt a howling wind gathers at the
 --              lake's base (ShenLakeController). After SummonSeconds his presence stills the lake.
 --   Stilled    the lake is pressed flat and hard enough to stand on (the arena's invisible floor collides); Shen waits in the storm
---              until someone steps into the arena.
+--              until someone who lifted the relic steps into the arena.
 --   Fight      the encounter runs on the stilled lake.
 -- WorldService owns the state and mirrors it on Workspace attributes; clients only present it.
 local Rules = {}
@@ -37,6 +37,11 @@ function Rules.step(state: State, event: Event, elapsed: number): State
 		return if state == "Fight" then state else "Dormant"
 	end
 	return state
+end
+
+-- His relic is the key, and everyone lifts their own: it lies on the altar while he sleeps, and again while he waits.
+function Rules.offered(state: string): boolean
+	return state == "Dormant" or state == "Stilled"
 end
 
 function Rules.walkable(state: string): boolean

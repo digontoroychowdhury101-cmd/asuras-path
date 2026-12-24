@@ -6,10 +6,18 @@ local RunService=game:GetService("RunService")
 local Http=game:GetService("HttpService")
 local Config=require(Shared.Config)
 local mock={}
+-- Studio's throwaway records only: with Workspace.AsuraStudioAltar set before Play, whoever joins last rested at that altar.
+local function firstRecord(key)
+ local altar=workspace:GetAttribute("AsuraStudioAltar")
+ if not altar then return nil end
+ local profile=Engine.WithSouls(Schema).Migrate(nil,tonumber(string.match(key,"%-?%d+$")))
+ profile.souls.world.altars[altar]=true;profile.souls.world.activeAltar=altar
+ return profile
+end
 local dataStore
 if RunService:IsStudio() and not Config.Backend.StudioLiveData then
  dataStore={UpdateAsync=function(_,key,callback)
-  local value=callback(Engine.Copy(mock[key]))
+  local value=callback(Engine.Copy(mock[key] or firstRecord(key)))
   if value~=nil then mock[key]=Engine.Copy(value) end
   return Engine.Copy(value)
  end}

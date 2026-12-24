@@ -211,7 +211,8 @@ function Arenas.ready(bossId: string): boolean
 	if hasPerimeter(boss) and #(walls[boss.FogGate] or {}) == 0 then return false end
 	if not Overworld.Active then return true end
 	local map = workspace:FindFirstChild("Map_Overworld")
-	return map ~= nil and map:GetAttribute("RegionReadySeconds_" .. boss.Region) ~= nil
+	-- The Titan, before he goes live: his hall is dug after its ground is written, so his court also needs UnderhallBuilt (Map_Overworld.TitanUnderhall).
+	return map ~= nil and (map:GetAttribute("RegionReadySeconds_" .. boss.Region) ~= nil or map:GetAttribute("GroundReadySeconds_Court_" .. bossId) ~= nil)
 end
 function Arenas.build(root: Instance)
 	table.clear(walls)

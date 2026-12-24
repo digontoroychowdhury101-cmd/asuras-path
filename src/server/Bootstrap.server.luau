@@ -17,6 +17,7 @@ local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local Validator = require(Shared.Shared.ConfigValidator) :: any
 local Protocol = require(Shared.Shared.IntentProtocol)
 local ShopCatalog = require(Shared.ShopCatalog) :: any
+local GROUND_FIRST: boolean = (require(Shared.Shared.Overworld) :: any).GroundFirst
 local Services = script.Parent:WaitForChild("Services")
 
 local READY_ATTRIBUTE: string = Config.Names.ReadyAttribute
@@ -67,6 +68,7 @@ local shopBusy: { [number]: boolean } = {}
 local loading: { [number]: boolean } = {}
 local started: { [string]: boolean } = {}
 local shuttingDown = false
+local bootLoads: (() -> ())? = nil -- GROUND_FIRST: set while the server starts and records are already being read (EarlyLoad)
 
 local net = Shared:WaitForChild("Net")
 local shopRemote = net:WaitForChild("ShopIntent") :: RemoteEvent
@@ -156,6 +158,7 @@ local function hydrate(player: Player)
 		return
 	end
 	loading[userId] = true
+	if GROUND_FIRST then Characters.Await(userId, true) end
 	local loaded, problem = pcall(Persistence.Load, userId)
 	if not loaded then
 		loading[userId] = nil
@@ -202,7 +205,14 @@ local function hydrate(player: Player)
 	-- The overworld builds after the server is ready, so on a young server a returning warrior's altar may still be
 	-- writing its ground. Wait (bounded) for that altar's tiles before the character spawns there; a Sanctuary altar,
 	-- or any altar once the server has run a few seconds, returns at once.
-	if OverworldWorld and OverworldWorld.WaitSpawnGround then
+	if GROUND_FIRST then
+		-- Their ground is written before everything else, and the loading picture stays until it stands: nobody is set down over nothing.
+		local world = profile.souls.world
+		while player.Parent and not shuttingDown and not OverworldWorld.AskAltar(userId, if type(world) == "table" then world.activeAltar else nil) do
+			task.wait(0.1)
+		end
+		if player.Parent then Characters.Await(userId, false) end -- a record left early may already be loading again for the same player
+	elseif OverworldWorld and OverworldWorld.WaitSpawnGround then
 		local world = profile.souls.world
 		OverworldWorld.WaitSpawnGround(if type(world) == "table" then world.activeAltar else nil, ALTAR_GROUND_WAIT)
 	end
@@ -400,6 +410,17 @@ local ok, problem = xpcall(function(): boolean
 
 	mark("Validate")
 	Persistence.Start()
+	if GROUND_FIRST then
+		local EarlyLoad = require(Services:WaitForChild("EarlyLoad") :: ModuleScript)
+		bootLoads = EarlyLoad.start(Players, Persistence, function(userId: number, profile: any)
+			Characters.Await(userId, true)
+			local world = type(profile.souls) == "table" and profile.souls.world
+			OverworldWorld.AskAltar(userId, if type(world) == "table" then world.activeAltar else nil)
+		end)
+		game:BindToClose(function() -- closed before it stood: the records read so far are given back
+			if bootLoads then Persistence.Close() end
+		end)
+	end
 	mark("Persistence")
 	Characters.Start()
 	started.Characters = true
@@ -502,6 +523,10 @@ local ok, problem = xpcall(function(): boolean
 		hydrate(player)
 	end))
 	table.insert(connections, Players.PlayerRemoving:Connect(release))
+	if bootLoads then
+		bootLoads()
+		bootLoads = nil
+	end
 	table.insert(connections, shopRemote.OnServerEvent:Connect(onShop))
 	-- Customisation screen (LookIntent): after Persistence, Characters and the shop remote. Optional, like the
 	-- expansion services: a place without the module boots without the screen.
@@ -553,6 +578,7 @@ if not ok then
 	Workspace:SetAttribute(READY_ATTRIBUTE, false)
 	Workspace:SetAttribute("AsuraReady", false)
 	teardown()
+	if bootLoads then pcall(Persistence.Close) end
 	error("[Asura's Path] Server startup failed.\n" .. tostring(problem), 0)
 end
 

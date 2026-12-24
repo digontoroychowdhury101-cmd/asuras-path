@@ -92,7 +92,8 @@ local reduced = false
 local shared = finder({
 	Simulation = finder({ CombatRules = Combat, LocalPrediction = Prediction, AnimationTiming = Timing, FootStep = Foot, StrikeGeometry = Strike, WeaponSchema = Weapons, MoveSchema = require("../src/simulation/MoveSchema") }),
 	Shared = finder({ AnimationCatalog = Catalog, WorldDefinitions = { Mobs = {} }, BossBodies = require("../src/shared/BossBodies"), StrikeTrajectories = Trajectories, CombatSettings = Settings,
-		EffectsPreference = { reducedMotion = function() return reduced end }, SfxCues = require("../src/shared/SfxCues") }),
+		EffectsPreference = { reducedMotion = function() return reduced end }, SfxCues = require("../src/shared/SfxCues"),
+		PresentationAssets = require("../src/shared/PresentationAssets"), CombatCueNames = require("../src/shared/CombatCueNames"), BossVoiceCues = require("../src/shared/BossVoiceCues") }),
 })
 local playerOf: any = function() return nil end
 local services = {
@@ -130,7 +131,8 @@ PlaybackScale = load("src/client/Controllers/PlaybackScale.luau")
 ActorPose = load("src/client/Controllers/ActorPose.luau")
 local heard: { { any } } = {} -- what CombatFeedback plays of its own
 local dusty = 0 -- and how often it kicks up dust
-local poseFor = setmetatable({ PlaybackScale = PlaybackScale, ActorPose = ActorPose, SpatialAudio = { at = function(...) table.insert(heard, { ... }) end }, GroundFx = { kick = function() dusty += 1 end } }, nil)
+local fetched: { [string]: number } = {} -- and which sounds it has made ready, how often
+local poseFor = setmetatable({ PlaybackScale = PlaybackScale, ActorPose = ActorPose, SpatialAudio = { at = function(...) table.insert(heard, { ... }) end, preload = function(keys) for _, key in keys do fetched[key] = (fetched[key] or 0) + 1 end end }, GroundFx = { kick = function() dusty += 1 end } }, nil)
 local World = load("src/client/Controllers/WorldStateController.luau")
 local Fighter = load("src/client/Controllers/FighterAnimations.luau", { Parent = poseFor })
 local net = finder({ StateSnapshots = { OnClientEvent = quiet } })
@@ -2376,6 +2378,7 @@ end
 
 -- T-FB. CombatFeedback constructed and destroyed for real.
 do
+	rawset(shared.Shared, "PresentationAssets", require("../src/shared/PresentationAssets")) -- sections above leave a stub here
 	local Feedback = load("src/client/Controllers/CombatFeedback.luau", { Parent = poseFor })
 	local gui = roblox.Instance.new("Folder")
 	player.WaitForChild = function() return gui end
@@ -2450,6 +2453,24 @@ do
 		check("T-FB-04 a hit turns the struck chest the way the blade went, a heavy furthest, armour and guard not at all",
 			turned[1][1].X > 0.6 and turned[1][1].Z < -0.5 and math.abs(turned[2][1].X) < 1e-6 and turned[1][2] > 1.5 * turned[2][2], #turned)
 		PlaybackScale.clear("HitStop")
+	end
+	-- T-FB-05. A blow's sounds are ready before the blow (heavies on Voss came up to 0.9 s late).
+	do
+		table.clear(fetched)
+		local boss = { AsuraDefinition = "TwinSentinels" }
+		local me = { Id = 1, Kind = "Player", Snapshot = { Weapon = "Dao" } }
+		state.Entities = { me, { Id = 2, Kind = "Enemy", Boss = true, Model = { GetAttribute = function(_, n) return boss[n] end } } }
+		feedback.Ready = nil
+		feedback:Update(0)
+		check("T-FB-05 the weapon in hand has its heavy, light and swing ready", fetched.Hit_Dao_Heavy == 1 and fetched.Hit_Dao == 1 and fetched.Swing_Dao == 1)
+		check("T-FB-05 so are the parry and the boss's own blows", fetched.Deflect == 1 and fetched.Swing_TwinSentinels_ColossalHammer == 1)
+		check("T-FB-05 nothing is fetched for a weapon nobody holds", fetched.Hit_Guandao_Heavy == nil and fetched.Hit_TwinDaggers == nil)
+		boss.AsuraEncounter = "TwinSentinels" -- the name of the fight can reach the client after the body
+		me.Snapshot.Weapon = "Guandao"
+		feedback:Update(0); feedback:Update(0)
+		check("T-FB-05 his grunts and his broken stance follow once the fight has its name", fetched.Voice_Voss_Hit == 1 and fetched.Voice_Voss_Hit3 == 1 and fetched.StanceBreak_Voss == 1)
+		check("T-FB-05 but not his long lines", fetched.Voice_Voss_Taunt1 == nil and fetched.Voice_Voss_Intro == nil)
+		check("T-FB-05 another weapon in hand is fetched, and nothing twice", fetched.Hit_Guandao_Heavy == 1 and fetched.Hit_Dao_Heavy == 1 and fetched.Deflect == 1)
 	end
 	local body = {}
 	clock = 500

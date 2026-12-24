@@ -473,6 +473,9 @@
           "BowlMemoryScenes": {
             "$path": "src/shared/BowlMemoryScenes.luau"
           },
+          "SpellDodge": {
+            "$path": "src/shared/SpellDodge.luau"
+          },
           "SkarnStorm": {
             "$path": "src/shared/SkarnStorm.luau"
           },
@@ -490,6 +493,9 @@
           },
           "FindSites": {
             "$path": "src/shared/FindSites.luau"
+          },
+          "GroundPlaces": {
+            "$path": "src/shared/GroundPlaces.luau"
           },
           "DialogueRules": {
             "$path": "src/shared/DialogueRules.luau"
@@ -784,6 +790,9 @@
           },
           "FarGate": {
             "$path": "src/server/Services/FarGate.luau"
+          },
+          "EarlyLoad": {
+            "$path": "src/server/Services/EarlyLoad.luau"
           },
           "GothicCitadel": {
             "$path": "src/server/Services/GothicCitadel.luau"

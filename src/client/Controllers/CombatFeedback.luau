@@ -9,10 +9,15 @@ local Trajectories = require(game:GetService("ReplicatedStorage").AsurasPath.Sha
 local PlaybackScale = require(script.Parent.PlaybackScale)
 local Audio = require(script.Parent.SpatialAudio) :: any
 local ActorPose = require(script.Parent.ActorPose) :: any
+local Assets = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.PresentationAssets) :: any
+local Names = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.CombatCueNames) :: any
+local Voices = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossVoiceCues) :: any
 local GroundFx = require(script.Parent.GroundFx) :: any
 local Feedback = {}
 Feedback.__index = Feedback
 -- Hit-freeze profile B (orchestrator 11 Dec): the one table of hold lengths; GameFeel's authored contact hold reads it too.
+-- Sounds any fight can call for at once, whoever fights.
+local SHARED_SOUNDS = { "Deflect", "ParryBass", "BladeClash", "Clash", "Flesh", "Deathblow", "HeavyImpactArmour", "StanceBreak", "PlayerHurt", "EnemyDefeat", "GithubHeavyImpact", "GithubLightImpact", "Dodge_Player" }
 local HITSTOP: { [string]: number } = {
 	Hit = 0.05,
 	Armored = 0.05,
@@ -194,9 +199,42 @@ function Feedback.Event(self: any, event: any, direction: Vector3)
  if kick and (not swing or self.Kicked ~= swing) then self.Camera:Impulse(direction, kick * (if event.Target == id then 1 else 0.6), fov) end
  self.Kicked = swing or self.Kicked -- one kick a swing, however many it strikes
 end
+-- A fighter's own short sounds (Hit_, Swing_, Block_ ... <who>, and a boss's grunts) are fetched when he comes into view, not at
+-- the blow: a heavy's sound, and the grunt under it, came up to 0.9 s after the blow landed.
+local function readySounds(self: any)
+	local ready = self.Ready
+	if not ready then
+		ready = {}
+		self.Ready = ready
+		Audio.preload(SHARED_SOUNDS)
+	end
+	for _, entity in self.State.Entities do
+		local model = entity.Model
+		local who = if entity.Kind == "Player" then entity.Snapshot and entity.Snapshot.Weapon else model and model:GetAttribute("AsuraDefinition")
+		if type(who) == "string" and who ~= "" and not ready[who] then
+			ready[who] = true
+			local keys = {}
+			for key in Assets.Audio do
+				if Names.Actions[string.match(key, "^%a+") or ""] and string.find(key .. "_", "_" .. who .. "_", 1, true) then table.insert(keys, key) end
+			end
+			Audio.preload(keys)
+		end
+		local boss = model and model:GetAttribute("AsuraEncounter")
+		if type(boss) == "string" and Voices.Cues[boss] and not ready[Voices.Cues[boss]] then
+			ready[Voices.Cues[boss]] = true
+			local keys = {}
+			for beat, cue in Voices.Cues[boss] do
+				local kind, whose = string.match(beat, "^(%a+):?(%w*)$")
+				if kind == "Hit" or kind == "Break" then table.move(cue, 1, #cue, #keys + 1, keys); table.insert(keys, "StanceBreak_" .. whose) end
+			end
+			Audio.preload(keys)
+		end
+	end
+end
 function Feedback.Update(self: any, dt: number)
 	local now = os.clock()
 	watchLongHands(self)
+	readySounds(self)
 	for pair, stop in self.Stops do
 		if now - stop.At > 1 then
 			self.Stops[pair] = nil

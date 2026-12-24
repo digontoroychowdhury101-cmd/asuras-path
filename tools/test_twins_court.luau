@@ -469,7 +469,7 @@ do
 end
 
 -- 7. WorldService's real gate functions (lakeGate .. Event wiring, then openGate) on stub players.
-local G = {}
+local G = { relics = {} }
 do
 	local source = src("src/server/Services/WorldService.luau")
 	local first = string.find(source, "local function lakeGate", 1, true)
@@ -503,7 +503,7 @@ do
 		BossArenas = { ready = function() return log.Ready end, loot = function(at) log.Loot = at end, still = function() end },
 		EncounterHandoff = { forget = function() end, release = function() end },
 		Workspace = { SetAttribute = function() end, GetServerTimeNow = function() return now end },
-		sessions = sessions, fights = fights, relicPrompts = {}, connections = {}, hasTelemetry = false, Telemetry = {},
+		sessions = sessions, fights = fights, relicPrompts = G.relics, connections = {}, hasTelemetry = false, Telemetry = {},
 		lake = { State = "Dormant", Since = 0, Summoners = {} }, LAKE_RELIC_DISTANCE = 14, running = true,
 		Vector3 = V3, os = { clock = function() return now end }, task = { spawn = function() end },
 		setGate = function(id, v) sealed[id] = v end,
@@ -514,7 +514,7 @@ do
 		publish = function() end, flush = function() end, souls = function() return nil end,
 		enqueue = function(_, _, run) run(G.store or { RecordBossDefeat = function() return true end }) end,
 	}
-	local api = luau.load(string.sub(source, first, last - 1) .. "\nreturn { traverseGate = traverseGate, updateGates = updateGates, endFight = endFight, admits = admits, courtReady = courtReady }",
+	local api = luau.load(string.sub(source, first, last - 1) .. "\nreturn { traverseGate = traverseGate, updateGates = updateGates, endFight = endFight, admits = admits, courtReady = courtReady, takeRelic = takeRelic }",
 		{ debugName = "WorldService gates", environment = env })()
 	-- openGate: the court's lore line on a refusal.
 	local o0 = string.find(source, "local dialogueRemote", 1, true)
@@ -847,6 +847,7 @@ do
 		api.updateGates()
 	end
 	walkIn({ 1 }, { [1] = true }, "Stilled")
+	check("lake: a victor alone is not sent to a relic that is no use to him", S[1].Player:GetAttribute("AsuraResult") == nil)
 	check("lake: a victor alone on the water starts nothing", log.Spawned == nil and S[1].Fight == nil and G.lake.State == "Stilled")
 	G.put(9, lakeGate.Trigger.Center, -4, 0)
 	api.updateGates()
@@ -856,8 +857,85 @@ do
 	check("lake: two victors start nothing", log.Spawned == nil and G.lake.State == "Stilled")
 	walkIn({ 1, 2 }, { [1] = true }, "Dormant")
 	check("lake: nothing starts on the sleeping lake", log.Spawned == nil)
+
+	-- 9 lifted the relic, 2 never did (24 Dec): 2 alone on the water starts nothing and is told why, once.
 	walkIn({ 2 }, {}, "Stilled")
-	check("lake: a newcomer alone still fights", log.Spawned and #log.Spawned.List == 1 and S[2].Fight == lakeGate.Id)
+	check("lake: without the relic nobody starts the fight alone", log.Spawned == nil and S[2].Fight == nil and G.lake.State == "Stilled")
+	check("lake: they are told what he waits for", S[2].Player:GetAttribute("AsuraResult") == "!RelicFirst")
+	S[2].Player:SetAttribute("AsuraResult", "")
+	api.updateGates()
+	check("lake: and only once", S[2].Player:GetAttribute("AsuraResult") == "")
+	G.put(9, lakeGate.Trigger.Center, -4, 0)
+	api.updateGates()
+	check("lake: once the relic's holder steps on, both fight", log.Spawned and #log.Spawned.List == 2 and S[2].Fight == lakeGate.Id and S[9].Fight == lakeGate.Id)
+
+	-- The win is the holder's. The helper is paid once, and the courts stay shut for them.
+	local Store = require("../src/server/ProfileStore")
+	local Profiles = require("../src/shared/ProfileSchema")
+	local data: { [string]: any } = {}
+	local db = { UpdateAsync = function(_self: any, key: string, fn: (any) -> any): any
+		local updated = fn(Store.Copy(data[key])); if updated then data[key] = Store.Copy(updated) end; return Store.Copy(updated)
+	end }
+	local store = Store.new(db, Profiles, { owner = "lake", now = function() return 1000 end, wait = function() end, attempts = 1, leaseSeconds = 180 })
+	assert(store:Load(2)); assert(store:Load(9))
+	local pay, id = World.Bosses.GrandmasterShen.Essence, "GrandmasterShen"
+	local function held(user: number) local souls = store:Souls(user); return souls.essence, souls.world.bosses[id] == true, souls.inventory.remembrances[id] ~= nil end
+	local start, startHolder = held(2), held(9)
+	G.store = store
+	api.endFight(lakeGate.Id, true)
+	local essence, won, token = held(9)
+	check("lake: the holder has the win, the pay and the remembrance", essence == startHolder + pay and won and token and S[9].Bosses[id] == true)
+	essence, won, token = held(2)
+	check("lake: the helper is paid", essence == start + pay)
+	check("lake: the helper is told how to win for themselves, the holder is not", S[2].Player:GetAttribute("AsuraResult") == "LakeHelped" and S[9].Player:GetAttribute("AsuraResult") == nil)
+	check("lake: but it is not their win", not won and not token and not S[2].Bosses[id] and store:Get(2).defeatedBosses[id] == nil)
+	check("lake: the Twins' gate stays shut for the helper and opens for the holder", not api.admits(S[2], gate) and api.admits(S[9], gate))
+	check("lake: the helper's mark is in the story, not among the beads", store:Souls(2).world.story["Helped" .. id] == true and next(store:Souls(2).world.minibosses) == nil)
+	check("lake: the save with the mark is valid", Store.ValidateSouls(store:Souls(2)))
+	assert(store:RecordBossDefeat(2, id, pay, true, true))
+	check("lake: helping again pays nothing", held(2) == start + pay)
+	assert(store:RecordBossDefeat(2, id, pay, true))
+	essence, won, token = held(2)
+	check("lake: a win of their own later is a win, without the same pay again", essence == start + pay and won and token)
+	assert(store:Load(3))
+	local before = held(3)
+	assert(store:RecordBossDefeat(3, id, pay, false, true))
+	check("lake: who did next to nothing is not paid for helping, and nothing is owed", held(3) == before and next(store:Souls(3).world.unpaidBosses) == nil
+		and store:Souls(3).world.story["Helped" .. id] == nil)
+	G.store = nil
+
+	-- A holder who wanders off locks nobody out: the relic lies on the altar again while he waits, and everyone lifts their own.
+	local altar = { FindFirstChild = function() return nil end }
+	local anchor = { Parent = altar, Position = V3.new(0, 0, 0), IsA = function() return true end }
+	local prompt = { Parent = anchor, Enabled = false, IsDescendantOf = function() return true end }
+	G.relics[prompt] = true
+	G.setup({ 2, 9 }, {})
+	G.lake.State, G.lake.Summoners = "Dormant", {}
+	G.put(2, anchor.Position); G.put(9, anchor.Position)
+	prompt.Enabled = true
+	check("lake: the first relic wakes him", api.takeRelic(9, prompt) and G.lake.State == "Summoning" and G.lake.Summoners[9] and not prompt.Enabled)
+	local function key(id: number) return S[id].Player:GetAttribute("AsuraLakeKey") == true end
+	check("lake: only whoever lifted it is led down to the water", key(9) and not key(2))
+	check("lake: nobody lifts it while he rises", not api.takeRelic(2, prompt))
+	G.lake.Since = -1000
+	api.updateGates()
+	check("lake: it lies there again once the lake is still", G.lake.State == "Stilled" and prompt.Enabled)
+	local since = G.lake.Since
+	check("lake: the next player lifts their own, and the lake stays as it is", api.takeRelic(2, prompt) and G.lake.Summoners[2] and G.lake.Summoners[9]
+		and G.lake.State == "Stilled" and G.lake.Since == since)
+	check("lake: twice is once", select(2, api.takeRelic(2, prompt)) == "LakeStirring")
+	G.put(2, lakeGate.Outside)
+	api.updateGates()
+	G.put(2, lakeGate.Trigger.Center)
+	api.updateGates()
+	check("lake: and may then fight alone", log.Spawned and #log.Spawned.List == 1 and S[2].Fight == lakeGate.Id and not prompt.Enabled)
+	check("lake: by then both are led there", key(9) and key(2))
+	api.endFight(lakeGate.Id, true)
+	check("lake: asleep again, it leads nobody", G.lake.State == "Dormant" and not key(9) and not key(2))
+	for _, path in { "ObjectiveController.luau", "FateThreadController.client.luau" } do
+		check("lake: " .. path .. " reads the lake only for a player with the key", string.find(src("src/client/Controllers/" .. path), 'if player:GetAttribute%("AsuraLakeKey"%) then [wW]orkspace:GetAttribute%(LakeRules%.StateAttribute%) else nil') ~= nil)
+	end
+	G.relics[prompt] = nil
 	G.setup({}, {})
 	G.lake.State, G.lake.Summoners = "Dormant", {}
 end

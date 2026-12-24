@@ -138,7 +138,7 @@ while true do
 	task.wait(0.25)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local lake = Workspace:GetAttribute(LakeRules.StateAttribute)
+	local lake = if player:GetAttribute("AsuraLakeKey") then Workspace:GetAttribute(LakeRules.StateAttribute) else nil
 	local _, goal = Fate.goal(Objectives.parseAltars(player:GetAttribute("AsuraBosses")), lake ~= nil and lake ~= "Dormant")
 	-- hidden while the Abbot's flashback holds the camera, and through the opening (its own thread is the moment)
 	if not root or not goal or Overworld.awayAt(root.Position.X, root.Position.Y, root.Position.Z) or Workspace:FindFirstChild("AsuraAbbotFlashback") or player:GetAttribute(Opening.Beat) ~= nil then

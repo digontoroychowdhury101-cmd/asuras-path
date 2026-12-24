@@ -17,6 +17,10 @@ PreStream.Range = 128 -- the same threshold as CharacterService.Teleport: a shor
 PreStream.Timeout = 5 -- seconds the engine may spend on one request
 PreStream.Poll = 0.05
 
+-- Set by OverworldService while Overworld.GroundFirst is on, else nil: asks for the ground at a place for a player and says whether it
+-- is written yet. Travel and waking ask it before they move anybody; the stream above only carries ground that exists.
+PreStream.Ground = nil :: ((userId: number, position: Vector3) -> boolean)?
+
 -- Seams for the Lune suite (tools/test_prestream.luau); in the game they are the engine's own calls.
 PreStream.Request = function(player: any, position: Vector3, timeout: number)
 	player:RequestStreamAroundAsync(position, timeout)

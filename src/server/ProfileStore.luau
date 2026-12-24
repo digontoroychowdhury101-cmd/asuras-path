@@ -959,7 +959,9 @@ end
 
 -- `credited` false (M2-03, creator 3 Dec: under a tenth of the damage) records the defeat, so progression moves,
 -- but grants no remembrance, materials or Essence. The remembrance can still come from a later credited victory.
-function Store.RecordBossDefeat(self: Engine, id: number, bossId: string, essence: number, credited: boolean?): (boolean, string?, { essence: number, materials: { [string]: number }, owed: boolean }?)
+-- helped: they fought beside the one whose win it is (Anselm's lake, without his relic). Paid once, marked in world.story; no win and no
+-- remembrance. A win of their own later brings both, but not the same pay again.
+function Store.RecordBossDefeat(self: Engine, id: number, bossId: string, essence: number, credited: boolean?, helped: boolean?): (boolean, string?, { essence: number, materials: { [string]: number }, owed: boolean }?)
 	if not identifier(bossId) or not integer(essence, 0, MAX_SAFE_INTEGER) then
 		return false, "Invalid boss record", nil
 	end
@@ -976,11 +978,14 @@ function Store.RecordBossDefeat(self: Engine, id: number, bossId: string, essenc
 			count += 1
 		end
 		local firstDefeat = not alreadyDefeated and count < MAX_WORLD_ENTRIES
-		if firstDefeat then
+		local win, mark = not helped or alreadyDefeated, "Helped" .. bossId
+		souls.world.story = souls.world.story or {}
+		local story = souls.world.story :: { [string]: boolean }
+		if firstDefeat and win then
 			bosses[bossId] = true
 		end
 		if credited == false then
-			if firstDefeat and not owed then
+			if firstDefeat and win and not owed then
 				local unpaidCount = 0
 				for _ in unpaidBosses do
 					unpaidCount += 1
@@ -992,7 +997,7 @@ function Store.RecordBossDefeat(self: Engine, id: number, bossId: string, essenc
 			return
 		end
 
-		Arsenal.award(souls.inventory, bossId)
+		if win then Arsenal.award(souls.inventory, bossId) end
 		local function pay()
 			local gems = { "CrimsonFireGem", "CelestialLightningGem", "AbyssalVoidGem" }
 			local otherBosses = if alreadyDefeated then count - 1 else count
@@ -1007,8 +1012,8 @@ function Store.RecordBossDefeat(self: Engine, id: number, bossId: string, essenc
 			paid = { essence = banked, materials = grants, owed = owed }
 		end
 		if firstDefeat or owed then
-			pay()
-			unpaidBosses[bossId] = nil
+			if not story[mark] then pay() end
+			if win then unpaidBosses[bossId] = nil else story[mark] = true end
 		end
 	end)
 	return ok, err, if ok then paid else nil

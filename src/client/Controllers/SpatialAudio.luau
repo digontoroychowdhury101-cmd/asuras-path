@@ -220,14 +220,18 @@ function Audio.at(key: string, position: Vector3, volume: number?, looped: boole
 	if s then sources[s] = p else p:Destroy() end
 	return s
 end
--- Fetches keys' clips in the background, so a sound's first play starts on time (a cold clip loads 0.8 s late).
+-- Fetches keys' clips in the background and keeps one silent Sound of each, so every play starts on time: a cold clip comes up to
+-- 0.9 s late, and one that nothing holds went cold again within 8 s (heavy blows on Voss, film of version 846, 24 Dec).
+local kept: {[string]: Sound} = {}
 function Audio.preload(keys: {string})
 	local sounds = {}
 	for _, key in keys do
 		local id = Audio.id(key)
-		if id ~= "" then
+		if id ~= "" and not kept[id] then
 			local s = Instance.new("Sound")
-			s.SoundId = id
+			s.Name, s.SoundId = "Kept_" .. key, id
+			s.Parent = SoundService
+			kept[id] = s
 			table.insert(sounds, s)
 		end
 	end

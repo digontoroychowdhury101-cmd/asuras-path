@@ -19,6 +19,12 @@ do
 	local ok, on = pcall(function() return (workspace :: any):GetAttribute("AsuraFarArenas") end)
 	Overworld.FarArenas = ok and on == true
 end
+-- Your own ground first: the ground under whoever is joining, travelling or waking is written before everything else, then the land
+-- round every player. Read once like the switch above, and off until it has been measured.
+do
+	local ok, on = pcall(function() return (workspace :: any):GetAttribute("AsuraGroundFirst") end)
+	Overworld.GroundFirst = ok and on == true
+end
 Overworld.Root = "Map_Overworld"
 -- Region transitions blend over this many studs centred on each shared border.
 Overworld.Blend = 200
@@ -556,7 +562,8 @@ if Overworld.FarArenas then
 			Outside = at(-2134, 376, -4720, -90),
 			Threshold = at(X, F + 3, Z + HALF + 30, 0),
 			Inside = at(X, F + 3, Z + HALF - 14, 0),
-			Trigger = { Center = v(X, F + 20, Z), Size = v(HALF * 2 - 6, 100, HALF * 2 - 6) },
+			-- The whole arena, to its edge: a runner covers 2.4 studs between two checks, and one seen between edge and trigger never starts it.
+			Trigger = { Center = v(X, F + 20, Z), Size = v(HALF * 2, 100, HALF * 2) },
 			Muster = { Center = v(X, F + 15, Z + HALF + 32), Size = v(70, 40, 60) },
 			Place = { Center = v(X, F + 200, Z), Size = v(1600, 900, 1600) },
 		},
