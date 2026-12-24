@@ -740,11 +740,11 @@ do
 	local baize, nb = ledger("assets/animations/venerable_baize/published.json", "id")
 	check("Skarn's ledger holds his 26 clips (flight, attacks, reactions)", nwy == 26, nwy)
 	check("Baize's ledger holds his 30 clips (15 per phase)", nb == 30, nb)
-	check("the ledgers hold 61 Zhao, 50 Ox, 64 Shen, 27 Wu and 21 Titan clips", nz == 61 and no == 50 and ns == 64 and nw == 27 and nt == 21,
+	check("the ledgers hold 61 Zhao, 50 Ox, 72 Shen, 27 Wu and 21 Titan clips", nz == 61 and no == 50 and ns == 72 and nw == 27 and nt == 21,
 		string.format("%d %d %d %d %d", nz, no, ns, nw, nt))
 	local total = 0
 	for _ in bound do total += 1 end
-	check("the shared folder binds 279 clips, no duplicates", total == 279 and dupes == 0, total)
+	check("the shared folder binds 287 clips, no duplicates", total == 287 and dupes == 0, total)
 	for label, list in { Zhao = zhao, Ox = ox, Shen = shen, Wu = wu, Titan = titan, Skarn = wyrm, Baize = baize } do
 		local missing, wrong = 0, 0
 		for name, id in list do

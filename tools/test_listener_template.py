@@ -90,12 +90,17 @@ local function build(at, size, hidden, spoil, library)
 	return ok, tostring(text), library
 end
 
+local LEGS = { "Sk_LeftLowerLeg", "Sk_LeftUpperLeg", "Sk_RightLowerLeg", "Sk_RightUpperLeg" }
+local function legless(m) for _, b in m:GetDescendants() do if table.find(LEGS, b.Name) then b:Destroy() end end end -- as Roblox does it: no vertex, no bone
+local Skirt = Scene.load("src/shared/ListenerClothData.luau", {})
+
 for name, case in {
 	["as the 3D Importer does it"] = { CF.new(12, 5, -3) * CF.Angles(0, math.pi, 0), 1, true },
 	["straight, bones in the mesh"] = { CF.new(), 1, false },
 	["quarter turned and 2.5 times his size"] = { CF.new(-40, 0, 8) * CF.Angles(0, math.pi / 2, 0), 2.5, true },
+	["as film 294 got him, without the four empty bones"] = { CF.new(4, 1, 9) * CF.Angles(0, math.pi, 0), 1, true, legless },
 } do
-	local ok, text, library = build(case[1], case[2], case[3])
+	local ok, text, library = build(case[1], case[2], case[3], case[4])
 	local t = library:FindFirstChild(%s)
 	check(name .. ": built", ok and t ~= nil and string.find(text, "BUILT", 1, true), text)
 	if not t then continue end
@@ -110,17 +115,29 @@ for name, case in {
 	check(name .. ": 15 pieces where the checked model has them", n == 15 and worst < 0.001, n .. " pieces, " .. worst)
 	local skirt = t:FindFirstChild(BODY.robe)
 	check(name .. ": the skirt is skinned, on the root and lined", skirt:GetAttribute("AsuraSkinned") == "true" and skirt:GetAttribute("AsuraBone") == "HumanoidRootPart" and skirt.DoubleSided == true)
+	local has, off = {}, 0
+	for _, b in t:GetDescendants() do
+		if b:IsA("Bone") then has[b.Name] = (has[b.Name] or 0) + 1; off = math.max(off, (world(b).Position - V(BODY.bones[b.Name])).Magnitude) end
+	end
+	local lost = {}
+	for _, b in Skirt.bones do if has[b.name] ~= 1 then table.insert(lost, b.name) end end -- what BossCloth looks for, or it waits for ever
+	for _, limb in Skirt.limbs do if has["Sk_" .. limb] ~= 1 then table.insert(lost, "Sk_" .. limb) end end
+	check(name .. ": every bone the cloth asks for is there once, in its place", #lost == 0 and off < 0.001, table.concat(lost, ", ") .. " " .. off)
 	local root = t:FindFirstChild("RootPart")
 	check(name .. ": its bones' part is hidden and jointed", (root ~= nil) == case[3] and (not root or root.Transparency == 1 and skirt:FindFirstChildOfClass("Motor6D") ~= nil))
-	local again, why = build(case[1], case[2], case[3], nil, library)
+	local again, why = build(case[1], case[2], case[3], case[4], library)
 	check(name .. ": a second one is refused", not again and string.find(why, "already", 1, true), why)
 end
 for want, spoil in {
 	["Listener_LeftHand"] = function(m) local p = m:FindFirstChild("Listener_LeftHand"); if p then p.Name = "Hand.001" end end,
 	["stiff pieces"] = function(m) local p = m:FindFirstChild("Listener_Head"); if p then p.CFrame *= CF.new(0, 0.05, 0) end end,
 	["RoughnessMapContent"] = function(m) local p = m:FindFirstChild("Listener_RightFoot"); if p then p:FindFirstChildOfClass("SurfaceAppearance").RoughnessMapContent = { Uri = "" } end end,
-	["70 of his 71 bones"] = function(m) for _, b in m:GetDescendants() do if b.Name == "Cl_Robe_S0_2" then b:Destroy() end end end,
+	["missing bone Cl_Robe_S0_2, which carries"] = function(m) for _, b in m:GetDescendants() do if b.Name == "Cl_Robe_S0_2" then b:Destroy() end end end,
 	["in place or size"] = function(m) local p = m:FindFirstChild(BODY.robe); if p then p.Size *= 1.1 end end,
+	["Listener_Head has no ColorMapContent; missing bone Cl_Robe_S0_2"] = function(m) -- two faults, one answer
+		for _, b in m:GetDescendants() do if b.Name == "Cl_Robe_S0_2" then b:Destroy() end end
+		local p = m:FindFirstChild("Listener_Head"); if p then p:FindFirstChildOfClass("SurfaceAppearance").ColorMapContent = { Uri = "" } end
+	end,
 } do
 	local ok, why, library = build(CF.new(3, 0, 0), 1, true, spoil)
 	check("refused, and says " .. want, not ok and string.find(why, "STOP", 1, true) and string.find(why, want, 1, true), why)

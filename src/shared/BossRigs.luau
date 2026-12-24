@@ -146,6 +146,11 @@ function Rigs.apply(actor: Model, def: Def): (boolean, string?)
 		constraints[joint.Bone] = constraint
 		rest[joint.Bone] = parent * constraint.Attachment0.CFrame * constraint.Attachment1.CFrame:Inverse()
 	end
+	-- (24 Dec 2026) Roblox scales a figure as it enters the world and puts every rig attachment back to the stock points: the Monk's shoulder went from
+	-- 0.561 to 0.972 and his arms stood 0.4 out of their sockets (measured in Play). An ordinary foe gets his joints before he is parented
+	-- (CharacterService), so for him that is switched off; his size and hip height stay the same. A boss already stands in the world here.
+	local humanoid = actor:FindFirstChildOfClass("Humanoid")
+	if humanoid and actor.Parent == nil then humanoid.AutomaticScalingEnabled = false end
 	for _, joint in def.Joints do
 		local at = CFrame.new(joint.At * scale)
 		local constraint = constraints[joint.Bone]

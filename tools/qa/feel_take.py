@@ -68,7 +68,8 @@ workspace:GetAttributeChangedSignal("FeelScene"):Connect(function()
 			e.Pace = 1
 		end)
 	elseif scene ~= "moving" then
-		foe = C.SpawnEnemy({ Name = "FeelFoe", Weapon = "Unarmed", CFrame = CFrame.lookAt(at + Vector3.new(0, 3, 0), at + Vector3.new(0, 3, 6)) })
+		local real = scene == "finish" and W.Mobs.SaltRoadBandit -- how a foe ends is judged on a real one, not on the bare dummy
+		foe = C.SpawnEnemy({ Name = "FeelFoe", Weapon = if real then real.Weapon else "Unarmed", Definition = real and real.Id or nil, Stats = real and real.Stats or nil, BodyColor = real and real.BodyColor or nil, CFrame = CFrame.lookAt(at + Vector3.new(0, 3, 0), at + Vector3.new(0, 3, 6)) })
 	end
 	if scene == "bulwark" then
 		local twins = W.Bosses.TwinSentinels

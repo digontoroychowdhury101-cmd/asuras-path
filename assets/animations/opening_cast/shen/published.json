@@ -89,6 +89,30 @@
     "length": 2.133333,
     "slot": "GrandmasterShen_P1_HesitantMoon"
   },
+  "GrandmasterShen_P1_HitHeavyBack": {
+    "id": "rbxassetid://138677621435127",
+    "keyframes": 23,
+    "length": 0.733333,
+    "slot": "GrandmasterShen_P1_HitHeavyBack"
+  },
+  "GrandmasterShen_P1_HitHeavyFront": {
+    "id": "rbxassetid://123086200858451",
+    "keyframes": 22,
+    "length": 0.733333,
+    "slot": "GrandmasterShen_P1_HitHeavyFront"
+  },
+  "GrandmasterShen_P1_HitHeavyLeft": {
+    "id": "rbxassetid://123998360590314",
+    "keyframes": 23,
+    "length": 0.733333,
+    "slot": "GrandmasterShen_P1_HitHeavyLeft"
+  },
+  "GrandmasterShen_P1_HitHeavyRight": {
+    "id": "rbxassetid://127468349778184",
+    "keyframes": 23,
+    "length": 0.733333,
+    "slot": "GrandmasterShen_P1_HitHeavyRight"
+  },
   "GrandmasterShen_P1_HitLightBack": {
     "id": "rbxassetid://87334008559944",
     "keyframes": 15,
@@ -126,8 +150,8 @@
     "slot": "GrandmasterShen_P1_PostureBreak"
   },
   "GrandmasterShen_P1_PrayerBeads": {
-    "id": "rbxassetid://87296380899276",
-    "keyframes": 64,
+    "id": "rbxassetid://137933261879637",
+    "keyframes": 63,
     "length": 2.1,
     "slot": "GrandmasterShen_P1_PrayerBeads"
   },
@@ -281,6 +305,30 @@
     "length": 1.7999999523162842,
     "slot": "GrandmasterShen_P2_GuardLoop"
   },
+  "GrandmasterShen_P2_HitHeavyBack": {
+    "id": "rbxassetid://107968465399935",
+    "keyframes": 23,
+    "length": 0.733333,
+    "slot": "GrandmasterShen_P2_HitHeavyBack"
+  },
+  "GrandmasterShen_P2_HitHeavyFront": {
+    "id": "rbxassetid://99529608437732",
+    "keyframes": 23,
+    "length": 0.733333,
+    "slot": "GrandmasterShen_P2_HitHeavyFront"
+  },
+  "GrandmasterShen_P2_HitHeavyLeft": {
+    "id": "rbxassetid://91107021456771",
+    "keyframes": 23,
+    "length": 0.733333,
+    "slot": "GrandmasterShen_P2_HitHeavyLeft"
+  },
+  "GrandmasterShen_P2_HitHeavyRight": {
+    "id": "rbxassetid://80950873724116",
+    "keyframes": 23,
+    "length": 0.733333,
+    "slot": "GrandmasterShen_P2_HitHeavyRight"
+  },
   "GrandmasterShen_P2_HitLightBack": {
     "id": "rbxassetid://106236987843281",
     "keyframes": 15,
@@ -312,7 +360,7 @@
     "slot": "GrandmasterShen_P2_Idle"
   },
   "GrandmasterShen_P2_PhantomDrift": {
-    "id": "rbxassetid://71642365879793",
+    "id": "rbxassetid://117157168423370",
     "keyframes": 60,
     "length": 2.0,
     "slot": "GrandmasterShen_P2_PhantomDrift"

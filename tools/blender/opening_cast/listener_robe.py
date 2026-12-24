@@ -186,6 +186,18 @@ def weights(V, piece, wide, key, parts, level):
             bone = np.array([[parts[key[p, c, r]].get("bone", 1) for r in range(len(level))] for c in range(n_)])
             J[ids, n] = bone[c0 + dc, r0[ids] + dr]
             W[ids, n] = (fc if dc else 1 - fc) * (fr[ids] if dr else 1 - fr[ids])
+    return once(J, W)
+
+
+def once(J, W):
+    """No point names a bone twice: the top row's columns are all the hips, and Roblox does not add two entries of one bone (his first film, 24 Dec 2026)."""
+    J, W = J.copy(), W.copy()
+    for n in range(1, J.shape[1]):
+        for m in range(n):
+            same = (J[:, n] == J[:, m]) & (W[:, n] > 0)
+            W[same, m] += W[same, n]
+            W[same, n] = 0
+    J[W == 0] = 0
     return J, W
 
 

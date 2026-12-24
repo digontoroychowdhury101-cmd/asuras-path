@@ -45,6 +45,7 @@ Source: `outputs/research/asuras-path-development/story-decisions.md` section 1.
 6. That makes six sovereigns: the Abbot, the frost beast, the colossus, the Oracle, the Twin Sentinels and the wyrm.
 7. The seventh died later, unchained and unmourned. It had shared their table, so their six chains hold it too. The ferryman counted six chains around its heart and sent it back in a borrowed body. That is the Emissary, the player.
 8. Lay the six to rest and the chains fall silent. Then the seventh chooses. Cross: the seventh seat stays empty. Remain: the Emissary takes the seat and carries their names.
+9. (Added 24 December 2026, approved by the creator.) Skarn paid with his human shape and became the weather itself. One of his bolts struck the gate of the Twin Sentinels; Voss caught it and has held it, frozen, ever since. Voss has one bolt, Skarn has the whole sky.
 
 The count, so later lines agree:
 - Seven disciples sat at the table. Six were eaten: Drust, Cairn, Hester, Voss, the Bulwark and Skarn. The seventh is the Emissary.

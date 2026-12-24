@@ -89,7 +89,7 @@ def export(game, split, cloth, clips, out, maps):
     piece, g = meshes(game)
     assert len(piece) == 15 and ROBE in piece, sorted(piece)
     P, N, uv, F = piece[ROBE]
-    J, W, off = robe.carry(P, F, V, J0, W0)
+    J, W, off = robe.carry(P, F, V, *robe.once(J0, W0))
     assert off.max() < 0.12 and np.allclose(W.sum(1), 1, atol=1e-3), off.max()
     worst = {}
     for name, D in moves(cloth, clips).items():

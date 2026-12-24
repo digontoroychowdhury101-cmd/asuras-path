@@ -1,7 +1,8 @@
 --!nonstrict
 -- Studio only, injected by tools/qa/listener_take.py for one Play, never saved: what Combat's trial stage does not do.
 -- Workspace attribute ListenerOp, a word and a number: "six" stands six thinking Monks round the player, "still" one without a mind 14 studs ahead, "weak" leaves the
--- standing Monk a sixth of his health, "gone" takes them all away. ListenerHold: the player is healed whenever half his health is gone.
+-- standing Monk a sixth of his health, "gone" takes them all away, "home" brings
+-- the player to his post on the Bell Terrace road (Fo01_A). ListenerHold: the player is healed whenever half his health is gone.
 -- monk_take's stage clears every Monk while AsuraFoeTrial is "", so the film sets it to a word the trial does not know ("showing").
 if not game:GetService("RunService"):IsStudio() then return end
 local Players = game:GetService("Players")
@@ -38,6 +39,11 @@ workspace:GetAttributeChangedSignal("ListenerOp"):Connect(function()
 	elseif op == "weak" then
 		for _ = 1, 50 do if #monks() > 0 then break end task.wait(0.1) end -- ordered while he rises
 		for _, m in monks() do m[2].Fighter.ActiveHP = m[2].Fighter.MaxHP / 6 end
+	elseif op == "home" then
+		local post = World.spawnById("Fo01_A").Placement
+		local to = Vector3.new(post.X, post.Y + 3, post.Z)
+		pcall(player.RequestStreamAroundAsync, player, to, 8)
+		C.Teleport(C.GetEntityByModel(player.Character), CFrame.new(to))
 	elseif op == "gone" then
 		for _, m in monks() do C.DespawnEnemy(m[1]) end
 	end

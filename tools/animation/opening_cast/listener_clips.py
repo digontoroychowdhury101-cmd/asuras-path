@@ -193,6 +193,42 @@ def death():
                 notes="Rocked back a step, down on both knees, sinks onto his heels; held while the body topples and burns away.")
 
 
+FALL, JOIN = 2.2, 0.54                      # how long the whole fall lasts, and the moment of death() it kneels in when the finish hands him over
+
+
+def fall():
+    # For the second upload: death() ends on his heels and stays there until he burns away at 2.6 s. The same fall to the knees, a breath in which
+    # he still listens, then he goes down over his own thighs, forehead and forearms on the stone, as he bowed every morning of his life.
+    # FighterAnimations joins a finished man at 60% of the clip, so at 0.6 * FALL he kneels exactly as death() does at JOIN, where
+    # Deathblow_Victim already ends: that clip needs no second version.
+    kneel, lf, rf, pitch, down = knees()
+    old = death()
+    joined = {n: old.channel(n, JOIN) for n in old.base}         # the very pose Deathblow_Victim ends in
+    at = lambda t, c, e: (t, dict(c, lf=lf + (pitch,), rf=rf + (pitch,), **down), e)
+    keys = [k for k in old.keys if k[0] <= 0.5] + [
+        at(0.86, {"chest": (-19, 0, 5), "neck": (-2, -6, 14), "pel": kneel(11), "rh": (0.74, -1.72, -0.5), "lh": (-0.74, -1.77, -0.45)}, "inout"),
+        (0.6 * FALL, joined, "inout"),
+        at(1.6, {"chest": (-56, 0, 6), "neck": (6, 0, 6), "pel": kneel(32), "pelR": (-11, 0, 0), "rh": (0.92, -2.2, -1.65), "lh": (-0.94, -2.25, -1.5)}, "in"),
+        at(1.98, {"chest": (-92, 0, 5), "neck": (-4, 0, 5), "pel": kneel(52), "pelR": (-22, 0, 0), "rh": (0.8, -2.88, -2.1), "lh": (-0.86, -2.9, -1.9)}, "inout"),
+        at(FALL, {"chest": (-95, 0, 7), "neck": (-6, 0, 9), "pel": kneel(53), "pelR": (-23, 0, 0), "rh": (0.82, -2.9, -2.07), "lh": (-0.90, -2.92, -1.85)}, "settle")]
+    return Clip("Monk_Fall", FALL, keys, priority="Action4", slot=SLOT + "Death", feet_free=[(0.0, FALL)],
+                notes="Down on both knees, a breath, then over his thighs with his forehead on the stone; stays there while he burns away.")
+
+
+def step_away():
+    # Combat's StepAway (24 Dec): 0.22 s, straight back, 3.5 studs between exchanges or 14 when a heavy has hurt him. So no counted step: one push
+    # off the front foot, low and flat, and he is there with his guard up and his weight on the back foot.
+    lf, rf = (-0.45, -0.55, 0, -14, 0), (0.6, 0.5, 0, 30, 0)
+    guard = {"rh": (0.14, 1.12, -0.72), "lh": (-0.16, 1.05, -0.86), "relb": (0.3, -1, -0.2), "lelb": (-0.3, -1, -0.2), "rflex": 10, "lflex": 10, "neck": (10, 0, 0)}
+    keys = [(0.0, pose(lf=lf, rf=rf), "linear"),
+            (0.05, {"pel": (0.0, -0.44, 0.03), "chest": (-16, 6, 0), "rh": (0.34, 0.92, -0.95), "lh": (-0.3, 0.92, -1.15), "lf": (-0.45, -0.85, 0, -14, -16), "rf": (0.6, 0.75, 0.08, 30, 0)}, "snap"),
+            (0.12, dict(guard, pel=(0.0, -0.56, 0.22), chest=(-8, 2, 0), lf=(-0.42, -1.45, 0.07, -10, -14), rf=(0.6, 1.0, 0.06, 30, 4)), "linear"),
+            (0.18, {"pel": (0.02, -0.63, 0.32), "chest": (-14, 4, 0), "lf": (-0.44, -0.95, 0.04, -14, -6), "rf": (0.6, 0.82, 0, 30, 0)}, "out"),
+            (0.22, {"pel": (0.03, -0.66, 0.34), "chest": (-16, 4, 0), "lf": (-0.45, -0.7, 0, -14, 0), "rf": (0.6, 0.72, 0, 30, 0)}, "settle")]
+    return Clip("Monk_StepAway", 0.22, keys, priority="Action2", slot=SLOT + "StepAway", feet_free=[(0.0, 0.22)],
+                notes="One low push back off the front foot, guard up as he lands, weight behind. Same clip for 3.5 and 14 studs.")
+
+
 def executed():
     # Finished: beaten down onto both knees, thrown back as the blow goes through his chest (the attacker's lands at 0.55 s), then
     # folding into the kneel where death() is at 0.54 s, because the game joins his fall there.
@@ -359,7 +395,7 @@ def library():
     if hasattr(M, "bead_lead"):                                  # Player feel's tells
         own["Monk_BeadLead"] = nudged(M.bead_lead(), 0.15, 0.42, rh=(0.03, -0.10, -0.24), lh=(-0.03, -0.10, -0.22))
         own["Monk_OpenOver"] = nudged(M.open_over(), 0.10, 0.30, rh=(0.12, 0.0, -0.20))
-    clips = [lean_in(own.get(c.name, c)) for c in M.library()] + [executed(), last(), hurt(), hurt_walk()]
+    clips = [lean_in(own.get(c.name, c)) for c in M.library()] + [executed(), last(), hurt(), hurt_walk()] + [fall(), step_away()]     # the last two wait for a second upload yes
     for c in clips:
         c.slot = SLOT + c.slot.split(".")[1]
     return clips

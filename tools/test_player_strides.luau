@@ -424,6 +424,73 @@ do -- Jump on the spot and land; then jump again in the air; then step off a ker
 	check("a slide shows the slide, not a sprint", s.Shown() and s.Shown().Key == "Slide")
 	s.Attrs.AsuraMoving = nil
 end
+do -- A slide up and down the lobby's stairs (film of save 839: going up, his legs were gone in the steps).
+	local s = scene()
+	local flat = floorAt
+	local rise = 0
+	floorAt = function(_x, z) return math.floor(-z / 1.5) * rise end
+	local function deepest(up)
+		rise = up
+		s.Attrs.AsuraMoving = "Sliding"
+		local worst = 0
+		for i = 1, 90 do
+			local z = s.Root.Position.Z
+			local at = V3.new(0, HIP - 0.6 + (-z / 1.5 - 0.5) * rise, z) -- his root rides the line of the steps, lowered as MovementController lowers it
+			s.Root.CFrame, s.Root.Position = CF.new(at), at
+			s.Frame(1 / 60, V3.new(0, 0, -40))
+			local back = V3.new(0, 0, 40 / 60) -- physics has moved the root since the write
+			if i > 40 then
+				for _, chain in CHAIN do
+					local foot = s.World(chain)
+					local toe = foot * V3.new(0, -0.156, -0.5) + back
+					worst = math.max(worst, floorAt(0, toe.Z) - toe.Y)
+				end
+			end
+		end
+		return worst
+	end
+	local level, up, down = deepest(0), deepest(0.8), deepest(-0.8)
+	print(string.format("a slide's toes under the ground: level %.2f, up the stairs %.2f, down them %.2f studs", level, up, down))
+	check("a slide up the stairs lies along them", up < level + 0.5, up)
+	check("and down them no deeper than level feet would", down < 0.4, down)
+	check("the body is level again on level ground", (function() deepest(0); return s.Actor.Pose.Tilt == 0 end)(), s.Actor.Pose.Tilt)
+	floorAt = flat
+end
+do -- Wet ground carries him on after a sprint (MovementController marks it): he brakes at once and his feet glide with him.
+	local s = scene()
+	for _ = 1, 60 do s.Frame(1 / 60, V3.new(0, 0, -33.6)) end
+	s.Attrs.AsuraSlipping = true
+	local shown, speed = {}, 33.6
+	for i = 1, 16 do
+		s.Frame(1 / 60, V3.new(0, 0, -speed))
+		speed *= math.exp(-1 / 60 / 0.075)
+		shown[i] = s.Shown() and s.Shown().Key
+	end
+	check("a slip shows the brake from its first frame, no other gait", #shown == 16 and table.concat(shown) == string.rep("Stop", 16), table.concat(shown, " "))
+	check("and the ground holds no foot meanwhile", s.Actor.Pose.Weight == 0, s.Actor.Pose.Weight)
+	s.Attrs.AsuraSlipping = nil
+	for _ = 1, 12 do s.Frame(1 / 60, V3.zero) end
+	check("standing again, it does", s.Actor.Pose.Weight == 1, s.Actor.Pose.Weight)
+	for _ = 1, 40 do s.Frame(1 / 60, V3.zero) end
+	check("and the brake is not played twice", s.Shown() == nil)
+	-- Cut short at an edge: he is still quick, but nobody steers him, so he goes on braking instead of running a few steps.
+	s = scene()
+	for _ = 1, 60 do s.Frame(1 / 60, V3.new(0, 0, -33.6)) end
+	player.Character, s.Humanoid.MoveDirection = s.Actor.Model, V3.zero
+	s.Attrs.AsuraSlipping = true
+	for _ = 1, 3 do s.Frame(1 / 60, V3.new(0, 0, -24)) end
+	s.Attrs.AsuraSlipping = nil
+	local seen = ""
+	for i = 1, 8 do
+		s.Frame(1 / 60, V3.new(0, 0, -math.max(20 - i * 4, 0)))
+		seen ..= s.Shown() and s.Shown().Key or "none"
+	end
+	check("a slip cut short stays a brake", seen == string.rep("Stop", 8), seen)
+	s.Humanoid.MoveDirection = V3.new(0, 0, -1)
+	for _ = 1, 6 do s.Frame(1 / 60, V3.new(0, 0, -22.4)) end
+	check("and steering again runs at once", s.Shown() and s.Shown().Key == "Run", s.Shown() and s.Shown().Key)
+	player.Character = nil
+end
 do -- Without the clips: the stock movement, on its own legs at a run, and FootStep's steps below it.
 	reviewed = false
 	for _, slot in Catalog.Player do slot.Custom = nil end

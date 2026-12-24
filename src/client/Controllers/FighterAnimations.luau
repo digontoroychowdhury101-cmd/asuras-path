@@ -593,6 +593,18 @@ local function carried(actor: Actor, state: string, planar: Vector3, dt: number)
 		body(actor, "Slide", 0.1)
 		return true
 	end
+	-- Wet ground carries him on after he let go of a sprint: he brakes from that moment, not once he has slowed down.
+	if actor.Model:GetAttribute("AsuraSlipping") then
+		actor.Brisk, actor.Ground = 0, planar -- the smoothed travel would still call him running once the brake is over
+		body(actor, "Stop", 0.06)
+		return true
+	end
+	-- A brake once begun is kept while nobody steers him, or a slip cut short at an edge would show a few steps of running in it.
+	if actor.BodyKey == "Stop" and actor.Body and actor.Body.IsPlaying and actor.Model == Players.LocalPlayer.Character
+		and humanoid and humanoid.MoveDirection.Magnitude < 0.05 then
+		actor.Brisk = 0
+		return true
+	end
 	if speed > MOVING_SPEED then
 		local scale = actor.Model:GetScale()
 		local pick = 1
@@ -1215,9 +1227,10 @@ function Animations.Update(self: any, dt: number)
 			-- A clip that owns the legs (a swing, a dodge, a hit) steps for itself; a guard is arms and chest, and so is Last, so it walks.
 			local busy = current.Action and current.Action.IsPlaying and current.ActionKey ~= "Guard" and current.ActionKey ~= "Last" and string.sub(current.ActionKey or "", 1, 11) ~= "GuardImpact"
 			pose:SetStride(if STANDING[state] and not busy then current.Stride else nil)
-			if current.BodyKey == "Slide" or current.BodyKey == "Jump" or current.BodyKey == "Fall" then
-				pose:SetFeet(false) -- the slide and the jump own their legs; the ground takes them back on landing
+			if current.BodyKey == "Slide" or current.BodyKey == "Jump" or current.BodyKey == "Fall" or model:GetAttribute("AsuraSlipping") then
+				pose:SetFeet(false) -- the slide and the jump own their legs, and on wet ground both feet glide; the ground takes them back after
 			end
+			pose:SetSliding(current.BodyKey == "Slide")
 			local stock = false
 			if not current.Definition and not current.BodyKey and entity.Humanoid then
 				local aloft = AIRBORNE[entity.Humanoid:GetState()] == true

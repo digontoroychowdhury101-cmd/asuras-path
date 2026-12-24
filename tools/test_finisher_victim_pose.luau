@@ -256,6 +256,30 @@ do
 end
 
 -------------------------------------------------------------------------------------------------
+-- A2. A foe without clips of his own (film of 24 Dec: he stood up stiff before he tipped over) falls with a lent one. The server
+-- keeps his Animator running by the same lookup, so every foe a player can fell must find one.
+-------------------------------------------------------------------------------------------------
+
+do
+	for id in require("../src/shared/WorldDefinitions").Mobs do
+		local fall = Catalog.character(id, "Death")
+		check("A2-01 " .. id .. " has a fall on Roblox", fall and fall.Custom)
+	end
+	check("A2-02 only the fall is lent", Catalog.character("SaltRoadBandit", "Idle") == nil and Catalog.character(nil, "Death") == nil)
+	local s = scene(Catalog, "SaltRoadBandit")
+	finished(s, 0)
+	local at, what = runExecution(s, EXECUTION_FRAMES)
+	check("A2-03 through the execution only the victim clip plays", at == nil, at and (("frame %d: %s"):format(at, what)))
+	s.Fighter.State, s.Fighter.StateStart, s.Fighter.StateEnd = "KO", clock, math.huge
+	s.Publish()
+	s.Frame()
+	local fall = Catalog.character("SaltRoadBandit", "Death").Custom
+	local track = s.Tracks[fall]
+	check("A2-04 then he falls from his knees, and nothing else plays", list(playingIds(s)) == fall and track.TimePosition >= 0.5 * track.Length, list(playingIds(s)))
+	s.State:Destroy()
+end
+
+-------------------------------------------------------------------------------------------------
 -- B. A body with no Death clip (a player finished in a duel), killed by the finish
 -------------------------------------------------------------------------------------------------
 

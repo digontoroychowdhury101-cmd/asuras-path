@@ -62,6 +62,7 @@ Sheets: 1 Anselm and the Sundered Host · 2 The Twin Sentinels · 3 Drust · 4 C
 3. They still keep the gate: "what the first lays down, the second takes up" (the carving, `NarrativeCatalog.luau:55`).
 4. Voss is a tall officer with a lightning glaive ("Marshal Voss's lightning glaive", `ArsenalCatalog.luau:80`). The Bulwark wears a chained bull-skull helm with furnace eyes and carries a spiked tower shield and a chained block maul (`PROPOSAL.md`, verification notes).
 5. They paid with "being two" (`ArsenalCatalog.luau:95`). When one falls, the other takes up its partner's attacks (`BossDuo.luau:68`).
+6. **The held bolt (canon since 24 December 2026, approved by the creator).** The bolt that struck his gate was Skarn's. Voss caught it in his fist and has never let go, so it still stands frozen between the clouds and his hand, and he has fought on borrowed lightning ever since; Lightning Spear and Thunder Quickstep come from it. He swore to hold up a pillar of heaven, and this looks like he is doing just that. Voss has one bolt; Skarn has the whole sky (sheet 6, point 6). It is his sign: every picture, effect and entrance of his shows it. His look is still open; the creator picks from paintings.
 
 **Voice direction**
 - Voss: a man in his forties. A clipped, carrying tenor-baritone that is used to the parade ground. Quick, with no wasted syllable. Plain soldier's English with no accent. He never sounds cruel or smug; he is doing his post. Adjectives: *clipped, dutiful, bright*.
@@ -210,6 +211,7 @@ A woman in her fifties. A low alto, very close to the microphone, almost a whisp
 3. His name is one of seven cut in the slate at the Stair post (`WitnessBirds.luau:124`; story doc 4.6).
 4. The chained rocks on the climb are pillar shards (stage 7), so the player climbs past chains to a chained wyrm (story doc 4.6).
 5. What he wants is unspoken. As he falls, a man-sized figure kneels where his head comes down (story doc 4.0.1).
+6. **The weather itself (canon since 24 December 2026, approved by the creator).** Skarn gave up his human shape and became the weather itself: lightning, wind and rain. The bolt that Voss caught at his gate was his (sheet 2, point 6). Voss has one bolt, Skarn has the whole sky, and Skarn is much stronger. He comes last in the guided order. How his fight shows wind and rain is a plan the creator sees before anything is built.
 
 **Vocal palette (he does not speak)**
 - Breath: storm air drawn through iron scales, with wind whistling through holes in his wings on every inhale.

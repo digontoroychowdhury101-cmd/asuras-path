@@ -133,6 +133,14 @@ for i, p in Skirt.particles do
 	if not p.pin then check("Monk's skirt: point " .. i .. " moves a bone of its own", Skirt.bones[p.bone + 1] ~= nil and string.sub(Skirt.bones[p.bone + 1].name, 1, 3) == "Cl_") end
 end
 
+-- Roblox would put his joints back as he enters the world, so a body dressed before that keeps its own; one that stands there already is left alone.
+do
+	local early, late, world = rig(Monk), rig(Monk), Instance.new("Folder")
+	late.Parent = world
+	check("Monk dressed before he enters the world", Rigs.apply(early, Monk) and early:FindFirstChildOfClass("Humanoid").AutomaticScalingEnabled == false)
+	check("a boss dressed where he stands", Rigs.apply(late, P1) and late:FindFirstChildOfClass("Humanoid").AutomaticScalingEnabled ~= false)
+end
+
 -- A group of them shares one budget (BossCloth.share): three full, three at half rate, the rest and the far ones at rest; two side by side never take turns.
 check("Monk's skirt: marked as a crowd's, Shen's is not", Skirt.crowd == true)
 local Cloth = Scene.load("src/client/Controllers/BossCloth.luau", { game = { GetService = function() return { WaitForChild = function() return { Shared = {} } end } end },
@@ -162,6 +170,15 @@ do
 	check("resting skirt: a fold keeps its place on the hips", same(root * fold, hips * (from:Inverse() * fold)))
 	check("resting skirt: the waist is still on the hips", same(root * waistAt * waist, hips * waistAt))
 	check("the first limb of his cloth is the hips", Skirt.limbs[1] == "LowerTorso")
+end
+
+-- A frame without a cloth step keeps the last folds (24 Dec: the Animator had cleared them, and the robe flickered between folded and stiff).
+do
+	local bones, drawn = { { Transform = CF.identity }, { Transform = CF.identity } }, { CF.new(0, 1, 0), CF.new(2, 0, 0) }
+	Cloth.hold(bones, {})
+	check("no folds yet: nothing is written", bones[1].Transform == CF.identity)
+	Cloth.hold(bones, drawn)
+	check("the last folds are written again", bones[1].Transform == drawn[1] and bones[2].Transform == drawn[2])
 end
 
 print(string.format("boss rigs: %d passed, %d failed (emulated attachments; the engine's solver and Studio playback are separate)", passed, failed))

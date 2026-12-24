@@ -337,6 +337,8 @@ do
 	s = stand(withTells, { { "Blocking", "Listening" }, { "Idle", "Listening" } })
 	check("E-03b but not while the server says it is still out", playing(s, ids.Listening))
 	s = stand(withTells, { { "Blocking", "Reach" } })
+	s.State:Sent(1, "WeaponArt")
+	check("a press is known before any answer (it ends a slip on wet ground)", s.State.Pressed == clock)
 	for _ = 1, 60 do s.Frame() end
 	check("E-03c the reaching hand stays out past its clip's end, for as long as the server says so", playing(s, ids.Reach))
 	LENGTHS[ids.Reach] = 0 -- met while the clip is still loading

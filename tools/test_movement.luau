@@ -28,6 +28,7 @@ vmt.__index = function(v, key)
 	elseif key == "Dot" then return function(a, b) return a.X*b.X + a.Y*b.Y + a.Z*b.Z end
 	elseif key == "Lerp" then return function(a, b, t) return a + (b-a)*t end end
 end
+vmt.__eq = function(a,b) return a.X==b.X and a.Y==b.Y and a.Z==b.Z end
 vmt.__add = function(a,b) return vec(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end
 vmt.__sub = function(a,b) return vec(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end
 vmt.__unm = function(a) return vec(-a.X,-a.Y,-a.Z) end
@@ -78,6 +79,7 @@ local require = function(name) return assert(registry[name], tostring(name)) end
 local playerGui = instance("PlayerGui")
 local player = { WaitForChild = function() return playerGui end, Attributes = {} }
 function player:SetAttribute(key, value) self.Attributes[key] = value end
+function player:GetAttribute(key) return self.Attributes[key] end
 local ray = { Normal = Vector3.yAxis }
 local workspace = { Gravity = 196.2, GetAttribute = function() return nil end, CurrentCamera = { CFrame = frame(), ViewportSize = vec(1920,1080) },
 	Raycast = function() return ray end, GetServerTimeNow = function() return os.clock() end }
@@ -260,6 +262,76 @@ UIS.Keys[Enum.KeyCode.LeftAlt] = true; input:Press("Cursor"); input:Release("Cur
 check(not input.CursorFree, "releasing Alt recaptures the mouse")
 input:Press("Cursor"); UIS.WindowFocused:Fire(); UIS.Keys[Enum.KeyCode.LeftAlt] = nil
 check(not input.CursorFree, "regaining window focus recaptures the mouse")
+do -- Wet ground (weather): the real WetSlip through the real step. The Humanoid here gives the body its wanted speed at once, as dry ground does.
+	local wetModel, wetRoot, wetHumanoid = character()
+	wetRoot.Position, wetRoot.Size = vec(0,3,0), vec(2,2,1)
+	local foes, wall, floor = {}, nil, ray
+	local wetWorld = { DashEnds = 0, OwnSnapshot = function() return snapshot end, Entities = foes, IsHostile = function() return true end, IsAlive = function(_, e) return e.Alive end, Pressed = 0 }
+	local was, now = workspace.Raycast, 1000
+	workspace.Raycast = function(_, _, way) return if way.Y < -0.5 then floor else wall end
+	local wet = Movement.new(wetWorld, camera)
+	snapshot.State = "Idle"
+	-- Sprints for a second, then steers `after` for one more (nil: lets go); studs travelled in that second, and whether the braking pose was asked for.
+	local function let(after, during, run)
+		run = run or 60
+		wetWorld.Pressed, wetRoot.AssemblyLinearVelocity = -100, vec(0,0,0)
+		wet.Fought, wetRoot.Position = -100, vec(0,3,0)
+		wetHumanoid.WalkSpeed, wetHumanoid.FloorMaterial = 33.6, Enum.Material.Concrete
+		local gone, braked, first = vec(0,0,0), false, nil
+		for i = 1, run + 60 do
+			wetHumanoid.MoveDirection = if i <= run then Vector3.xAxis else after or Vector3.zero
+			local v = wetHumanoid.MoveDirection * wetHumanoid.WalkSpeed
+			if i > run and during then during(i - run) end
+			local before = wetRoot.AssemblyLinearVelocity
+			wet:Step(1/60) -- before physics: the body still has last frame's speed
+			if rawequal(before, wetRoot.AssemblyLinearVelocity) then
+				local gain = v - before
+				wetRoot.AssemblyLinearVelocity = if v.Magnitude > before.Magnitude and gain.Magnitude > 200/60 then before + gain.Unit * (200/60) else vec(v.X, 0, v.Z)
+			end
+			if i > run then
+				gone += wetRoot.AssemblyLinearVelocity * (1/60)
+				local slips = wetModel:GetAttribute("AsuraSlipping") == true
+				if i == run + 1 then first = slips end
+				braked = braked or slips
+			end
+		end
+		return gone, braked, first, wetModel:GetAttribute("AsuraSlipping") == nil
+	end
+	player.Attributes.AsuraWetness = nil
+	local gone, braked = let()
+	check(near(gone.X, 0) and not braked, "dry ground: he stops where he lets go")
+	player.Attributes.AsuraWetness = 1
+	local first, over
+	gone, braked, first, over = let()
+	check(gone.X > 2.1 and gone.X < 2.6 and first and over, "wet: letting go of a sprint carries him about 2.5 studs, braking from the first frame, and it ends")
+	gone, braked = let(Vector3.zAxis)
+	check(gone.X > 0.8 and gone.X < 1.6 and not braked, "wet: a sharp turn drifts outward and keeps its running legs")
+	local function stays(name, set, unset, during)
+		if set then set() end
+		local studs, brakes = let(nil, during)
+		if unset then unset() end
+		check(studs.X < 0.6 and not brakes, "wet, but no slip: " .. name .. " " .. studs.X)
+	end
+	gone, braked = let(nil, nil, 1)
+	check(gone.X < 0.3 and not braked, "wet: a tap of the stick with sprint on moves him no further than on dry ground " .. gone.X)
+	stays("a living foe within 20 studs", function() foes[1] = { Root = { Position = vec(15,3,0) }, Alive = true } end, function() foes[1] = nil end)
+	stays("locked on", function() camera.Locked = 2 end, function() camera.Locked = nil end)
+	stays("an edge ahead", function() floor = nil end, function() floor = ray end)
+	stays("a wall ahead", function() wall = ray end, function() wall = nil end)
+	stays("a guard raised as he lets go", nil, function() snapshot.State = "Idle" end, function() snapshot.State = "Blocking" end)
+	stays("a swing as he lets go", nil, function() snapshot.State = "Idle" end, function() snapshot.State = "Startup" end)
+	stays("a dodge as he lets go", nil, function() wetWorld.DashEnds = 0 end, function() wetWorld.DashEnds = math.huge end)
+	stays("an attack pressed as he lets go, not yet answered", nil, nil, function(i) if i == 1 then wetWorld.Pressed = os.clock() end end)
+	stays("a jump as he lets go", nil, function() wetHumanoid.FloorMaterial = Enum.Material.Concrete end, function() wetHumanoid.FloorMaterial = Enum.Material.Air end)
+	foes[1] = { Root = { Position = vec(2,3,0) }, Alive = false }
+	gone = let()
+	check(gone.X > 2.1, "wet: a fallen foe does not hold it off")
+	foes[1], wet.Fought = nil, os.clock()
+	wetRoot.AssemblyLinearVelocity, wetHumanoid.MoveDirection = vec(33.6,0,0), Vector3.xAxis; wet:Step(1/60)
+	check(wet.Slip == nil, "wet: not for 3 s after a blow or a guard")
+	player.Attributes.AsuraWetness, workspace.Raycast = nil, was
+	wet:Destroy(); player.Character = model
+end
 move:Destroy(); input:Destroy()
 check(humanoid.AutoJumpEnabled and humanoid.HipHeight==2 and #move.Effects.Items==0,"destroy restores rig and removes all effects")
 do -- the flip on an avatar-joint-upgrade waist (AnimationConstraint): a Transform layer after the pose writers, handed back on landing

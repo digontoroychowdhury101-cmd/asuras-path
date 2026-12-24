@@ -110,6 +110,7 @@ type Fields = {
 	Predicted: Predicted?, -- the oldest unconfirmed action
 	FollowUps: { Predicted }, -- combo links predicted on top of it, oldest first
 	GuardPredicted: boolean,
+	Pressed: number, -- when this player last pressed an action or raised the guard, before any answer (MovementController: it ends a slip)
 }
 
 export type WorldState = typeof(setmetatable({} :: Fields, Controller))
@@ -164,6 +165,7 @@ function Controller.new(net: Instance): WorldState
 		Predicted = nil,
 		FollowUps = {},
 		GuardPredicted = false,
+		Pressed = 0,
 		Pending = setmetatable({}, { __mode = "k" }) :: any,
 	}
 	local self = setmetatable(fields, Controller)
@@ -532,7 +534,8 @@ local function closeDrive(self: WorldState)
 end
 
 -- Diagnostic trace of an outgoing intent (no-op unless a QA probe enabled LocalPrediction.Trace).
-function Controller.Sent(_self: WorldState, seq: number, action: string)
+function Controller.Sent(self: WorldState, seq: number, action: string)
+	self.Pressed = os.clock()
 	Prediction.trace(seq, "Sent", action)
 end
 
@@ -648,6 +651,7 @@ end
 
 -- Guard is shown as a pose from Idle while held; it never opens a deflect window locally.
 function Controller.PredictGuard(self: WorldState, held: boolean)
+	if held then self.Pressed = os.clock() end
 	local snapshot = self:OwnSnapshot()
 	self.GuardPredicted = held and snapshot ~= nil and Prediction.guard(snapshot)
 end

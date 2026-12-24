@@ -16,7 +16,7 @@ local FAR, VERY_FAR, TELEPORT = 160, 320, 60
 Cloth.Rates = table.freeze({ Low = { Step = 1 / 30, Passes = 1 }, Mid = { Step = 1 / 60, Passes = 2 }, High = { Step = 1 / 60, Passes = 3 } })
 
 type Session = { Skin: Model, Actor: Model, Root: BasePart, Bone: Bone, State: any, Limbs: { BasePart }, RestInverse: { CFrame }, LimbBones: { Bone }, LimbAt: { CFrame }, LimbAtInverse: { CFrame },
-	ClothBones: { Bone }, ClothAtInverse: { CFrame }, M: { number }, Clock: number, Last: Vector3?, HitMark: any, Dropped: boolean?, Crowd: boolean, Share: number, Away: number, Dressed: boolean, From: CFrame? }
+	ClothBones: { Bone }, ClothAtInverse: { CFrame }, Drawn: { CFrame }, M: { number }, Clock: number, Last: Vector3?, HitMark: any, Dropped: boolean?, Crowd: boolean, Share: number, Away: number, Dressed: boolean, From: CFrame? }
 local sessions: { [Model]: Session } = {}
 local waiting: { [Model]: boolean } = {}
 local crowd: { Session } = {}
@@ -47,7 +47,7 @@ local function build(skin: Model): Session?
 	local scale = actor:GetScale()
 	local rest = Rigs.rest(actor, def)
 	local s: Session = { Skin = skin, Actor = actor, Root = root, Bone = rootBone, State = Sim.new(data, scale), Limbs = {}, RestInverse = {}, LimbBones = {}, LimbAt = {}, LimbAtInverse = {},
-		ClothBones = {}, ClothAtInverse = {}, M = table.create(#data.limbs * 12, 0), Clock = 0, Last = nil, Crowd = data.crowd == true, Share = 2, Away = 0, Dressed = false, From = nil }
+		ClothBones = {}, ClothAtInverse = {}, Drawn = {}, M = table.create(#data.limbs * 12, 0), Clock = 0, Last = nil, Crowd = data.crowd == true, Share = 2, Away = 0, Dressed = false, From = nil }
 	for i, name in data.limbs do
 		local limb = actor:FindFirstChild(name)
 		local bone = found["Sk_" .. name]
@@ -103,7 +103,14 @@ function Cloth.rest(hips: CFrame, from: CFrame, waistAt: CFrame): (CFrame, CFram
 	return hips * from:Inverse(), waistAt:Inverse() * from * waistAt
 end
 
-local function run(s: Session, dt: number, rate: any, eye: Vector3, asleep: boolean?)
+-- (24 Dec 2026) What a bone was given does not outlast the frame: in the Monk's first film the robe sprang back to its sculpted shape for single frames, about one in
+-- six, all through a fight. A frame without a cloth step writes the last folds again.
+function Cloth.hold(bones: { any }, drawn: { any })
+	for k, at in drawn do bones[k].Transform = at end
+end
+
+-- One frame of one skin. False if the cloth took no step, so its folds must be held.
+local function run(s: Session, dt: number, rate: any, eye: Vector3, asleep: boolean?): boolean
 	local M, limbs, inverse = s.M, s.Limbs, s.RestInverse
 	-- the importer's skeleton sits turned from the rig's authored space (180 degrees about Y); a bone's rest is in the skeleton's frame, the limbs and the cloth are in the rig's
 	local rootBone = s.Bone.WorldCFrame
@@ -145,11 +152,11 @@ local function run(s: Session, dt: number, rate: any, eye: Vector3, asleep: bool
 		s.From = s.From or (if s.Dressed then hips else CFrame.identity)
 		s.Bone.Transform, s.LimbBones[1].Transform = Cloth.rest(hips, s.From :: CFrame, s.LimbAt[1])
 		s.Clock = -1
-		return
+		return false
 	elseif s.From then
 		s.Bone.Transform, s.From = CFrame.identity, nil
 	end
-	if away > VERY_FAR then return end -- too far to read: the body still follows, the cloth rests on its last pose
+	if away > VERY_FAR then return false end -- too far to read: the body still follows, the cloth rests on its last pose
 	if away > FAR then step = math.max(step, 1 / 20) end
 	s.Clock = math.min(s.Clock + dt, step * 3)
 	local moved = false
@@ -158,15 +165,17 @@ local function run(s: Session, dt: number, rate: any, eye: Vector3, asleep: bool
 		Sim.step(s.State, M, step, Sim.DefaultWind, rate.Passes)
 		moved = true
 	end
-	if not moved then return end
+	if not moved then return false end
 	s.Dressed = true
 	local State = s.State
 	local X, Y, Z, R = State.x, State.y, State.z, State.R
 	for k, f in State.bones do
 		local o = (k - 1) * 9
 		local i = f.i
-		s.ClothBones[k].Transform = s.ClothAtInverse[k] * rootInverse * CFrame.new(X[i], Y[i], Z[i], R[o + 1], R[o + 2], R[o + 3], R[o + 4], R[o + 5], R[o + 6], R[o + 7], R[o + 8], R[o + 9]) * turn
+		s.Drawn[k] = s.ClothAtInverse[k] * rootInverse * CFrame.new(X[i], Y[i], Z[i], R[o + 1], R[o + 2], R[o + 3], R[o + 4], R[o + 5], R[o + 6], R[o + 7], R[o + 8], R[o + 9]) * turn
+		s.ClothBones[k].Transform = s.Drawn[k]
 	end
+	return true
 end
 
 local function step(dt: number)
@@ -201,7 +210,7 @@ local function step(dt: number)
 			sessions[skin], waiting[skin] = nil, true -- part of him streamed out; picks up when it returns
 			continue
 		end
-		run(s, dt, if s.Share == 1 then Cloth.Rates.Low else rate, eye, s.Share == 0)
+		if not run(s, dt, if s.Share == 1 then Cloth.Rates.Low else rate, eye, s.Share == 0) then Cloth.hold(s.ClothBones, s.Drawn) end
 	end
 	if not next(sessions) and not next(waiting) and beat then
 		beat:Disconnect()

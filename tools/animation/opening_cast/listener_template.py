@@ -6,7 +6,10 @@
     build(True) gives the Luau for a Play: there he lives in that Play's library only and is gone at Stop (tools/qa/listener_take.py)
 
 Nobody has read back a boned file uploaded this way before, so nothing about it is assumed: the import's place, turn and size are worked out from the pieces' own centres
-and from the skeleton, and it stops, with the names and numbers, if any piece, bone, map or limb is not within 0.01 studs of the model that was checked.
+and from the skeleton, and it stops, with every fault it found named at once, if any piece, bone, map or limb is not within 0.01 studs of the model that was checked.
+
+Roblox drops a bone that no vertex hangs on (film 294, 24 Dec: 67 of his 71 came). His four leg bones are such: the thighs and shins only push the cloth. BossCloth
+asks for a bone on every limb of the cloth and waits for ever without one, so the builder puts those four back, empty. Any other missing bone is a fault.
 """
 import hashlib
 import json
@@ -26,7 +29,9 @@ assert(game:GetService("RunService"):IsStudio() and game:GetService("RunService"
 local library = game:GetService("ServerStorage"):FindFirstChild("AsuraAssets")
 assert(library, "STOP: no AsuraAssets")
 assert(not library:FindFirstChild(NAME), "STOP: " .. NAME .. " is in the library already")
-local LIMIT, notes = 0.01, {}
+local LIMIT, notes, bad = 0.01, {}, {}
+-- a fault is written down and the rest is still looked at: one Play, the whole list
+local function need(ok, text) if not ok then table.insert(bad, text) end return ok end
 
 local function load(what)
 	local model = game:GetService("InsertService"):LoadAsset(BODY.ids[what])
@@ -63,7 +68,7 @@ local function settle(what, model, pairsOf)
 	local at, worst = fit(points)
 	local _, yaw = at:ToOrientation()
 	table.insert(notes, string.format("%%s: came at %%.4f of his size, turned %%.0f degrees, worst point %%.4f studs off", what, 1 / scale, math.deg(yaw), worst))
-	assert(worst < LIMIT, "STOP: " .. table.concat(notes, "; "))
+	need(worst < LIMIT, what .. " does not lie on the checked model")
 	return at
 end
 local function checkBox(p, rest, info)
@@ -71,12 +76,17 @@ local function checkBox(p, rest, info)
 	local s = p.Size
 	local size = Vector3.new(math.abs(a) * s.X + math.abs(b) * s.Y + math.abs(c) * s.Z, math.abs(d) * s.X + math.abs(e) * s.Y + math.abs(f) * s.Z, math.abs(g) * s.X + math.abs(h) * s.Y + math.abs(i) * s.Z)
 	local off = math.max((rest.Position - V(info.centre)).Magnitude, (size - V(info.size)).Magnitude)
-	assert(off < LIMIT * 2, string.format("STOP: %%s is %%.4f studs off in place or size (size %%s)", p.Name, off, tostring(size)))
+	local said = string.format("%%s is %%.4f studs off in place or size (size %%s)", p.Name, off, tostring(size))
+	if info == BODY.pieces[BODY.robe] and off < 0.1 then -- a skinned piece's box is the importer's own; its bones are what counts, checked above
+		if off >= LIMIT * 2 then table.insert(notes, said) end
+	else
+		need(off < LIMIT * 2, said)
+	end
 	local s_ = p:FindFirstChildOfClass("SurfaceAppearance")
-	assert(s_, "STOP: " .. p.Name .. " has no surface")
+	if not need(s_, p.Name .. " has no surface") then return end
 	for _, map in { "ColorMapContent", "NormalMapContent", "RoughnessMapContent", "MetalnessMapContent" } do
 		local content = (s_ :: any)[map]
-		assert(content and content.Uri and content.Uri ~= "", "STOP: " .. p.Name .. " has no " .. map)
+		need(content and content.Uri and content.Uri ~= "", p.Name .. " has no " .. map)
 	end
 end
 
@@ -96,7 +106,7 @@ local rest = {}
 for name, at in BODY.rest do
 	rest[name] = restOf(rig:FindFirstChild(name))
 	local off = (rest[name].Position - V(at)).Magnitude
-	assert(off < LIMIT, string.format("STOP: the game's %%s rests %%.4f studs from where his moves were made", name, off))
+	need(off < LIMIT, string.format("the game's %%s rests %%.4f studs from where his moves were made", name, off))
 end
 rig:Destroy()
 
@@ -138,21 +148,34 @@ end
 -- his skirt: one mesh and its skeleton, on the root (BossCloth turns every bone)
 local robe, meshes, bones = load("robe")
 assert(#meshes == 1, "STOP: the skirt came as " .. #meshes .. " meshes")
-local found, bonesSeen = {}, 0
+local found, came, missing = {}, #bones, {}
 for _, b in bones do
-	if BODY.bones[b.Name] then assert(not found[b.Name], "STOP: two bones called " .. b.Name); found[b.Name] = b; bonesSeen += 1 end
+	if BODY.bones[b.Name] then need(not found[b.Name], "two bones called " .. b.Name); found[b.Name] = b else table.insert(notes, "extra bone " .. b.Name) end
 end
-assert(found.Root and bonesSeen == BODY.boneCount, string.format("STOP: %%d of his %%d bones came", bonesSeen, BODY.boneCount))
+assert(found.Root, "STOP: his skeleton came without its Root, " .. came .. " bones")
+for name in BODY.bones do
+	if not found[name] then
+		table.insert(missing, name)
+		need(BODY.weights[name] == 0, "missing bone " .. name .. ", which carries " .. BODY.weights[name] .. " points of the skirt")
+	end
+end
+table.sort(missing)
 for name, b in found do
 	if name == "Root" then continue end
-	assert(b.Parent == found.Root, "STOP: " .. name .. " hangs from " .. tostring(b.Parent) .. ", not from Root")
-	assert(b.CFrame.UpVector.Y > 0.9999 and b.CFrame.LookVector.Z < -0.9999, "STOP: " .. name .. " came turned") -- BossCloth takes every bone as straight in Root
+	need(b.Parent == found.Root, name .. " hangs from " .. tostring(b.Parent) .. ", not from Root")
+	need(b.CFrame.UpVector.Y > 0.9999 and b.CFrame.LookVector.Z < -0.9999, name .. " came turned") -- BossCloth takes every bone as straight in Root
 end
 local lie = settle("skirt", robe, function()
 	local points = {}
 	for name, b in found do table.insert(points, { b.WorldPosition, V(BODY.bones[name]) }) end
 	return points
 end)
+for _, name in missing do -- back in their places, empty: see the top of listener_template.py
+	local b = Instance.new("Bone")
+	b.Name = name
+	b.CFrame = CFrame.new(found.Root.WorldCFrame:PointToObjectSpace(lie:PointToObjectSpace(V(BODY.bones[name]))))
+	b.Parent = found.Root
+end
 local skirt = meshes[1]
 local holder = found.Root:FindFirstAncestorWhichIsA("BasePart")
 assert(holder, "STOP: the skeleton is in no part")
@@ -178,11 +201,15 @@ if holder ~= skirt then
 end
 props:Destroy()
 robe:Destroy()
+if #bad > 0 then
+	template:Destroy()
+	error("STOP, " .. #bad .. " faults: " .. table.concat(bad, "; ") .. " | " .. table.concat(notes, "; "), 0)
+end
 template.WorldPivot = CFrame.identity
 template:SetAttribute("AsuraCastVersion", 1)
 template.Parent = library
 local size = template:GetExtentsSize()
-return string.format("BUILT %%s: %%d pieces, %%d bones (%%s), %%.2f studs tall; %%s", NAME, count, bonesSeen, how, size.Y, table.concat(notes, "; "))
+return string.format("BUILT %%s: %%d pieces, %%d bones came and %%d were put back empty (%%s), %%s, %%.2f studs tall; %%s", NAME, count, came, #missing, table.concat(missing, ", "), how, size.Y, table.concat(notes, "; "))
 """
 
 
@@ -210,14 +237,22 @@ def body(final):
             nodes = g.json["nodes"]
             top = nodes[g.json["skins"][0]["skeleton"]]
             out["bones"][top["name"]] = top.get("translation", [0, 0, 0])
+            J, W = skin_points(g)
+            out["weights"] = {nodes[n]["name"]: int((W[J == k] > 0).sum()) for k, n in enumerate(g.json["skins"][0]["joints"])}
             for child in top["children"]:
                 assert not nodes[child].get("children") and "rotation" not in nodes[child], nodes[child]["name"]
                 out["bones"][nodes[child]["name"]] = nodes[child]["translation"]
-    out["boneCount"] = len(out["bones"])
     out["rest"] = {k: np.asarray(L.REST[k])[:3, 3].round(5).tolist() for k in L.rig.ORDER if k != "HumanoidRootPart"}
-    assert len(out["pieces"]) == 15 and out["boneCount"] == 71 and len(out["rest"]) == 15, (len(out["pieces"]), out["boneCount"], len(out["rest"]))
+    assert len(out["pieces"]) == 15 and len(out["bones"]) == len(out["weights"]) == 71 and len(out["rest"]) == 15, (len(out["pieces"]), len(out["bones"]), len(out["rest"]))
     (HERE / "body.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
-    print("body.json:", len(out["pieces"]), "pieces,", out["boneCount"], "bones, ids", out["ids"] or "not back yet")
+    print("body.json:", len(out["pieces"]), "pieces,", len(out["bones"]), "bones, without a point:", [k for k, v in out["weights"].items() if not v], "ids", out["ids"] or "not back yet")
+
+
+def skin_points(g):
+    """Which bones each vertex of the skirt names, and how strongly."""
+    import numpy as np
+    p = [q["attributes"] for m in g.json["meshes"] for q in m["primitives"]]
+    return np.concatenate([g.acc(a["JOINTS_0"]) for a in p]).astype(int), np.concatenate([g.acc(a["WEIGHTS_0"]) for a in p]).astype(float)
 
 
 def main_checkout():

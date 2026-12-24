@@ -490,9 +490,16 @@ function Catalog.enemy(key: EnemyKey): Slot
 	return Catalog.Enemies[key]
 end
 
+-- Foes without clips of their own fall with another's: whose, by the weapon they carry. Without a fall the server lets their
+-- health reach 0, the Animator stops, and a man felled on his knees stood up stiff before he tipped over (film of 24 Dec).
+local FALLS = {
+	SaltRoadBandit = "CursedSwordsman", StairDeserter = "CursedSwordsman", DeserterQuartermaster = "CursedSwordsman",
+	GraveRobberDigger = "CursedSwordsman", SparringPhantom = "CursedSwordsman",
+	GraveRobberCaptain = "HollowBellWarden", TollCaptain = "HollowBellWarden",
+}
 -- The character's own slot for a key, or nil when the definition has no set or lacks the key.
 function Catalog.character(definition: string?, key: string): Slot?
-	local set = if definition then Catalog.Characters[definition] else nil
+	local set = if definition then Catalog.Characters[definition] or (if key == "Death" then Catalog.Characters[FALLS[definition] or ""] else nil) else nil
 	return if set then (set :: any)[key] else nil
 end
 

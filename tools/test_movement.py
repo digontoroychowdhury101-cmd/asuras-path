@@ -14,6 +14,7 @@ sources = [
     ("StrikeGeometry", "src/simulation/StrikeGeometry.luau"),
     ("InputMap", "src/shared/InputMap.luau"),
     ("MovementMath", "src/client/Controllers/MovementMath.luau"),
+    ("WetSlip", "src/shared/WetSlip.luau"),
     ("MovementEffects", "src/client/Controllers/MovementEffects.luau"),
     ("MovementController", "src/client/Controllers/MovementController.luau"),
     ("InputController", "src/client/Controllers/InputController.luau"),

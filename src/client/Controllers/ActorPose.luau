@@ -34,6 +34,7 @@ local JOINTS: { { Part: string, Joint: string } } = {
 
 local JOLT_HALFLIFE = 0.09 -- a struck chest is turned furthest at 0.06 s and home by about 0.3
 local HOME_SPEED = 6 -- studs/s: the quickest steps a lunge's way home is taken in
+local SLOPE_REACH, SLOPE_MAX, SLOPE_RATE = 2, math.rad(38), 12 -- studs ahead and behind a slide feels the ground; radians; per second
 local REEL_BRACE = 26 -- studs/s: turning a blow drops the hips as a landing at this speed does
 local JOLT_MAX = math.rad(32) -- however many blows land together
 local HALFLIFE = 0.045 -- seconds for a transition's pose offset to halve
@@ -121,6 +122,7 @@ export type ActorPose = typeof(setmetatable({} :: {
 	LastDt: number, RootWas: Vector3?, Velocity: Vector3,
 	StepWas: Vector3, -- the presented step a frame ago
 	Reel: { At: number, Side: number }?, -- a blow of his was turned: since when (seconds), and the side its arm is thrown to (1 right, -1 left)
+	Sliding: boolean, Tilt: number, -- on a slide the whole body lies along the ground: how far it is tilted, radians
 	Kept: { [string]: { [Joint]: CFrame } }, Keeping: string?, Arm: { [Joint]: CFrame }?, -- arms remembered from a pose, and the one held out now
 	Released: boolean, Idle: boolean,
 	Jolt: Vector3, JoltV: Vector3, -- a blow turning the chest and head, over whatever the clip does with them
@@ -241,7 +243,7 @@ function Pose.attach(model: Model, root: BasePart, owner: boolean): ActorPose?
 	ray.IgnoreWater = true
 	local self = setmetatable({ Model = model, Root = root, Joints = joints, Order = order, Transitioned = false, Step = Vector3.zero, Kept = {}, Keeping = nil, Arm = nil, Reel = nil, StepWas = Vector3.zero,
 		Feet = false, Plant = Foot.new(), Ray = ray, Drop = 0, DropV = 0, Weight = 0, LeanX = 0, LeanZ = 0, Upper = 0, Lower = 0, AnkleHeight = 0, RestAnkleY = 0,
-		LastDt = 1 / 60, RootWas = nil, Velocity = Vector3.zero, Released = false, Idle = false, Jolt = Vector3.zero, JoltV = Vector3.zero, Stock = false, Low = nil, Owner = owner, ClipFeet = false,
+		LastDt = 1 / 60, RootWas = nil, Velocity = Vector3.zero, Released = false, Idle = false, Sliding = false, Tilt = 0, Jolt = Vector3.zero, JoltV = Vector3.zero, Stock = false, Low = nil, Owner = owner, ClipFeet = false,
 		Stats = { Transitions = 0, Excess = 0, Drift = 0 }, Ground = {}, Stride = nil, Striding = false, Placed = false, WasBack = false, WasTurn = 0, Hips = 0, Slow = Vector3.zero,
 		Holds = { Left = { Planted = false, Spent = false, At = Vector3.zero, Off = Vector3.zero, Rise = 0, Floor = 0, High = 0, Clear = 0 }, Right = { Planted = false, Spent = false, At = Vector3.zero, Off = Vector3.zero, Rise = 0, Floor = 0, High = 0, Clear = 0 } } }, Pose)
 	self:Measure()
@@ -311,6 +313,11 @@ end
 -- Roblox's own run moves the legs (a player with no gait clips): nothing is written to them, but their steps are still heard.
 function Pose.SetStock(self: ActorPose, stock: boolean)
 	self.Stock = stock
+end
+
+-- A slide's legs reach far ahead: on stairs they lie along them, or they would go through the next steps.
+function Pose.SetSliding(self: ActorPose, sliding: boolean)
+	self.Sliding = sliding
 end
 
 -- Whether the current action's clip decides where the feet stand even while the body moves (a swing's authored step).
@@ -511,7 +518,7 @@ function Pose.Apply(self: ActorPose, dt: number, now: number)
 			active = true
 		end
 	end
-	if self.Released and not active and self.Weight <= 0 and self.Jolt == Vector3.zero and self.JoltV == Vector3.zero then
+	if self.Released and not active and self.Weight <= 0 and self.Jolt == Vector3.zero and self.JoltV == Vector3.zero and self.Tilt == 0 then
 		self.Idle = true -- nothing of ours is left on this body
 		self.LastDt = dt
 		return
@@ -573,6 +580,15 @@ function Pose.Apply(self: ActorPose, dt: number, now: number)
 		end
 		jolt = self.Jolt
 	end
+	local slope = 0
+	if self.Sliding and not self.Released then
+		local at, look = rootCF.Position, rootCF.LookVector
+		local ahead = groundBelow(self, "Ahead", at.X + look.X * SLOPE_REACH, at.Y, at.Z + look.Z * SLOPE_REACH, now)
+		local behind = groundBelow(self, "Behind", at.X - look.X * SLOPE_REACH, at.Y, at.Z - look.Z * SLOPE_REACH, now)
+		if ahead and behind then slope = math.clamp(math.atan2(ahead - behind, SLOPE_REACH * 2), 0, SLOPE_MAX) end -- uphill only: down a stair the level pose clears the edges best
+	end
+	self.Tilt += (slope - self.Tilt) * math.clamp(dt * SLOPE_RATE, 0, 1)
+	if math.abs(self.Tilt) < 1e-3 then self.Tilt = 0 end
 	local reel, thrown = self.Reel, 0
 	if reel then
 		reel.At += dt
@@ -581,6 +597,13 @@ function Pose.Apply(self: ActorPose, dt: number, now: number)
 	end
 	for _, joint in self.Order do
 		local drawn = joint.Out
+		if self.Tilt ~= 0 then -- kept out of Shown, as the jolt is
+			if joint == rootJoint then
+				drawn = CFrame.new(drawn.Position) * CFrame.Angles(self.Tilt, 0, 0) * drawn.Rotation -- about his hips, low as the slide has them
+			elseif joint == self.Joints.Waist then
+				drawn = CFrame.Angles(-self.Tilt * 0.5, 0, 0) * drawn -- his chest stays half upright over it
+			end
+		end
 		if reel and thrown > 0 then -- kept out of Shown, as the jolt is
 			local s, joints = reel.Side, self.Joints
 			if joint == (if s > 0 then joints.RightShoulder else joints.LeftShoulder) then

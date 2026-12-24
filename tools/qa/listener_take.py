@@ -1,11 +1,12 @@
 """Today's Oath-Bound Monk and his new body in the same real fight, through the camera the player has (Characters, 24 Dec 2026).
-    PYTHONUTF8=1 python tools/qa/listener_take.py [--at COMMIT] [--dry]      # through tools/job_queue.py only, kind film, about 16 minutes
+    PYTHONUTF8=1 python tools/qa/listener_take.py [--at COMMIT] [--dry] [--new-only | --look]      # through tools/job_queue.py only, kind film, about 16 minutes
 Combat's trial Monk, stage, pilot and view check (monk_take.py), with one thing more: after today's body has fought, the new one is built from his uploaded files into this
 Play's library (listener_template.build). Nothing is saved, and today's Monk is back at Stop. The code must be landed and synced first: it stops if the scripts in the place are
 not those of COMMIT (the shared branch as last fetched). Clips: today_own, today_six; then the new body: new_warnings (his nine warnings one after another, put on by hand),
 new_own, new_heavy, new_under, new_dodge (four answers in a real fight), new_end (a sixth of his health left as he rises: the last stand, the finish, the fall), new_six, new_side
 (the long lens); three stills from close by. take.json holds for each how much of him was in view, the frame times, and which of his own clips really played, in order.
-A bad clip costs only itself; a body that will not build, or that he does not wear, ends the take."""
+--new-only leaves today's two clips out and builds first. --look films no fight: the new body frozen in seven poses, from
+four sides, at noon and in the evening, on the stage and at his own post, without a word on the screen. A bad clip costs only itself; a body that will not build, or that he does not wear, ends the take."""
 import json, sys, threading, time
 from pathlib import Path
 
@@ -58,7 +59,10 @@ while os.clock() < stop and him.PrimaryPart do
 end
 local shown = 0
 for _, p in skin:GetDescendants() do if p:IsA("MeshPart") and p.Transparency < 1 then shown += 1 end end
-return string.format("the new body | moves of %s | %d pieces shown | %d bones moving | lower sole %.2f to %.2f studs over the ground", tostring(him:GetAttribute("AsuraClipSet")), shown, moved, low, high)"""
+local Rigs, worst = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossRigs), 0
+local def = Rigs.ByTemplate.AsuraBoss_CorruptWanderingMonk_V1
+for _, j in def.Joints do worst = math.max(worst, ((Rigs.rest(him, def)[j.Parent] * him[j.Bone][j.Motor].Attachment0.CFrame).Position - j.At * him:GetScale()).Magnitude) end
+return string.format("the new body | moves of %s | %d pieces shown | " .. (if worst < 0.01 then "joints his own" else string.format("JOINTS %.2f OFF", worst)) .. " | %d bones moving | lower sole %.2f to %.2f studs over the ground", tostring(him:GetAttribute("AsuraClipSet")), shown, moved, low, high)"""
 # Every clip that plays on any Monk for the next N seconds, by his own names, each with the second it first showed.
 PLAYED = IDS + """local first, order, began, stop = {}, {}, os.clock(), os.clock() + SECONDS
 workspace:SetAttribute("MonkPlayed", nil)
@@ -80,13 +84,13 @@ return "watching" """
 COST = """local run, stats, n, ms, cpu, gpu, last = game:GetService("RunService"), game:GetService("Stats"), 0, {}, 0, 0, os.clock()
 local c = run.RenderStepped:Connect(function()
 	local t = os.clock(); table.insert(ms, (t - last) * 1000); last = t; n += 1
-	pcall(function() cpu += stats.RenderCPUFrameTime; gpu += stats.RenderGPUFrameTime end)
+	pcall(function() cpu += stats.RenderCPUFrameTime * 1000; gpu += stats.RenderGPUFrameTime * 1000 end) -- seconds
 end)
 task.wait(6); c:Disconnect(); table.sort(ms)
 local monks = 0
 for _, m in workspace.AsurasPath.Entities:GetChildren() do if m.Name == "Monk" and m:GetAttribute("AsuraDissolve") == nil then monks += 1 end end
 if n < 10 then return "too few frames" end
-return string.format("%d Monks: %.0f frames a second, middle %.1f ms, 19 of 20 under %.1f ms, worst %.1f ms | drawing: processor %.1f, card %.1f (as Studio's Stats gives them)", monks, n / 6, ms[math.ceil(n / 2)], ms[math.ceil(n * 0.95)], ms[n], cpu / n, gpu / n)"""
+return string.format("%d Monks: %.0f frames a second, middle %.1f ms, 19 of 20 under %.1f ms, worst %.1f ms | drawing: processor %.2f ms, card %.2f ms (as Studio's Stats gives them; 0.00 means it gives none)", monks, n / 6, ms[math.ceil(n / 2)], ms[math.ceil(n * 0.95)], ms[n], cpu / n, gpu / n)"""
 # Close by, turning with him: 0 his face, 90 his side, 180 his back. The same name as the film's camera, so the next clip takes it down.
 CLOSE = FIND + """local run = game:GetService("RunService")
 pcall(run.UnbindFromRenderStep, run, "MonkFilm")
@@ -124,6 +128,42 @@ task.spawn(function()
 	workspace:SetAttribute("MonkShown", if #bad == 0 then "all nine loaded" else "never loaded: " .. table.concat(bad, ", "))
 end)
 return "showing" """
+# The same copy, held still in one moment of one move ("" is the plain rest pose), and a lens that goes round him. The screen's own words are off.
+LOOK = FIND + """local copy = workspace:FindFirstChild("Showing")
+local shared = game:GetService("ReplicatedStorage").AsurasPath.Shared
+if not copy then
+	if not him then return "no Monk" end
+	him.Archivable = true
+	copy = him:Clone(); copy.Name = "Showing"; copy.HumanoidRootPart.Anchored = true; copy.Parent = workspace
+	for _ = 1, 5 do task.wait() end
+end
+for _, g in game:GetService("Players").LocalPlayer.PlayerGui:GetChildren() do if g:IsA("ScreenGui") then g.Enabled = false end end
+local animator = copy:FindFirstChildWhichIsA("Animator", true)
+for _, t in animator:GetPlayingAnimationTracks() do t:Stop(0) end
+if "KEY" ~= "" then
+	local a = Instance.new("Animation"); a.AnimationId = require(shared.AnimationCatalog).Characters.CorruptWanderingMonk_V1["KEY"].Custom
+	local t = animator:LoadAnimation(a); t.Priority = Enum.AnimationPriority.Action4
+	local stop = os.clock() + 6; while t.Length <= 0 and os.clock() < stop do task.wait() end
+	t:Play(0); t:AdjustSpeed(0); t.TimePosition = AT
+end
+local run, at = game:GetService("RunService"), copy.HumanoidRootPart.CFrame
+pcall(run.UnbindFromRenderStep, run, "MonkFilm")
+run:BindToRenderStep("MonkFilm", Enum.RenderPriority.Last.Value, function()
+	workspace.CurrentCamera.FieldOfView = 40
+	workspace.CurrentCamera.CFrame = CFrame.lookAt((at * CFrame.Angles(0, math.rad(workspace:GetAttribute("LookTurn") or 0), 0) * CFrame.new(0, 0.7, -9)).Position, at.Position - Vector3.new(0, 0.2, 0))
+end)
+task.wait(1.2)
+local Rigs = require(shared.BossRigs)
+local def = Rigs.ByTemplate.AsuraBoss_CorruptWanderingMonk_V1
+local worst, where = 0, "none"
+for _, j in def.Joints do
+	local c = copy[j.Bone]:FindFirstChild(j.Motor)
+	local off = (c.Attachment0.WorldPosition - c.Attachment1.WorldPosition).Magnitude
+	local kept = (Rigs.rest(copy, def)[j.Parent] * c.Attachment0.CFrame).Position - j.At
+	if math.max(off, kept.Magnitude) > worst then worst, where = math.max(off, kept.Magnitude), j.Bone end
+end
+return string.format("KEY held; worst joint %.3f studs from where it should be (%s); hour %.1f", worst, where, game:GetService("Lighting").ClockTime)"""
+POSES = [("", 0), ("Idle", 0), ("Guard", 0), ("LongHand", 0.45), ("Listening", 0), ("Light1", 0.2), ("Heavy", 0.33)]
 WHILE = "local t = os.clock() while workspace:GetAttribute(\"%s\") == nil and os.clock() - t < %d do task.wait(0.1) end return tostring(workspace:GetAttribute(\"%s\"))"
 
 
@@ -223,11 +263,15 @@ class Film:
         self.take.luau(CLOSE % 0)
         self.log["maps"] = self.take.luau(TEXTURES % (NAMED % ("Monk", "Monk")))  # noted, not refused: the pictures show it either way
         time.sleep(20)  # 2048 maps are drawn some time after they are loaded
-        self.log["worn"] = self.take.luau(WORN)
-        self.take.note("he wears", self.log["worn"])
-        self.save()
-        if not self.log["worn"].startswith("the new body | moves of CorruptWanderingMonk_V1 | 15 pieces"):
-            raise Refused("he does not wear the new body: " + self.log["worn"])
+        for _ in range(3):  # his pieces may still be arriving
+            worn = self.log["worn"] = self.take.luau(WORN)
+            self.take.note("he wears", worn)
+            self.save()
+            if worn.startswith("the new body | moves of CorruptWanderingMonk_V1 | 15 pieces shown | joints his own") and "| 0 bones moving" not in worn:
+                break
+            time.sleep(10)
+        else:
+            raise Refused("he does not wear the new body, his joints are not his own, or his skirt is still: " + worn)
         for turn, side in ((0, "front"), (90, "side"), (180, "back")):
             try:
                 self.take.luau(CLOSE % turn)
@@ -236,9 +280,44 @@ class Film:
                 self.log["still_" + side] = f"none: {why}"[:200]
         self.save()
 
+    def hour(self, back):
+        """The game's day is 30 minutes: `back` seconds of it, 172 is 16:48 and 1612 is noon."""
+        self.server(f'workspace:SetAttribute("AsuraWorldEpoch", workspace:GetServerTimeNow() - {back}) return "ok"')
+
+    def look(self):
+        self.clear("look")
+        self.log["still"] = self.stand()
+        self.log["worn"] = self.take.luau(WORN)
+        self.hour(1612)
+        time.sleep(12)  # the light walks to its hour, and 2048 maps are drawn some time after they are loaded
+        rows = self.log["look"] = {}
+        for place in ("stage", "home"):
+            if place == "home":
+                self.take.luau('workspace.Showing:Destroy() return "ok"')
+                self.op("home", "showing")
+                time.sleep(25)
+                self.op("gone", "showing")
+                self.log["still_home"] = self.stand()
+            for light, back in (("noon", 1612), ("evening", 172)):
+                self.hour(back)
+                time.sleep(6)
+                for key, at in (POSES if (place, light) == ("stage", "noon") else POSES[1:2] + POSES[5:6]):
+                    said = self.take.luau(LOOK.replace("KEY", key).replace("AT\n", f"{at}\n"))
+                    for turn in (20, 90, 180, 270):
+                        name = f"{place}_{light}_{key or 'Rest'}_{turn}"
+                        try:
+                            self.take.luau(f'workspace:SetAttribute("LookTurn", {turn}) task.wait(0.15) return "ok"')
+                            rows[name] = [said, str(self.take.still(name))]
+                        except (Exception, SystemExit) as why:
+                            rows[name] = [said, f"none: {why}"[:200]]
+                    self.take.note(f"{place} {light}", said)
+                    self.save()
+
     def copy(self, row):
         row["still"] = self.stand()
         row["showing"] = self.take.luau(SHOW.replace("KEYS", ", ".join(json.dumps(k) for k in WARNINGS)))
+        if row["showing"] != "showing":
+            raise RuntimeError(row["showing"])
         self.op("gone", "showing")  # the copy is the client's own and stays
 
     def warnings(self, row):
@@ -257,14 +336,19 @@ def main():
         take.inject(HERE / "ListenerStage.server.luau")
         time.sleep(20)  # the yard streams in round the player
         film = Film(take)
-        film.shoot("today_own", film.fight("own", False), 25)
-        film.shoot("today_six", film.six, 22)
+        if "--new-only" not in sys.argv and "--look" not in sys.argv:
+            film.shoot("today_own", film.fight("own", False), 25)
+            film.shoot("today_six", film.six, 22)
         film.clear("build")
         film.log["body"] = take.luau(body, "Server")
         take.note("body", film.log["body"])
         film.save()
         if "BUILT" not in film.log["body"]:
-            raise Refused("his body would not build: " + film.log["body"][:600])
+            raise Refused("his body would not build: " + film.log["body"])
+        if "--look" in sys.argv:
+            film.look()
+            print("OUT", take.out)
+            return
         film.stills()
         film.shoot("new_warnings", film.warnings, 26, before=film.copy)
         for clip in ("own", "heavy", "under", "dodge"):

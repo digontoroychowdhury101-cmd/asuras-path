@@ -296,6 +296,9 @@
           "BossRoster": {
             "$path": "src/shared/BossRoster.luau"
           },
+          "WetSlip": {
+            "$path": "src/shared/WetSlip.luau"
+          },
           "Wind": {
             "$path": "src/shared/Wind.luau"
           },

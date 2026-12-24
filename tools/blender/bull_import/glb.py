@@ -22,8 +22,8 @@ class Glb:
     def acc(self, i):
         a = self.json["accessors"][i]
         bv = self.json["bufferViews"][a["bufferView"]]
-        kind = {5126: np.float32, 5125: np.uint32, 5123: np.uint16}[a["componentType"]]
-        comps = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[a["type"]]
+        kind = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}[a["componentType"]]
+        comps = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]
         out = np.frombuffer(self.bin, kind, a["count"] * comps, bv.get("byteOffset", 0) + a.get("byteOffset", 0))
         return out.reshape(-1, comps) if comps > 1 else out
 

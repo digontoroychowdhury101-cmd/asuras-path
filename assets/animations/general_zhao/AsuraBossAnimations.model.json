@@ -929,7 +929,7 @@
       "name": "GrandmasterShen_P1_PrayerBeads",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://87296380899276"
+        "AnimationId": "rbxassetid://137933261879637"
       }
     },
     {
@@ -1146,7 +1146,7 @@
       "name": "GrandmasterShen_P2_PhantomDrift",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://71642365879793"
+        "AnimationId": "rbxassetid://117157168423370"
       }
     },
     {
@@ -1224,6 +1224,62 @@
       "className": "Animation",
       "properties": {
         "AnimationId": "rbxassetid://99711211064378"
+      }
+    },
+    {
+      "name": "GrandmasterShen_P1_HitHeavyBack",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://138677621435127"
+      }
+    },
+    {
+      "name": "GrandmasterShen_P1_HitHeavyFront",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://123086200858451"
+      }
+    },
+    {
+      "name": "GrandmasterShen_P1_HitHeavyLeft",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://123998360590314"
+      }
+    },
+    {
+      "name": "GrandmasterShen_P1_HitHeavyRight",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://127468349778184"
+      }
+    },
+    {
+      "name": "GrandmasterShen_P2_HitHeavyBack",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://107968465399935"
+      }
+    },
+    {
+      "name": "GrandmasterShen_P2_HitHeavyFront",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://99529608437732"
+      }
+    },
+    {
+      "name": "GrandmasterShen_P2_HitHeavyLeft",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://91107021456771"
+      }
+    },
+    {
+      "name": "GrandmasterShen_P2_HitHeavyRight",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://80950873724116"
       }
     },
     {
