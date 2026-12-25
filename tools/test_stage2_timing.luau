@@ -37,13 +37,15 @@ local service = fs.readFile("src/server/CharacterService.luau")
 local chunk = table.concat({
 	"local Combat, Schema, InputBuffer, Tempo, Lag, Protocol, Config, entities, performStub, immediate, Strike, ruleset = ...",
 	"local running, simTime, tickCount = true, 0, 0",
+	"local TICK = Tempo.TickSeconds",
+	"local function serverNow() return simTime end",
 	"local terminal",
 	between(service, "local MAX_SEQUENCE_GAP", "\nlocal DEFAULT_JUMP"),
 	between(service, "local INTENT_ACTIONS", "\nlocal entities:"),
 	between(service, "local function eligibleFor(", "\nlocal function disconnectAll("),
 	between(service, "local function validIntent(", "\nlocal function findDeathblowTarget("),
 	"local function perform(e, action, pressTime, dirX, dirZ) return performStub(e, action, pressTime, simTime) end",
-	between(service, "local function onIntent(", "\n-------"),
+	between(service, "local function dueAt(", "\n-------"),
 	"return { onIntent = onIntent, drainBuffer = drainBuffer, eligibleFor = eligibleFor,",
 	"  setTime = function(t, k) simTime, tickCount = t, k end, terminal = function(...) return terminal(...) end }",
 }, "\n")
@@ -83,6 +85,7 @@ local function newWorld()
 				end
 			end,
 			GetAttribute = function(_, name) return attributes[name] end,
+			GetNetworkPing = function() return 0 end,
 		}
 		local e = {
 			Id = id, Player = player, Fighter = Combat.new(id, "Jian", world.now), Buffer = InputBuffer.new(),

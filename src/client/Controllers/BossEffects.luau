@@ -439,7 +439,7 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 	local d = cue.Data
 	if cue.Kind == "BossPhase" then
 		Effects.clear(cue.Source)
-		if d.boss == "VenerableBaize" then return end
+		if d.boss == "VenerableBaize" or d.scene then return end -- a long change has its own picture (AnselmScene)
 	end
 	local entity = state:Get(cue.Source)
 	local origin = if type(d.x) == "number" then Vector3.new(d.x, tonumber(d.y) or 0.5, tonumber(d.z) or 0) elseif entity and entity.Root then entity.Root.Position else Vector3.zero

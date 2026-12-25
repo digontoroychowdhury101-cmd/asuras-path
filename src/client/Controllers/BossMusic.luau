@@ -52,10 +52,11 @@ local function bus(track: Sound)
 end
 
 -- A stinger's cut: the score drops `decibels` at once, holds for `seconds` and comes back over `release` seconds (30 ms
--- by default; the perilous sting's duck comes back slowly). The newest duck wins. Nothing happens while no score plays.
+-- by default; the perilous sting's duck comes back slowly). The newest duck wins. A cut waits for a playing score;
+-- 0 decibels also lifts one whose score has stopped, or the next boss would begin unheard.
 function Music.duck(score: Score, decibels: number, seconds: number, release: number?)
 	local group = duckGroup
-	if not group or not score.Track then return end
+	if not group or (decibels > 0 and not score.Track) then return end
 	duckToken += 1
 	local token = duckToken
 	-- a release still fading would keep writing Volume over this cut, so it stops first

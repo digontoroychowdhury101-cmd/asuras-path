@@ -360,7 +360,8 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	if not e or not victim or not allowed or not allowed[target] then return end
 	local encounter = e.Model:GetAttribute("AsuraEncounter")
 	-- No impact inside an encounter handoff: the windup stretches to the readable lead (#16).
-	local impact = Rules.impact(now, attack.Windup)
+	local seen = Characters.Now(true)
+	local impact = Rules.impact(seen, attack.Windup)
 	if type(encounter) == "string" then impact = Handoff.defer(encounter, impact) end
 	local boss = if type(encounter) == "string" then World.Bosses[encounter] else nil
 	local wyrm = if encounter == "AzureWyrm" and wyrmMoves[attack.Id] then attack :: any else nil -- the move as his fight lists it: today's or the storm's
@@ -430,7 +431,7 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	if attack.Motion then
 		-- A move with Depart (the Twins' lunges and Pursuit) holds its root through the planted anticipation. The client
 		-- plays the clip at windup / (impact - now) so its contact lands on the impact; Depart scales the same way.
-		local depart = if attack.Depart then now + attack.Depart * (impact - now) / math.max(attack.Windup, 0.01) else nil
+		local depart = if attack.Depart then seen + attack.Depart * (impact - seen) / math.max(attack.Windup, 0.01) else nil
 		-- A lunge strikes at its mark from where it lands. Facing the way he slid, he turned his back on a foe who stood inside his stop.
 		local land = Motion.clamp(id, Motion.approach(id, attack.Motion, aim, limit))
 		local lunge = attack.Motion == "Lunge" and not AROUND[attack.Kind]
@@ -471,9 +472,10 @@ function Service.feint(id: number, name: string, now: number)
 	local e = Characters.GetEntity(id)
 	if not spec or not e then return end
 	finish(id)
-	active[id] = { Attack = { Id = name, Kind = "Feint", Windup = spec.Length, Radius = 0, Damage = 0, Posture = 0 } :: any, Impact = now + spec.Length, Origin = e.Root.Position, Aim = e.Root.Position, Target = id, Allowed = nil, Hazard = nil, Pulse = 0 }
+	local seen = Characters.Now(true)
+	active[id] = { Attack = { Id = name, Kind = "Feint", Windup = spec.Length, Radius = 0, Damage = 0, Posture = 0 } :: any, Impact = seen + spec.Length, Origin = e.Root.Position, Aim = e.Root.Position, Target = id, Allowed = nil, Hazard = nil, Pulse = 0 }
 	Characters.StopMoving(id)
-	Characters.Cue("BossSwing", id, { move = name, impact = now + spec.Contact })
+	Characters.Cue("BossSwing", id, { move = name, impact = seen + spec.Contact })
 end
 -- The final pulse of an attack in progress (the Twins' one-perilous-at-a-time rule), else nil. A hazard a Hold left
 -- running still counts until it ends: the boss is free, but his rings are not spent.
@@ -679,8 +681,8 @@ local function stepSky(id: number, e: any, now: number)
 			sky.Next = math.max(sky.Next, bolt.Impact)
 		end
 	end
-	local windup = if sky.Told then spec.Windup else spec.First
-	if now < sky.Next or not skyMay(current, now, now + windup) then return end
+	local windup, seen = if sky.Told then spec.Windup else spec.First, Characters.Now(true)
+	if now < sky.Next or not skyMay(current, now, seen + windup) then return end
 	local standing = {}
 	for target in sky.Allowed do
 		local victim = Characters.GetEntity(target)
@@ -692,7 +694,7 @@ local function stepSky(id: number, e: any, now: number)
 	for _ = 1, math.min(#standing, MOST) do
 		sky.Turn = sky.Turn % #standing + 1
 		local p = Characters.GetEntity(standing[sky.Turn]).Root.Position
-		local bolt = { At = Vector3.new(p.X, sky.Floor, p.Z), Impact = now + windup }
+		local bolt = { At = Vector3.new(p.X, sky.Floor, p.Z), Impact = seen + windup }
 		table.insert(sky.Live, bolt)
 		boltCue(id, sky, bolt.At, bolt.Impact, "mark", not sky.Told)
 		sky.Told = true
@@ -701,7 +703,7 @@ local function stepSky(id: number, e: any, now: number)
 	local w = (current :: Active).Wyrm :: WyrmAttack
 	local up = not w.Ends and (w.Move.Id == "Orbit" or w.Move.Id == "StormVanish")
 	local life = math.clamp((e.Fighter.ActiveHP or 1) / math.max(e.Fighter.MaxHP or 1, 1), 0, 1)
-	sky.Next = now + (if sky.Left > 0 then spec.Gap elseif up then spec.Flight else spec.Low + (spec.Every - spec.Low) * life)
+	sky.Next = seen + (if sky.Left > 0 then spec.Gap elseif up then spec.Flight else spec.Low + (spec.Every - spec.Low) * life)
 end
 -- The bite in his rest (BossAttackCatalog BITE). It is met like a thrown thing (Barrage): guard, deflect or dodge.
 local function biteCue(id: number, bite: any, w: WyrmAttack, spec: any, kind: string, stage: string, when: number, root: Vector3)
@@ -741,7 +743,7 @@ local function stepBite(id: number, e: any, current: Active, w: WyrmAttack, now:
 			if to.Magnitude <= near and direction(to, look):Dot(look) >= spec.Front then prey, near = victim, to.Magnitude end
 		end
 		if not prey then return end
-		local impact = Rules.impact(now, spec.Windup)
+		local impact = Rules.impact(Characters.Now(true), spec.Windup)
 		local sky = skies[id]
 		for _, bolt in if sky then sky.Live else {} do -- never at one moment with a bolt that is already on its way: he waits, and warns no longer than ever
 			if math.abs(bolt.Impact - impact) < CLEAR then return end
@@ -849,7 +851,7 @@ local function stepWyrm(id: number, e: any, current: Active, w: WyrmAttack, now:
 		local aim = Motion.clamp(id, Vector3.new(mark.X, w.Stand, mark.Z))
 		current.Aim = Motion.clamp(id, Motion.approach(id, "Aerial", aim, nil))
 		current.Origin = e.Root.Position
-		current.Impact = Rules.impact(now, a.Windup)
+		current.Impact = Rules.impact(Characters.Now(true), a.Windup)
 		w.Stage = 1
 		wyrmTell(id, e, current, w, current.Aim, current.Impact, "dive")
 		local heading = e.Root.CFrame.LookVector -- the lap's tangent as it ends
@@ -1062,9 +1064,10 @@ function Service.step(id: number, now: number): boolean
 	end
 	if current.Locks and now >= current.Locks then lock(id, e, current, now) end
 	if now < current.Impact then
-		-- A claw, a bite or a cut lands where he faces, so he goes on turning to its warning (a Face order is spent after 0.25 s). The
-		-- aim was fixed with the warning: a player who has moved since is not followed.
-		if current.Ahead or (AROUND[current.Attack.Kind] and not current.Attack.Motion) then Characters.Face(id, current.Aim) end
+		-- A claw, a bite or a cut lands where he faces, so he goes on turning to its warning (a Face order is spent after 0.25 s), and so
+		-- does whoever throws a volley: begun on his way back, it left him with his back to them. The aim was fixed with the warning: a
+		-- player who has moved since is not followed.
+		if current.Ahead or ((AROUND[current.Attack.Kind] or current.Attack.Kind == "Barrage") and not current.Attack.Motion) then Characters.Face(id, current.Aim) end
 		return true
 	end
 	local a = current.Attack

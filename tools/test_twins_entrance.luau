@@ -190,7 +190,7 @@ local Controller = load("src/client/Controllers/EncounterHandoffController.luau"
 	NumberSequence = { new = function(v) return v end }, NumberSequenceKeypoint = { new = function(...) return { ... } end },
 	script = { Parent = { WaitForChild = function(_, n) return n end } },
 	require = function(m)
-		if m == "SkarnScene" then return { warm = function() end } end -- his scene has its own suite
+		if m == "SkarnScene" or m == "AnselmScene" then return { warm = function() end } end -- his scene has its own suite
 		if m == "UiKit" then return { button = function() return pill end } elseif m == "TwinsPresentation" then return Twins end
 		return m
 	end,
@@ -855,7 +855,7 @@ do
 	ui.State, ui.BossMembers, ui.Banner, ui.BannerSub = state, { -9, -10 }, Instance.new("TextLabel"), Instance.new("TextLabel")
 	local voice, swear = string.find(UI, "self:BossVoice(cue, data)", 1, true), string.find(UI, "self:Swear(sourceEntity.Model, data.oath, act)", 1, true)
 	check("the voice is begun before the gesture, as here", voice and swear and voice < swear)
-	check("the words stand until 0.4 s before the scene's end", has("src/client/Controllers/InterfaceController.luau", "math.max(2.4, (tonumber(data.shot) or 0) - 0.4))"))
+	check("the words stand until 0.4 s before the scene's end", has("src/client/Controllers/InterfaceController.luau", "math.max(2.4, if data.scene then 0 else (tonumber(data.shot) or 0) - 0.4))"))
 	local shot, look = HandoffRules.Shots.Oath, HandoffRules.Look
 	check("the whole scene is five seconds at most", shot + HandoffRules.Blend <= 5)
 	-- First and last word in each recording, seconds (measured in the uploaded takes).

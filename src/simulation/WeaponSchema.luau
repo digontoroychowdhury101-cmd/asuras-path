@@ -41,6 +41,10 @@ export type Timing = {
 	Reactable: boolean,
 }
 
+-- One of several cuts in a single move, in played ticks (1/60 s) from its start, and its share of what the move does.
+-- Light: a foe struck by it reels as from a light blow.
+export type Cut = { From: number, To: number, Share: number, Light: boolean? }
+
 export type MoveSpec = {
 	Id: string,
 	Name: string,
@@ -68,6 +72,8 @@ export type MoveSpec = {
 	Trauma: Trauma,
 	Animation: string,
 	Effect: string?,
+	-- The first cut is the active frames; the later ones strike in the recovery, so whoever leaves it early gives them up.
+	Cuts: { Cut }?,
 }
 
 export type Move = MoveSpec & { Timing: Timing }
@@ -90,7 +96,7 @@ export type WeaponSpec = {
 	Heavy: MoveSpec,
 	RunningAttack: MoveSpec,
 	WeaponArt: MoveSpec,
-	-- Heavies a fighter may be given in place of this weapon's own (CombatRules Stats.HeavyMove). Nobody gets one by default.
+	-- Heavies and arts a fighter may be given in place of this weapon's own (CombatRules Stats.HeavyMove, ArtMove). Nobody gets one by default.
 	Alternates: { MoveSpec }?,
 }
 
@@ -209,6 +215,15 @@ function Schema.validateMove(spec: MoveSpec, weaponId: string)
 	end
 	local timing = Schema.resolveTiming(spec)
 	check(timing.Reactable, label .. " startup is below the reactable telegraph floor")
+	if spec.Cuts then
+		check(not spec.Unblockable, label .. " several cuts cannot be unblockable")
+		local at, whole = -1, 0
+		for _, cut in spec.Cuts do
+			check(cut.From > at and cut.To > cut.From and cut.To <= timing.TotalFrames and cut.Share > 0, label .. " invalid cut")
+			at, whole = cut.To, whole + cut.Share
+		end
+		check(math.abs(whole - 1) < 1e-6, label .. " cuts must share out one whole blow")
+	end
 end
 
 function Schema.validateWeapon(spec: WeaponSpec)
@@ -242,7 +257,7 @@ function Schema.validateWeapon(spec: WeaponSpec)
 	visit(spec.RunningAttack, "RunningAttack")
 	visit(spec.WeaponArt, "WeaponArt")
 	for _, move in spec.Alternates or {} do
-		visit(move, "Heavy")
+		visit(move, if move.Kind == "WeaponArt" then "WeaponArt" else "Heavy")
 	end
 end
 
@@ -250,6 +265,8 @@ local function resolveMove(spec: MoveSpec, weightClass: string?): Move
 	local move = table.clone(spec) :: any
 	move.Trauma = table.freeze(table.clone(spec.Trauma))
 	move.Timing = Schema.resolveTiming(spec, weightClass)
+	local first = spec.Cuts and spec.Cuts[1]
+	check(not first or (first.From == move.Timing.StartupFrames and first.To == first.From + move.Timing.ActiveFrames), spec.Id .. " first cut is not its active frames")
 	return table.freeze(move) :: Move
 end
 

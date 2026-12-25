@@ -189,6 +189,14 @@ Music.duck(score, 12, 0.045)
 check("duck: a new duck cancels a release still fading", fading ~= nil and fading.Cancelled == true and near(bus.Volume, 0.251189, 1e-5))
 advance(0.05)
 Music.stop(score)
+-- a scene's long hush whose fight ends inside it: lifting it works without a track, or the next boss would begin unheard
+Music.set(score, "TwinSentinels", 1)
+bus = score.Track.SoundGroup
+Music.duck(score, 40, 12, 0.3)
+Music.stop(score)
+Music.duck(score, 0, 0)
+check("duck: a hush is lifted after the score has stopped", bus.Volume == 1)
+advance(0.05)
 
 -- 3. The AIService hook, cut from source ---------------------------------------------------------------------------------
 local ai = fs.readFile("src/server/Services/AIService.luau")

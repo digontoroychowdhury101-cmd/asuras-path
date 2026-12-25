@@ -602,6 +602,8 @@ do
 	local chunk = table.concat({
 		"local Combat, Schema, InputBuffer, Tempo, Lag, Protocol, Config, entities, Strike, ruleset = ...",
 		"local running, simTime, tickCount = true, 0, 0",
+		"local TICK = Tempo.TickSeconds",
+		"local function serverNow() return simTime end",
 		"local terminal",
 		between(service, "local MAX_SEQUENCE_GAP", "\nlocal DEFAULT_JUMP"),
 		between(service, "local INTENT_ACTIONS", "\nlocal entities:"),
@@ -609,14 +611,14 @@ do
 		between(service, "local function validIntent(", "\nlocal function findDeathblowTarget("),
 		"local function perform(e, action, pressTime) if action == 'Light' then return Combat.tryAttack(e.Fighter, 'Light', simTime) end return false, 'Unsupported' end",
 		"local function immediate() return true, 'Immediate' end",
-		between(service, "local function onIntent(", "\n-------"),
+		between(service, "local function dueAt(", "\n-------"),
 		"return { onIntent = onIntent, drainBuffer = drainBuffer, eligibleFor = eligibleFor, setTime = function(t, k) simTime, tickCount = t, k end }",
 	}, "\n")
 	local entities = {}
 	local api = luau.load(chunk, { debugName = "ClosureIntent" })(Combat, Schema, InputBuffer, Tempo, { MAX_REWIND = 0.15 },
 		{ Take = function() return true end }, { Network = { ActionsPerSecond = 60, ActionBurst = 60 } }, entities,
 		{ airAllows = function() return true end }, function() return nil end)
-	local p = { UserId = 1, SetAttribute = function() end, GetAttribute = function() return nil end }
+	local p = { UserId = 1, SetAttribute = function() end, GetAttribute = function() return nil end, GetNetworkPing = function() return 0 end }
 	local e = { Id = 1, Player = p, Fighter = Combat.new(1, "Jian", 1000), Buffer = InputBuffer.new(), LastSeq = 0, Actions = {}, Respawning = false, Omni = { Air = {} }, IntentLog = {} }
 	e.Eligible = api.eligibleFor(e)
 	entities[1] = e

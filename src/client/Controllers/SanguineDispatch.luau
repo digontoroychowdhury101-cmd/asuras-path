@@ -49,6 +49,7 @@ function Dispatch.cue(self: any, cue: any)
 		elseif entity and entity.Root then entity.Root.Position else nil
 	if not self:Near(point) then return end
 	if kind == "BossPhase" or kind == "BossEnrage" then
+		if d.scene then return end -- a long change has its own picture (AnselmScene)
 		local hers = groundModule and entity and entity.Model and entity.Model:GetAttribute("AsuraEncounter") == "SovereignWu" and (require(groundModule) :: any).on("SovereignWu")
 		Magic.phase(self.Context, point, if entity and entity.Model then entity.Model:GetExtentsSize().Y else 8, if hers then (require(script.Parent.SpellFx) :: any).ECLIPSE.Violet else nil)
 	elseif kind == "BossDefeated" then Magic.death(self.Context, point)

@@ -116,6 +116,7 @@ export type Fighter = {
 	Weapon: WeaponType,
 	-- A heavy from the weapon's Alternates that this fighter throws in place of the weapon's own (Stats.HeavyMove).
 	HeavyMove: string?,
+	ArtMove: string?, -- the same for its weapon art; set by CharacterService
 	MainHand: "Left" | "Right",
 	State: State,
 	StateStart: number,
@@ -123,6 +124,7 @@ export type Fighter = {
 	Move: MoveData?,
 	MoveStart: number,
 	HitRegistry: { [number]: boolean },
+	Struck: { [number]: string }?, -- a move of several cuts: whom an earlier one met ("Guard", "Hit", or "Counter" for a counter-hit)
 	ActiveHP: number,
 	RecoverableHP: number,
 	PermanentDeficit: number,
@@ -273,6 +275,8 @@ export type ContactSnapshot = {
 	InfusionStun: number,
 	InfusionBurn: number,
 	GuardPierce: number,
+	Cut: any?, -- the cut that struck, of a move with several (WeaponSchema.Cut)
+	Struck: { [number]: string }?, -- and that swing's own list of whom it has met
 }
 
 export type HitOutcome = "Ignored" | "Whiff" | "Deflected" | "Blocked" | "GuardBroken" | "Hit" | "CounterHit" | "Armored" | "KO"
@@ -598,10 +602,22 @@ function Rules.recoveryStart(f: Fighter): number
 	return f.MoveStart + move.Timing.StartupSeconds + move.Timing.ActiveSeconds
 end
 
+-- Whole ticks since the swing began.
+local function ticksIn(f: Fighter, now: number): number
+	return math.floor((now - f.MoveStart) * Tempo.TickRate + 0.5)
+end
+
 -- With Flow the opening for the next light slides with its beat. A heavy's stays where it is.
+-- A move of several cuts is free to cut again when its last one is through.
 function Rules.comboWindowOpen(f: Fighter, now: number, kind: MoveKind?): boolean
 	local move = f.Move
-	if f.State ~= "Recovery" or move == nil or move.Timing.ComboWindowSeconds <= 0 then
+	if f.State ~= "Recovery" or move == nil then
+		return false
+	end
+	if move.Cuts then
+		return ticksIn(f, now) >= move.Cuts[#move.Cuts].To
+	end
+	if move.Timing.ComboWindowSeconds <= 0 then
 		return false
 	end
 	local into = now - Rules.recoveryStart(f)
@@ -628,8 +644,11 @@ function Rules.defendableAt(f: Fighter, now: number): number
 	return math.max(now, f.StateEnd)
 end
 
-function Rules.cancelWindowOpen(f: Fighter, now: number): boolean
-	if f.State == "Hitstun" then
+-- Another art is a cut, so it waits for the last one like any other; a dodge does not.
+function Rules.cancelWindowOpen(f: Fighter, now: number, kind: string?): boolean
+	if kind == "WeaponArt" and f.State == "Recovery" and f.Move and f.Move.Cuts then
+		return Rules.comboWindowOpen(f, now)
+	elseif f.State == "Hitstun" then
 		return Rules.lightHitstunDefendable(f, now)
 	elseif f.State == "Recovery" then
 		local move = f.Move
@@ -648,6 +667,25 @@ function Rules.activeProgress(f: Fighter, now: number): number?
 	end
 	local start = f.MoveStart + move.Timing.StartupSeconds
 	return math.clamp((now - start) / math.max(move.Timing.ActiveSeconds, Tempo.TickSeconds), 0, 1)
+end
+
+-- What the blade is doing at `now`: which cut it is in (always 1 for a move of one), how far through it (0..1) and how long that
+-- cut lasts. nil while nothing strikes.
+function Rules.striking(f: Fighter, now: number): (number?, number, number)
+	local move = f.Move
+	local progress = Rules.activeProgress(f, now)
+	if move and progress then
+		return 1, progress, move.Timing.ActiveSeconds
+	elseif move and move.Cuts and f.State == "Recovery" then
+		local tick = ticksIn(f, now)
+		for index = 2, #move.Cuts do
+			local cut = move.Cuts[index]
+			if tick >= cut.From and tick <= cut.To then
+				return index, (tick - cut.From) / (cut.To - cut.From), Tempo.framesToSeconds(cut.To - cut.From)
+			end
+		end
+	end
+	return nil, 0, 0
 end
 
 function Rules.context(f: Fighter, now: number, extra: Context?): Context
@@ -1002,10 +1040,11 @@ function Rules.selectMove(f: Fighter, kind: MoveKind, now: number): MoveData
 		end
 		return weapon.Light[1]
 	end
-	if kind == "Heavy" and f.HeavyMove then
-		local heavy = weapon.Moves[f.HeavyMove] -- nil after a weapon swap: the new weapon's own heavy
-		if heavy and heavy.Kind == "Heavy" then
-			return heavy
+	local given = if kind == "Heavy" then f.HeavyMove elseif kind == "WeaponArt" then f.ArtMove else nil
+	if given then
+		local own = weapon.Moves[given] -- nil after a weapon swap: the new weapon's own
+		if own and own.Kind == kind then
+			return own
 		end
 	end
 	return Weapons.moveForKind(weapon, kind, nil)
@@ -1013,7 +1052,7 @@ end
 
 function Rules.tryAttack(f: Fighter, kind: MoveKind, now: number): (boolean, string)
 	local move = Rules.selectMove(f, kind, now)
-	local ctx = Rules.context(f, now, { StaminaCost = move.StaminaCost, QiCost = if move.QiCost > 0 then move.QiCost else nil, ComboWindowOpen = Rules.comboWindowOpen(f, now, kind) })
+	local ctx = Rules.context(f, now, { StaminaCost = move.StaminaCost, QiCost = if move.QiCost > 0 then move.QiCost else nil, ComboWindowOpen = Rules.comboWindowOpen(f, now, kind), CancelWindowOpen = Rules.cancelWindowOpen(f, now, kind) })
 	local ok, reason = Schema.canAct(f.State, kind, f.Stamina, f.Posture, ctx)
 	if not ok then
 		return false, reason
@@ -1026,6 +1065,7 @@ function Rules.tryAttack(f: Fighter, kind: MoveKind, now: number): (boolean, str
 		f.Sprinting = false
 	end
 	table.clear(f.HitRegistry)
+	f.Struck = if move.Cuts then {} else nil
 	f.Move = move
 	f.MoveStart = now
 	f.State = "Startup"
@@ -1503,7 +1543,7 @@ function Rules.dashCovers(f: Fighter, at: number): boolean
 	return to >= from and at >= from - Tempo.HalfTick and at <= to + Tempo.HalfTick
 end
 
-function Rules.contactSnapshot(attacker: Fighter, defender: Fighter, at: number, move: MoveData): ContactSnapshot
+function Rules.contactSnapshot(attacker: Fighter, defender: Fighter, at: number, move: MoveData, cut: number?): ContactSnapshot
 	return {
 		At = at,
 		DefenderState = defender.State,
@@ -1518,6 +1558,8 @@ function Rules.contactSnapshot(attacker: Fighter, defender: Fighter, at: number,
 		InfusionStun = attacker.InfusionStun,
 		InfusionBurn = attacker.InfusionBurn,
 		GuardPierce = attacker.GuardPierce,
+		Cut = move.Cuts and move.Cuts[cut or 1],
+		Struck = if move.Cuts then attacker.Struck else nil,
 	}
 end
 
@@ -1559,6 +1601,9 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 	end
 	local at = hit.At or now
 	local snap = hit.Snapshot or Rules.contactSnapshot(attacker, defender, at, move)
+	-- One of several cuts does its share of everything the move would do to a body or a guard. A parry is not shared: it ends the move.
+	local share: number = if snap.Cut then snap.Cut.Share else 1
+	local before = snap.Struck and snap.Struck[defender.Id]
 	local defenderState: State = hit.DefenderState or snap.DefenderState
 	if snap.Invulnerable or Rules.dashCovers(defender, at) then
 		-- Both ways in tie the fighter's current dash to this contact's instant (its i-frames hold `at`, or its
@@ -1617,20 +1662,23 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 	local guarding = hit.Facing and not recoiling and not under and (defenderState == "Blocking" or defenderState == "Blockstun" or defenderState == "Deflecting")
 	local guardShattered = false
 	if guarding and not move.Unblockable then
-		local outcome = Weapons.blockOutcome(move, attackerWeapon, defenderWeapon, defender.Stamina)
+		local outcome = Weapons.blockOutcome(move, attackerWeapon, defenderWeapon, defender.Stamina / share)
 		local cost = if defenderState == "Deflecting" then Settings.Stamina.Costs.DeflectMiss else outcome.DefenderStamina
-		local depleted = Rules.spendStamina(defender, cost, now)
+		local depleted = Rules.spendStamina(defender, cost * share, now)
 		local pierce = move.BaseDamage * snap.DamageScale * snap.GuardPierce
-  local chip = Rules.applyDamage(defender, outcome.DefenderChip+pierce, "Chip", now, snap.DefenderProtection)
+		if snap.Struck and not before then
+			snap.Struck[defender.Id] = "Guard"
+		end
+  local chip = Rules.applyDamage(defender, (outcome.DefenderChip+pierce) * share, "Chip", now, snap.DefenderProtection)
 		Rules.rally(attacker, chip, now, events, defender.Id)
-		attacker.Qi = math.min(attacker.MaxQi, attacker.Qi + Settings.Qi.GainOnHit * 0.5)
+		attacker.Qi = math.min(attacker.MaxQi, attacker.Qi + Settings.Qi.GainOnHit * 0.5 * share)
 		if defender.ActiveHP <= 0 then
 			clearMove(defender)
 			enter(defender, "KO", now)
 			emit(defender, events, "KO", attacker.Id, defender.Id, chip)
 			return "KO"
 		end
-		if Rules.addPosture(defender, outcome.DefenderPosture + snap.InfusionStun, now, events, attacker.Id) then
+		if Rules.addPosture(defender, (outcome.DefenderPosture + snap.InfusionStun) * share, now, events, attacker.Id) then
 			return "Blocked"
 		end
 		if depleted or outcome.GuardBreak then
@@ -1664,19 +1712,23 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 		and (defenderState == "Active" or defenderState == "Recovery")
 	local counter = (defenderState == "Startup" or dodged) and not armored
 	local counterScale = Settings.Counter
+	local countered = counter or before == "Counter" -- the cuts that follow a counter-hit are the same blow
 	local critical = if hit.Facing or hit.NoRearBonus then 1 else (attackerWeapon.CriticalMultiplier or 1.5)
-	local damage = critical * Schema.damage(move.BaseDamage, snap.ArmTier) * snap.DamageScale * (if counter then counterScale.HitMultiplier else 1)
+	local damage = critical * Schema.damage(move.BaseDamage, snap.ArmTier) * snap.DamageScale * (if countered then counterScale.HitMultiplier else 1) * share
 	local category: DamageCategory = move.Kind
 	local dealt = Rules.applyDamage(defender, damage, category, now, snap.DefenderProtection)
-	if dealt > 0 and snap.InfusionBurn > 0 then
+	if snap.Struck then
+		snap.Struck[defender.Id] = if countered then "Counter" else "Hit"
+	end
+	if dealt > 0 and snap.InfusionBurn > 0 and (before == nil or before == "Guard") then
 		defender.BurnRate, defender.BurnUntil, defender.BurnSource = snap.InfusionBurn, now + 4, attacker.Id
 	end
 	Rules.rally(attacker, dealt, now, events, defender.Id)
-	attacker.Qi = math.min(attacker.MaxQi, attacker.Qi + Settings.Qi.GainOnHit)
+	attacker.Qi = math.min(attacker.MaxQi, attacker.Qi + Settings.Qi.GainOnHit * share)
 	attacker.DashChain = 0
 
 	-- Bleed accumulation and proc.
-	local bleed = Weapons.bleedBuildup(move, attackerWeapon)
+	local bleed = Weapons.bleedBuildup(move, attackerWeapon) * share
 	if bleed > 0 then
 		defender.Bleed += bleed
 		defender.BleedDecayAt = now + Settings.Bleed.DecayDelay
@@ -1692,7 +1744,7 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 		end
 	end
 
-	addTrauma(defender, hit.Region, Rules.traumaFor(move, hit.Region), now, events, attacker.Id)
+	addTrauma(defender, hit.Region, Rules.traumaFor(move, hit.Region) * share, now, events, attacker.Id)
 
 	local kind: EventKind = if counter then "CounterHit" elseif armored then "Armored" else "Hit"
 	emit(defender, events, kind, attacker.Id, defender.Id, dealt, hit.Region)
@@ -1706,14 +1758,14 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 
 	if defender.State == "StanceBroken" then
 		-- Already broken (guard shattered into a full posture bar): keep the Deathblow opening.
-		return if counter then "CounterHit" else "Hit"
+		return if countered then "CounterHit" else "Hit"
 	end
 
-	local posture = snap.InfusionStun + Weapons.postureDamage(move, attackerWeapon) * Settings.Posture.HitScale * (if counter then counterScale.PostureMultiplier else 1)
+	local posture = snap.InfusionStun + Weapons.postureDamage(move, attackerWeapon) * Settings.Posture.HitScale * (if countered then counterScale.PostureMultiplier else 1)
 		* (1 - snap.DefenderPoise * poise.PostureReduction)
 	posture += hit.PostureBonus or 0
-	if Rules.addPosture(defender, posture, now, events, attacker.Id) then
-		return if counter then "CounterHit" else "Hit"
+	if Rules.addPosture(defender, posture * share, now, events, attacker.Id) then
+		return if countered then "CounterHit" else "Hit"
 	end
 
 	if guardShattered then
@@ -1726,8 +1778,8 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 	end
 	clearMove(defender)
 	defender.Sprinting = false
-	enter(defender, "Hitstun", now, hitstunFor(move) + (if snap.InfusionStun > 0 then 0.15 else 0))
-	return if counter then "CounterHit" else "Hit"
+	enter(defender, "Hitstun", now, (if snap.Cut and snap.Cut.Light then Settings.Stun.HitstunLight else hitstunFor(move)) + (if snap.InfusionStun > 0 then 0.15 else 0))
+	return if countered then "CounterHit" else "Hit"
 end
 
 -- Environmental or scripted damage (falls, hazards) through the same layered health.

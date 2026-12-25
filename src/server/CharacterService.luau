@@ -80,6 +80,7 @@ export type Entity = {
 	Eligible: InputBuffer.Filter,
 	Actions: Bucket,
 	LastSeq: number,
+	GuardOff: number?, -- when a guard let go during a stall comes down (dueAt)
 	Scratch: buffer,
 	Packed: string,
 	MirroredHealth: number,
@@ -124,7 +125,7 @@ export type Entity = {
 	-- StrikeGeometry facing/air state: press aim and committed yaw (each keyed by Fighter.MoveStart),
 	-- last enemy Face time and the airtime allowances.
 	Omni: { Aim: number?, AimFor: number, Yaw: number?, YawFor: number, LastFace: number, Air: Strike.Air,
-		Blade: any?, BladeFor: string?, BladeScale: number, SweepFor: number?, SweepAt: Vector3?,
+		Blade: any?, BladeFor: string?, BladeScale: number, Cut: number?, Cover: any?, SweepFor: number?, SweepAt: Vector3?,
 		-- Settle (StrikeGeometry): where the foe a light was pressed at stood, and where the attacker stood, at the press.
 		Anchor: Vector3?, AnchorFrom: Vector3?, AnchorFor: number? },
 }
@@ -152,7 +153,7 @@ local EnemyAppearance = require(script.Parent:WaitForChild("EnemyAppearance") ::
 
 local TICK: number = Tempo.TickSeconds
 local MAX_CATCHUP: number = Config.Movement.MaxCatchupSteps
-local MAX_FRAME_DELTA: number = Config.Movement.MaxFrameDelta
+local BREAK = 0.75 -- seconds: a stop this long is not made good (Start), the fight goes on from the server's own time
 local SNAPSHOT_INTERVAL = math.max(1, math.floor(Tempo.TickRate / Config.Network.SnapshotRate + 0.5))
 local STATE_ATTRIBUTE = "AsuraState"
 local ID_ATTRIBUTE = "AsuraId"
@@ -212,7 +213,8 @@ local hooks: Hooks = {}
 local stepTimeIndex = 0
 local droppedSteps = 0
 local running = false
-local accumulator = 0
+local frameAt = 0 -- the server's clock at the last frame (Start)
+local clockWorst, clockLate, clockTold = 0, 0, 0 -- how far the fight's clock has been from the server's own (Start)
 local tickCount = 0
 local terminal: (e: any, seq: number, status: string, reason: string) -> () -- intent records, defined with report
 -- Boss pulses submitted by step listeners this tick (BossAttackService, BossHazards); resolved in the
@@ -508,7 +510,8 @@ local function eligibleFor(e: Entity): InputBuffer.Filter
 			return (Schema.canAct(f.State, kind, f.Stamina, f.Posture, Combat.context(f, now, { StaminaCost = move.StaminaCost, ComboWindowOpen = Combat.comboWindowOpen(f, now, kind) })))
 		elseif action == "Heavy" or action == "WeaponArt" then
 			local move = Combat.selectMove(f, action :: Combat.MoveKind, now)
-			local extra = { StaminaCost = move.StaminaCost, QiCost = if move.QiCost > 0 then move.QiCost else nil, TargetDeathblowable = true }
+			local extra = { StaminaCost = move.StaminaCost, QiCost = if move.QiCost > 0 then move.QiCost else nil, TargetDeathblowable = true,
+				CancelWindowOpen = Combat.cancelWindowOpen(f, now, action) }
 			return (Schema.canAct(f.State, action, f.Stamina, f.Posture, Combat.context(f, now, extra)))
 				or (action == "Heavy" and (Schema.canAct(f.State, "Deathblow", f.Stamina, f.Posture, Combat.context(f, now, extra))))
 		end
@@ -1278,6 +1281,15 @@ local function immediate(e: Entity, packet: any): (boolean, string)
 	return false, "UnknownAction"
 end
 
+-- When a press was made, and the tick that would have received it had the server not stalled. While the fight makes a stall good that tick lies
+-- ahead of simTime, and the press waits for it: run at once it would count as made too early, end a dodge before the blow, or drop a guard that
+-- had already met it. `ready` is the last tick due by now.
+local function dueAt(player: Player, sentAt: number): (number, number)
+	local ready = simTime + math.floor(math.max(serverNow() - simTime, 0) / TICK + 1e-4) * TICK
+	local pressTime = math.min(Tempo.reconcile(sentAt, ready, Lag.MAX_REWIND + ready - simTime), ready)
+	return pressTime, math.max(simTime, pressTime, math.min(ready - 2 * TICK, pressTime + player:GetNetworkPing() * 0.5 + TICK))
+end
+
 local function onIntent(player: Player, packet: any)
 	if not running then
 		return
@@ -1294,15 +1306,17 @@ local function onIntent(player: Player, packet: any)
 	end
 	e.LastSeq = packet.seq
 	local action: string = packet.action
+	local pressTime, due = dueAt(player, packet.time)
 	if BUFFERED[action] then
 		-- The press time is accepted (rewound at most Lag.MAX_REWIND) for defense timing; the queue lifetime
-		-- starts now, at receipt, so transit no longer eats the buffer window (Stage 2, defect #1).
-		-- reconcile snaps to the tick grid; once simTime has drifted below it (hours of accumulated TICK), the
-		-- snapped press could land after receipt, so it is clamped to receipt.
-		local pressTime = math.min(Tempo.reconcile(packet.time, simTime, Lag.MAX_REWIND), simTime)
+		-- starts at receipt (`due`), so transit no longer eats the buffer window (Stage 2, defect #1).
 		player:SetAttribute("AsuraAck", packet.seq)
-		InputBuffer.push(e.Buffer, action :: InputBuffer.BufferedAction, pressTime, packet.variant, packet.x, packet.z, simTime, packet.seq)
+		InputBuffer.push(e.Buffer, action :: InputBuffer.BufferedAction, pressTime, packet.variant, packet.x, packet.z, due, packet.seq)
 		return
+	end
+	if action == "Block" then
+		e.GuardOff = if packet.held ~= true and due > simTime then due else nil
+		if e.GuardOff then return report(e, packet.seq, true, "Released") end
 	end
 	local ok, reason = immediate(e, packet)
 	report(e, packet.seq, ok, reason)
@@ -1338,23 +1352,33 @@ end
 
 -- First active frame of a swing: fix its yaw (StrikeGeometry.commit) for the server sweep, turn an
 -- AI body to it so the body agrees, and publish the record the client draws (AsuraStrike).
+-- A later cut of the same swing (WeaponSchema.Cut) keeps the yaw, has its own blade, may strike everybody again and is published in turn.
 local function commitStrike(e: Entity)
 	local f, omni = e.Fighter, e.Omni
-	local move = f.Move
-	if move == nil or omni.YawFor == f.MoveStart then
+	local cut = Combat.striking(f, simTime)
+	local move, later = f.Move, if cut and cut > 1 then cut else nil
+	if move == nil or (omni.YawFor == f.MoveStart and (later == nil or omni.Cut == later)) then
 		return
 	end
-	local actual = yawOf(e.Root.CFrame)
-	local aim = if omni.AimFor == f.MoveStart and omni.Aim then omni.Aim :: number else actual
-	omni.Yaw, omni.YawFor = Strike.commit(aim, actual, move.Timing.StartupSeconds), f.MoveStart
-	if omni.AnchorFor == f.MoveStart and omni.Anchor and omni.AnchorFrom then
-		local point, from, at = omni.Anchor, omni.AnchorFrom, e.Root.Position
-		omni.Yaw = Strike.settle(omni.Yaw :: number, point.X - from.X, point.Z - from.Z, point.X - at.X, point.Z - at.Z)
+	if later and move.Cuts then
+		omni.SweepAt = nil -- the blade was not cutting on the way here
+		table.clear(f.HitRegistry)
+	else
+		local actual = yawOf(e.Root.CFrame)
+		local aim = if omni.AimFor == f.MoveStart and omni.Aim then omni.Aim :: number else actual
+		omni.Yaw, omni.YawFor = Strike.commit(aim, actual, move.Timing.StartupSeconds), f.MoveStart
+		if omni.AnchorFor == f.MoveStart and omni.Anchor and omni.AnchorFrom then
+			local point, from, at = omni.Anchor, omni.AnchorFrom, e.Root.Position
+			omni.Yaw = Strike.settle(omni.Yaw :: number, point.X - from.X, point.Z - from.Z, point.X - at.X, point.Z - at.Z)
+		end
 	end
+	omni.Cut = later
 	local definition = e.Model:GetAttribute("AsuraDefinition")
 	-- A boss plays its own clips (BossAnimations), so a weapon's baked blade does not describe its swing.
-	omni.Blade = if e.Boss then nil else Trajectories.forFighter(move.Id, if type(definition) == "string" then definition else nil)
+	omni.Blade = if e.Boss then nil else Trajectories.forFighter(if later then move.Id .. "_" .. later else move.Id, if type(definition) == "string" then definition else nil)
 	omni.BladeFor, omni.BladeScale = move.Id, e.Model:GetScale()
+	-- Several cuts reach whomever the weapon's own art would (resolveContacts), by that art's baked blade.
+	omni.Cover = if move.Cuts and omni.Blade then { Blade = Trajectories.forMove(Weapons.Weapons[f.Weapon].WeaponArt.Id), BladeFor = move.Id, BladeScale = omni.BladeScale } else nil
 	if e.Kind == "Enemy" then
 		e.Root.CFrame = strikeFrame(e)
 	end
@@ -1362,7 +1386,7 @@ local function commitStrike(e: Entity)
 		local low = if e.StrikeLow then Strike.drop(e) else 0
 		e.Model:SetAttribute("AsuraStrikeDrop", if low > 0 then low else nil) -- studs below his root, for whoever draws the blade's path
 		e.Model:SetAttribute("AsuraStrike", Strike.encode({ Arc = move.Arc, Reach = move.Reach + f.ReachBonus, Lunge = move.Lunge,
-			Yaw = omni.Yaw :: number, Start = f.MoveStart + move.Timing.StartupSeconds, Active = move.Timing.ActiveSeconds, Weapon = f.Weapon,
+			Yaw = omni.Yaw :: number, Start = f.MoveStart + (if later and move.Cuts then Tempo.framesToSeconds(move.Cuts[later].From) else move.Timing.StartupSeconds), Active = move.Timing.ActiveSeconds, Weapon = f.Weapon,
 			Bonus = f.ReachBonus, Scale = omni.BladeScale, Move = move.Id, Baked = omni.Blade ~= nil }))
 	end
 end
@@ -1397,6 +1421,7 @@ type Contact = {
 	Facing: boolean,
 	Region: string,
 	Point: Vector3,
+	Share: number?, -- of a move of several cuts (WeaponSchema.Cut)
 	Bonus: number?,
 	Until: number,
 	Presentation: { [string]: any }?,
@@ -1448,13 +1473,13 @@ local function resolveContact(c: Contact, now: number)
 	if outcome == "Deflected" then
 		awardXp(defender, 15)
 	elseif outcome == "Hit" or outcome == "CounterHit" or outcome == "Armored" then
-		awardXp(attacker, if outcome == "CounterHit" then 20 else 10)
+		awardXp(attacker, (if outcome == "CounterHit" then 20 else 10) * (c.Share or 1))
 	elseif outcome == "KO" then
 		awardXp(attacker, 100)
 	end
 end
 
--- Sweeps the attacker's blade over this tick. Each defender is contacted once per swing (the HitRegistry
+-- Sweeps the attacker's blade over this tick. Each defender is contacted once per cut (the HitRegistry
 -- claim). Contacts go to `found` when given, else resolve at once.
 local MAX_SWEEP_TRAVEL = 6 -- studs in one tick: faster than any dash
 
@@ -1462,11 +1487,11 @@ local function resolveContacts(attacker: Entity, now: number, found: { Contact }
 	local f = attacker.Fighter
 	local move = f.Move
 	if move and Combat.RangedEffects[move.Effect or ""] then return end
-	local progress = Combat.activeProgress(f, now)
-	if move == nil or progress == nil then
+	local cut, progress, seconds = Combat.striking(f, now)
+	if move == nil or cut == nil then
 		return
 	end
-	local previous = math.max(0, progress - TICK / math.max(move.Timing.ActiveSeconds, TICK))
+	local previous = math.max(0, progress - TICK / math.max(seconds, TICK))
 	local rootCFrame = strikeFrame(attacker)
 	-- The previous sample stands where the body was one tick ago, so the sweep covers what the blade crossed while the
 	-- root moved (a dash-cancelled swing, an arena push). A teleport is not a sweep.
@@ -1485,6 +1510,14 @@ local function resolveContacts(attacker: Entity, now: number, found: { Contact }
 	-- A baked blade starts at its hilt, ahead of the body: the arm behind it is swept too, so a foe standing inside
 	-- the blade is struck (Studio item 18r: 0 of 48 lights from 2.5 studs touched a knot captain).
 	local armBefore, armNow = armRoot(rootBefore, move, omni), armRoot(rootCFrame, move, omni)
+	-- The path of the art these cuts stand in for counts too: for the first cut always, or low foes would slip under its higher blade; for
+	-- a later one only on whom an earlier cut has met, because the drawn body has slid back by then and its blade ends 2 studs shorter.
+	local cover = if omni then omni.Cover else nil
+	local coverPrevA, coverPrevB, coverA, coverB
+	if cover then
+		coverPrevA, coverPrevB = weaponSegment(rootBefore, move, previous, f.ReachBonus, cover)
+		coverA, coverB = weaponSegment(rootCFrame, move, progress, f.ReachBonus, cover)
+	end
 	local radius = weaponRadius(f)
 	local player = attacker.Player
 	local rewindTo = if player then Lag.rewindTime(now, nil, player:GetNetworkPing()) else now
@@ -1494,14 +1527,19 @@ local function resolveContacts(attacker: Entity, now: number, found: { Contact }
 			if not hit and armBefore and armNow then
 				hit = Lag.queryHit(armBefore, prevA, armNow, curA, radius, defender.History, rewindTo, TICK)
 			end
+			if not hit and cover and (cut == 1 or (f.Struck and f.Struck[defender.Id])) then
+				hit = Lag.queryHit(coverPrevA, coverPrevB, coverA, coverB, radius, defender.History, rewindTo, TICK)
+					or Lag.queryHit(armBefore, coverPrevA, armNow, coverA, radius, defender.History, rewindTo, TICK)
+			end
 			if hit then
 				f.HitRegistry[defender.Id] = true
 				local ankleTarget = defender.Model:GetAttribute("AsuraVisceralTarget") == "Ankles"
 				local ankleHit = ankleTarget and (hit.Region == "LeftLeg" or hit.Region == "RightLeg")
 				local contact: Contact = {
 					Attacker = attacker, Defender = defender, Move = move, At = now, State = defender.Fighter.State,
-					Snapshot = Combat.contactSnapshot(f, defender.Fighter, now, move),
+					Snapshot = Combat.contactSnapshot(f, defender.Fighter, now, move, cut),
 					Facing = facingAt(defender, attacker, rewindTo) >= FACING_DOT, Region = hit.Region, Point = hit.Point,
+					Share = if move.Cuts then move.Cuts[cut].Share else nil,
 					Bonus = if ankleHit then move.PostureDamage * 1.8 else nil, Until = now,
 					Presentation = presentationOf(attacker, defender, move, now),
 				}
@@ -1838,6 +1876,10 @@ end
 
 local function stepFighter(e: Entity, now: number)
 	local f = e.Fighter
+	if e.GuardOff and now >= e.GuardOff then
+		e.GuardOff = nil
+		Combat.setGuard(f, false, now)
+	end
 	Combat.step(f, now, TICK, frameEvents)
 	if f.GuardHeld and (f.State == "Idle" or f.State == "Hitstun") then
 		Combat.setGuard(f, true, now) -- a held guard rises again once allowed (light hitstun defend window)
@@ -1848,10 +1890,6 @@ end
 local function step()
 	tickCount += 1
 	simTime += TICK
-	local drift = serverNow() - simTime
-	if math.abs(drift) > 0.25 then
-		simTime += drift
-	end
 	local now = simTime
 
 	local live: { Entity } = {}
@@ -1886,8 +1924,9 @@ local function step()
 
 	-- Stage 2 phase order (TIMING_CONTRACT §4): timers and this tick's intents first, then every contact.
 	-- F07: an active window that closes this tick is swept to full extension before its fighter steps, so a
-	-- move reaches its authored length; that fighter's step and intents run after the contacts.
+	-- move reaches its authored length; that fighter's step and intents run after the contacts. So with each later cut.
 	local stepped = #frameEvents + 1
+	local threeCuts = if Workspace:GetAttribute("AsuraThreeCuts") == true then "TwinDaggers_ArtThree" else nil -- off until its clip is uploaded
 	local closing: { Entity } = {}
 	for _, e in live do
 		if entities[e.Id] == e then
@@ -1895,11 +1934,15 @@ local function step()
 			local air = e.Omni.Air
 			if e.Kind == "Player" then
 				Strike.airUpdate(air, airborne(e))
+				f.ArtMove = threeCuts
 			end
 			if air.Landing and not air.Airborne and Combat.landingRecovery(f, now, Settings.Tracking.LandingRecoverySeconds) ~= "Wait" then
 				air.Landing = false
 			end
+			local cut, progress = Combat.striking(f, now)
 			if f.State == "Active" and f.Move and now >= f.StateEnd then
+				table.insert(closing, e)
+			elseif cut and cut > 1 and progress >= 1 then
 				table.insert(closing, e)
 			else
 				stepFighter(e, now)
@@ -1910,7 +1953,7 @@ local function step()
 	settleContacts(now)
 	local found: { Contact } = {}
 	for _, e in live do
-		if entities[e.Id] == e and e.Fighter.State == "Active" then
+		if entities[e.Id] == e and Combat.striking(e.Fighter, now) then
 			commitStrike(e)
 			resolveContacts(e, now, found)
 		end
@@ -1955,9 +1998,9 @@ end
 function Service.Start()
 	assert(not running, "CharacterService already started")
 	running = true
-	accumulator = 0
 	tickCount = 0
 	simTime = serverNow()
+	clockWorst, clockLate, clockTold = 0, 0, 0
 	Players.CharacterAutoLoads = false
 	rootFolder("Entities")
 
@@ -1991,20 +2034,36 @@ function Service.Start()
 	end
 	table.insert(connections, CollectionService:GetInstanceAddedSignal(ENEMY_TAG):Connect(registerTagged))
 	table.insert(connections, actionRemote.OnServerEvent:Connect(onIntent))
+	-- The fight's clock follows the server's own, which the players' screens and presses go by. Every tick that is due is run, at most
+	-- MAX_CATCHUP a frame, and the rest stays due: a stall is made good within a few frames and a blow lands at the moment it was announced
+	-- for. (Until 26 Dec 2026 whatever a stall had over 0.1 s was lost, so the fight ran late for good and every press counted as made too early.)
 	table.insert(connections, RunService.Heartbeat:Connect(function(dt: number)
-		accumulator += math.min(dt, MAX_FRAME_DELTA)
-		local steps = 0
-		while accumulator >= TICK and steps < MAX_CATCHUP do
-			accumulator -= TICK
-			steps += 1
+		local real, read = serverNow(), frameAt
+		frameAt = real
+		local due = real - simTime
+		if math.abs(due) > BREAK then
+			droppedSteps += math.max(0, math.floor(due / TICK) - 1)
+			simTime += due - TICK
+			due = TICK
+		end
+		for _ = 1, math.min(math.floor(due / TICK + 1e-4), MAX_CATCHUP) do
 			local started = os.clock()
 			step()
 			stepTimeIndex = stepTimeIndex % 7200 + 1
 			stepTimes[stepTimeIndex] = (os.clock() - started) * 1000
+			-- While a blow waits for its answer (graceFor) the fight stops at the last frame: a press made since then may not have been handed out yet.
+			if simTime > read and #pendingContacts + #bossContacts > 0 then break end
 		end
-		if accumulator >= TICK then
-			droppedSteps += math.floor(accumulator / TICK)
-			accumulator %= TICK
+		-- For films and tests, in ms: how far behind the server's clock the fight is after this frame, the most it ever was, and for how
+		-- long in all it was more than two ticks away.
+		local apart = serverNow() - simTime
+		clockWorst = math.max(clockWorst, math.abs(apart))
+		if math.abs(apart) > 2 * TICK then clockLate += dt end
+		if real >= clockTold then
+			clockTold = real + 1
+			Workspace:SetAttribute("AsuraClockApart", math.round(apart * 1000))
+			Workspace:SetAttribute("AsuraClockWorst", math.round(clockWorst * 1000))
+			Workspace:SetAttribute("AsuraClockLate", math.round(clockLate * 1000))
 		end
 	end))
 end
@@ -2064,8 +2123,11 @@ function Service.IsSettling(id: number): boolean
 	return e ~= nil and e.Placement ~= nil
 end
 
-function Service.Now(): number
-	return simTime
+-- The fight's clock. `seen`: the moment a new warning counts from. While a stall is made good the fight is behind what the players' screens
+-- show, and a warning counted from its own clock would be that much shorter for them.
+function Service.Now(seen: boolean?): number
+	local real = if seen then serverNow() else simTime
+	return if real - simTime > 2 * TICK then real else simTime
 end
 
 function Service.GetEntity(id: number): Entity?
@@ -2386,6 +2448,16 @@ function Service.Cinematic(id: number, duration: number)
 		if e.Kind == "Enemy" and alive(e) then
 			e.Humanoid:MoveTo(e.Root.Position)
 		end
+	end
+end
+
+-- A scene begins: no blow that touched one of these before it, and was only waiting for a late parry, lands inside it.
+function Service.CallOff(ids: { number })
+	for i = #pendingContacts, 1, -1 do
+		if table.find(ids, pendingContacts[i].Defender.Id) then table.remove(pendingContacts, i) end
+	end
+	for i = #bossContacts, 1, -1 do
+		if table.find(ids, bossContacts[i].Target) then table.remove(bossContacts, i) end
 	end
 end
 

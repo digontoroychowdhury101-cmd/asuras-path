@@ -141,6 +141,7 @@ local env = { game = services({ WaitForChild = function(_, m) return m end, Inpu
 env.require = function(m) return modules[m] or m end
 modules.SkarnScene = load("src/client/Controllers/SkarnScene.luau", env)
 modules.TwinsPresentation = "none"
+modules.AnselmScene = {} -- his change has its own suite
 local pillPressed
 modules.UiKit = { button = function(_, _, _, press) pillPressed = press; return Instance.new("TextButton") end }
 local Controller = load("src/client/Controllers/EncounterHandoffController.luau", env)

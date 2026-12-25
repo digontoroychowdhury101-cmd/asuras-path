@@ -19,6 +19,7 @@ local function near(a: number, b: number): boolean return math.abs(a - b) < 1e-6
 local now = 100
 local cues, entities, hits = {}, {}, {}
 local Characters = {
+	Now = function() return now end,
 	GetEntity = function(id) return entities[id] end,
 	Entities = function() return entities end,
 	Cue = function(kind, id, data) table.insert(cues, { Kind = kind, Source = id, Data = data }) end,

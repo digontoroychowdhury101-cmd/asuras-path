@@ -24,7 +24,7 @@ end
 -- given (an entry); a phase transition keeps its own longer boss cinematic. seconds: a shot of its own length. Returns the window.
 function Service.begin(bossId: string, kind: string, participants: { number }, members: { number }?, seconds: number?): HandoffRules.Window
 	local now = Characters.Now()
-	local window = HandoffRules.window(kind, now, seconds)
+	local window = HandoffRules.window(kind, Characters.Now(true), seconds) -- the shot starts on the players' screens now
 	local set: { [number]: boolean } = {}
 	for _, id in participants do
 		local e = Characters.GetEntity(id)

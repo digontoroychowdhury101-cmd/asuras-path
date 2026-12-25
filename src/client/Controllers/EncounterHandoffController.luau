@@ -7,13 +7,15 @@
 -- the server ends the lock at the same moment. Reset, leaving, victory and death restore the
 -- follow camera and input immediately. The Twin Sentinels' entry frames both fighters and plays their
 -- entrance clips and move sounds through TwinsPresentation (M4-05). Skarn's arrival (SkarnScene) is long, and players run into it
--- with keys down, so only the Skip pill and its own key end it; every other boss is unchanged.
+-- with keys down, so only the Skip pill and its own key end it; so it is with Anselm's long change (AnselmScene), which he breaks into
+-- in the middle of a combo. Every other shot is unchanged.
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 local InputMap = require(Shared.Shared.InputMap)
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local TwinsPresentation = require(script.Parent:WaitForChild("TwinsPresentation") :: ModuleScript) :: any
 local SkarnScene = require(script.Parent:WaitForChild("SkarnScene") :: ModuleScript) :: any
+local AnselmScene = require(script.Parent:WaitForChild("AnselmScene") :: ModuleScript) :: any
 
 local Controller = {}
 Controller.__index = Controller
@@ -53,15 +55,20 @@ function Controller.OnCue(self: any, cue: any)
 		local pair = self.Twins and if cue.Kind == "BossIntro" then self.Twins:begin(cue) elseif cue.Kind == "BossEnrage" then self.Twins:pair(cue) else nil
 		if pair and self.Camera.BossShotState then self.Camera.BossShotState.With, self.Camera.BossShotState.Oath = pair, data.oath ~= nil end
 		if self.Scene then self.Scene:finish(true) end
-		self.Scene = if data.arrival then SkarnScene.begin(cue, self.State, self.Layer) else nil
-		if data.arrival and not self.Scene then -- his body or his clip is not here: no eleven seconds of nothing
+		local staged = if data.arrival then SkarnScene elseif data.scene then AnselmScene else nil
+		self.Scene = if staged then staged.begin(cue, self.State, self.Layer, self.Ui) else nil
+		self.Changes = data.scene ~= nil
+		if staged and not self.Scene then -- his body or his clip is not here: no eleven seconds of nothing
 			self.Camera:EndBossShot()
 			self.Send("Skip")
-			SkarnScene.toll()
+			staged.toll()
 			if type(data.participants) == "table" and #data.participants > 1 then self:Waits() end
 			return
 		end
-		if self.Scene and self.Camera.BossShotState then self.Camera.BossShotState.Scene = self.Scene end
+		if self.Scene and self.Camera.BossShotState then
+			self.Camera.BossShotState.Scene = self.Scene
+			if self.Changes then self.Camera.BossShotState.Duration = data.shot - math.max(0, self.Scene:time()) end -- a late cue ends with the server's hold, not after it
+		end
 		self.Company = type(data.participants) == "table" and #data.participants > 1
 		self.Active = true
 		if not self.Blocked then self.Blocked = true; self.Input:SetMenu(true, "Handoff") end
@@ -101,7 +108,7 @@ end
 
 -- The server holds him, unhurt, until all have seen or skipped it.
 function Controller.Waits(self: any)
-	if self.Ui.ShowToast then self.Ui:ShowToast("He stirs when your companions are ready.") end
+	if self.Ui.ShowToast then self.Ui:ShowToast(if self.Changes then "He waits until your companions are ready." else "He stirs when your companions are ready.") end
 end
 
 function Controller.Skip(self: any)
@@ -131,6 +138,7 @@ function Controller.Update(self: any)
 	if not self.Active then
 		SkarnScene.warm(self.State)
 		if self.Ui.ScoreHeld then self.Ui:ReleaseScore() end -- the scene is over, was skipped or never began
+		if self.Ui.FormOwed then self.Ui:ShowForm(self.Ui.FormOwed) end
 		return
 	end
 	if self.Scene and self.Camera.BossShotState and not self.Scene:update(function() self.Ui:ReleaseScore() end) then self:Skip(); return end

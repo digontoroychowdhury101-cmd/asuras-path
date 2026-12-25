@@ -100,7 +100,7 @@ Cues.Gap = 3 -- one play per event: a key heard again inside this many seconds (
 -- The key and the shape's server time (nil: at once) for a boss cue in the player's own fight.
 function Cues.boss(kind: string, boss: string, data: { [string]: any }): (string?, number?)
 	if kind == "BossIntro" then return if data.arrival then nil else Cues.Intro[boss], nil end -- an arrival plays it on the roar (SkarnScene)
-	if kind == "BossPhase" then return Cues.Phase[boss], nil end
+	if kind == "BossPhase" then return if data.scene then nil else Cues.Phase[boss], nil end -- a long change plays it as the fight goes on (AnselmScene)
 	if kind == "BossEnrage" then return Cues.Enrage[boss], nil end
 	if kind == "BossDefeated" then return Cues.Own.BossDefeated, nil end
 	if kind == "Telegraph" then

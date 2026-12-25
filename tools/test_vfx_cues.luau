@@ -46,6 +46,7 @@ end
 local now = 100
 local cues, applied, entities = {}, {}, {}
 local Characters = {
+	Now = function() return now end,
 	GetEntity = function(id) return entities[id] end,
 	Entities = function() return entities end,
 	Cue = function(kind, id, data) table.insert(cues, { Kind = kind, Source = id, Data = data, Time = now }) end,
@@ -240,7 +241,7 @@ local function foe(id: number, sparse: boolean?)
 	return bodies[id]
 end
 local env = {
-	Characters = { GetEntity = function(id) return bodies[id] end, Cue = function(kind, id, data) table.insert(sent, { Kind = kind, Source = id, Data = data }) end },
+	Characters = { Now = function() return now end, GetEntity = function(id) return bodies[id] end, Cue = function(kind, id, data) table.insert(sent, { Kind = kind, Source = id, Data = data }) end },
 	Weapons = { isBossOnly = function() return false end },
 	AnimationRules = { Melee = {} },
 	Telegraph = { shockwave = function(wave, t) return t, t + wave.Windup end },
@@ -315,7 +316,8 @@ for _, shape in shapes do
 	if not wave then continue end
 	table.clear(sent)
 	local agent = { Id = -1, Kind = "Mob" }
-	fns.schedule(agent, wave, 200, true)
+	now = 200
+	fns.schedule(agent, wave, now, true)
 	local d = sent[1] and sent[1].Data or {}
 	check(shape.Name .. ": one perilous Telegraph named Shockwave", #sent == 1 and sent[1].Kind == "Telegraph" and sent[1].Source == -1
 		and d.class == "Perilous" and d.move == "Shockwave")
@@ -328,7 +330,8 @@ for _, shape in shapes do
 end
 -- A phase wave held back by an encounter handoff warns for the later moment.
 table.clear(sent)
-fns.schedule({ Id = -1, Kind = "Boss" }, { Windup = 1, Radius = 30, Damage = 1, Posture = 1, Unblockable = true }, 300, false, 304)
+now = 300
+fns.schedule({ Id = -1, Kind = "Boss" }, { Windup = 1, Radius = 30, Damage = 1, Posture = 1, Unblockable = true }, now, false, 304)
 check("a wave held to a later moment warns for that moment", #sent == 1 and near(sent[1].Data.impact, 304), sent[1] and sent[1].Data.impact)
 
 -------------------------------------------------------------------------------------------------
@@ -465,8 +468,10 @@ do
 	end
 	local thrower = thing(-1, "Mob", V3.new(0, 143, 0)) -- stands on ground at Y 140
 	local player = thing(1, "Player", V3.new(0, 143, 20))
+	local clock = 0
 	local lockEnv = {
 		Characters = {
+			Now = function() return clock end,
 			Cue = function(kind, id, data) table.insert(lockCues, { Kind = kind, Source = id, Data = data }) end,
 			GetEntity = function(id) return things[id] end, StopMoving = function() end, SetGuard = function() end, Face = function() end,
 			Entities = function() return { things[1] } end,
@@ -476,8 +481,9 @@ do
 		Telegraph = { shockwave = function(wave, t) return t, t + wave.Windup end },
 		World = World, math = math, table = table, string = string, pairs = pairs, next = next,
 	}
-	local update = luau.load(section("local function scheduleShockwave(", "-- Agent loop") .. "\nreturn updateSignature",
+	local signature = luau.load(section("local function scheduleShockwave(", "-- Agent loop") .. "\nreturn updateSignature",
 		{ debugName = "AIService signatures", environment = lockEnv })()
+	local function update(agent, mob, e, t: number) clock = t; return signature(agent, mob, e, t) end
 	local function agentFor()
 		return { Id = -1, Kind = "Mob", Mode = "Combat", Target = 1, NextSpecial = 0,
 			Rng = { NextNumber = function(_, a) return a end, NextInteger = function(_, a) return a end } }

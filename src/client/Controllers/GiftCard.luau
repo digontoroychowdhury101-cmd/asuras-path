@@ -3,6 +3,7 @@
 -- What the player has just been given: a scroll, a weapon or ore, one card each, with its picture, its name, what it
 -- does and where to ready it. It hangs in the bronze frame on the right, clear of the fighter and the bars.
 -- Off, the old one-line message speaks. In Studio the workspace attribute AsuraGiftCard = true turns it on for one Play.
+local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -91,14 +92,19 @@ local function build(ui: any): View
 		return Forge.text(root, "", size, font, color, { Name = name, Position = UDim2.fromOffset(134, y), Size = UDim2.fromOffset(W - 148, h), ZIndex = 2,
 			TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
 	end
-	local kind, page = text("Kind", 13, Forge.BodyFont, C.Gilt, 11, 16), text("Page", 13, Forge.BodyFont, C.Muted, 11, 16)
+	local function fit(label: TextLabel, least: number) -- as large as it goes, never under `least`
+		Forge.make("UITextSizeConstraint", label, { MaxTextSize = label.TextSize, MinTextSize = least })
+		label.TextScaled = true
+	end
+	local kind, page = text("Kind", 15, Forge.BodyFont, C.Gilt, 9, 18), text("Page", 15, Forge.BodyFont, C.Muted, 9, 18)
 	page.TextXAlignment = Enum.TextXAlignment.Right
 	local name = text("Title", 28, Forge.TitleFont, C.Ivory, 27, 30)
-	name.TextScaled = true
-	Forge.make("UITextSizeConstraint", name, { MaxTextSize = 28, MinTextSize = 18 })
-	local use = text("Use", 14, Forge.BodyFont, C.Bone, 61, 54)
+	fit(name, 18)
+	local use = text("Use", 18, Forge.BodyFont, C.Bone, 59, 56)
 	use.TextWrapped = true
-	local how = text("How", 13, Forge.BodyFont, C.Gilt, 119, 16)
+	fit(use, 14)
+	local how = text("How", 16, Forge.BodyFont, C.Gilt, 117, 20)
+	fit(how, 13)
 	local scale = Forge.make("UIScale", root, {}) :: UIScale
 	local function place()
 		if slide then slide:Cancel() end
@@ -151,6 +157,18 @@ local function put(ui: any, v: View)
 	tween:Play()
 end
 
+-- Fetched while the card before it is up: asked for only when shown, the ring stood empty for its first half second (film 736).
+local function fetch(gifts: { Gift })
+	local icons = {}
+	for _, gift in gifts do
+		local id = if gift.Kind == "Spell" then HotbarArt.icon(gift.Id) else nil
+		if id then table.insert(icons, Forge.make("ImageLabel", nil, { Image = id })) end
+	end
+	if #icons == 0 then return end
+	pcall(ContentProvider.PreloadAsync, ContentProvider, icons)
+	for _, icon in icons do icon:Destroy() end
+end
+
 -- Queues what `data` gives. False when the card is off or nothing in it is worth one: the caller then speaks its one line.
 function Card.give(data: any): boolean
 	if not Card.on() then return false end
@@ -158,6 +176,7 @@ function Card.give(data: any): boolean
 	if #gifts == 0 then return false end
 	for _, gift in gifts do table.insert(queue, gift) end
 	total = #queue
+	task.spawn(function() fetch(gifts) end)
 	if left > 0 and view then view.Page.Text = if total > 1 then string.format("1 of %d", total) else "" end
 	return true
 end

@@ -89,8 +89,10 @@ do
 	end
 	local self = body(-1, "Mob", 0, 3, 0)
 	local player = body(1, "Player", 0, 3, 5)
+	local clock = 0
 	local env = {
 		Characters = {
+			Now = function() return clock end,
 			Cue = function() end, GetEntity = function(id) return entities[id] end, StopMoving = function() end,
 			SetGuard = function() end, Face = function() end,
 			Entities = function() return { entities[1] } end,
@@ -102,6 +104,8 @@ do
 		math = math, table = table, string = string, pairs = pairs, next = next,
 	}
 	local fns = luau.load(string.sub(ai, first, after - 1) .. "\nreturn { update = updateSignature }", { environment = env })()
+	local update = fns.update
+	fns = { update = function(agent, mob, e, t: number) clock = t; return update(agent, mob, e, t) end }
 	local function agentFor()
 		return { Id = -1, Kind = "Mob", Mode = "Combat", Target = 1, NextSpecial = 0, Shockwave = nil, Pending = nil,
 			Rng = { NextNumber = function(_, a, _b) draws.Number += 1; return a end, NextInteger = function(_, a, _b) draws.Integer += 1; return a end } }

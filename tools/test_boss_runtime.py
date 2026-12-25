@@ -210,7 +210,7 @@ check(#hits==lakeHits+2,"Blood Wave reaches a grounded participant on the lake")
 check(cues[#cues].Kind=="BossHazard" and math.abs(cues[#cues].Data.y-(lakeY-2.7))<1e-6,"Blood Wave renders above the lake surface")
 Scheduler.cancel(-1)
 local beads=AttackCatalog.Shen[4]
-Scheduler.start(-1,beads,1,allowed,29)
+now=29;Scheduler.start(-1,beads,1,allowed,29)
 now=29+beads.Windup;Scheduler.step(-1,now)
 check(cues[#cues].Kind=="BossProjectile" and math.abs(cues[#cues].Data.y-(lakeY+beads.Rise))<1e-6,
  "Prayer Beads launch above water at Shen's cast height")
@@ -316,6 +316,7 @@ local PhaseCoordinator=(function()
  local Schema={isStunned=function(state:string) return state=="StanceBroken" or state=="Hitstun" end}
  local Telegraph={shockwave=function(wave:any,t:number) return t,t+math.max(0.45,wave.Windup) end}
  local function setMode(agent:any,mode:string,_time:number) agent.Mode=mode end
+ local Scenes={Boss="GrandmasterShen",on=function() return false end} -- today's change; the long one has test_anselm_change
 ''')
 chunks.append(phase_source)
 chunks.append(r'''

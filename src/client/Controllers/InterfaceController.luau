@@ -315,6 +315,7 @@ type Fields = {
 	BossFallen: { number }?,
 	BossScore: BossMusic.Score,
 	ScoreHeld: boolean?, -- an entrance scene keeps the boss's score back until its roar
+	FormOwed: any, -- the BossPhase data of a long change still running: its name and music come once it is over (ShowForm)
 	MinibossSource: number?, -- the miniboss whose theme is playing
 	Duo: DuoBars.View,
 	Tags: VitalsTags.View,
@@ -1259,7 +1260,7 @@ end
 -- Boss lines and vocal sounds for this cue (BossVoiceCues). A key with no uploaded id plays nothing.
 function Controller.BossVoice(self: Interface, cue: Cue, data: any)
 	local beat = BossVoiceCues.beat(cue.Kind, data)
-	if not beat then return end
+	if not beat or data.scene then return end -- a long change says its line itself (AnselmScene)
 	local boss = tostring(data.boss or self.BossId or "")
 	local oath = if data.oath then { Lines = {} :: { Sound }, Cut = false } else nil
 	if oath then self.Oath = oath end
@@ -1326,7 +1327,16 @@ end
 -- The scene's roar, its skip or its end: the held score starts, if the fight is still on.
 function Controller.ReleaseScore(self: Interface)
 	self.ScoreHeld = nil
-	if self.BossId and self.BossFrame.Visible then BossMusic.set(self.BossScore, self.BossId, 1) end
+	if self.BossId and self.BossFrame.Visible then BossMusic.set(self.BossScore, self.BossId, if self.FormOwed then tonumber(self.FormOwed.phase) or 2 else 1) end
+end
+
+-- The new form's name and its music: with the cue, or after a long change, unless the fight ended meanwhile.
+function Controller.ShowForm(self: Interface, data: any)
+	self.FormOwed = nil
+	if data.scene and not self.BossId then return end
+	self.BossPhase.Text = tostring(data.name or "")
+	self:ShowBanner(string.upper(tostring(data.name or "")), tostring(data.line or ""), math.max(2.4, if data.scene then 0 else (tonumber(data.shot) or 0) - 0.4)) -- an oath's words stand until the line is spoken; EndOath takes them away
+	BossMusic.set(self.BossScore, self.BossId or "", tonumber(data.phase) or 2)
 end
 
 function Controller.MinibossScore(self: Interface, kind: string, source: number)
@@ -1411,12 +1421,10 @@ function Controller.OnCue(self: Interface, cue: Cue)
 		if data.arrival then self.ScoreHeld = true end -- Skarn's arrival: his score waits for the roar (EncounterHandoffController)
 		if not self.ScoreHeld then BossMusic.set(self.BossScore, self.BossId :: string, 1) end
 	elseif cue.Kind == "BossPhase" or cue.Kind == "BossEnrage" then
-		self.BossPhase.Text = tostring(data.name or "")
+		if data.scene then self.FormOwed = data else self:ShowForm(data) end
 		if data.survivor and #self.Duo.Rows == 0 then self.BossTitle.Text = Forge.tracked(tostring(data.survivor)) end
-		self:ShowBanner(string.upper(tostring(data.name or "")), tostring(data.line or ""), math.max(2.4, (tonumber(data.shot) or 0) - 0.4)) -- an oath's words stand until the line is spoken; EndOath takes them away
 		if data.oath then self:OathWords() end
 		if data.shot == nil then self.Camera:BossShot(cue.Source, tonumber(data.duration) or 2.4) end -- handoff shots: EncounterHandoffController
-		BossMusic.set(self.BossScore, self.BossId or "", tonumber(data.phase) or 2)
 	elseif cue.Kind == "BossFinish" then
 		self.Camera:BossShot(cue.Source, 1.3, true, tonumber(data.with))
 	elseif cue.Kind == "BossKneel" then

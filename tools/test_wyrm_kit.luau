@@ -805,6 +805,31 @@ do
 		check("six tenths apart", near(xs[2].Time - xs[1].Time, spec.Gap, 0.03) and near(xs[3].Time - xs[2].Time, spec.Gap, 0.03) and xs[4].Time - xs[3].Time > spec.Gap + 0.2)
 		Attacks.cancel(WYRM)
 	end
+	-- a stall of the server: the fight runs behind the players' clock and makes it good, and the bolts still keep their distance on that clock
+	do
+		local real, plain, behind = nil, Characters.Now, 0
+		for _, a in (Catalog :: any).WyrmStorm do if a.Id == "Orbit" then real = a end end
+		Characters.Now = function(seen: boolean?) return now + (if seen then behind else 0) end
+		local least, beside = math.huge, math.huge -- (the first bolt of a fight is warned longer than the second)
+		for from = 0.2, 6, 0.1 do
+			fresh()
+			c, behind, began = #cues + 1, 0, now
+			Attacks.start(WYRM, real, P1, { [P1] = true }, now)
+			local stalled = false
+			while now < began + 8 do
+				now += 0.02
+				if not stalled and now >= began + from then stalled, behind = true, 0.6 end
+				Attacks.step(WYRM, now)
+				behind = math.max(0, behind - 0.02 * 5 / 6) -- six ticks a frame: five of them are the stall's
+			end
+			local marks, dives = strays(c, "mark"), since("Telegraph", c, "dive")
+			for i = 3, #marks do least = math.min(least, marks[i].Data.impact - marks[i - 1].Data.impact) end
+			for _, k in marks do for _, d in dives do beside = math.min(beside, math.abs(k.Data.impact - d.Data.impact)) end end
+			Attacks.cancel(WYRM)
+		end
+		Characters.Now = plain
+		check("a stall brings no two bolts together, and none beside the dive", least >= real.Sky.Gap - 0.03 and beside >= 0.9 - 0.03)
+	end
 	-- he moves like a dragon: up again out of a blow, a body that points along its way, steps in his rest
 	do
 		local real = {}

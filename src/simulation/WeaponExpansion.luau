@@ -31,6 +31,10 @@ function Expansion.specs(): {any}
  local daggers=family("TwinDaggers","Twin Shadow Sai","TwoHanded",5,0.5,-4,{"Shadow Fang","Twin Flurry","Rising Talon","Falling Sai"})
  daggers.Stance="Airborne Shadow";daggers.WeightClass="Light";daggers.CriticalMultiplier=3;daggers.MoveSpeedMultiplier=1.08
  daggers.Heavy.Name="Airborne Launch";daggers.Heavy.Effect="Launch";daggers.WeaponArt.Name="Nightfall Flurry"
+ -- The same art in three cuts of 1.25 s (Workspace.AsuraThreeCuts, CharacterService). It does no more than the one above.
+ local three=table.clone(daggers.WeaponArt);three.Id="TwinDaggers_ArtThree";three.Animation="TwinDaggers.ArtThree";three.Recovery=71
+ three.Cuts={{From=19,To=24,Share=0.5},{From=31,To=36,Share=0.2},{From=46,To=51,Share=0.3,Light=true}}
+ daggers.Alternates={three}
  local chain=family("ChainScythe","Chain Scythe","TwoHanded",15,2.5,1,{"Reaping Arc","Weighted Crescent","Chain Reversal"})
  chain.WeightClass="Heavy"
  chain.Stance="Coiling Serpent";chain.Heavy.Name="Distant Snare";chain.Heavy.Effect="Pull";chain.WeaponArt.Name="Reaper's Orbit";chain.WeaponArt.Arc=360

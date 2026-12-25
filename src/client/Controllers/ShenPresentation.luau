@@ -531,6 +531,7 @@ function Presentation.cue(cue: any, source: any): boolean
 		cancelMove(s)
 		s.Moving = true
 		sound(s, "Transition_Falter", start)
+		if d.scene then return true end -- the long change: no intake, no roar and no burst of the old form; the lake and the beads are the picture. LakeTurn.cue (Effects) must stand above this line
 		sound(s, "Transition_Inhale", start)
 		sound(s, "Transition_Roar", start + (reveal - 0.9))
 		table.insert(s.Events, { At = start + reveal, Run = function() burst(s) end })

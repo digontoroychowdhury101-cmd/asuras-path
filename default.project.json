@@ -527,6 +527,9 @@
           "BossHandoff": {
             "$path": "src/shared/BossHandoff.luau"
           },
+          "AnselmScenes": {
+            "$path": "src/shared/AnselmScenes.luau"
+          },
           "SkarnArrival": {
             "$path": "src/shared/SkarnArrival.luau"
           },
@@ -1450,6 +1453,9 @@
             },
             "SkarnScene": {
               "$path": "src/client/Controllers/SkarnScene.luau"
+            },
+            "AnselmScene": {
+              "$path": "src/client/Controllers/AnselmScene.luau"
             },
             "TwinOath": {
               "$path": "src/client/Controllers/TwinOath.luau"

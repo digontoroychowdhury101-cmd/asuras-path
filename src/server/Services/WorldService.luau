@@ -27,6 +27,7 @@ local BossArenas = require(script.Parent.BossArenas)
 local EncounterHandoff = require(script.Parent.EncounterHandoff)
 local BossRules = require(Shared.Shared.BossEncounterRules)
 local LakeRules = require(Shared.Shared.ShenLakeRules)
+local Scenes = require(Shared.Shared.AnselmScenes)
 local Progression = require(Shared.Shared.ProgressionRules)
 local Hearth = require(Shared.Shared.HearthScene)
 local Flashback = require(Shared.Shared.AbbotFlashback)
@@ -221,7 +222,7 @@ end
 local function publishDiscoveries(s: Session)
 	local ids: { string } = {}
 	for id in s.Discoveries do
-		table.insert(ids, id)
+		if not Scenes.Saved[id] then table.insert(ids, id) end
 	end
 	table.sort(ids)
 	s.Player:SetAttribute("AsuraDiscoveries", table.concat(ids, ","))
@@ -1967,6 +1968,7 @@ end
 function WorldService.Start()
 	assert(not running, "WorldService already started")
 	running = true
+	AI.SetFirstTime(function(userId: number, scene: string): boolean return WorldService.ReadFind(userId, scene) == "Read" end)
 	local root = Workspace:FindFirstChild(Config.Names.Root) or Instance.new("Folder")
 	if not root.Parent then
 		root.Name = Config.Names.Root
@@ -2091,6 +2093,7 @@ function WorldService.Start()
 		for gateId, fight in fights do
 			if fight.Participants[player.UserId] then
 				fight.Participants[player.UserId] = nil
+				EncounterHandoff.release(player.UserId) -- whoever has skipped a scene waits no longer for one who left the game
 				if hasTelemetry then Telemetry.bossLost(player, fight.BossId, "Left") end
 				if next(fight.Participants) == nil then
 					endFight(gateId, false)

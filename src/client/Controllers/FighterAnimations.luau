@@ -69,9 +69,9 @@ for _, group in { { Catalog.Universal, Catalog.Player }, Catalog.Weapons, Catalo
 	end
 end
 
--- Move id -> (weapon slot key, built move with its tempo-scaled Timing). An alternate heavy (WeaponSchema Alternates,
--- thrown through CombatRules Stats.HeavyMove) also names the fighter's own clip for it, the suffix of its Animation
--- ("Unarmed.HangingPalm" -> HangingPalm); a fighter without that clip plays the weapon's Heavy.
+-- Move id -> (weapon slot key, built move with its tempo-scaled Timing). An alternate heavy or art (WeaponSchema Alternates,
+-- thrown through CombatRules Stats.HeavyMove, ArtMove) also names the fighter's own clip for it, the suffix of its Animation
+-- ("Unarmed.HangingPalm" -> HangingPalm); a fighter without that clip plays the weapon's Heavy or art.
 local MOVES: { [string]: { Key: string, Own: string?, Move: any } } = {}
 for _, spec in Weapons.Weapons :: { [string]: any } do
 	for index, move in spec.Light do
@@ -81,8 +81,8 @@ for _, spec in Weapons.Weapons :: { [string]: any } do
 	MOVES[spec.RunningAttack.Id] = { Key = "Running", Move = spec.RunningAttack }
 	MOVES[spec.WeaponArt.Id] = { Key = "WeaponArt", Move = spec.WeaponArt }
 	for id, move in spec.Moves do
-		if not MOVES[id] and move.Kind == "Heavy" then
-			MOVES[id] = { Key = "Heavy", Own = string.match(move.Animation or "", "%.(%w+)$"), Move = move }
+		if not MOVES[id] and (move.Kind == "Heavy" or move.Kind == "WeaponArt") then
+			MOVES[id] = { Key = move.Kind, Own = string.match(move.Animation or "", "%.(%w+)$"), Move = move }
 		end
 	end
 end

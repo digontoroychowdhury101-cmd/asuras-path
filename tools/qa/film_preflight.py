@@ -39,11 +39,24 @@ FOCUS = r'''Add-Type 'using System; using System.Runtime.InteropServices; public
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[StructLayout(LayoutKind.Sequential)] public struct P { public int X, Y; }
+[StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, X, B; }
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+[DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(P p);
+[DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint f);
+[DllImport("user32.dll")] public static extern bool GetCursorPos(out P p);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
 [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e); }'
 $p = Get-Process RobloxStudioBeta | ? { $_.MainWindowTitle -like '*Development*' } | select -First 1
 if ([W]::GetForegroundWindow() -eq $p.MainWindowHandle) { 'True'; exit }  # the Alt below is a key to the game: it skips the opening
 [W]::keybd_event(0x12,0,0,[UIntPtr]::Zero); [W]::keybd_event(0x12,0,2,[UIntPtr]::Zero)
 [void][W]::ShowWindow($p.MainWindowHandle, 9); [void][W]::SetForegroundWindow($p.MainWindowHandle); Start-Sleep -Milliseconds 300
+if ([W]::GetForegroundWindow() -ne $p.MainWindowHandle) {  # a pop-up of the Claude app holds the front and Windows refuses the request: click the empty title bar
+[void][W]::SetProcessDPIAware(); $r = New-Object W+R; [void][W]::GetWindowRect($p.MainWindowHandle, [ref]$r)
+$at = New-Object W+P; $at.X = [int]($r.L + 0.75 * ($r.X - $r.L)); $at.Y = $r.T + 16; $was = New-Object W+P; [void][W]::GetCursorPos([ref]$was)
+if ([W]::GetAncestor([W]::WindowFromPoint($at), 2) -eq $p.MainWindowHandle) { [void][W]::SetCursorPos($at.X, $at.Y); [W]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 300; [void][W]::SetCursorPos($was.X, $was.Y) } }
 [W]::GetForegroundWindow() -eq $p.MainWindowHandle'''
 TERRAIN = '''local p = game:GetService("ReplicatedStorage"):FindFirstChild("AsurasPath"); p = p and p:FindFirstChild("Perf")
 local d, t = p and p:GetAttribute("TerrainDone"), p and p:GetAttribute("TerrainTotal")
@@ -210,10 +223,17 @@ class Take:
         self.focus()
 
     def focus(self) -> None:
+        """Never takes the front from a person: 20 seconds without key or mouse first, ten minutes of waiting at most."""
+        until = time.time() + 600
         for _ in range(3):
+            if powershell(FOCUS.split("[W]::keybd_event")[0]).endswith("True"):
+                return
+            while quiet_for() < 20:
+                if time.time() > until:
+                    raise Refused("somebody is using the PC: the front was not taken")
+                time.sleep(2)
             if powershell(FOCUS).endswith("True"):
                 return
-            time.sleep(1)
         raise Refused("Studio would not come to the front (someone is using the PC?)")
 
     def textures(self, where: str) -> None:

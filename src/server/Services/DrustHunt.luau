@@ -126,7 +126,8 @@ local function blow(id: number, m: Mind, move: any, prey: any, allowed: { [numbe
 	m.Runs = if m.Caught and m.Then then (hit :: number) + RUN_ON else nil
 	if not e then return end
 	m.Life = e.Fighter.ActiveHP
-	if m.Caught then leapClips(e, m, now + move.Depart * (hit :: number - now) / move.Windup, hit :: number, now) else clips(e) end
+	local seen = Characters.Now(true)
+	if m.Caught then leapClips(e, m, seen + move.Depart * (hit :: number - seen) / move.Windup, hit :: number, now) else clips(e) end
 end
 -- Back out of reach in one bound, off to a side, round in the air to whoever he fled: the landing furthest from them of a few, and not away from `home`.
 local function spring(id: number, e: any, m: Mind, from: any, home: Vector3?, now: number)

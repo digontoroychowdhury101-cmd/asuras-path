@@ -145,12 +145,13 @@ if captain then
 			NextThink = 0, RecomposeUntil = 0, DeflectAt = math.huge,
 			Rng = { NextNumber = function(_, low) return low or 0.5 end },
 		}
+		local clock = 0
 		local aiTick = luau.load(fightSource, { environment = {
 			Combat = Combat, Weapons = Weapons, Settings = Settings, Tempo = Tempo, World = World,
 			Schema = require("../src/simulation/MoveSchema"), Spacing = Spacing, AnimationRules = AnimationRules, turns = {},
 			Characters = {
 				GetEntity = function(id) return if id == defender.Id then targetEntity else selfEntity end,
-				Face = function() end, StopMoving = function() end,
+				Now = function() return clock end, Face = function() end, StopMoving = function() end,
 				PushIntent = function(_, action) intent = action end,
 			},
 			leadPoint = function(e) return e.Root.Position end,
@@ -171,6 +172,7 @@ if captain then
 		for frame = 0, Tempo.TickRate * 12 do
 			local now = Tempo.tickTime(frame)
 			-- CharacterService runs the AI before stepping fighters, draining intents, and resolving contacts.
+			clock = now
 			aiTick(agent, selfEntity, targetEntity, now)
 			Combat.step(foe, now, Tempo.TickSeconds, events)
 			Combat.step(defender, now, Tempo.TickSeconds, events)

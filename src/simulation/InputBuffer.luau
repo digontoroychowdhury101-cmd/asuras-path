@@ -67,6 +67,7 @@ local DEFAULT_WINDOW: number = Settings.Input.BufferWindow
 local EXECUTE_BY: number = Settings.Input.ExecuteBy
 local DEFAULT_CAPACITY: number = Settings.Input.BufferCapacity
 local DUPLICATE_WINDOW: number = Settings.Input.DuplicateWindow
+local HALF_TICK: number = Settings.Tempo.TickSeconds * 0.5
 
 function InputBuffer.priority(action: BufferedAction): number
 	local value = PRIORITY[action]
@@ -201,7 +202,6 @@ function InputBuffer.push(buffer: Buffer, action: BufferedAction, now: number, v
 	local received = enqueuedAt or now
 	local seq = intentSeq or 0
 	assert(received == received and received >= now - 1e-9, "InputBuffer.push: receipt precedes the press")
-	InputBuffer.flush(buffer, received)
 	if received - now > buffer.ExecuteBy then
 		local listener = buffer.OnDrop
 		if listener and seq ~= 0 then
@@ -252,12 +252,13 @@ function InputBuffer.push(buffer: Buffer, action: BufferedAction, now: number, v
 end
 
 -- Highest priority wins; equal priority resolves to the earliest press so input order is respected.
+-- A press received later than `now` waits for its tick (CharacterService.onIntent, after a stall).
 local function choose(buffer: Buffer, now: number, filter: Filter?): Slot?
 	InputBuffer.flush(buffer, now)
 	local best: Slot? = nil
 	for offset = 0, buffer.Count - 1 do
 		local slot = buffer.Slots[slotIndex(buffer, offset)]
-		if slot.Live and (filter == nil or filter(slot.Action, slot.Variant)) then
+		if slot.Live and slot.Enqueued <= now + HALF_TICK and (filter == nil or filter(slot.Action, slot.Variant)) then
 			local current = best
 			if current == nil or slot.Priority > current.Priority or (slot.Priority == current.Priority and slot.Sequence < current.Sequence) then
 				best = slot

@@ -396,7 +396,9 @@ do
 	local ui = { Gui = gui, Guidance = true, Input = { MenuOpen = false, Label = function() return "K" end } }
 	local function pass(seconds) local n = math.floor(seconds * 30 + 0.5); for _ = 1, n do Gift.update(ui, 1 / 30); run(1 / 30) end end
 	Gift.update(ui, 1); check("nothing given: nothing built", gui:FindFirstChild("GiftCard") == nil)
+	table.clear(loaded)
 	check("a chest is taken over by the card", Gift.give({ cache = "SealedMausoleum" }))
+	check("its scrolls' pictures are fetched at once", #loaded == 2 and table.find(loaded, gave.HotbarArt.icon("GraveTendrils")) ~= nil and table.find(loaded, gave.HotbarArt.icon("BlackflameSurge")) ~= nil, #loaded)
 	pass(1)
 	local root = gui:FindFirstChild("GiftCard")
 	local function up(name) return root.Visible and root:FindFirstChild("Title").Text == name end

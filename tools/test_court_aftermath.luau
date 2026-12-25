@@ -168,7 +168,7 @@ do
 end
 local ui = read("src/client/Controllers/InterfaceController.luau")
 check("the phase and enrage banner shows the cue's line under its name",
-	has(ui, 'self:ShowBanner(string.upper(tostring(data.name or "")), tostring(data.line or ""), math.max(2.4, (tonumber(data.shot) or 0) - 0.4))'))
+	has(ui, 'self:ShowBanner(string.upper(tostring(data.name or "")), tostring(data.line or ""), math.max(2.4, if data.scene then 0 else (tonumber(data.shot) or 0) - 0.4))'))
 
 -------------------------------------------------------------------------------------------------
 -- 3. The client: the real CourtAftermath code on a stand-in court

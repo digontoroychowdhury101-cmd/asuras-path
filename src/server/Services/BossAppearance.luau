@@ -119,7 +119,8 @@ function Appearance.phase(model: Model, animationSet: string?, index: number?)
 	animationStatus(model)
 end
 
-function Appearance.stage(model: Model, index: number)
+-- reveal, duration: seconds of a change that is longer than the one in the roster (AnselmScenes).
+function Appearance.stage(model: Model, index: number, reveal: number?, duration: number?)
 	local encounter = model:GetAttribute("AsuraEncounter")
 	local World = require(Shared.WorldDefinitions)
 	local Rules = require(Shared.BossEncounterRules)
@@ -127,7 +128,7 @@ function Appearance.stage(model: Model, index: number)
 	local phase = boss and boss.Phases[index]
 	local transition = phase and phase.Transition
 	if transition and transition.Reveal then
-		model:SetAttribute(Rules.PhaseTimelineAttribute, Rules.phaseTimeline(index, Characters.Now(), transition.Reveal, transition.Duration))
+		model:SetAttribute(Rules.PhaseTimelineAttribute, Rules.phaseTimeline(index, Characters.Now(), reveal or transition.Reveal, duration or transition.Duration))
 	end
 	local ok, err = pcall(Skin.stage, model, index)
 	if not ok then warn("[Asura AV] " .. model.Name .. " could not stage phase " .. index .. ": " .. tostring(err)) end

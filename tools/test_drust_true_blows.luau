@@ -154,8 +154,52 @@ do
 		end
 	end
 	check("all of them were tried", seen >= 8, seen)
+	-- What he throws leaves him along its warned line, so he looks down that line when it goes, wherever he looked when he began.
+	local volleys = 0
+	for list, moves in Catalog :: any do
+		if type(moves) ~= "table" or list == "Wyrm" then continue end
+		for _, move in moves do
+			if type(move) ~= "table" or move.Kind ~= "Barrage" or move.Motion then continue end
+			volleys += 1
+			for where, target in { ["before him"] = { 20, 4 }, ["beside him"] = { 3, 20 }, ["behind him"] = { -20, -4 } } do
+				cast(move, nil, { target })
+				local want = math.atan2(-target[2], target[1])
+				local off = math.abs((entities[DRUST].Yaw - want + math.pi) % (2 * math.pi) - math.pi)
+				check(move.Id .. ", the foe " .. where .. ": he faces whom he throws at", off < math.rad(5), math.deg(off))
+			end
+		end
+	end
+	check("both volleys were tried", volleys == 2, volleys)
 	TURN = math.rad(World.Bosses.VenerableBaize.NeutralTurnRate)
 	Motion.begin, Motion.step = function() end, function() end
+end
+
+-- While the fight makes good a stall it runs behind the clock on the players' screens (CharacterService.Now). A blow begun then is warned for its
+-- full time on theirs.
+do
+	local plain, behind, tried = Characters.Now, 0.4, 0
+	on = false
+	for list, moves in Catalog :: any do
+		if type(moves) ~= "table" or list == "Wyrm" then continue end
+		for _, move in moves do
+			if type(move) ~= "table" or not move.Kind or not move.Windup or move.Motion then continue end
+			table.clear(cues); table.clear(entities)
+			actor(DRUST, FEET, nil); actor(1, FEET + V3.new(0, 0, -6), nil)
+			now += 20
+			Characters.Now = function(seen) return now + (if seen then behind else 0) end
+			Attacks.start(DRUST, move, 1, { [1] = true }, now)
+			Characters.Now = plain
+			Attacks.cancel(DRUST)
+			for _, c in cues do
+				if c.Kind ~= "Telegraph" then continue end
+				tried += 1
+				check(tostring(move.Id) .. ": its warning lasts its full time on the players' clock", c.Data.impact >= now + behind + move.Windup - 1e-6,
+					c.Data.impact - now - behind - move.Windup)
+				break
+			end
+		end
+	end
+	check("blows were tried on the late clock", tried >= 8, tried)
 end
 
 -- When he may start one: the real BossTactics on the same stand-ins, his first form, the foe where each case puts it.

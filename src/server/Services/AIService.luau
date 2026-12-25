@@ -29,6 +29,7 @@ local BossRules = require(Shared.Shared.BossEncounterRules)
 local Handoff = require(script.Parent.EncounterHandoff)
 local HandoffRules = require(Shared.Shared.BossHandoff)
 local Arrival = require(Shared.Shared.SkarnArrival)
+local Scenes = require(Shared.Shared.AnselmScenes)
 local Bodies = require(Shared.Shared.BossBodies)
 local Targeting = require(Shared.Shared.BossTargeting)
 local AnimationRules = require(Shared.Shared.BossAnimationRules)
@@ -108,6 +109,7 @@ type Agent = {
 	Allowed: { [number]: boolean }?,
 	Shockwave: PendingShockwave?,
 	TransitionEnd: number,
+	Scene: boolean?, -- the change he is in is the long one (AnselmScenes): it ends early once everybody has skipped it
 	RevealAt: number?, -- a transition with Transition.Reveal: the moment the new body replaces the old under the camera
 	NextSpecial: number,
 	HoldUntil: number, -- encounter handoff: the boss stands until readable control returns (#16)
@@ -607,9 +609,11 @@ local function queueAttack(agent: Agent, f: Combat.Fighter, action: "Light" | "H
 	local shortest = if type(look) == "string" then AnimationRules.MeleeLead[look] else nil
 	if f.State == "Idle" and unseen(agent) then shortest = math.max(shortest or 0, Spacing.RearLead) end
 	if agent.Step then shortest = math.max(shortest or 0, agent.Step.Till - now + STRIDE_STAND + move.Timing.StartupSeconds) end
-	local attackAt, _, impactAt = Telegraph.plan(move, now, PLAYER_REACTION, ready, if type(look) == "string" then AnimationRules.LightLead[look] else nil, shortest)
-	-- A boss's follow-up whose combo window will have shut is not warned: the press would wait out the recovery and land late.
-	if agent.Boss and f.State == "Recovery" and not Combat.comboWindowOpen(f, attackAt) then return false end
+	local seen = Characters.Now(true)
+	local attackAt, _, impactAt = Telegraph.plan(move, now, PLAYER_REACTION, math.max(ready or now, seen), if type(look) == "string" then AnimationRules.LightLead[look] else nil, shortest)
+	-- A boss's follow-up whose combo window will have shut is not warned: the press would wait out the recovery and land late. Nor is anybody's while
+	-- a stall is made good, whose longer warning would shut it.
+	if (agent.Boss or seen > now) and f.State == "Recovery" and not Combat.comboWindowOpen(f, attackAt) then return false end
 	local atOnce = attackAt <= now + 1e-6
 	if atOnce and not begins(f, action, move.Id, now) then return false end
 	publishTelegraph(agent, move, Telegraph.classify(move), impactAt)
@@ -912,7 +916,7 @@ local function tacticsAct(agent: Agent): Tactics.Act
 			local f, now = self.Fighter, Characters.Now()
 			local move = stepMove(f, step, now)
 			if step.Move then f.HeavyMove = step.Move end
-			local attackAt, _, impactAt = Telegraph.plan(move, now, PLAYER_REACTION, ready + hold, nil,
+			local attackAt, _, impactAt = Telegraph.plan(move, now, PLAYER_REACTION, math.max(ready, Characters.Now(true)) + hold, nil,
 				if unseen(agent) then math.max(step.Lead or 0, Spacing.RearLead) else step.Lead)
 			publishTelegraph(agent, move, Telegraph.classify(move), impactAt)
 			turns[agent.Target] = { Holder = agent.Id, Since = now, Until = now + Spacing.TurnGap }
@@ -1081,7 +1085,7 @@ end
 -------------------------------------------------------------------------------------------------
 
 local function scheduleShockwave(agent: Agent, wave: Shockwave, now: number, cancelable: boolean, earliest: number?)
-	local _, impactAt = Telegraph.shockwave(wave, now)
+	local _, impactAt = Telegraph.shockwave(wave, Characters.Now(true))
 	impactAt = math.max(impactAt, earliest or impactAt) -- never inside an encounter handoff
 	agent.Shockwave = { At = impactAt, Wave = wave, Cancelable = cancelable }
 	local e = Characters.GetEntity(agent.Id)
@@ -1181,6 +1185,20 @@ local function applyPhase(agent: Agent, boss: BossDef, index: number, self: Enti
 	self.Model:SetAttribute("AsuraBossPhaseName", phase.Name)
 end
 
+-- Whether this player sees a scene for the first time, noted as seen by asking. WorldService answers (SetFirstTime): it holds the saves.
+local firstTime: (userId: number, scene: string) -> boolean = function() return false end
+
+-- The long change, if one of those it holds has never seen it; otherwise nil, and he changes in the middle of the fight as ever.
+local function longChange(boss: BossDef, participants: { number }): typeof(Scenes.Change)?
+	if boss.Id ~= Scenes.Boss or not Scenes.on() then return nil end
+	local new = false
+	for _, id in participants do
+		local e = Characters.GetEntity(id)
+		if e and e.Fighter.State ~= "KO" and firstTime(id, Scenes.Change.Id) then new = true end
+	end
+	return if new then Scenes.Change else nil
+end
+
 local function beginTransition(agent: Agent, boss: BossDef, index: number, self: Entity, now: number)
 	local phase = boss.Phases[index]
 	local transition = phase.Transition
@@ -1192,29 +1210,41 @@ local function beginTransition(agent: Agent, boss: BossDef, index: number, self:
 		return
 	end
 	setMode(agent, "Cinematic", now)
-	Characters.Cinematic(agent.Id, transition.Duration)
 	-- The metamorphosis takes the camera: participants are locked and protected for the shot, and
 	-- the unblockable wave lands no sooner than BossHandoff.Lead after control returns.
 	local participants: { number } = {}
 	local allowed: { [number]: boolean } = agent.Allowed or {}
 	for id in allowed do table.insert(participants, id) end
-	local window = Handoff.begin(boss.Id, "Phase", participants)
-	Characters.Cue("BossPhase", agent.Id, { boss = boss.Id, phase = index, name = phase.Name, duration = transition.Duration, reveal = transition.Reveal,
-		shot = HandoffRules.shot("Phase"), participants = participants })
-	scheduleShockwave(agent, transition.Shockwave, now, false, HandoffRules.earliest(window))
+	-- The long change holds him and everybody in the ring to its last second, then for the camera's way home.
+	local long = longChange(boss, participants)
+	local shot = if long then long.Length else HandoffRules.shot("Phase")
+	if long then -- what was already on its way ends here: a blow still waiting for its late parry, a called blow's mark, a burn on him
+		Characters.CallOff(participants)
+		self.Model:SetAttribute("AsuraTelegraph", nil)
+		self.Fighter.BurnUntil = 0
+	end
+	local window = Handoff.begin(boss.Id, "Phase", participants, if long then { agent.Id } else nil, shot)
+	local duration = if long then window.Ends - now else transition.Duration
+	local reveal = if long then long.Body else transition.Reveal
+	agent.Scene = long ~= nil
+	Characters.Cinematic(agent.Id, duration)
+	Characters.Cue("BossPhase", agent.Id, { boss = boss.Id, phase = index, name = phase.Name, duration = duration, reveal = reveal,
+		shot = shot, participants = participants, scene = if long then long.Id else nil })
+	-- Out of the long change he only walks: no wave is owed, and its warning would stand over the whole scene.
+	if not long then scheduleShockwave(agent, transition.Shockwave, now, false, HandoffRules.earliest(window)) end
 	-- the body changes under the camera, at the reveal if the look has one (checked in updateBoss, so a reset simply drops it); the moveset at the end
-	if transition.Reveal then
-		agent.RevealAt = now + transition.Reveal
-		BossAppearance.stage(self.Model, index) -- the new body reaches every client hidden now, and shows whole at the reveal
+	if reveal then
+		agent.RevealAt = now + reveal
+		BossAppearance.stage(self.Model, index, reveal, duration) -- the new body reaches every client hidden now, and shows whole at the reveal
 	else
 		BossAppearance.phase(self.Model, phase.AnimationSet, index)
 	end
-	agent.TransitionEnd = now + transition.Duration
+	agent.TransitionEnd = now + duration
 	agent.Phase = index
 end
 
 local function finishTransition(agent: Agent, boss: BossDef, self: Entity, now: number)
-	agent.RevealAt = nil
+	agent.RevealAt, agent.Scene = nil, nil
 	applyPhase(agent, boss, agent.Phase, self)
 	agent.TransitionEnd = math.huge
 	local special = boss.Phases[agent.Phase].Special
@@ -1336,6 +1366,13 @@ local function updateBoss(agent: Agent, boss: BossDef, self: Entity, now: number
 	local f = self.Fighter
 	f.StepScale = nil -- left by a spring that was refused, it would cut his next dodge short
 	if agent.TransitionEnd < math.huge then
+		local window = if agent.Scene then Handoff.window(boss.Id) else nil
+		if window and window.Skipped then -- the last one watching has skipped: he stands there as the Host now
+			agent.Scene, agent.TransitionEnd = nil, window.Ends
+			BossTactics.sooner(agent.Id, HandoffRules.window("Phase", window.Start, Scenes.Change.Length).Ends, window.Ends)
+			if agent.RevealAt then agent.RevealAt = now end
+			self.Model:SetAttribute(BossRules.PhaseTimelineAttribute, nil) -- or his body would still play the change
+		end
 		if agent.RevealAt and now >= agent.RevealAt then
 			agent.RevealAt = nil
 			BossAppearance.phase(self.Model, boss.Phases[agent.Phase].AnimationSet, agent.Phase)
@@ -2295,6 +2332,10 @@ function AIService.Hold(bossId: string, untilTime: number)
 	end
 end
 Handoff.SetHolder(AIService.Hold)
+
+function AIService.SetFirstTime(ask: (userId: number, scene: string) -> boolean)
+	firstTime = ask
+end
 
 function AIService.SetBossTargets(bossId: string, participants: { number })
 	for _, id in BossDuo.members(bossId) do
