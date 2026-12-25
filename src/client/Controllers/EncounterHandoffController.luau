@@ -51,7 +51,7 @@ function Controller.OnCue(self: any, cue: any)
 	if SHOTS[cue.Kind] and type(data.shot) == "number" and self:Involved(data) then
 		self.Camera:BossShot(cue.Source, data.shot)
 		local pair = self.Twins and if cue.Kind == "BossIntro" then self.Twins:begin(cue) elseif cue.Kind == "BossEnrage" then self.Twins:pair(cue) else nil
-		if pair and self.Camera.BossShotState then self.Camera.BossShotState.With = pair end
+		if pair and self.Camera.BossShotState then self.Camera.BossShotState.With, self.Camera.BossShotState.Oath = pair, data.oath ~= nil end
 		if self.Scene then self.Scene:finish(true) end
 		self.Scene = if data.arrival then SkarnScene.begin(cue, self.State, self.Layer) else nil
 		if data.arrival and not self.Scene then -- his body or his clip is not here: no eleven seconds of nothing
@@ -75,9 +75,23 @@ function Controller.OnCue(self: any, cue: any)
 	if self.Twins then self.Twins:cue(cue) end
 end
 
+-- The oath's words stand at the foot of its scene on a shade that rises out of nothing; grass and light alone swallowed them (film 730).
+local function shadeOn(layer: Instance): Frame
+	local shade = Instance.new("Frame")
+	shade.Name, shade.AnchorPoint, shade.Position, shade.Size, shade.ZIndex = "OathShade", Vector2.new(0, 1), UDim2.fromScale(0, 1), UDim2.fromScale(1, 0.42), 0
+	shade.BackgroundColor3, shade.BorderSizePixel = Color3.new(0, 0, 0), 0
+	local rise = Instance.new("UIGradient")
+	rise.Rotation, rise.Transparency = 90, NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.45), NumberSequenceKeypoint.new(1, 0.2) })
+	rise.Parent, shade.Parent = shade, layer
+	return shade
+end
+
 -- An oath's words (ShowBanner) are drawn over their scene: the HUD they live in is off while it runs.
 function Controller.Words(self: any, gui: Instance)
 	for _, word in { self.Ui.Banner, self.Ui.BannerSub } do word.Parent = gui end
+	local scene = gui == self.Layer
+	if scene and not self.Shade then self.Shade = shadeOn(gui) end
+	if self.Shade then self.Shade.Visible = scene end
 end
 
 function Controller.Key(self: any): string

@@ -1299,8 +1299,16 @@ end
 function Controller.Swear(self: Interface, model: Model, delay: number, act: () -> ())
 	local oath = self.Oath -- BossVoice began it with this cue
 	if oath then oath.Model = model end
-	BossAnimations.play(model, "Idle")
+	-- his blade upright while he turns, where he has such a stance: held out in guard it went through his kneeling brother (film 730)
+	if not BossAnimations.present(model, "IdleNeutral", 0) then BossAnimations.play(model, "Idle") end
 	task.delay(delay, function() if model.Parent and not (oath and oath.Cut) then act() end end)
+end
+
+-- The oath's words at the foot of its scene, on EncounterHandoffController's shade, large enough to read on a phone; EndOath puts the banner back.
+function Controller.OathWords(self: Interface)
+	self.Banner.Position, self.BannerSub.Position = UDim2.fromScale(0.5, 0.75), UDim2.fromScale(0.5, 0.79)
+	self.BannerSub.TextSize, self.BannerSub.TextColor3, self.BannerSub.Size, self.BannerSub.TextWrapped = 28, IVORY, UDim2.new(0.66, 0, 0, 72), true
+	self.Banner.TextStrokeTransparency, self.BannerSub.TextStrokeTransparency = 0.3, 0.3
 end
 
 -- The oath's scene is over: its words go with it. Cut short, so do his line and his gesture.
@@ -1309,6 +1317,7 @@ function Controller.EndOath(self: Interface, cut: boolean)
 	if not oath then return end
 	self.Oath, self.BannerUntil = nil, 0
 	for _, word in { self.Banner, self.BannerSub } do word.TextTransparency, word.TextStrokeTransparency = 1, 1 end
+	self.BannerSub.TextSize, self.BannerSub.TextColor3, self.BannerSub.Size, self.BannerSub.TextWrapped = 16, MUTED, UDim2.new(0.8, 0, 0, 24), false
 	if not cut then return end
 	oath.Cut = true
 	for _, sound in oath.Lines do Audio.stop(sound) end
@@ -1405,6 +1414,7 @@ function Controller.OnCue(self: Interface, cue: Cue)
 		self.BossPhase.Text = tostring(data.name or "")
 		if data.survivor and #self.Duo.Rows == 0 then self.BossTitle.Text = Forge.tracked(tostring(data.survivor)) end
 		self:ShowBanner(string.upper(tostring(data.name or "")), tostring(data.line or ""), math.max(2.4, (tonumber(data.shot) or 0) - 0.4)) -- an oath's words stand until the line is spoken; EndOath takes them away
+		if data.oath then self:OathWords() end
 		if data.shot == nil then self.Camera:BossShot(cue.Source, tonumber(data.duration) or 2.4) end -- handoff shots: EncounterHandoffController
 		BossMusic.set(self.BossScore, self.BossId or "", tonumber(data.phase) or 2)
 	elseif cue.Kind == "BossFinish" then

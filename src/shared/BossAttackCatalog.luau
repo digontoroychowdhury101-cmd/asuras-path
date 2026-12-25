@@ -63,10 +63,10 @@ local Catalog = {
 	BaizeHunt = {
 		-- He slows (0.35 s), stands dead still (0.5 s), loads his haunches (0.6 s), and is half a second in the air. Travel: he starts it from 34 studs
 		-- at most, and still reaches whoever runs round him until his mark stops.
-		move("Pounce", "PerilousThrust", 6, 28, 1.95, { Depart = 1.45, Motion = "Lunge", AerialHeight = 7, Travel = 62, Round = true, Follow = 0.8,
+		move("Pounce", "PerilousThrust", 6, 32, 1.95, { Depart = 1.45, Motion = "Lunge", AerialHeight = 7, Travel = 62, Round = true, Follow = 0.8,
 			Counter = "Catch", Firm = true, Recovery = 0.7, Turned = 0.8 }),
-		move("FeralClaws", "PerilousSweep", 18, 23, 1, { Front = 5.5, True = true, Firm = true, Recovery = 0.7 }), -- Firm: heavies alone knocked him out of every claw and won
-		move("RidgeMaw", "PerilousGrab", 13, 38, 1.35, { Front = 3.5, True = true, Firm = true, Recovery = 1 }),
+		move("FeralClaws", "PerilousSweep", 18, 25, 1.1, { Front = 5.5, True = true, Firm = true, Recovery = 0.7 }), -- Firm: heavies alone knocked him out of every claw and won
+		move("RidgeMaw", "PerilousGrab", 13, 42, 1.5, { Front = 3.5, True = true, Firm = true, Recovery = 1 }),
 		-- He lies where he landed until his wave has run out, 3.1 s: that is his long opening. No Duration, or the wave would be drawn further than it hits
 		-- (2.6 s ends it at 83 studs, the drawing runs to 100). No Element: a "Frost" leap covers the whole ground for
 		-- all that time and nobody stays in the air so long (simulated 24 Dec: every answer cost 56 life); so it is one ring that runs out and is cleared once.

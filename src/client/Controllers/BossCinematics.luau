@@ -11,7 +11,8 @@ local SLOW_FROM = WorldState.DeathblowLands
 -- Side: which side of the pair the lens took.
 export type Shot = { Side: Vector3?, Target: number, Start: number, Duration: number, From: CFrame, Finish: boolean, Span: number, With: { number }?,
 	Spans: { [number]: number }?, Partner: number?, Slowed: { [number]: boolean }?, Ease: { From: CFrame, Fov: number, Start: number }?,
-	Scene: any? } -- Scene: an authored entrance that draws its own cuts (SkarnScene)
+	Scene: any?, -- Scene: an authored entrance that draws its own cuts (SkarnScene)
+	Oath: boolean?, Hidden: { BasePart }? } -- Oath: the Twins' oath as one scene (oathFrame); Hidden: whoever stood between the lens and them, unseen until it ends
 local EASE_TIME = 0.4 -- a pair framing learned mid-shot is eased into over this long (at least a third of a second)
 -- Framing grows with the actor (batch 11): a scale-3 Titan or a winged Wyrm is framed whole
 -- instead of the camera sitting inside its body at the old fixed 14 studs.
@@ -127,6 +128,32 @@ function Cinematics.pairFrame(lead: CFrame, points: { Vector3 }, span: number, s
 	end
 	return view, target
 end
+-- The oath's own frame: low and square to the two, as near as both bodies fit, their feet above the words at its foot, closing in a little as he
+-- speaks. By their own heights, not their models' boxes: a glaive on the ground and the light in the air made those boxes so large that the brothers
+-- stood small at the lower edge (film 730, 25 Dec). points, heights: the one who swears first. t: 0 to 1 through the scene.
+local TALL, HALF = 7, math.tan(math.rad(28)) -- studs a fighter of scale 1 stands high; half the 56-degree picture, one stud ahead
+local OATH = { Fill = 0.45, Eye = 0.42, Down = 0.045, Ease = 0.8, Hide = 0.35 } -- Fill: his share of the picture's height; Eye: the lens above the ground, in his heights
+function Cinematics.oathFrame(points: { Vector3 }, heights: { number }, out: Vector3, aspect: number, t: number): (Vector3, Vector3)
+	local centre = points[1]:Lerp(points[2], 0.5)
+	local ground = points[1].Y - heights[1] * 3 / TALL
+	local wide = ((points[2] - points[1]) * Vector3.new(1, 0, 1)).Magnitude / 2 + math.max(heights[1], heights[2]) * 0.55
+	local tall = math.max(heights[1], heights[2] * 0.65) -- the fallen one kneels or lies
+	local away = math.max(tall / (2 * HALF * OATH.Fill), wide / (HALF * math.clamp(aspect, 1.3, 2.4) * 0.92)) * (1.05 - 0.1 * math.clamp(t, 0, 1))
+	local eye = Vector3.new(centre.X, ground + tall * OATH.Eye, centre.Z)
+	return eye + out * away, eye - Vector3.new(0, away * OATH.Down, 0)
+end
+-- Whoever stands between the lens and the brothers: the player who felled one of them stands right there, hat first.
+local function between(shot: Shot, state: WorldState.WorldState, view: Vector3, target: Vector3): { BasePart }
+	local parts, out = {}, (view - target) * Vector3.new(1, 0, 1)
+	for id, entity in state.Entities do
+		local root = entity.Root
+		if not root or table.find(shot.With :: { number }, id) then continue end
+		local ahead = (root.Position - target):Dot(out.Unit)
+		if ahead < -2 or ahead > out.Magnitude + 4 then continue end
+		for _, d in entity.Model:GetDescendants() do if d:IsA("BasePart") then table.insert(parts, d) end end
+	end
+	return parts
+end
 -- How far the lens may stand from what it looks at before stone is in the way (fighters are not).
 local function clear(state: WorldState.WorldState, target: Vector3, view: Vector3): number
 	local params = RaycastParams.new()
@@ -154,7 +181,7 @@ local function stepPair(shot: Shot, state: WorldState.WorldState, camera: Camera
 	local spans = shot.Spans or {}
 	shot.Spans = spans
 	local lead: CFrame? = nil
-	local points, span = {}, 0
+	local points, heights, span = {}, {}, 0
 	for _, id in shot.With :: { number } do
 		local member = state:Get(id)
 		if member and member.Root and member.Root.Parent == member.Model and member.Root:IsDescendantOf(Workspace) then
@@ -162,11 +189,18 @@ local function stepPair(shot: Shot, state: WorldState.WorldState, camera: Camera
 			spans[id] = spans[id] or Cinematics.span(member.Model)
 			span = math.max(span, spans[id])
 			table.insert(points, member.Root.Position)
+			table.insert(heights, if shot.Oath then member.Model:GetScale() * TALL else 0)
 		end
 	end
 	if not lead then camera.CFrame = shot.From; return true end -- neither has streamed in yet: hold where the player stood
 	if #points == 2 then shot.Side = if shot.Side then Cinematics.abreast(points, shot.Side) else chooseSide(shot, state, lead, points, span) end
 	local view, target = Cinematics.pairFrame(lead, points, span, shot.Side)
+	if shot.Oath and #points == 2 then
+		local size = (camera :: any).ViewportSize
+		view, target = Cinematics.oathFrame(points, heights, shot.Side :: Vector3, if size and size.Y > 0 then size.X / size.Y else 16 / 9, elapsed / shot.Duration)
+		shot.Hidden = shot.Hidden or between(shot, state, view, target)
+		for _, part in shot.Hidden :: { BasePart } do part.LocalTransparencyModifier = math.min(elapsed / OATH.Hide, 1) end
+	end
 	local room = clear(state, target, view)
 	if room < (view - target).Magnitude then view = target + (view - target).Unit * math.max(room - 1, 3) end -- both sides built up: closer, never in the wall
 	local ease = shot.Ease
@@ -176,7 +210,8 @@ local function stepPair(shot: Shot, state: WorldState.WorldState, camera: Camera
 		camera.CFrame = ease.From:Lerp(CFrame.lookAt(view, target), t)
 		camera.FieldOfView = ease.Fov + (56 - ease.Fov) * t
 	else
-		camera.CFrame = shot.From:Lerp(CFrame.lookAt(view, target), math.clamp(elapsed / 0.65, 0, 1))
+		local t = math.clamp(elapsed / (if shot.Oath then OATH.Ease else 0.65), 0, 1)
+		camera.CFrame = shot.From:Lerp(CFrame.lookAt(view, target), if shot.Oath then t * t * (3 - 2 * t) else t)
 		camera.FieldOfView = 56
 	end
 	camera.Focus = CFrame.new(target)
@@ -184,6 +219,10 @@ local function stepPair(shot: Shot, state: WorldState.WorldState, camera: Camera
 end
 function Cinematics.restore(shot: Shot?)
 	if shot and shot.Finish then PlaybackScale.clear("Finish") end
+	if shot and shot.Hidden then
+		for _, part in shot.Hidden do part.LocalTransparencyModifier = 0 end
+		shot.Hidden = nil
+	end
 end
 function Cinematics.step(shot: Shot?, state: WorldState.WorldState, camera: Camera): boolean
 	if not shot then return false end

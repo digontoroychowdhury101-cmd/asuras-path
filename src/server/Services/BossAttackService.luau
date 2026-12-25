@@ -487,6 +487,13 @@ function Service.soared(id: number): boolean
 	return did
 end
 function Service.turnedAside(id: number): boolean return turnedAside[id] == true end
+-- His follow-through ends here, and what he does next runs out of it; not while a deflect holds him open. True: he is free.
+function Service.runOn(id: number): boolean
+	local current = active[id]
+	if not current or not current.Open or current.Turned then return false end
+	finish(id, true)
+	return true
+end
 function Service.lastImpact(id: number): number?
 	local pending: number? = nil
 	for _, r in released[id] or {} do

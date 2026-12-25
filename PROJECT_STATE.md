@@ -1,3 +1,4 @@
+Landed run 742: off behind switches, the Twins' oath with a better frame and readable words (AsuraTwinOath) and Drust's harder hunt (AsuraDrustHunt). Next: save, the second oath film (Bosses), Anselm's grip off beside on.
 Landed run 737 (tools only, no save): short jobs use the idle card machine on Colab, no film starts under 15 GB of free disk, --bring names the results that come home. Next: the gift card's film, Anselm's grip off beside on.
 Landed run 718: Cairn's fists reach a player who stands still (his hall is still closed). Off behind switches: Drust's hunt (AsuraDrustHunt), Anselm's corrected grip (AsuraBossGrip), the Twins' oath as one scene (AsuraTwinOath). Next: save, one film of Cairn's fists and the gift card, then the oath's film.
 Job queue: two test machines on Colab at once; a job that finds no machine keeps its tries. Next: save, one joined film.

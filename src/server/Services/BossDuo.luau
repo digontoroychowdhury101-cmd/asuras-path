@@ -63,12 +63,17 @@ local function pairFinish(encounter: Encounter, bossId: string, victim: number, 
 	Characters.Cue("BossFinish", victim, { boss = bossId, with = partner })
 end
 
+local PAST = 5 -- studs beside his brother that Voss looks
 -- The survivor turns to his brother, swears to him, then turns back to whoever he was fighting; locked and unhurt for the whole scene.
 -- Once everyone has skipped it he is free with them. brother: nil when they stand too far apart for one frame; he does not turn then.
 local function swear(encounter: Encounter, bossId: string, survivor: number, root: BasePart, brother: Vector3?)
 	local shot = HandoffRules.shot("Enrage")
 	Characters.Cinematic(survivor, shot + HandoffRules.Blend)
 	local before = root.Position + root.CFrame.LookVector * 10
+	if brother and survivor == encounter.Members[1] then -- the glaive on his right goes past his brother, not through him: he turns that much further
+		local way = (brother - root.Position) * Vector3.new(1, 0, 1)
+		if way.Magnitude > 0.1 then brother += Vector3.new(-way.Z, 0, way.X).Unit * PAST end
+	end
 	task.spawn(function()
 		local aim: Vector3? = nil
 		while true do

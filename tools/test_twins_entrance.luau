@@ -187,6 +187,7 @@ local Controller = load("src/client/Controllers/EncounterHandoffController.luau"
 		if n == "Players" then return { LocalPlayer = { GetAttribute = function(_, a) return if a == "AsuraEncounter" then localEncounter else nil end } } end
 		return { WaitForChild = function() return { Shared = { InputMap = InputMap } } end }
 	end },
+	NumberSequence = { new = function(v) return v end }, NumberSequenceKeypoint = { new = function(...) return { ... } end },
 	script = { Parent = { WaitForChild = function(_, n) return n end } },
 	require = function(m)
 		if m == "SkarnScene" then return { warm = function() end } end -- his scene has its own suite
@@ -391,6 +392,38 @@ do
 	end
 	local near, wide = zhaoShare(op, spanOx), zhaoShare((zhaoAt * CFrame.new(25, 0, 0)).Position, 16)
 	check("Zhao fills at least a third of the frame's height", near >= 1 / 3 and wide >= 1 / 3, string.format("%.2f, %.2f", near, wide))
+	-- The oath's own frame: the one who swears large, both whole, their feet above the words (which begin at 0.72 of the height), on any screen.
+	do
+		local worstSide, lowest, smallest, top = 0, 0, 1, 0
+		for _, screen in { 4 / 3, 16 / 9, 2.16, 2.38 } do
+			for _, pair in { { 8.4, 11.9 }, { 11.9, 8.4 } } do
+				for _, apart in { 3, 7, 12, 25, 60 } do
+					for _, t in { 0, 1 } do
+						local a = zp + Vector3.new(0, pair[1] * 3 / 7 - 3, 0) -- the ground is 3 under zp
+						local b = a + Vector3.new(apart, 0, 0)
+						local v, look = Cinematics.oathFrame({ a, b }, pair, Vector3.zAxis, screen, t)
+						local c = CFrame.lookAt(v, look)
+						local function at(p: Vector3) local o = c:PointToObjectSpace(p); return o.X / -o.Z / (math.tan(math.rad(28)) * screen), 0.5 - o.Y / -o.Z / math.tan(math.rad(28)) / 2 end
+						local floor = zp.Y - 3
+						for i, p in { a, b } do
+							for _, side in { -pair[i] / 2, pair[i] / 2 } do worstSide = math.max(worstSide, math.abs((at(Vector3.new(p.X + side, floor + 1, p.Z))))) end
+							local _, foot = at(Vector3.new(p.X, floor, p.Z))
+							lowest = math.max(lowest, foot)
+						end
+						local _, head = at(Vector3.new(a.X, floor + pair[1], a.Z))
+						local _, blade = at(Vector3.new(a.X, floor + pair[1] * 1.35, a.Z))
+						local _, foot = at(Vector3.new(a.X, floor, a.Z))
+						top = math.max(top, -(if pair[1] < 10 then blade else head)) -- the glaive is Voss's
+						if apart <= 7 then smallest = math.min(smallest, foot - head) end
+					end
+				end
+			end
+		end
+		check("the oath's frame holds both, lying or standing, on any screen", worstSide < 1, worstSide)
+		check("their feet stand above the words", lowest < 0.72, lowest)
+		check("he fills two fifths of the picture's height and more on a wide screen", smallest > 0.3, smallest)
+		check("a blade held upright stays in it", top <= 0, top)
+	end
 	-- Every boss beside every other, at arm's length and further, whichever way the two face: neither may stand behind the
 	-- other's back (24 Dec: the Bulwark hid the light that crosses to Voss). Bodies are their hit capsules, seen through step().
 	do
@@ -518,6 +551,29 @@ do
 			end
 			check(string.format("%d apart, both are whole in the picture", apart), widest < 43 and tallest < 28, widest .. " " .. tallest)
 		end
+	end
+	-- The oath's shot: the player who felled him stands in front, and is not in the picture; afterwards he is there again.
+	do
+		local function part() return { LocalTransparencyModifier = 0, IsA = function(_, c) return c == "BasePart" end } end
+		local world, hat, behind = { [-1] = entity(-1, "GeneralZhao", "TwinSentinels", CFrame.new(0, 3.6, 0)), [-2] = entity(-2, "IronBull", "TwinSentinels", CFrame.new(8, 3.6, 0)),
+			[7] = entity(7, "", "", CFrame.new(4, 3, -6)), [8] = entity(8, "", "", CFrame.new(4, 3, 9)) }, part(), part()
+		for id, scale in { [-1] = 1.2, [-2] = 1.7 } do
+			world[id].Model.GetExtentsSize = function() return Vector3.new(20, 25, 20) end -- his glaive on the ground, the light in the air
+			world[id].Model.GetScale = function() return scale end
+		end
+		world[7].Model.GetDescendants = function() return { hat } end
+		world[8].Model.GetDescendants = function() return { behind } end
+		local st = { Entities = world, Get = function(_, id) return world[id] end, Own = function() return own end }
+		local cam = { CFrame = CFrame.new(4, 9, -14), Focus = CFrame.new(), FieldOfView = 70, ViewportSize = roblox.Vector2.new(1904, 800) }
+		clock = 400
+		local shot = Cinematics.begin(cam, st, -1, 4.45, false)
+		shot.With, shot.Oath = { -1, -2 }, true
+		clock = 401
+		check("the oath's shot is up", Cinematics.step(shot, st, cam))
+		check("it stands near and low, though a glaive on the ground swells his box", cam.CFrame.Position.Z < -10 and cam.CFrame.Position.Z > -21 and cam.CFrame.Position.Y < 6, cam.CFrame.Position)
+		check("whoever stands before the brothers is not in the picture, whoever stands behind them is", hat.LocalTransparencyModifier == 1 and behind.LocalTransparencyModifier == 0)
+		Cinematics.restore(shot)
+		check("and is back when it ends", hat.LocalTransparencyModifier == 0)
 	end
 	-- step(): held at the starting view until the pair is in the client's world, then eased onto the pair.
 	local live = {}
@@ -788,7 +844,11 @@ do
 	local Ui = luau.load("local Controller = {}\n" .. part("function Controller.ShowBanner(", "function Controller.Telegraph(")
 		.. part("function Controller.BossVoice(", "-- The scene's roar, its skip or its end") .. "\nreturn Controller", { debugName = "InterfaceController", environment = {
 		Visibility = { of = function() return { Notices = true } end }, IVORY = roblox.Color3.new(1, 1, 1), UDim2 = roblox.UDim2, BossVoiceCues = Cues, Audio = Voice,
-		BossAnimations = { play = function(_, name) table.insert(clips, { Name = name, At = server }) end }, task = fakeTask, os = { clock = function() return clock end },
+		BossAnimations = { play = function(_, name) table.insert(clips, { Name = name, At = server }) end,
+			present = function(model, name) -- only Voss has a stance with his blade upright
+				if model ~= entities[-9].Model then return nil end
+				table.insert(clips, { Name = name, At = server }); return true
+			end }, MUTED = roblox.Color3.new(0.5, 0.5, 0.5), task = fakeTask, os = { clock = function() return clock end },
 		type = type, tostring = tostring, tonumber = tonumber, table = table, math = math, string = string } })()
 	local ui = handoff.Ui
 	for name, f in Ui do ui[name] = f end
@@ -813,6 +873,7 @@ do
 		ui:BossVoice(cue, data)
 		if data.oath then ui:Swear(entities[source].Model, data.oath, function() acted = server end) else acted = server end
 		ui:ShowBanner("OATH OF THE FALLEN", "What the first lays down, the second takes up.", math.max(2.4, data.shot - 0.4))
+		if data.oath then ui:OathWords() end
 		local lit: number? = nil
 		while server - began < (cut or data.shot) - 1e-6 do
 			advance(0.05)
@@ -833,9 +894,11 @@ do
 		check(who .. " swears: the words stand for the whole line", shown() and ui.Banner.Parent == handoff.Layer and ui.BannerUntil - (clock - shot) >= final - 1e-6)
 		check(who .. " swears: the line ends inside the scene", final <= shot)
 		check(who .. " swears: only a fallen Voss lets go of his glaive, after his last word", if source == -10 then #let == 1 and let[1].Id == -9 and let[1].At >= last.At + a[2] - 0.051 else #let == 0)
+		check(who .. " swears: they are large, at the foot of the picture, on their shade", ui.BannerSub.TextSize >= 26 and ui.BannerSub.Position.Y.Scale > 0.72 and handoff.Shade.Visible)
 		camera.BossShotState = nil; handoff:Update()
+		check(who .. " swears: afterwards the banner is as it was", ui.BannerSub.TextSize == 16 and not handoff.Shade.Visible)
 		check(who .. " swears: the words end with the scene, before the life bars are back", not shown() and ui.BannerUntil == 0 and ui.Gui.Enabled and not input.MenuOpen)
-		check(who .. " swears: nothing of it is cut", line.Stopped == nil and clips[#clips].Name == "Idle" and #clips == 1 and ui.Oath == nil)
+		check(who .. " swears: nothing of it is cut", line.Stopped == nil and clips[1].Name == (if source == -9 then "IdleNeutral" else "Idle") and #clips == 1 and ui.Oath == nil)
 		for _, cut in { 0.5, 1.7, 2.6 } do
 			local label = string.format("%s swears, skipped at %.1f s: ", who, cut)
 			began, acted = scene(source, cut)
@@ -1318,7 +1381,7 @@ do
 	check("R-02 late name: it takes at least a third of a second", late.Ease ~= nil and steps[1] > 46 and steps[2] > steps[1] and steps[3] < 56)
 end
 do
-	local text = src("src/client/Controllers/BossCinematics.luau")
+	local text = string.gsub(src("src/client/Controllers/BossCinematics.luau"), "LocalTransparencyModifier", "") -- the oath's shot alone hides who stands in it
 	check("R-02 nothing flashes: BossCinematics changes no transparency, brightness or tween", not string.find(text, "Transparency", 1, true)
 		and not string.find(text, "Brightness", 1, true) and not string.find(text, "TweenService", 1, true))
 	check("R-02 the server and client agree on the pair attribute", has("src/server/Services/BossDuo.luau", '"AsuraFinishPair"')

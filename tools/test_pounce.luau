@@ -120,7 +120,7 @@ local function run(x, z, from, till) return function(t) return if t >= (from or 
 do
 	local r = pounce(26)
 	check("he strikes once, 1.95 s after the warning begins", hits(1) == 1 and math.abs(r.Blow - 1.95) < 0.03, r.Blow)
-	check("it deals what the card says", hurt[1] and hurt[1].Damage == 28)
+	check("it deals what the card says", hurt[1] and hurt[1].Damage == 32)
 	check("not a hair of him moves until he springs", r.Off < 0.05, r.Off)
 	local askew = pounce(26, nil, nil, { Faced = 25 })
 	check("he comes round while he slows down, and in his stillness nothing turns", askew.Stir < 1 and askew.Most > 60, askew.Stir)

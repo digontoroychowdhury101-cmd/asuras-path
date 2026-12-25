@@ -31,6 +31,8 @@ local HELD, HELD_FROM, HELD_ODDS = 0.6, 3, 1 / 3 -- from his third pounce on, on
 local GAP = 0.5 -- seconds between two blows at close quarters
 -- Blows that run straight into each other: the claw may lead into the bite, in his second form into a second claw first. He stands open only after the last.
 local STRING = { Odds = 0.5, Claw = 0.9, Bite = 1.15 } -- how often in his first form, always in his second; and what a blow within a string is warned for (never less than today: test_boss_phase_pieces)
+local RUN_ON = 0.2 -- seconds after a leap nobody turned aside he runs on into his claws, in his second form into the bite as well
+local SNAP = 0.025 -- this share of his life in one opening, and he snaps back at whoever stays; a deflect holds him open and spares them that
 local GREAT = { First = 18, Every = 20 } -- seconds: the great leap from a column, the first of a fight and at most one in so many
 local VIGIL = { Studs = 9, Still = 1.5, Speed = 70, Height = 6 } -- he stands this far from her, so long; the way there is one bound
 -- His steps round his prey, studs per second in his first and second form (his clips' own paws: Boss rigs). Whoever is further off than RUN he gallops after.
@@ -42,8 +44,9 @@ local PAIR = { Windup = 1.55, Depart = 1.05, Wait = 1.2 } -- the second leap of 
 
 type Mind = { Act: "Circle" | "Blow" | "Away" | "Vigil", Since: number, Until: number, Length: number, Side: number, Prey: number, Leaps: number, Held: boolean,
 	Next: number, Close: number, Then: { any }?, Flank: number?, Leapt: { [number]: number }, Great: number, Phase: number,
-	Two: boolean, Again: boolean, Quick: boolean, Alone: boolean, Gait: string?, Studs: number?, Springs: number?, Caught: boolean?, Fast: boolean?, Out: boolean?, In: boolean? } -- Two: another leap follows this one; Again: a leap comes now; Quick: it is the second of a pair; Alone: the next one stays single;
+	Two: boolean, Again: boolean, Quick: boolean, Alone: boolean, Gait: string?, Studs: number?, Springs: number?, Caught: boolean?, Fast: boolean?, Runs: number?, Life: number?, Snaps: boolean?, Out: boolean?, In: boolean? } -- Two: another leap follows this one; Again: a leap comes now; Quick: it is the second of a pair; Alone: the next one stays single;
 	-- Gait, Studs: this tick's step and its speed; Springs: when a spring away lands; Caught: the clip of a leap turned aside may still play
+	-- Runs: when he runs on out of a leap; Life: what he had as this blow began; Snaps: the bite that follows is his answer to blows
 local minds: { [number]: Mind } = {}
 local moves: { [string]: any } = {}
 for _, move in (Catalog :: any).BaizeHunt do moves[move.Id] = move end
@@ -120,7 +123,9 @@ local function blow(id: number, m: Mind, move: any, prey: any, allowed: { [numbe
 	Attacks.start(id, move, prey.Id, allowed, now)
 	local e, hit = Characters.GetEntity(id), Attacks.lastImpact(id)
 	m.Caught = move.Id == "Pounce" and hit ~= nil
+	m.Runs = if m.Caught and m.Then then (hit :: number) + RUN_ON else nil
 	if not e then return end
+	m.Life = e.Fighter.ActiveHP
 	if m.Caught then leapClips(e, m, now + move.Depart * (hit :: number - now) / move.Windup, hit :: number, now) else clips(e) end
 end
 -- Back out of reach in one bound, off to a side, round in the air to whoever he fled: the landing furthest from them of a few, and not away from `home`.
@@ -170,6 +175,23 @@ local function think(id: number, boss: World.BossDef, phase: number, allowed: { 
 		minds[id] = m
 	end
 	m.Gait, m.Studs = nil, nil
+	if m.Act == "Blow" and allowed then -- his follow-through ends early: he runs on out of his leap, or snaps back at whoever strikes on and on
+		local runs = m.Runs ~= nil and now >= m.Runs
+		local snaps = (not m.Then or #m.Then == 0) and m.Life ~= nil and m.Life - e.Fighter.ActiveHP >= SNAP * e.Fighter.MaxHP
+		if runs or snaps then
+			for target in allowed do
+				local victim = living(target)
+				if victim and level(victim.Root.Position - e.Root.Position).Magnitude <= CLOSE and Attacks.runOn(id) then
+					if not runs then
+						local bite = table.clone(moves.RidgeMaw)
+						bite.Windup = STRING.Bite
+						m.Then, m.Snaps = { bite }, true
+					end
+					break
+				end
+			end
+		end
+	end
 	if Attacks.step(id, now) then
 		if m.Caught and m.Act == "Blow" and Attacks.turnedAside(id) then
 			m.Caught = false
@@ -233,6 +255,7 @@ local function think(id: number, boss: World.BossDef, phase: number, allowed: { 
 		m.Next = now + GAP
 		if follow and close <= CLOSE and not Attacks.turnedAside(id) then
 			blow(id, m, follow, near, allowed, now)
+			if m.Snaps then m.Snaps, m.Life = false, nil end -- never twice running
 			return true
 		end
 		m.Then = nil
@@ -335,6 +358,14 @@ local function think(id: number, boss: World.BossDef, phase: number, allowed: { 
 		m.Again, m.Quick, m.Alone = false, false, false
 		if phase == 1 then move.Spare = { X = home.X, Z = home.Z, Radius = SHELTER + move.Radius } end -- the whole mark stays outside her place
 		m.Close = 0
+		local claw = table.clone(moves.FeralClaws)
+		m.Then = { claw }
+		if phase ~= 1 then
+			claw.Recovery = nil
+			local last = table.clone(moves.RidgeMaw)
+			last.Windup = STRING.Bite
+			table.insert(m.Then :: { any }, last)
+		end
 		blow(id, m, move, prey, allowed, now)
 		turns(prey.Id)
 		return true

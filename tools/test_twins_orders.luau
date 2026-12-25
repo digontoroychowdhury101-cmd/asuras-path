@@ -733,6 +733,18 @@ do -- switched off: today's moment, to the letter
 end
 place.On = true
 local TURN, LOOK, SHOT = HandoffRules.Turn, HandoffRules.Look, HandoffRules.Shots.Oath
+do -- Voss is the one left: he looks past his brother by the reach of the glaive on his right, or it stands in him
+	setup({ [1] = true })
+	enter(1)
+	local a, b = twins()
+	b.Root.Position = a.Root.Position + V3.new(8, 0, 0)
+	table.clear(faced)
+	ko(b.Id)
+	pass(TURN + 0.02)
+	local past = if #faced > 1 then faced[#faced].At - b.Root.Position else V3.zero
+	check("the oath: Voss's glaive points past his fallen brother, on its own side", near(past.Magnitude, 5) and near(past.Z, 5), past)
+	setup({ [1] = true })
+end
 local function held(e, seconds) return e.Fighter.State == "Recovery" and near(e.Fighter.InvulnerableUntil, now + seconds) end
 do
 	local a, b, data = fell(20)

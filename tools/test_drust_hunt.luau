@@ -134,7 +134,7 @@ do
 	check("he springs from 18 to 34 studs", near >= 18 and far <= 34, near .. " " .. far)
 	check("he comes at them ten times a minute or more", kind(r, "Pounce") >= 14, kind(r, "Pounce"))
 	check("never eight seconds from his last blow to his next warning", r.Longest < 8, r.Longest)
-	check("he is on the move: more than 400 studs a minute", r.Path / 2 > 400, r.Path / 2)
+	check("he is on the move: more than 340 studs a minute, though he claws after every leap", r.Path / 2 > 340, r.Path / 2)
 	check("he springs high", r.High > 6, r.High)
 	local gaps, same, last = {}, 0, nil
 	for i = 2, #r.Blows do
@@ -275,18 +275,18 @@ do
 	end)
 	check("his second form begins with him standing over her, still, for a second and a half", still >= 1.4 and still < 2.5, still)
 	local leaps = {}
-	for _, b in r.Blows do if b.At > 12 and b.Move == "Pounce" then table.insert(leaps, b) end end
+	for i, b in r.Blows do if b.At > 12 and b.Move == "Pounce" then b.Since = b.At - (if r.Blows[i - 1] then r.Blows[i - 1].Impact else 0); table.insert(leaps, b) end end
 	check("his first leap after it comes from beside her, with the long warning", leaps[1] and flat(leaps[1].Stand, HOME) < 12 and leaps[1].Warned > 1.9, leaps[1] and flat(leaps[1].Stand, HOME))
 	check("and alone: the next one has the long warning again", leaps[2] and leaps[2].Warned > 1.9, leaps[2] and leaps[2].Warned)
 	local pairs_, broken = 0, 0
 	for i = 2, #leaps do
 		if leaps[i].Warned < 1.6 then
 			pairs_ += 1
-			local gap = leaps[i].At - leaps[i - 1].Impact
+			local gap = leaps[i].Since -- his last bite out of the first leap, then away and up again
 			if leaps[i - 1].Warned < 1.6 or gap > 2.6 or gap < 1.2 then broken += 1 end
 		end
 	end
-	check("from then on they come in pairs: the second follows within 2.6 s, warned for 1.55", pairs_ >= 4 and broken == 0, pairs_ .. " " .. broken)
+	check("from then on they come in pairs: the second follows within 2.6 s of his last bite, warned for 1.55", pairs_ >= 3 and broken == 0, pairs_ .. " " .. broken)
 	-- whoever deflects the first ends the pair
 	seed = 19
 	local met = {}
@@ -466,6 +466,63 @@ do
 	local him = entities[BOSS]
 	Hunt.reset(BOSS)
 	check("and nothing of it stays on him when the hunt ends", him.Model:GetAttribute("AsuraBossClips") == nil and him.Model:GetAttribute("AsuraBossGait") == nil and him.Pace == 1)
+end
+-- 10b. He runs on out of a leap nobody turned aside, and snaps back at whoever strikes on and on.
+do
+	local function after(r, move) -- what follows this blow, and how soon after its hit
+		local n, atOnce, bad = 0, 0, nil
+		for i, b in r.Blows do
+			local next = r.Blows[i + 1]
+			if b.Move ~= move or not next then continue end
+			n += 1
+			if next.At - b.Impact <= 0.25 then atOnce += 1 elseif not bad then bad = next.Move .. " after " .. next.At - b.Impact end
+		end
+		return n, atOnce, bad
+	end
+	seed = 43
+	local r = fight(90, { { 0, 40 } }, stand)
+	local n, atOnce, bad = after(r, "Pounce")
+	check("out of every leap nobody turned aside he runs on into his claws", n > 5 and atOnce == n, atOnce .. " of " .. n .. " " .. tostring(bad))
+	seed = 47
+	r = fight(90, { { 0, 40 } }, stand, 2)
+	local strings, whole = 0, 0
+	for i, b in r.Blows do
+		local claw, bite = r.Blows[i + 1], r.Blows[i + 2]
+		if b.Move ~= "Pounce" or not bite then continue end
+		strings += 1
+		if claw.Move == "FeralClaws" and bite.Move == "RidgeMaw" and bite.At - claw.Impact < 0.1 then whole += 1 end
+	end
+	check("in his second form the bite follows as well", strings > 5 and whole == strings, whole .. " of " .. strings)
+	seed = 53
+	local met = {}
+	r = fight(90, { { 0, 40 } }, stand, 1, function()
+		local b = cues[#cues]
+		if b and b.Kind == "BossStrike" and not met[b] then met[b] = true; heard({ Kind = "DeflectSpark", Source = 1, Target = BOSS }) end
+	end)
+	n, atOnce = after(r, "Pounce")
+	check("a deflect spares them the claws: he stands open", n > 5 and atOnce == 0, atOnce .. " of " .. n)
+	local function struck(share) -- beside her, struck for this much of his life after each of his blows
+		seed = 59
+		local seen = {}
+		return fight(60, { { 5, 3 } }, stand, 1, function(him)
+			local b = cues[#cues]
+			if b and b.Kind == "BossStrike" and not seen[b] then seen[b] = true; him.Fighter.ActiveHP -= share * him.Fighter.MaxHP end
+		end)
+	end
+	n, atOnce = after(struck(0.03), "RidgeMaw") -- beside her every claw leads into a bite: that bite is the last of its string, the snap comes after it
+	check("struck hard in his opening he snaps back at once, every other bite", n > 5 and math.abs(atOnce - n / 2) <= 1, atOnce .. " of " .. n)
+	n, atOnce = after(struck(0.02), "RidgeMaw")
+	check("a light blow or two is not enough", n > 3 and atOnce == 0, atOnce .. " of " .. n)
+	r = struck(0.03)
+	local row, most, least = 0, 0, 99
+	for i, b in r.Blows do
+		local before = r.Blows[i - 1]
+		row = if before and b.At - before.Impact <= 0.25 then row + 1 else 0
+		most = math.max(most, row)
+		if row > 0 and b.Move == "RidgeMaw" then least = math.min(least, b.Warned) end
+	end
+	check("never twice running: after it he stands open", most <= 2, most)
+	check("and it is warned for as long as any bite in a string", least >= 1.15 - 1e-6 and least < 99, least)
 end
 -- 11. Off: he is today's Drust.
 on = false
