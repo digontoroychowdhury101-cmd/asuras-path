@@ -11,11 +11,11 @@ operating-system lock on a file, never a marker folder: the system frees it the 
 The runner only starts jobs. Each job has its own keeper process (_exec) that holds the ticket's lock and writes its result, so
 killing the runner stops nothing, and killing the keeper kills its whole job and puts the ticket back once.
 Every command starts the runner when none is alive. A job that exits 75 says "this place is unavailable": an `either` ticket
-moves to the other lane. Job environment: ASURA_LANE (pc or cloud), ASURA_TICKET.
+moves to the other lane. Job environment: ASURA_LANE (pc or cloud), ASURA_TICKET, ASURA_CARD.
 Film hours: while a file named FILM_BLOCK is in the queue folder only films start on the PC, which the chats keep quiet; without it
 films wait and everything else runs. The cloud lane goes on, so an `either` ticket then runs there. The file goes away by itself
 after the last film. A film the PC was too busy for goes back in line, and so does a Colab job that found no machine; after an hour of that
-ALERTS.txt in the queue folder says so.
+ALERTS.txt in the queue folder says so. With less than 15 GB of disk free no film starts; it waits in its place, and film hours go on.
 A --hold ticket runs at any time.
 """
 from __future__ import annotations
@@ -50,12 +50,17 @@ DEFAULT = {"verify": "landing", "film": "film", "render": "render"}
 CROWDED = re.compile(rb"UNAVAILABLE on cloud: (another job is |no machine is free)")
 PAUSE = float(os.environ.get("ASURA_QUEUE_PAUSE") or 180)     # seconds before such a job asks again
 SHOUT = float(os.environ.get("ASURA_QUEUE_SHOUT") or 3600)    # after this long without a machine it is said once in ALERTS.txt
+# A Play can take about 11 GB of disk at once (Orchestrator, 24 Dec): with less free than this no film starts on the PC. A --hold does:
+# restarting Studio is what frees the space.
+DISK_GB = float(os.environ.get("ASURA_QUEUE_DISK_GB") or 15)
+DROPS = Path(os.environ.get("ASURA_QUEUE_DROPS") or MAIN / "outputs/orchestration/evidence/pipeline/disk_drops.txt")
 OVER = ("done", "failed", "cancelled")
 UNAVAILABLE = 75
 CLOUD_MINUTES = 25  # shortcut: one machine has stayed on for 30 minutes with its setup (24 Dec); raise it only after a longer run
 # shortcut: 2 needs the two-machine runner (2679bdc4) and its proof on two real machines; set it here then
 CLOUD_JOBS = int(os.environ.get("ASURA_CLOUD_JOBS") or 1)
 TEST_JOBS = int(os.environ.get("ASURA_TEST_JOBS") or 2)    # Colab machines without a graphics card at once: Google gave the second one on 25 Dec
+GAP_MINUTES = 20    # a job that needs no card, booked for at most this long, may use the card's machine while nothing else wants it
 TICK = float(os.environ.get("ASURA_QUEUE_TICK") or 3)
 STARTUP = 20 * TICK  # seconds a job's keeper may take to appear before it counts as dead
 NOWINDOW, DETACHED, BREAKAWAY = 0x08000000, 0x00000008 | 0x00000200, 0x01000000
@@ -171,12 +176,29 @@ def place(t: dict, lane: str) -> str:
     return "tests" if lane == "cloud" and (t["kind"] == "verify" or t.get("cardless")) else lane
 
 
-def next_ticket(all_: list[dict], lane: str, full: set[str] = frozenset()) -> dict | None:
+def free_gb() -> float:
+    return shutil.disk_usage(MAIN).free / 2**30
+
+
+def next_ticket(all_: list[dict], lane: str, full: set[str] = frozenset(), most: float = 1e9, room: bool = True) -> dict | None:
+    """most: the longest job that may start; room: is there disk enough for a film on the PC?"""
     state, films = {t["n"]: t["state"] for t in all_}, lane == "pc" and BLOCK.exists()
     ready = [t for t in all_ if t["state"] == "ready" and t["where"] in (lane, "either") and fits(t, lane)
              and place(t, lane) not in full and (t["hold"] or (t["kind"] == "film") == films) and state.get(t["after"], "done") in OVER
-             and t.get("not_before", 0) <= time.time()]
+             and t.get("not_before", 0) <= time.time() and t["minutes"] <= most
+             and (room or lane != "pc" or t["kind"] != "film" or t["hold"])]
     return min(ready, key=rank, default=None)
+
+
+def next_start(all_: list[dict], lane: str, busy: list[str], room: bool = True) -> tuple[dict | None, str]:
+    """The ticket to start and the place it takes. The card's machine, idle and asked for by nobody, takes a short job that needs no card."""
+    full = {p for p in busy if busy.count(p) >= {"cloud": CLOUD_JOBS, "tests": TEST_JOBS}.get(p, 1)}
+    pick = next_ticket(all_, lane, full, room=room)
+    if pick or lane != "cloud" or "cloud" in full:
+        return pick, place(pick, lane) if pick else lane
+    if any(t["state"] == "ready" and t["where"] == lane == place(t, lane) and t.get("not_before", 0) > time.time() for t in all_):
+        return None, lane       # Colab just refused a job its card; it asks again in a moment
+    return next_ticket(all_, lane, most=GAP_MINUTES), lane
 
 
 # ---------------------------------------------------------------- the job's keeper
@@ -252,7 +274,8 @@ def execute(n: int, lane: str) -> None:
         began = log.tell()
         log.write(f"--- ticket {n} on {lane}, try {t['tries']}, {stamp()}: {t['command']}\n".encode())
         log.flush()
-        env = {**os.environ, "ASURA_LANE": lane, "ASURA_TICKET": str(n), "PYTHONUTF8": "1"}
+        env = {**os.environ, "ASURA_LANE": lane, "ASURA_TICKET": str(n), "PYTHONUTF8": "1",
+               "ASURA_CARD": "1" if t.get("took") == "cloud" else ""}     # blender_job.py: this job has the card's machine
         start = time.time()
         child = None if t["hold"] else subprocess.Popen([bash(), "-c", t["command"]], cwd=t["cwd"], env=env, stdin=subprocess.DEVNULL,
                                                         stdout=log, stderr=subprocess.STDOUT, creationflags=NOWINDOW | 4)  # suspended
@@ -328,6 +351,25 @@ def ensure(lane: str) -> None:
     spawn(["run", "--lane", lane], True)
 
 
+said_low = 0.0
+
+
+def films_wait(free: float) -> None:
+    """Loud, but once in ten minutes: a film is ready and only the disk is in its way."""
+    global said_low
+    if time.time() - said_low < 600:
+        return
+    said_low = time.time()
+    line = f"{stamp()} FILMS WAIT: only {free:.1f} GB of disk free, need {DISK_GB:g}"
+    print(line, flush=True)
+    try:
+        DROPS.parent.mkdir(parents=True, exist_ok=True)
+        with open(DROPS, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError as e:
+        print(f"{stamp()} not written to {DROPS}: {e}", flush=True)
+
+
 def step(lane: str, blocked: str | None) -> str | None:
     """One look at the tickets: put dead jobs back, start the next one. Returns what it is waiting on, if anything."""
     busy: list[str] = []
@@ -335,21 +377,24 @@ def step(lane: str, blocked: str | None) -> str | None:
         if t["state"] != "running" or t.get("lane") != lane:
             continue
         if held(T / f"{t['n']:04d}.lock") or time.time() - t["started_s"] < STARTUP and not t.get("seen"):
-            busy.append(place(t, lane))
+            busy.append(t.get("took") or place(t, lane))
             if not t.get("seen") and held(T / f"{t['n']:04d}.lock"):
                 update(t["n"], ("running",), seen=True)
         elif t["hold"] or t["tries"] >= 2:
             update(t["n"], ("running",), state="failed", note="its process died" + ("" if t["hold"] else " twice"), ended=stamp())
         elif update(t["n"], ("running",), state="ready", note="its process died, put back in line"):
             print(f"{stamp()} ticket {t['n']} died, back in line", flush=True)
-    full = {p for p in busy if busy.count(p) >= {"cloud": CLOUD_JOBS, "tests": TEST_JOBS}.get(p, 1)}
-    if lane == "pc" and full:
+    if lane == "pc" and busy:
         return None
     if lane == "pc":
         clear_folders()
-    pick = next_ticket(tickets(), lane, full)
+    found, free = tickets(), free_gb() if lane == "pc" else DISK_GB
+    pick, took = next_start(found, lane, busy, free >= DISK_GB)
+    held_back = free < DISK_GB and next_start(found, lane, busy)[0] != pick
+    if held_back:
+        films_wait(free)
     if not pick:
-        if lane == "pc" and BLOCK.exists():  # nothing is running and no film can start
+        if lane == "pc" and BLOCK.exists() and not held_back:  # nothing is running and no film can start
             BLOCK.unlink(missing_ok=True)
             print(f"{stamp()} film hours are over", flush=True)
         return None
@@ -358,7 +403,7 @@ def step(lane: str, blocked: str | None) -> str | None:
         if blocker != blocked:
             print(f"{stamp()} waiting: {blocker} is held by somebody outside the queue", flush=True)
         return blocker
-    if update(pick["n"], ("ready",), state="running", lane=lane, tries=pick["tries"] + 1, seen=False, started=stamp(), started_s=time.time(), note=""):
+    if update(pick["n"], ("ready",), state="running", lane=lane, took=took, tries=pick["tries"] + 1, seen=False, started=stamp(), started_s=time.time(), note=""):
         print(f"{stamp()} ticket {pick['n']} starts", flush=True)
         spawn(["_exec", str(pick["n"]), "--lane", lane], False)
     return None

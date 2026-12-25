@@ -15,6 +15,7 @@ JOBDIR/job.json:
 Optional: "args" [..] (after -- for the script), "blender" "5.3.0", "memory_gb" 3 (free memory the PC must have),
 "gpu" "L4", "T4" or "G4" is asked for first. Without it: L4, or T4 when minutes is 5 or less or an L4 was refused in the last hour.
 L4 and T4 are the fallback for each other and for G4,
+"bring" ["*.png", "arena/*"]: only results with such a name come back; the rest stays on the machine and is gone with it. Without it: all.
 "addons" true (use this PC's own Blender settings; never for the cloud).
 "blender" "none" runs the script with plain Python on a Colab machine without a graphics card (tools/verify_cloud.py uses it).
 Only the files named there are used, on both machines. The script runs with the job folder as its working folder and writes to
@@ -26,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import fnmatch
 import hashlib
 import json
 import os
@@ -100,7 +102,7 @@ def load_job(d: Path) -> dict:
     wrong = [f'"{k}" is missing' for k in ("what", "script", "expect", "minutes") if not job.get(k)]
     if wrong:
         raise SystemExit("job.json: " + "; ".join(wrong))
-    job = {"files": [], "args": [], "dirs": [], "fill": [], "blender": "5.3.0", "memory_gb": 3, "gpu": "", "where": "either", "blend": None, "addons": False, **job}
+    job = {"files": [], "args": [], "dirs": [], "fill": [], "bring": [], "blender": "5.3.0", "memory_gb": 3, "gpu": "", "where": "either", "blend": None, "addons": False, **job}
     for k in ("script", "blend"):
         job[k] = job[k] and str(job[k]).replace("\\", "/")
     for k in ("files", "expect"):
@@ -125,6 +127,11 @@ def load_job(d: Path) -> dict:
     if wrong:
         raise SystemExit("job.json: " + "; ".join(wrong))
     return job
+
+
+def wanted(name: str, bring: list[str] | None) -> bool:
+    """Does this file of out/ go home? A pattern is a file's name or the end of its path."""
+    return not bring or name in ("out/run.json", "out/blender.log") or any(fnmatch.fnmatch(name, "*/" + p) for p in bring)
 
 
 def pack(d: Path, job: dict, tar: Path) -> None:
@@ -246,10 +253,12 @@ def as_blender(o) -> int:
     if o.book:
         if not (o.chat and o.what and o.minutes):
             raise SystemExit("--book needs --chat, --what and --minutes")
-        again = [w for k in ("send", "out") for v in getattr(o, k) for w in ("--" + k, v)] + ["--what", o.what, "--minutes", f"{o.minutes:g}", "--memory", f"{o.memory:g}"]
+        again = [w for k in ("send", "out", "bring") for v in getattr(o, k) for w in ("--" + k, v)] + ["--what", o.what, "--minutes", f"{o.minutes:g}", "--memory", f"{o.memory:g}"]
     d = main_checkout() / "work" / "cloud-gpu" / "made" / f"{time.strftime('%m%d-%H%M%S')}-{os.getpid()}"
     d.mkdir(parents=True)
     back = make_folder(d, o.words, o.send, o.out, o.what or "a Blender command", o.minutes or 10, o.memory)
+    if o.bring:
+        write_json(d / "job.json", {**json.loads((d / "job.json").read_text(encoding="utf-8")), "bring": o.bring})
     load_job(d)
     if o.book:                  # the folder was only made to find mistakes now and not in an hour
         shutil.rmtree(d)
@@ -259,7 +268,8 @@ def as_blender(o) -> int:
     if (d / "out" / "blender.log").exists():
         print((d / "out" / "blender.log").read_text(encoding="utf-8", errors="replace"))
     if code == 0:
-        made = json.loads((d / "out" / "run.json").read_text(encoding="utf-8"))["files"]
+        ran = json.loads((d / "out" / "run.json").read_text(encoding="utf-8"))
+        made = ran["files"]
         for slot, home in back.items():
             for name in [n for n in made if n.startswith(slot + "/")]:
                 to = home / name[len(slot) + 1:]
@@ -270,6 +280,8 @@ def as_blender(o) -> int:
                     raise SystemExit(f"{new} was not written whole; the good copy is {d / name}")
                 os.replace(new, to)
         print(f"{len(made)} file(s) put back in " + ", ".join(sorted({str(h) for h in back.values()})))
+        if ran.get("stays"):
+            print(f"{len(ran['stays'])} file(s) not brought back (--bring): " + ", ".join(ran["stays"][:8]))
         shutil.rmtree(d, ignore_errors=True)
     return code
 
@@ -359,9 +371,10 @@ def blender_step(d: Path, blender: str, place: str) -> dict:
         note = "not made: " + ", ".join(missing[:6])
     elif stray:                 # it would be lost: only out/ goes back
         note = "written outside the results folder (add --out for it): " + ", ".join(stray[:6])
+    stays = [n for n in files if not wanted(n, job["bring"])]
     result = {"ok": not note, "note": note, "place": place, "device": device[1].strip() if device else "?", "blender": version[1] if version else "?",
               "blender_seconds": round(time.time() - start, 1), "made": time.strftime("%Y-%m-%d %H:%M:%S"),
-              "files": files}
+              "files": {n: h for n, h in files.items() if n not in stays}, "stays": stays}
     write_json(out / "run.json", result)
     return result
 
@@ -376,6 +389,7 @@ def hand_over(state: dict, top: Path) -> None:
         done, ready, size, tick = state["done"], [], 0, tick + 1     # "done" is read before looking, so nothing is missed
         try:
             seen = {p.relative_to(top / "job").as_posix(): [p.stat().st_size, p.stat().st_mtime] for p in (top / "job" / "out").rglob("*") if p.is_file()}
+            seen = {k: mark for k, mark in seen.items() if wanted(k, state.get("bring"))}
             for k, mark in seen.items():
                 if have.get(k) != mark and size < BATCH and (done or before.get(k) == mark and k != "out/blender.log"):
                     ready.append(k)
@@ -423,6 +437,7 @@ def remote() -> None:
             raise RuntimeError("the job arrived damaged")
         unpack(Path("in.tar"), Path("job"))
         job = load_job(Path("job"))
+        say(bring=job["bring"])
         v = job["blender"]
         say(stage=f"fetching Blender {v}")
         if v == "none":
@@ -718,7 +733,7 @@ def cloud_worker(run: Path) -> None:
     log, name = colab.say, colab.name
     result, t0 = {"ok": False, "code": UNAVAILABLE, "note": ""}, time.time()
     home, slot = run.parent.parent, None
-    cpu = job["blender"] == "none"
+    cpu = job["blender"] == "none" and not ask.get("card")     # the queue lets such a job use the card's machine when nobody else wants it
     slots = [Lock(home / f"cloud{'_cpu' if cpu else ''}{n if n > 1 else ''}.lock") for n in range(1, (CPU_SLOTS if cpu else SLOTS) + 1)]
     old_lock = None if cpu else slots[0]        # the one lock older copies of this file know
     starting = Lock(home / "starting.lock")     # one asks colab for a machine at a time, so a nameless new one has one possible owner
@@ -745,7 +760,7 @@ def cloud_worker(run: Path) -> None:
         if cpu:
             return {"CPU": None}
         # the creator's default is the L4; a short job is over before one is refused (3 minutes on 23 Dec)
-        t4_first = job["minutes"] <= 5 or no_l4.exists() and time.time() - no_l4.stat().st_mtime < 3600
+        t4_first = job["minutes"] <= 5 or job["blender"] == "none" or no_l4.exists() and time.time() - no_l4.stat().st_mtime < 3600
         usual = ["T4", "L4"] if t4_first else ["L4", "T4"]
         return dict.fromkeys([job["gpu"] or usual[0], *usual])
 
@@ -925,7 +940,7 @@ def from_explorer(run: Path, *words: str) -> None:
 def on_cloud(d: Path, job: dict, run: Path) -> dict:
     if job["addons"]:
         raise Unavailable("this job needs the PC's add-ons")
-    write_json(run / "request.json", {"dir": str(d), "job": job, "ticket": os.environ.get("ASURA_TICKET", "")})
+    write_json(run / "request.json", {"dir": str(d), "job": job, "ticket": os.environ.get("ASURA_TICKET", ""), "card": bool(os.environ.get("ASURA_CARD"))})
     sys.path.insert(0, str(HERE.parent))
     from job_queue import held
     beat, shown, asked = run / "beat", 0, time.time()
@@ -1076,6 +1091,7 @@ def main() -> int:
     s.add_argument("--out", action="append", default=[], help="a result that is already there from an earlier run, or a folder the script writes to")
     s.add_argument("--what", default="")
     s.add_argument("--minutes", type=float, default=0)
+    s.add_argument("--bring", action="append", default=[], help='only results with such a name come back, e.g. "*.png" or "arena/*"; without it all do')
     s.add_argument("--memory", type=float, default=2.5, help="GB of free memory the PC must have")
     s.add_argument("--on", choices=("pc", "cloud"))
     s.add_argument("--book", action="store_true")

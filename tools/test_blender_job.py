@@ -41,14 +41,14 @@ def line(name):
     return LINE.format(name) if name[0] != "?" else LINE.format("?").replace("gpu-?", "gpu-" + (name[1:] or "lost"))
 
 
-def work(home, n=1, ticket="7", **more):
+def work(home, n=1, ticket="7", card=False, **more):
     """One helper process's whole life, as run number n; its machine is called name(n)."""
     d, run = home / f"job{n}", home / "runs" / f"1223-000000-{n}-t"
     run.mkdir(parents=True), d.mkdir()
     (d / "job.py").write_text("pass")
     (d / "job.json").write_text(json.dumps({"what": "t", "script": "job.py", "expect": ["out/a.png"], "minutes": 1, **more}))
     touch(home, n)
-    bj.write_json(run / "request.json", {"dir": str(d), "job": bj.load_job(d), "ticket": ticket})
+    bj.write_json(run / "request.json", {"dir": str(d), "job": bj.load_job(d), "ticket": ticket, "card": card})
     bj.cloud_worker(run)
     return {**json.loads((run / "result.json").read_text()), "log": (run / "log.txt").read_text(encoding="utf-8") if (run / "log.txt").exists() else ""}
 
@@ -254,6 +254,11 @@ class Worker(unittest.TestCase):
         self.assertEqual((r["gpu"], r["off"], [c for c in fake.calls if c[0] == "new"]), ("CPU", True, [("new", "-s", name(1))]))
         fake = FakeColab(new=lambda f, a: f.on.append("?") or (1, "timed out"), sessions=lambda f, a: (0, line("?").replace("T4", "CPU")) if f.on else None)
         self.assertEqual((self.go(fake, job=lambda home: work(home, blender="none", where="cloud"))["code"], fake.on), (75, []))     # nameless, still ours
+
+    def test_a_job_without_blender_takes_the_cards_machine_when_the_queue_says_so(self):
+        fake = FakeColab(exec=(1, "x"))
+        r = self.go(fake, job=lambda home: work(home, card=True, blender="none", where="cloud", minutes=20))
+        self.assertEqual((r["gpu"], r["off"], fake.on, [c for c in fake.calls if c[0] == "new"]), ("T4", True, [], [("new", "-s", name(1), "--gpu", "T4")]))    # the cheap card
 
     def test_wrong_card_is_given_back(self):
         fake = FakeColab(status=(0, "[x] | Hardware: A100 |"))
@@ -720,6 +725,19 @@ class Folder(unittest.TestCase):
                 bj.hand_over({"stage": "done", "done": True, "ok": True}, top)
             self.assertIn("damaged", Worker.go(self, fake)["note"])
 
+    def test_what_was_not_asked_for_stays_on_the_machine(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            top = Path(tmp)
+            for n in ("0/s6/arena/r4/look.png", "0/s6/arena/own.npz", "0/s6/Drust.glb", "run.json", "blender.log"):
+                (top / "job" / "out" / n).parent.mkdir(parents=True, exist_ok=True)
+                (top / "job" / "out" / n).write_text(n)
+            for bring, home in ((["*.png", "Drust.glb"], ["0/s6/Drust.glb", "0/s6/arena/r4/look.png"]), (["arena/*"], ["0/s6/arena/own.npz", "0/s6/arena/r4/look.png"]),
+                                ([], ["0/s6/Drust.glb", "0/s6/arena/own.npz", "0/s6/arena/r4/look.png"])):
+                bj.hand_over({"done": True, "bring": bring}, top)
+                self.assertTrue(json.loads((top / "index.json").read_text())["complete"])
+                with bj.tarfile.open(top / "lot0000.000") as t:
+                    self.assertEqual(sorted(t.getnames()), sorted(["out/blender.log", "out/run.json", *("out/" + n for n in home)]))
+
     def test_a_scratch_file_that_vanished_does_not_hold_the_machine(self):
         with tempfile.TemporaryDirectory() as tmp:
             top, state = Path(tmp), {"stage": "blender", "done": False}
@@ -860,7 +878,7 @@ print("SCRIPT DONE")
         return mock.patch.object(bj.subprocess, "run", run)
 
     def test_there_and_back(self):
-        o = bj.argparse.Namespace(book=False, chat="", what="t", minutes=1, memory=0.1, on="pc", words=self.words,
+        o = bj.argparse.Namespace(book=False, chat="", what="t", minutes=1, memory=0.1, on="pc", words=self.words, bring=[],
                                   send=[str(self.main / "models"), str(self.tree / "work/tmp")], out=[str(self.tree / "work/tmp")])
         step = bj.blender_step
 
@@ -877,6 +895,14 @@ print("SCRIPT DONE")
         self.assertEqual((self.main / "backup.png").read_text(), "OLD")
         self.assertEqual((self.tree / "work/tmp/before.txt").read_text(), " EDITED MEANWHILE")
         self.assertFalse(list((self.main / "work/cloud-gpu/made").iterdir()))
+
+    def test_only_the_named_results_come_home(self):
+        o = bj.argparse.Namespace(book=False, chat="", what="t", minutes=1, memory=0.1, on="pc", words=self.words, bring=["*.npz"],
+                                  send=[str(self.main / "models"), str(self.tree / "work/tmp")], out=[str(self.tree / "work/tmp")])
+        with self.fake_blender(), mock.patch.dict(os.environ, ASURA_TICKET="1"):
+            self.assertEqual(bj.as_blender(o), 0)
+        self.assertTrue((self.main / "work/x/made_a.npz").exists())
+        self.assertFalse((self.tree / "work/tmp/pic.png").exists())
 
     def test_the_folder_holds_no_pc_path(self):
         d, _ = self.folder()

@@ -11,7 +11,7 @@ from pathlib import Path
 TOOL = str(Path(__file__).with_name("job_queue.py"))
 D = Path(tempfile.mkdtemp(prefix="asura_queue_"))
 ENV = {**{k: v for k, v in os.environ.items() if k != "ASURA_TICKET"}, "ASURA_QUEUE": str(D / "q"), "ASURA_LOCKROOT": str(D / "work"), "ASURA_QUEUE_TICK": "0.5",
-       "ASURA_QUEUE_PAUSE": "2", "ASURA_QUEUE_SHOUT": "7"}
+       "ASURA_QUEUE_PAUSE": "2", "ASURA_QUEUE_SHOUT": "7", "ASURA_QUEUE_DROPS": str(D / "drops.txt"), "ASURA_QUEUE_DISK_GB": "0.1"}
 HEAVY = D / "work" / "vesperhold-claude" / "heavy.lock"
 checks = [0, 0]
 
@@ -177,9 +177,27 @@ try:
     both = [add(p.format("beside"), kind, "5", "--where", "cloud") for p, kind in zip(pair, ("render", "verify"))]
     check("a test run goes beside a render on Colab", [q("wait", str(n))[0] for n in both] == [0, 0])
     tests = [add(p.format("tests"), "verify", "5", "--where", "cloud") for p in pair]
-    late = add(f"cp {w}/tests {w}/late", "verify", "5", "--where", "cloud")
+    late = add(f"cp {w}/tests {w}/late", "verify", "25", "--where", "cloud")     # too long for the card's idle machine
     check("two test runs at once", [q("wait", str(n))[0] for n in tests] == [0, 0])
     check("and a third waits for a machine", q("wait", str(late))[0] == 0 and any(ticket(n)["ended"] <= ticket(late)["started"] for n in tests))
+    # nobody wants the card's machine: a short job without a card takes it, and a job that comes back from there is placed anew
+    long = [add(f"until [ -e {w}/gap ]; do sleep 0.3; done", "verify", "5", "--where", "cloud") for _ in range(2)]
+    until(lambda: all(ticket(n)["state"] == "running" for n in long))
+    gap = add(f'[ -e {w}/gap ] || {{ [ "$ASURA_CARD" = 1 ] && touch {w}/oncard {w}/gap; echo "UNAVAILABLE on cloud: no machine is free"; exit 75; }}; [ -z "$ASURA_CARD" ]',
+              "verify", "20", "--where", "cloud")
+    check("a third test run takes the card's idle machine", until(lambda: (D / "oncard").exists()) and [ticket(n)["took"] for n in long] == ["tests"] * 2)
+    check("sent back, it goes to a test machine when one is free", q("wait", str(gap))[0] == 0 and ticket(gap)["took"] == "tests")
+    sys.path.insert(0, str(Path(TOOL).parent))
+    from job_queue import next_start
+    t = lambda n, kind, minutes=5, **more: {"n": n, "kind": kind, "minutes": minutes, "where": "cloud", "state": "ready", "priority": "ask" if kind == "verify" else "render",
+                                            "added_s": time.time(), "after": None, "hold": False, **more}
+    start = lambda busy, *all_: (lambda pick, took: (pick and pick["n"], took))(*next_start(list(all_), "cloud", busy))
+    both = ["tests", "tests"]
+    check("a job that needs the card goes first", start(both, t(1, "verify"), t(2, "render")) == (2, "cloud"))
+    check("a test run in the gap counts for the card's machine", start(["cloud", *both], t(1, "verify"), t(2, "render"))[0] is None
+          and start(["cloud", "tests"], t(1, "verify"), t(2, "render")) == (1, "tests"))
+    check("a long one does not fill the gap", start(both, t(1, "verify", 22))[0] is None and start(both, t(1, "verify", 20)) == (1, "cloud"))
+    check("nor any while a job that was refused its card is about to ask again", start(both, t(1, "verify"), t(2, "render", not_before=time.time() + 60))[0] is None)
     # a job without a graphics card takes the test machine even when it is booked as a render, so it never holds up the renders
     (D / "small job").mkdir()
     (D / "small job" / "job.json").write_text('{"script": "a.py", "blender": "none"}')
@@ -252,6 +270,29 @@ raise SystemExit(1)
           until(lambda: all(ticket(n)["state"] == "done" for n in cloud)) and [ticket(n)["lane"] for n in cloud] == ["cloud"] * 2 and marker.exists())
     (D / "quiet").write_text("")
     check("film hours end after the last film, then the rest runs", [q("wait", str(n))[0] for n in (busy, rest)] == [0, 0] and not marker.exists())
+
+    # too little disk: films wait in their place, film hours go on, a hold still starts, and it is said once
+    def restart(disk):
+        runner = D / "q" / "logs" / "runner.log"
+        before = runner.read_text().count("runner pc stopped")
+        (D / "q" / "STOP").write_text("")
+        until(lambda: runner.read_text().count("runner pc stopped") > before)
+        time.sleep(1)
+        (D / "q" / "STOP").unlink()
+        ENV["ASURA_QUEUE_DISK_GB"] = disk
+    restart("999999")
+    marker.write_text("")
+    film, rest = add("true", "film"), add("true")
+    hold = add(None, "film", "5", "--hold")
+    check("a full disk: a hold still starts", q("wait", str(hold), "--until", "running")[0] == 0)
+    q("done", str(hold))
+    time.sleep(4)
+    drops = (D / "drops.txt").read_text(encoding="utf-8") if (D / "drops.txt").exists() else ""
+    check("a film waits in its place without using a try, and film hours go on",
+          (ticket(film)["state"], ticket(film)["tries"], ticket(rest)["state"]) == ("ready", 0, "ready") and marker.exists())
+    check("and that is said once, not every three seconds", drops.count("FILMS WAIT: only") == 1 and "need 999999" in drops)
+    restart("0.1")
+    check("with room again the film runs, then the rest", [q("wait", str(n))[0] for n in (film, rest)] == [0, 0] and not marker.exists())
 finally:
     (D / "q" / "STOP").write_text("")
 print(f"job queue: {checks[0]} passed, {checks[1]} failed  ({D})")
