@@ -22,8 +22,8 @@ function Magic.spell(ctx: any, position: Vector3, destination: Vector3?, discipl
 	end
 	if release then ctx:Emit(group, position, color, 12) end
 end
-function Magic.phase(ctx: any, position: Vector3, span: number)
-	if Hits.on() then return Hits.surge(ctx, position, span) end
+function Magic.phase(ctx: any, position: Vector3, span: number, own: Color3?) -- `own`: a boss whose new looks are on by himself
+	if own or Hits.on() then return Hits.surge(ctx, position, span, own) end
 	local group = ctx:Group("SanguinePhaseAscension", 1.1)
 	if not group then return end
 	local radius = math.clamp(span * 0.3, 2, 6)
@@ -31,8 +31,8 @@ function Magic.phase(ctx: any, position: Vector3, span: number)
 	G.forks(ctx, group, position + Vector3.yAxis, radius * 0.6, RED, BLUE)
 	ctx:Emit(group, position, RED, 22)
 end
-function Magic.impact(ctx: any, position: Vector3, radius: number)
-	if Hits.on() then return end -- GameFeelController breaks the ground for this blow
+function Magic.impact(ctx: any, position: Vector3, radius: number, source: any?)
+	if Hits.on(source) then return end -- GameFeelController breaks the ground for this blow
 	local group = ctx:Group("SanguineGroundImpact", 0.8)
 	if not group then return end
 	-- Broken ground lines are visuals above the surface, never terrain edits or colliding debris.

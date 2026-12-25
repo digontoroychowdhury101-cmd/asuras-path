@@ -114,8 +114,9 @@ function Atmosphere:Update(dt: number, lightning: boolean)
 				beam.Color = ColorSequence.new(Storm.LightningCore, Storm.Lightning)
 				beam.Width0, beam.Width1 = if index < 6 then 2.6 else 1.4, if index < 6 then 1.9 else 0.7
 				beam.FaceCamera, beam.LightEmission, beam.LightInfluence = true, 0.8, 0
-				if workspace:GetAttribute("AsuraNewWarnings") == true then -- his own bolt pictures: a crooked thread, not a ruled line
-					beam.Texture, beam.TextureMode = BOLTS[index % #BOLTS + 1], Enum.TextureMode.Stretch
+				local new = tostring(workspace:GetAttribute("AsuraNewWarnings")) -- true, or the bosses that have it (GroundWarning.on)
+				if new == "true" or string.find(new, "AzureWyrm", 1, true) then -- his own bolt pictures: a crooked thread, not a ruled line
+					beam.Texture, beam.TextureMode, beam.TextureSpeed = BOLTS[index % #BOLTS + 1], Enum.TextureMode.Stretch, 0
 					beam.Width0, beam.Width1 = beam.Width0 * 9, beam.Width1 * 7
 					beam.CurveSize0, beam.CurveSize1 = (index % 3 - 1) * 9, (index % 2 - 0.5) * 14
 				end

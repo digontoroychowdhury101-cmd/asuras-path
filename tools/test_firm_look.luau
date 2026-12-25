@@ -11,7 +11,7 @@ local function sources(folder)
 end
 local left: string? = nil
 local function play(job)
-	luau.load(fs.readFile("tools/qa/vfx_preview/preview.luau"), { debugName = "preview", environment = { __JOB = job, require = function() return require("./roblox_shim") end,
+	luau.load(fs.readFile("tools/qa/vfx_preview/preview.luau"), { debugName = "preview", environment = { __JOB = job, __CAM = { 0, 6, 14, 0, 3, 0 }, require = function() return require("./roblox_shim") end,
 		__SOURCES = { Shared = sources("src/shared"), Simulation = sources("src/simulation"), Controllers = sources("src/client/Controllers") },
 		print = function(line) left = left or string.match(line, "^LEFT (%d+)$") end } })()
 end

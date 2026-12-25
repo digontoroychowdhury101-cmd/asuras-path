@@ -351,6 +351,12 @@ function Controller.OnEvent(self: GameFeel, event: any)
  local direction = if source and source.Root and target and target.Root then target.Root.Position-source.Root.Position else Vector3.yAxis
  if direction.Magnitude>0.1 then direction=direction.Unit end
  local context={Kind=kind,Point=point,Direction=direction,Source=source and source.Model,Target=target and target.Model}
+ if event.Source==own.Id or event.Target==own.Id then -- the few blows that get an impact frame: a parry, a finishing blow, a boss's heavy that lands, a weapon's own art
+  local boss=source and event.Target==own.Id and source.Model:GetAttribute("AsuraBoss")
+  local frame=if kind=="DeflectSpark" then "Parry" elseif kind=="Deathblow" then "Great"
+   elseif damage and kind~="BleedProc" and strikeKind(source,event.Time)==(if boss then "Heavy" else "WeaponArt") then "Heavy" else nil
+  if frame then Hits.frames(frame,point,direction,context.Source,context.Target) end
+ end
  local function defeat()
   local chain=Names.chain("Death",actorOf(target,true))
   namedEffect(chain,context) -- the body's dissolve (EnemyDissolve) plays either way
@@ -458,13 +464,14 @@ function Controller.OnCue(self: GameFeel, cue: any)
   local strength=math.clamp(1.2-(own.Root.Position-at).Magnitude/(radius*2.5),0,1)
   if strength<=0 then return end
   self.Camera:Impulse(own.Root.Position-at,strength,4*strength)
-  if Hits.on() then
+  local source=self.State:Get(cue.Source)
+  if Hits.on(source) then
    Hits.ground(self.Folder,at,own.Root.Position-at,math.min(radius,24)); Audio.at("GithubHeavyImpact",at,0.9)
    return
   end
   self.Vfx:ring(at,Vector3.yAxis,Color3.fromRGB(237,93,44),math.min(radius,24))
   local excludes: {Instance}={own.Model}
-  local source=self.State:Get(cue.Source);if source then table.insert(excludes,source.Model) end
+  if source then table.insert(excludes,source.Model) end
   self.Vfx:rupture(at,own.Root.Position-at,excludes); Audio.at("GithubHeavyImpact",at,0.9)
  elseif cue.Kind=="WeaponReinforced" and cue.Source==own.Id then
   playSlice(self,"AnvilHammer",0.6)

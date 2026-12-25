@@ -17,6 +17,9 @@ end
 local Audio = sibling("SpatialAudio")
 -- the storm eye's slow court grade (mood tier: eased, capped, held before it reverses); absent in the offline suites
 local Screen, Kit = sibling("ImpactFrame"), sibling("SkillKit")
+local Weather = sibling("SkarnWeather") -- what only the storm draws, while his model carries AsuraStorm
+-- In the storm there is one rain, WeatherController's: none of the old effects brings its own.
+local function raining(entity: any): boolean return entity ~= nil and entity.Model ~= nil and entity.Model:GetAttribute("AsuraStorm") == true end
 
 local WyrmEffects = {}
 local HOT = Color3.fromRGB(252, 252, 252) -- white-hot core: neutral, the night sky already cools it (film E, agy 15 Dec)
@@ -273,7 +276,7 @@ end
 -- Lightning from `top` to `ground`: four jagged legs of crackle strips over a soft iron halo, with two forks. One cut:
 -- it holds full for the first frames, then fades by `life`, and never re-strikes (photosensitivity).
 type Bolt = { Cores: { Strip }, Forks: { Strip }, Life: number }
-local function bolt(root: Part, top: Vector3, ground: Vector3, seed: number, width: number, life: number): Bolt
+local function bolt(root: Part, top: Vector3, ground: Vector3, seed: number, width: number, life: number, splits: { number }?): Bolt
 	local random = Random.new(seed)
 	-- each leg stretches one whole zigzag texture (192x1024, about 5:1), so a leg wants about four widths of length: shorter
 	-- legs squash the zigzag into slabs (the 52-stud arrival, films F to H; texture sheet 16 Dec)
@@ -293,7 +296,7 @@ local function bolt(root: Part, top: Vector3, ground: Vector3, seed: number, wid
 		table.insert(b.Cores, core)
 	end
 	-- three forks down the bolt, each splitting once more partway out
-	for _, k in { 0.25, 0.5, 0.75 } do
+	for _, k in splits or { 0.25, 0.5, 0.75 } do
 		local i = 1 + math.floor(k * legs + 0.5)
 		local out = Vector3.new(random:NextNumber(-1, 1), -0.8, random:NextNumber(-1, 1)).Unit
 		-- forks grow with the bolt: at 12-20 studs the 7-wide arrival's forks were twigs (agy, film J)
@@ -388,7 +391,7 @@ end
 -- thunder keeps its own look, which the creator has judged.
 local Torn = sibling("GroundWarning")
 local function torn(move: any): any
-	return if Torn and Torn.on() and move ~= "DescendingThunder" then Torn else nil
+	return if Torn and Torn.on("AzureWyrm") and move ~= "DescendingThunder" then Torn else nil
 end
 local function bare(f: Footprint)
 	for _, list in { f.Dim, f.Draw, f.Sides } do
@@ -426,6 +429,21 @@ local function drawFootprint(f: Footprint, t: number, left: number, o: number, a
 	f.Grit.Rate = if o > 0 then count(math.clamp(area * 0.03, 6, 60) * late) else 0
 end
 
+-- The storm's breath passes over whoever stands within `safe` studs of the ground under him, so nothing of its warning is left there.
+local function hollow(laid: Part, at: Vector3, safe: number)
+	for _, spot in laid:GetChildren() do
+		if not spot:IsA("Attachment") then continue end
+		local patch, reach = spot:FindFirstChildOfClass("ParticleEmitter"), 1
+		if patch then reach = patch.Size.Keypoints[#patch.Size.Keypoints].Value * 0.4 end -- a soft patch is seen this far from its middle
+		if ((spot.WorldPosition - at) * Vector3.new(1, 0, 1)).Magnitude < safe + reach then spot:Destroy() end
+	end
+	for _, strip in laid:GetChildren() do -- a strip that has lost an end goes with it
+		if not strip:IsA("Beam") then continue end
+		local a, b = strip.Attachment0, strip.Attachment1
+		if not (a and a.Parent and b and b.Parent) then strip:Destroy() end
+	end
+end
+
 local function mark(cue: Cue, at: Vector3, forward: Vector3, radius: number, arc: number, track: Track)
 	local ends = cue.Data.impact
 	if type(ends) ~= "number" then return end
@@ -435,10 +453,11 @@ local function mark(cue: Cue, at: Vector3, forward: Vector3, radius: number, arc
 	local root = group(cue, "WyrmWarning", at, ends + tail, track)
 	if not root then return end
 	local f = footprint(root, at, forward, radius, arc)
-	local ground = torn(cue.Data.move)
+	local safe, laid = tonumber(cue.Data.safe), nil :: Part?
+	local ground = torn(cue.Data.move) or (if safe then Torn else nil)
 	if ground then
 		bare(f)
-		ground.patch(at - FLOOR_LIFT, forward, radius, arc, "Thunder", ends, function(p: Part) track(p, cue.Source) end, cue.Data.move == "Orbit")
+		ground.patch(at - FLOOR_LIFT, forward, radius, arc, "Thunder", ends, function(p: Part) laid = p; track(p, cue.Source) end, cue.Data.move == "Orbit")
 	end
 	-- the volley's seven rings at full white read as hard outlines beside ref05 (orchestrator 11 Dec): softer, the tell leads
 	-- feathered bands (agy, Codex 11 Dec): three times as wide and dimmer, so the band's soft falloff reads, not a line
@@ -481,6 +500,7 @@ local function mark(cue: Cue, at: Vector3, forward: Vector3, radius: number, arc
 		local shown = now() >= from
 		local o = if not shown then 0 elseif left >= 0 then 1 else math.max(0, 1 + left / LINGER)
 		drawFootprint(f, math.clamp((now() - from) / math.max(ends - from, 1e-3), 0, 1), math.max(left, 0), o, area)
+		if laid and safe then hollow(laid, at, safe) end -- every frame: it goes on laying ground round a player who runs
 		-- after the impact the strike's own light carries on from this peak
 		if lamp then lamp.Brightness = if left < 0 then 0 else Comfort.flash(power * smooth(1 - left / RAMP)) end
 		if sky then sky.Brightness = if left < 0 then 0 else Comfort.flash(SKY_LIGHT * smooth(1 - left / RAMP)) end
@@ -612,12 +632,12 @@ end
 -- behind Skarn, facing the target, 17 degrees up and wider than the frame; the court's own horizon cuts its foot, and he
 -- stands black against it.
 local EYE_DIST, EYE_HEIGHT, EYE_RADIUS, EYE_LEAD, EYE_HOLD, EYE_AFTER = 150, 48, 120, 0.25, 0.2, 3.0
-local VOLLEY = 6 * 0.24 -- first bolt to last (BossAttackCatalog DescendingThunder: Count 7, Interval 0.24)
+local VOLLEY = 6 * 0.24 -- first bolt to last where the cue does not say `last` (BossAttackCatalog DescendingThunder: Count 7, Interval 0.24)
 local eye: { Centre: Vector3, First: number, Last: number }? = nil
 local function stormEye(cue: Cue, at: Vector3, entity: Actor?, track: Track)
 	local first = cue.Data.impact
 	if type(first) ~= "number" then return end
-	local last = first + VOLLEY
+	local last = math.max(first, tonumber(cue.Data.last) or first + VOLLEY) -- in the storm the seventh bolt holds back
 	local ends = last + EYE_AFTER
 	-- behind Skarn as the target sees him (a target standing on him looks along the camera instead)
 	local away = if entity and entity.Root then Vector3.new(entity.Root.Position.X - at.X, 0, entity.Root.Position.Z - at.Z) else Vector3.zero
@@ -739,7 +759,7 @@ local function stormEye(cue: Cue, at: Vector3, entity: Actor?, track: Track)
 			e.Transparency = seq({ { 0, 1 }, { 0.25, 0.15 + 0.85 * drop }, { 0.75, 0.3 + 0.7 * drop }, { 1, 1 } })
 		end
 		lift.Rate = if t < first then count(30 * build * (1 - held)) else 0
-		rain.Rate = if t > payoff + 0.4 and spread < 1 then count(260 * smooth((t - payoff - 0.4) / 0.4)) else 0
+		rain.Rate = if not raining(entity) and t > payoff + 0.4 and spread < 1 then count(260 * smooth((t - payoff - 0.4) / 0.4)) else 0
 		for i, w in wave do
 			local a = i * math.pi / 8
 			w.Spot.Position = Vector3.new(math.cos(a), 0, math.sin(a)) * (8 + EYE_RADIUS * 1.05 * spread)
@@ -956,6 +976,7 @@ local function breath(cue: Cue, at: Vector3, forward: Vector3, entity: Actor?, t
 	local root = group(cue, "WyrmBreath", at, ends + 1.6, track)
 	if not root then return end
 	local arc, radius, halfWidth = math.rad(d.arc), d.radius, d.width
+	local safe = tonumber(d.safe) or 0 -- the storm's breath goes out over the heads of those this close under him: nothing of it lies there
 	local mouth = mouthOf(entity and entity.Model)
 	-- where it bites: a scorch and a dim wash of light on the stone, soft at every edge
 	local scorch = strip(root, "BreathScorch", TEX.Band, SCORCH, { FaceCamera = false, LightEmission = 0, LightInfluence = 1 })
@@ -1026,8 +1047,9 @@ local function breath(cue: Cue, at: Vector3, forward: Vector3, entity: Actor?, t
 		local front = radius * math.max(rolled, 0.02)
 		local tip = at + direction * front
 
-		flat(scorch, at, tip, halfWidth * 1.7); wash(scorch, 0.5 * o, 0.05, 0.95)
-		flat(lane, at + UP * 0.04, tip + UP * 0.04, halfWidth * 2); wash(lane, Comfort.flash(0.35 * o), 0.04, 0.96)
+		local foot = at + direction * math.min(safe, front)
+		flat(scorch, foot, tip, halfWidth * 1.7); wash(scorch, 0.5 * o, 0.05, 0.95)
+		flat(lane, foot + UP * 0.04, tip + UP * 0.04, halfWidth * 2); wash(lane, Comfort.flash(0.35 * o), 0.04, 0.96)
 
 		local fall = reached - jaw
 		local down = if fall.Magnitude > 1 then fall.Unit else direction
@@ -1046,7 +1068,7 @@ local function breath(cue: Cue, at: Vector3, forward: Vector3, entity: Actor?, t
 		spray.Rate, steam.Rate = if on then count(46) else 0, if on then count(26) else 0
 		breakLight.Brightness = Comfort.flash(2.4 * o * math.min(1, math.max(age, 0) / RAMP))
 		for i, bed in beds do
-			local from, to = radius * bed.From, radius * bed.To -- from under him, where it bites first
+			local from, to = math.max(radius * bed.From, if safe > 0 then safe + 4 else 0), radius * bed.To -- from under him, where it bites first
 			local far = math.min(to, front)
 			local long = far - from
 			if long > 2 then
@@ -1148,7 +1170,7 @@ end
 
 -- row 16: a storm gathers over the warned re-entry point from the warn cue until he drops out of it: a thickening
 -- rain-dark cloud lit from inside, arcs in its belly, and rain driving down onto the mark.
-local function gatheringStorm(cue: Cue, at: Vector3, track: Track)
+local function gatheringStorm(cue: Cue, at: Vector3, track: Track, entity: any)
 	local ends = cue.Data.impact
 	if type(ends) ~= "number" then return end
 	local sky = at + Vector3.new(0, tonumber(cue.Data.height) or 52, 0)
@@ -1185,7 +1207,7 @@ local function gatheringStorm(cue: Cue, at: Vector3, track: Track)
 	animate(root, cue.Time, ends, function(t)
 		cloud.Rate = count(6 + 24 * t)
 		lit.Rate = count(3 + 12 * t)
-		rain.Rate = count(140 * math.clamp((t - 0.25) / 0.5, 0, 1))
+		rain.Rate = if raining(entity) then 0 else count(140 * math.clamp((t - 0.25) / 0.5, 0, 1))
 		-- a slow swell, then one soft glow in the cloud's belly over its last half (eased, never a pulse train)
 		local pulse = smooth((t - 0.5) / 0.3) * smooth((1 - t) / 0.12)
 		belly.Brightness = Comfort.flash(0.4 * t + 1.1 * pulse)
@@ -1335,8 +1357,9 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 	local d = cue.Data
 	local at = origin + FLOOR_LIFT
 	if d.stage == "warn" then
-		mark(cue, at, Vector3.zAxis, 14, 2 * math.pi, trackArea)
-		gatheringStorm(cue, at, trackArea)
+		-- in the storm the player should run there: no danger ring, SkarnWeather's water and pale air stand for it
+		if not (entity and entity.Model:GetAttribute("AsuraStorm")) then mark(cue, at, Vector3.zAxis, 14, 2 * math.pi, trackArea) end
+		gatheringStorm(cue, at, trackArea, entity)
 	elseif d.stage == "arrive" then
 		for owned, owner in hazardAreas do
 			if owner == cue.Source and owned.Name == "WyrmDeparture" then owned:Destroy() end
@@ -1525,10 +1548,20 @@ function WyrmEffects.ready(root: BasePart)
 		s.Beam.Width0, s.Beam.Width1 = 0.02, 0.02
 		opacity(s, 0.02)
 	end
+	if Weather then Weather.start(root) end
 end
 
+local HANDS = table.freeze({ group = group, bolt = bolt, drawBolt = drawBolt, mouthOf = mouthOf }) -- what SkarnWeather borrows
 function WyrmEffects.cue(cue: Cue, origin: Vector3, entity: Actor?, _targetRoot: BasePart?, trackArea: Track, hazardAreas: Areas)
 	if entity and entity.Root then WyrmEffects.ready(entity.Root) end -- his body may have streamed out and back
+	if Weather and entity and Weather.cue(cue, origin, entity, trackArea, HANDS) then -- drawn there instead; the sounds are today's
+		local at = origin + FLOOR_LIFT
+		if cue.Data.bite == true then return end -- jaws: no crackle and no strike of lightning
+		if cue.Data.gale then sound("Skarn_SweepGust", at)
+		elseif cue.Data.stage == "mark" then sound("Skarn_MarkCrackle", at)
+		elseif cue.Data.stage == "strike" then sound("Skarn_BoltStrike", at, 0.55) end
+		return
+	end
 	if cue.Kind == "BossTeleport" then
 		WyrmEffects.teleport(cue, origin, entity, trackArea, hazardAreas)
 		return

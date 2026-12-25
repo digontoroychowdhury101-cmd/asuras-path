@@ -119,7 +119,7 @@ end
 for _, spell in { "CelestialSupernova", "BlazingSunAwakening", "SutraOfMending" } do
 	local job = luau.load(fs.readFile("tools/qa/vfx_preview/" .. (if spell == "SutraOfMending" then "spells" else "sky") .. ".luau"), { debugName = "sky", environment = { SPELL = spell } })()
 	local left, sounds = nil, 0
-	local ok, err = pcall(luau.load(fs.readFile("tools/qa/vfx_preview/preview.luau"), { debugName = "preview", environment = { __JOB = job, require = function() return require("./roblox_shim") end,
+	local ok, err = pcall(luau.load(fs.readFile("tools/qa/vfx_preview/preview.luau"), { debugName = "preview", environment = { __JOB = job, __CAM = { 0, 6, 14, 0, 3, 0 }, require = function() return require("./roblox_shim") end,
 		__SOURCES = { Shared = sources("src/shared"), Simulation = sources("src/simulation"), Controllers = sources("src/client/Controllers") },
 		print = function(line) left = left or string.match(line, "^LEFT (%d+)$"); if string.sub(line, 1, 5) == "SOUND" then sounds += 1 end end } }))
 	if not ok then print("  " .. spell .. ": " .. tostring(err)) end

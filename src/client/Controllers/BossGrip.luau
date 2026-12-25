@@ -1,0 +1,96 @@
+--!strict
+-- ModuleScript: StarterPlayer/StarterPlayerScripts/AsurasPath/Controllers/BossGrip
+-- Anselm's polearm hangs from his hips, not from a hand. His clips key it into his fists, but while the game fades from one clip to the next, hands and polearm
+-- each take their own way: measured on all 64 clips (25 Dec 2026), the right fist stood up to 1.9 studs off the haft for a tenth of a second, and the loose haft went
+-- through his arm or belly. Each frame, after the Animator, the polearm is put back into the right fist, and during a fade turned to meet the left one. In a
+-- clip playing alone it is already there and nothing moves. Drawn on this client only: no hit, hurtbox or time reads it.
+-- Off until it has been filmed in a fight: the Workspace attribute AsuraBossGrip = true turns it on, for this client or from the server for all.
+local CollectionService = game:GetService("CollectionService")
+local Rigs = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath").Shared.BossRigs)
+
+local Grip = {}
+local FADE = 0.35 -- seconds after a clip starts or stops in which two clips can be mixed (the longest fade is 0.2)
+
+type Held = { Skin: Model, Actor: Model, Template: string, Weapon: AnimationConstraint, Right: { AnimationConstraint }, Left: { AnimationConstraint }, RightPalm: Vector3, LeftPalm: Vector3,
+	Line: { Vector3 }, OneHand: { [string]: boolean }, Mixed: number, Wires: { RBXScriptConnection } }
+local held: { [Model]: Held } = {}
+
+local function drop(skin: Model)
+	local h = held[skin]
+	if h then for _, wire in h.Wires do wire:Disconnect() end end
+	held[skin] = nil
+end
+
+-- The joints from the weapon's parent out to `bone`, nearest the parent first.
+local function chain(actor: Model, def: Rigs.Def, bone: string, from: string): { AnimationConstraint }?
+	local out: { AnimationConstraint } = {}
+	while bone ~= from do
+		local step: Rigs.Joint? = nil
+		for _, joint in def.Joints do if joint.Bone == bone then step = joint end end
+		local limb = actor:FindFirstChild(bone)
+		local joint = step and limb and limb:FindFirstChild(step.Motor)
+		if not step or not joint or not joint:IsA("AnimationConstraint") or not joint.Attachment0 or not joint.Attachment1 then return nil end
+		table.insert(out, 1, joint)
+		bone = step.Parent
+	end
+	return out
+end
+
+local function build(skin: Model): Held?
+	local actor, template = skin.Parent, skin:GetAttribute("Template")
+	local def: Rigs.Def? = if type(template) == "string" then (Rigs.ByTemplate :: any)[template] else nil
+	if not def or not def.Grip or not actor or not actor:IsA("Model") then return nil end
+	local grip, helper = def.Grip, nil :: Rigs.Helper?
+	for _, one in def.Helpers do if one.Bone == grip.Weapon then helper = one end end
+	local part = actor:FindFirstChild(grip.Weapon)
+	local weapon = part and part:FindFirstChild(grip.Weapon)
+	local humanoid = actor:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if not helper or not animator or not weapon or not weapon:IsA("AnimationConstraint") or not weapon.Attachment0 or not weapon.Attachment1 then return nil end
+	local right, left = chain(actor, def, "RightHand", helper.Parent), chain(actor, def, "LeftHand", helper.Parent)
+	local rest = Rigs.rest(actor, def)
+	if not right or not left or not rest.RightHand or not rest.LeftHand then return nil end
+	local scale = actor:GetScale()
+	local line = table.create(#grip.Line)
+	for i, at in grip.Line do line[i] = (at - helper.At) * scale end
+	local h: Held = { Skin = skin, Actor = actor, Template = template :: string, Weapon = weapon, Right = right, Left = left, RightPalm = rest.RightHand:PointToObjectSpace(grip.Right * scale),
+		LeftPalm = rest.LeftHand:PointToObjectSpace(grip.Left * scale), Line = line, OneHand = grip.OneHand, Mixed = os.clock(), Wires = {} }
+	table.insert(h.Wires, animator.AnimationPlayed:Connect(function(track: AnimationTrack)
+		h.Mixed = os.clock()
+		track.Stopped:Once(function() h.Mixed = os.clock() end)
+	end))
+	return h
+end
+
+local function follow(joints: { AnimationConstraint }): CFrame
+	local at = CFrame.identity
+	for _, joint in joints do at = at * (joint.Attachment0 :: Attachment).CFrame * joint.Transform * (joint.Attachment1 :: Attachment).CFrame:Inverse() end
+	return at
+end
+
+-- After every other writer of joints (Bootstrap's PreSimulation), before physics places the limbs.
+function Grip.step()
+	if workspace:GetAttribute("AsuraBossGrip") ~= true then
+		for skin in held do drop(skin) end
+		return -- the Animator writes the polearm anew each frame, so nothing of ours stays
+	end
+	for skin, h in held do
+		if skin.Parent ~= h.Actor or not h.Actor.Parent or not h.Weapon.Parent or skin:GetAttribute("Template") ~= h.Template then drop(skin) end
+	end
+	for _, skin in CollectionService:GetTagged("AsuraSkinnedBoss") do
+		if not skin:IsA("Model") or skin.Name == "AsuraBossSkinStaged" then continue end -- the next form waits unseen on the same actor
+		local h = held[skin] or build(skin)
+		if not h then continue end
+		held[skin] = h
+		local key = h.Actor:GetAttribute("AsuraAnimationPlaying")
+		local clip = if type(key) == "string" then string.match(key, "^[^|]+") or "" else ""
+		if string.sub(clip, -6) == "_Death" then continue end -- there it falls out of his hands
+		local a0, a1 = (h.Weapon.Attachment0 :: Attachment).CFrame, (h.Weapon.Attachment1 :: Attachment).CFrame
+		local both = os.clock() - h.Mixed < FADE and not h.OneHand[clip]
+		local now = a0 * h.Weapon.Transform * a1:Inverse()
+		local seated = Rigs.seat(now, h.Line, follow(h.Right) * h.RightPalm, if both then follow(h.Left) * h.LeftPalm else nil)
+		h.Weapon.Transform = a0:Inverse() * seated * a1
+	end
+end
+
+return Grip

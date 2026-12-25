@@ -1953,10 +1953,6 @@ function AIService.SpawnMob(spawnId: string): number?
 	if not awaitGround(spawnId) or born ~= lifetime then
 		return nil
 	end
-	local existing = spawnAgents[spawnId]
-	if existing and agents[existing] and Characters.GetEntity(existing) then
-		return existing
-	end
 	local entry = World.spawnById(spawnId)
 	if not entry then
 		warn("[AIService] Unknown spawn " .. spawnId)
@@ -1965,6 +1961,14 @@ function AIService.SpawnMob(spawnId: string): number?
 	local mob = World.Mobs[entry.Mob]
 	-- M5-04: a foe that stays down rises only for a player without its flag (held back otherwise).
 	local flag, rule = staysDown(entry.Mob)
+	-- Its body takes a while to load, and a death or a rest may ask for it again meanwhile: whoever does waits for that one. A second
+	-- body would stand beside the first with no row of its own, and nothing would ever put it away.
+	while not flag and rising[spawnId] do task.wait() end
+	if born ~= lifetime then return nil end
+	local existing = spawnAgents[spawnId]
+	if existing and agents[existing] and Characters.GetEntity(existing) then
+		return existing
+	end
 	if flag and rule then
 		if rising[spawnId] then
 			return nil
@@ -1974,7 +1978,6 @@ function AIService.SpawnMob(spawnId: string): number?
 			return nil
 		end
 		held[spawnId] = nil
-		rising[spawnId] = true
 	end
 	local home = toCFrame(entry.Placement)
 	local spec = {
@@ -1987,22 +1990,19 @@ function AIService.SpawnMob(spawnId: string): number?
 		-- Ordinary: no one-time Reward (the Bell Warden and the guard captains carry one). A finisher kills it outright.
 		Ordinary = (mob :: any).Reward == nil,
 	}
-	local id: number?
-	if flag then
-		-- M5-04: a failed rise (an error or no rig) leaves it held, so the sweep tries again; `rising` never sticks.
-		local ok, result = pcall(Characters.SpawnEnemy, spec)
-		rising[spawnId] = nil
-		if not ok or not result then
-			if not ok then
-				warn("[AIService] " .. spawnId .. " could not rise: " .. tostring(result))
-			end
-			held[spawnId] = true
-			return nil
+	rising[spawnId] = true
+	local ok, result = pcall(Characters.SpawnEnemy, spec)
+	rising[spawnId] = nil -- never sticks, whatever went wrong
+	if flag and (not ok or not result) then
+		-- M5-04: a failed rise (an error or no rig) leaves it held, so the sweep tries again.
+		if not ok then
+			warn("[AIService] " .. spawnId .. " could not rise: " .. tostring(result))
 		end
-		id = result
-	else
-		id = Characters.SpawnEnemy(spec)
+		held[spawnId] = true
+		return nil
 	end
+	if not ok then error(result, 0) end
+	local id: number? = result
 	if not id then
 		return nil
 	end

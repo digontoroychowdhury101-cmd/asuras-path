@@ -6,6 +6,8 @@ local Magic = require(script.Parent.SanguineMagic)
 local Spells = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.SpellSchema) :: any
 local Strike = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.StrikeGeometry) :: any
 local Weapons = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.WeaponSchema) :: any
+-- Hester's change is violet with her new warnings, not red (GroundWarning.on); absent in the offline suites
+local groundModule = if script and script.Parent and script.Parent.FindFirstChild then script.Parent:FindFirstChild("GroundWarning") else nil
 local Dispatch = {}
 local function moveOf(source: any): any? -- the move he is in, from the strike the server published
 	local strike = if source and source.Model then Strike.decode(source.Model:GetAttribute("AsuraStrike")) else nil
@@ -47,10 +49,11 @@ function Dispatch.cue(self: any, cue: any)
 		elseif entity and entity.Root then entity.Root.Position else nil
 	if not self:Near(point) then return end
 	if kind == "BossPhase" or kind == "BossEnrage" then
-		Magic.phase(self.Context, point, if entity and entity.Model then entity.Model:GetExtentsSize().Y else 8)
+		local hers = groundModule and entity and entity.Model and entity.Model:GetAttribute("AsuraEncounter") == "SovereignWu" and (require(groundModule) :: any).on("SovereignWu")
+		Magic.phase(self.Context, point, if entity and entity.Model then entity.Model:GetExtentsSize().Y else 8, if hers then (require(script.Parent.SpellFx) :: any).ECLIPSE.Violet else nil)
 	elseif kind == "BossDefeated" then Magic.death(self.Context, point)
 	elseif kind == "Shockwave" and d.kind == "Thrust" then return
-	elseif kind == "Shockwave" and d.kind ~= "Salt" then Magic.impact(self.Context, point, tonumber(d.radius) or 4) -- thrown salt gets only the GameFeel puff
+	elseif kind == "Shockwave" and d.kind ~= "Salt" then Magic.impact(self.Context, point, tonumber(d.radius) or 4, entity) -- thrown salt gets only the GameFeel puff
 	elseif kind == "SpellStartup" or kind == "SpellRelease" or kind == "SpellPulse" or kind == "ProjectileParry" then
 		local spell = if type(d.spell) == "string" then Spells.get(d.spell) else nil
 		Magic.spell(self.Context, point, if typeof(d.destination) == "Vector3" then d.destination else nil,

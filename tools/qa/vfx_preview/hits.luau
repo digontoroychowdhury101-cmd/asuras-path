@@ -71,6 +71,13 @@ return function(w)
 	for _, kind in { "LevelUp", "EssenceRecovered", "MaterialFound", "HealComplete" } do
 		draw[kind] = function() H.gained(w.Workspace, kind, w.Entities[1].Root, function() end) end
 	end
+	for _, kind in { "Parry", "Heavy", "Great" } do -- the impact frames: worth a still every 0.033 s from 0.2
+		draw["frame" .. kind] = function()
+			w.Workspace:SetAttribute("AsuraImpactFrames", true)
+			H.frames(kind, if kind == "Parry" then mine else on, if FORCE then V3.new(FORCE[1], FORCE[2], FORCE[3]) else toward, w.Entities[1].Model, w.Entities[2].Model)
+			if kind == "Parry" then draw.parry() elseif kind == "Great" then draw.deathblow() else draw.heavy() end
+		end
+	end
 	local list = if ONLY then { ONLY } elseif LIST then LIST else ORDER
 	for i, name in list do w.at((i - 1) * GAP + 0.2, draw[name]) end
 	for i, name in list do -- she steps out half a second after it starts to split

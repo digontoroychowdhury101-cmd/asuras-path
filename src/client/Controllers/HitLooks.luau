@@ -4,10 +4,13 @@
 -- Behind Workspace attribute AsuraNewHitLooks (off): SanguineCombat, SanguineMagic, GameFeelController, BossEffects,
 -- MovementEffects, EnemyDissolve, MasteryEffects and ShenPresentation draw today's looks until it is set. Looks only: every place, moment and strength comes from the same events as before.
 -- Creator's rule: no rigid shapes. Each of these leans one way, and nothing in it is the same size or evenly spaced.
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference)
 local Kit = require(script.Parent.SkillKit)
 local Fx = require(script.Parent.SpellFx)
 local Impacts = require(script.Parent.BossImpacts)
+local Ground = require(script.Parent.GroundWarning)
 local Hits = {}
 
 local rgb, range, seq, TEX, UP = Color3.fromRGB, NumberRange.new, Fx.seq, Fx.TEX, Vector3.yAxis
@@ -17,7 +20,12 @@ local CRIMSON, COBALT = rgb(196, 30, 40), rgb(92, 146, 222)
 local ASH, DUST, SOOT = rgb(36, 34, 38), rgb(118, 104, 90), rgb(70, 66, 70)
 local HOT, DULL = rgb(255, 214, 172), rgb(142, 66, 26) -- torn light where a blow goes in: pale, and an ember's red-brown round it
 
-function Hits.on(): boolean return Workspace:GetAttribute("AsuraNewHitLooks") == true end
+-- `whose`: the boss behind a blow, if one is. With his own new warnings on, his blow breaks the ground the new way too: no hoop under it.
+function Hits.on(whose: any?): boolean
+	if Workspace:GetAttribute("AsuraNewHitLooks") == true then return true end
+	local who = if whose and whose.Model then whose.Model:GetAttribute("AsuraEncounter") else nil
+	return type(who) == "string" and Ground.on(who)
+end
 
 local function between(a: number, b: number): number return a + (b - a) * math.random() end
 local function either(): number return if math.random() < 0.5 then -1 else 1 end
@@ -251,6 +259,91 @@ function Hits.parry(ctx: any, at: Vector3, direction: Vector3)
 	breath(h, 6, DUST, 4.6, 22, 32, 0.32)
 end
 
+-- Impact frames (decided 24 Dec 2026): for the few pictures in which a great blow lands the world is
+-- gone, and only the two bodies and the torn lines of the force are left. Off until they are filmed and rated (AsuraImpactFrames), and none at
+-- all with "Reduced flashes". Everything hangs on one part in front of the camera, and the bodies show through it as flat shapes, so whoever
+-- strikes never goes out of sight. Each picture: seconds, dark ground or pale, the whole screen or only round the blow.
+local PICTURES: { [string]: { { any } } } = {
+	Parry = { { 0.05, true, false } },
+	Heavy = { { 0.07, true, false } },
+	Great = { { 0.05, true, true }, { 0.07, false, true }, { 0.06, true, true } },
+}
+local VOID, REACH = rgb(9, 7, 11), 2 -- studs from the eye to the drawing
+local BEHIND = CFrame.new(0, 0, -REACH - 0.05) -- and the ground it is drawn on just behind it
+-- Torn strokes along the force, in half heights of the screen: how far beside the blow, from where, to where, how wide, how bowed.
+local WHOLE = { { 0.04, -0.6, 3.4, 0.4, 0.1 }, { -0.3, -1.7, 2.3, 0.13, -0.05 }, { 0.38, -0.2, 2.7, 0.2, 0.16 }, { 0.66, 0.5, 3.2, 0.07, 0.1 }, { -0.6, -2.5, 1.3, 0.24, -0.12 },
+	{ -0.95, -0.9, 2.9, 0.06, -0.1 }, { 1.05, -2.1, 1.7, 0.17, 0.2 }, { -1.4, -1.3, 2.5, 0.33, -0.2 }, { 1.6, -0.5, 2.7, 0.27, 0.2 } }
+-- The same round a blow, in its own size: first the torn dark that takes the place of the world, then what is torn out of it.
+local DARK = { { 0.02, -1.5, 1.9, 1.05, 0.1 }, { 0.42, -0.9, 1.4, 0.7, 0.2 }, { -0.45, -1.2, 1, 0.75, -0.2 } }
+local TORN = { { 0.03, -0.9, 2.1, 0.17, 0.06 }, { -0.2, -0.4, 1.3, 0.07, -0.08 }, { 0.24, -0.1, 1.6, 0.09, 0.14 }, { -0.36, -1.1, 0.4, 0.05, -0.1 }, { 0.5, 0.3, 1.5, 0.05, 0.12 } }
+function Hits.frames(kind: string, at: Vector3, force: Vector3, one: Model?, two: Model?)
+	local camera, set = Workspace.CurrentCamera, PICTURES[kind]
+	if Workspace:GetAttribute("AsuraImpactFrames") ~= true or Comfort.reducedFlashes() or not camera or not Fx.arrived(TEX.Streak) then return end
+	local eye = camera.CFrame
+	local here = eye:PointToObjectSpace(at)
+	if here.Z > -REACH then return end -- beside or behind the player's view
+	local tall = REACH * math.tan(math.rad(camera.FieldOfView) / 2)
+	local blow = Vector2.new(here.X, here.Y) * (REACH / -here.Z)
+	local ahead = eye:VectorToObjectSpace(force)
+	local way = Vector2.new(ahead.X, ahead.Y)
+	-- a blow straight into the picture has no way across it: then it tears up and to one side. Never level, never upright: no line of the drawing is a bar
+	way = if way.Magnitude > 0.3 then way.Unit else Vector2.new(either() * 0.85, 0.5).Unit
+	if math.min(math.abs(way.X), math.abs(way.Y)) < 0.2 then way = (way + Vector2.new(-way.Y, way.X) * 0.35 * either()).Unit end
+	local size = math.clamp(6 * REACH / -here.Z, tall * 0.16, tall * 0.42)
+	local cast = alone(Workspace, "ImpactFrames", 1)
+	local sheet: Part? = nil -- one for each picture: it holds the strokes, and is the ground itself where the whole screen goes
+	-- `strokes` through the blow along `line`, each leaning away from it a little more the further beside it runs
+	local function tear(strokes: { { number } }, line: Vector2, scale: number, color: Color3, second: Color3, depth: number)
+		for _, s in strokes do
+			local lean = math.rad(s[1] * 9 + between(-3, 3))
+			local along = Vector2.new(line.X * math.cos(lean) - line.Y * math.sin(lean), line.X * math.sin(lean) + line.Y * math.cos(lean))
+			local across = Vector2.new(-along.Y, along.X)
+			local function on(far: number, aside: number): Vector3
+				local p = blow + (along * far + across * (s[1] + aside)) * scale
+				return eye:PointToWorldSpace(Vector3.new(p.X, p.Y, -REACH))
+			end
+			local reach = s[3] * between(0.85, 1.1)
+			local from, to, bow = on(s[2], 0), on(reach, 0), on((s[2] + reach) / 2, s[5])
+			local look = { LightEmission = 0, ZOffset = depth, Segments = 8 }
+			local a = Fx.strip(sheet :: any, "Tear", TEX.Streak, ColorSequence.new(color:Lerp(second, 0.35), color), look)
+			local b = Fx.strip(sheet :: any, "Tear", TEX.Streak, ColorSequence.new(color, second), look)
+			Fx.lens(a, b, from, to, (bow - from).Unit, (to - bow).Unit, eye.LookVector, (to - from).Magnitude * 0.3, s[4] * scale * between(0.8, 1.2), 1)
+		end
+	end
+	local function draw(picture: { any }): boolean
+		if sheet then sheet:Destroy() end
+		if not Comfort.mayFlash() then return false end -- three of these in a second at most, everybody's together
+		local dark, whole = picture[2], picture[3]
+		local group = Kit.part(cast.Bag.Folder, "Sheet", if dark then VOID else BONE, if whole then Vector3.new(tall * 8, tall * 3, 0.01) else Vector3.one * 0.01, eye * BEHIND)
+		group.Transparency, sheet = if whole then 0 else 1, group
+		if whole then
+			tear(WHOLE, way, tall, if dark then BONE else VOID, if dark then EMBER else ASH, 0.1)
+		else
+			tear(DARK, way, size, VOID, ASH, 0)
+			tear(TORN, way, size, BONE, if kind == "Parry" then GOLD else EMBER, 0.1)
+			if kind == "Parry" then tear({ { 0.02, -0.7, 1.2, 0.1, 0.1 } }, Vector2.new(-way.Y, way.X), size, BONE, GOLD, 0.12) end -- his blade, crossed
+		end
+		for _, body in { one or false, two or false } :: { any } do
+			if not body then continue end
+			local shape = Instance.new("Highlight")
+			shape.FillColor, shape.FillTransparency, shape.OutlineTransparency = if dark then BONE else VOID, 0, 1
+			shape.DepthMode, shape.Adornee, shape.Parent = Enum.HighlightDepthMode.AlwaysOnTop, body, group
+		end
+		group.CFrame = camera.CFrame * BEHIND
+		return true
+	end
+	if not draw(set[1]) then return Kit.clean(cast.Trove) end
+	local number, since, seen = 1, 0, false
+	Kit.add(cast.Trove, RunService.RenderStepped:Connect(function(dt: number)
+		if sheet then sheet.CFrame = camera.CFrame * BEHIND end
+		if not seen then seen = true; return end -- each picture is on the screen at least once, however slow the PC
+		since += dt
+		if since < set[number][1] then return end
+		number, since = number + 1, 0
+		if not set[number] or not draw(set[number]) then Kit.clean(cast.Trove) end
+	end))
+end
+
 -- An ordinary foe's blow on the ground, out to `radius`: the floor breaks away from him, mostly toward the player. Skarn's
 -- landing and tail use it too, with their own `glow` in the cracks.
 function Hits.ground(parent: Instance, at: Vector3, toward: Vector3, radius: number, glow: Color3?)
@@ -281,10 +374,10 @@ local function surging(cast: any, at: Vector3, size: number, hot: Color3, hue: C
 	end
 end
 
--- A boss's rage: the floor gives under him and dark wind goes up round him, one side first.
-function Hits.surge(ctx: any, at: Vector3, span: number)
+-- A boss's rage: the floor gives under him and dark wind goes up round him, one side first. `own`: his own colour, if he has one.
+function Hits.surge(ctx: any, at: Vector3, span: number, own: Color3?)
 	local group = ctx:Group("SurgeLook", 2.4)
-	if group then surging(casting(group, 2.3), at, math.clamp(span, 6, 18), rgb(255, 160, 112), CRIMSON, rgb(58, 34, 34)) end
+	if group then surging(casting(group, 2.3), at, math.clamp(span, 6, 18), if own then own:Lerp(BONE, 0.6) else rgb(255, 160, 112), own or CRIMSON, if own then own:Lerp(rgb(22, 18, 20), 0.8) else rgb(58, 34, 34)) end
 end
 
 -- The moment a boss takes a new form: the same, in his own colour and to his size, and the air tears open behind him.

@@ -62,6 +62,7 @@ local function server()
 	local mapAttributes = {}
 	local map = { Parent = true, GetAttribute = function(_, k) return mapAttributes[k] end }
 	local onWait: (() -> ())? = nil
+	local onBuild: (() -> ())? = nil -- once, while a rig loads
 	local Characters = {
 		Now = function() return now end, GetEntity = function(id) return entities[id] end, Entities = function() return entities end,
 		ScaleEnemy = noop, StopMoving = noop, MoveTo = noop, SetPace = noop, Cue = noop, Tint = noop, Cinematic = noop,
@@ -69,6 +70,9 @@ local function server()
 		OnCharacterSpawned = hook,
 	}
 	function Characters.SpawnEnemy(spec)
+		local building = onBuild
+		onBuild = nil
+		if building then building() end
 		local id = nextId
 		nextId -= 1
 		spawned += 1
@@ -116,6 +120,7 @@ local function server()
 		AI = AI,
 		raise = function() mapAttributes[FLAG] = true end,
 		onWait = function(fn) onWait = fn end,
+		onBuild = function(fn) onBuild = fn end,
 		spawned = function() return spawned end,
 		live = function() local n = 0; for _ in entities do n += 1 end; return n end,
 	}
@@ -151,7 +156,36 @@ do
 	check("after Destroy and Start, a spawn builds as before", id ~= nil and s.spawned() == 1)
 end
 
--- 4. The guard is checked after the wait, and Destroy is what moves it.
+-- 4. Asked for again while its body loads (a death near a camp that is being pitched): one body, and both callers get it.
+do
+	local s = server()
+	s.raise()
+	local second, other = nil, coroutine.create(function() return s.AI.SpawnMob(SPAWN) end)
+	local function go()
+		local ok, id = coroutine.resume(other)
+		assert(ok, id)
+		second = id
+	end
+	s.onWait(function() coroutine.yield() end)
+	s.onBuild(go)
+	local first = s.AI.SpawnMob(SPAWN)
+	if coroutine.status(other) ~= "dead" then go() end
+	check("one body rises, not two", first ~= nil and s.spawned() == 1 and s.live() == 1, s.spawned())
+	check("and whoever asked second gets the same foe", second == first and s.AI.__spawnAgents[SPAWN] == first)
+end
+
+-- 5. A body that fails to load does not bar the next try.
+do
+	local s = server()
+	s.raise()
+	s.onBuild(function() error("no rig") end)
+	check("the failure is told, as before", not pcall(s.AI.SpawnMob, SPAWN))
+	s.onWait(function() error("it still waits for the one that failed") end)
+	local ok, id = pcall(s.AI.SpawnMob, SPAWN)
+	check("the next one rises", ok and id ~= nil and s.live() == 1, id)
+end
+
+-- 6. The guard is checked after the wait, and Destroy is what moves it.
 do
 	local born = string.find(aiSource, "local born = lifetime", 1, true)
 	local after = string.find(aiSource, "if not awaitGround(spawnId) or born ~= lifetime then", 1, true)

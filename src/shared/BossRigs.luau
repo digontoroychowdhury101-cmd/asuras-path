@@ -9,7 +9,10 @@ export type Joint = { Bone: string, Parent: string, Motor: string, At: Vector3 }
 export type Helper = { Bone: string, Parent: string, At: Vector3 }
 -- FreeTurn: a skinned body that keeps its own turning in a fight (BossSkin gives the others Rigs.TurnRate)
 -- Clips: the AnimationCatalog.Characters set made for these joints (BossSkin puts it on the model as AsuraClipSet); without it, the definition's own
-export type Def = { Joints: { Joint }, Helpers: { Helper }, FreeTurn: boolean?, Clips: string? }
+-- Grip: a weapon on a helper joint that both fists hold (BossGrip). The points of the two palms and the haft's centre line, in the rest pose; OneHand names the clips
+-- that let go with the left hand from their first frames. Source: tools/blender/boss_rigs/anselm/weapon/seat.py
+export type Grip = { Weapon: string, Right: Vector3, Left: Vector3, Line: { Vector3 }, OneHand: { [string]: boolean } }
+export type Def = { Joints: { Joint }, Helpers: { Helper }, FreeTurn: boolean?, Clips: string?, Grip: Grip? }
 
 local V = Vector3.new
 local Rigs = {}
@@ -64,6 +67,9 @@ Rigs.ByTemplate = {
 		Helpers = {
 			{ Bone = "Glaive", Parent = "LowerTorso", At = V(0.96, -0.42, -0.45) },
 		},
+		Grip = { Weapon = "Glaive", Right = V(0.901, -0.406, -0.431), Left = V(-1.021, -0.501, -0.299),
+			Line = { V(1.954, 1.573, 1.315), V(1.741, 1.221, 1.048), V(1.531, 0.873, 0.775), V(1.343, 0.536, 0.477), V(1.173, 0.198, 0.170), V(1.002, -0.137, -0.140), V(0.874, -0.461, -0.486), V(0.715, -0.777, -0.824), V(0.542, -1.100, -1.145) },
+			OneHand = { GrandmasterShen_P1_Flourish = true, GrandmasterShen_P1_PrayerBeads = true, GrandmasterShen_P1_WheelOfHeaven = true } },
 	} :: Def,
 	AsuraBoss_GrandmasterShen_P2 = {
 		Joints = { -- parents first
@@ -86,6 +92,9 @@ Rigs.ByTemplate = {
 		Helpers = {
 			{ Bone = "Glaive", Parent = "LowerTorso", At = V(1.09, -0.39, -0.35) },
 		},
+		Grip = { Weapon = "Glaive", Right = V(1.033, -0.334, -0.372), Left = V(-1.026, -0.569, -0.680),
+			Line = { V(2.153, 1.359, 1.116), V(1.950, 1.066, 0.851), V(1.725, 0.758, 0.617), V(1.516, 0.451, 0.370), V(1.330, 0.158, 0.094), V(1.152, -0.137, -0.186), V(0.973, -0.431, -0.465), V(0.807, -0.710, -0.770), V(0.627, -0.982, -1.074) },
+			OneHand = { GrandmasterShen_P2_Flourish = true, GrandmasterShen_P2_Transform = true } },
 	} :: Def,
 	-- The Oath-Bound Monk's new body (the Listener), from tools/blender/opening_cast/listener_rig.py. The stock shoulders are 39% of his
 	-- height apart, a man's are 23%, and the stock hips and knees sit too low, so the pivots move to him instead of his body being
@@ -190,6 +199,32 @@ function Rigs.apply(actor: Model, def: Def): (boolean, string?)
 		part.Parent = actor
 	end
 	return true
+end
+
+local function nearest(line: { Vector3 }, to: Vector3): Vector3
+	local best, gap = line[1], math.huge
+	for i = 1, #line - 1 do
+		local a, along = line[i], line[i + 1] - line[i]
+		local at = a + along * math.clamp((to - a):Dot(along) / along:Dot(along), 0, 1)
+		if (at - to).Magnitude < gap then best, gap = at, (at - to).Magnitude end
+	end
+	return best
+end
+
+-- A weapon back in the fists: pushed sideways until its centre `line` (its own space) runs through the right palm, then, with a left palm given, turned about the
+-- right one by the least angle until it runs through that too. A left hand LOOSE studs away or more is on its way elsewhere and turns nothing; from HELD on it counts less. Pure.
+local HELD, LOOSE = 1, 2
+function Rigs.seat(weapon: CFrame, line: { Vector3 }, right: Vector3, left: Vector3?): CFrame
+	weapon += right - weapon * nearest(line, weapon:PointToObjectSpace(right))
+	if not left then return weapon end
+	local weight = math.clamp((LOOSE - (weapon * nearest(line, weapon:PointToObjectSpace(left)) - left).Magnitude) / (LOOSE - HELD), 0, 1)
+	for _ = 1, 2 do -- twice, for the haft bends a little
+		local from, to = weapon * nearest(line, weapon:PointToObjectSpace(left)) - right, left - right
+		local axis = from:Cross(to)
+		if weight == 0 or axis.Magnitude < 1e-5 then break end
+		weapon = CFrame.new(right) * CFrame.fromAxisAngle(axis.Unit, weight * math.atan2(axis.Magnitude, from:Dot(to))) * CFrame.new(-right) * weapon
+	end
+	return weapon
 end
 
 return Rigs

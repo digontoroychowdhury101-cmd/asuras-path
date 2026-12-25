@@ -1691,6 +1691,12 @@
             "SkyShows": {
               "$path": "src/client/Controllers/SkyShows.luau"
             },
+            "TwinLanes": {
+              "$path": "src/client/Controllers/TwinLanes.luau"
+            },
+            "SkarnWeather": {
+              "$path": "src/client/Controllers/SkarnWeather.luau"
+            },
             "BladeSmear": {
               "$path": "src/client/Controllers/BladeSmear.luau"
             },
@@ -1702,6 +1708,9 @@
             },
             "GroundWarning": {
               "$path": "src/client/Controllers/GroundWarning.luau"
+            },
+            "BossGrip": {
+              "$path": "src/client/Controllers/BossGrip.luau"
             },
             "BossImpacts": {
               "$path": "src/client/Controllers/BossImpacts.luau"

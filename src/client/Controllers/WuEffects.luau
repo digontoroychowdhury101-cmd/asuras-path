@@ -11,6 +11,8 @@ local Audio = if audioModule and audioModule:IsA("ModuleScript") then require(au
 -- The new warnings (GroundWarning, behind AsuraNewWarnings): torn ground in place of her drawn circles, disc and pentagon.
 local groundModule = if script and script.Parent and script.Parent.FindFirstChild then script.Parent:FindFirstChild("GroundWarning") else nil
 local Torn = if groundModule and groundModule:IsA("ModuleScript") then require(groundModule) :: any else nil
+local fxModule = if script and script.Parent and script.Parent.FindFirstChild then script.Parent:FindFirstChild("SpellFx") else nil
+local Fx = if fxModule and fxModule:IsA("ModuleScript") then require(fxModule) :: any else nil
 
 local WuEffects = {}
 local TAU = 2 * math.pi
@@ -19,9 +21,14 @@ local CRIMSON = Color3.fromRGB(186, 22, 51)
 local BLACK = Color3.fromRGB(9, 4, 13)
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local SPECK = "rbxasset://textures/particles/sparkles_main.dds"
+-- Her new looks take every colour from the family of her great eclipse. Without SpellFx (the offline suites) they fall back on the old ones.
+local HER: { [string]: Color3 } = if Fx then Fx.ECLIPSE else { Core = VIOLET, Cream = VIOLET, Gold = VIOLET, Burnt = VIOLET, Rose = CRIMSON, Violet = VIOLET,
+	Indigo = BLACK, Speck = VIOLET, Night = BLACK, Plum = BLACK, Sun = BLACK }
+local GLOW: string, SPARK: string = if Fx then Fx.TEX.Glow else SMOKE, if Fx then Fx.TEX.Spark else SPECK
 local TRAIL_LIFE = 0.16
 local SPEAR_SAMPLE = 0.10
 local COLLAPSE = 0.30
+local CLEARS = 1.3 -- seconds: her star's dark thins out where it lay. Shut with the rim in 0.3, the floor flashed back to bright (0.070 by day, limit 0.05; 24 Dec)
 -- Hester's blink (Wu session and Combat 808d1469, 10 Dec 2026): a gather where she stands, then she vanishes into a seam
 -- that closes in about two frames and steps out of one at the landing, already moving back, trailing a dark ripple.
 WuEffects.BlinkGather = 0.5 -- the server's gather when its cue carries no `at`
@@ -41,10 +48,10 @@ local PART: Counts = { Parts = 1, Emitters = 0, Lights = 0 }
 local LENS: Counts = { Parts = 1, Emitters = 3, Lights = 0 }
 local RITUAL: Counts = { Parts = 10, Emitters = 5, Lights = 0 }
 local FLAMES: Counts = { Parts = 0, Emitters = 1, Lights = 0 }
-local PIT: Counts = { Parts = 1, Emitters = 4, Lights = 0 }
-local PYRES: Counts = { Parts = 1, Emitters = 7, Lights = 0 }
+-- The new star and the new fires ask for their emitters one by one (FLAMES): at most 5 and 7. Where they meet, some fires stay out; the floor speaks for them.
+local STAR: Counts = { Parts = 2, Emitters = 0, Lights = 0 }
+local EMBERS: Counts = { Parts = 2, Emitters = 1, Lights = 0 }
 local STREAK = "rbxassetid://72864526467906" -- torn on one side
-local SPLIT = "rbxassetid://127976703967127" -- the dark crack; CRACK below is the one that glows
 local FLAME = "rbxasset://textures/particles/explosion01_core_main.dds"
 local moves: { [string]: typeof(Catalog.Wu[1]) } = {}
 for _, move in Catalog.Wu do moves[move.Id] = move end
@@ -137,7 +144,10 @@ local function part(name: string, color: Color3, material: Enum.Material): Part
 end
 
 local function group(ctx: Context, name: string, lifetime: number, cost: Counts): Part?
-	if lifetime <= 0 or WuEffects.plan(usage(ctx), 1, cost) == 0 then return nil end
+	-- What says where a blow will land is never refused for what still fades from the last one: star, blink and ritual in a row
+	-- counted nine emitters, and her fire came with no sign on the floor (reading of ed670ffb).
+	local tells = string.find(name, "Warning", 1, true) ~= nil or name == "WuSpearGather"
+	if lifetime <= 0 or (not tells and WuEffects.plan(usage(ctx), 1, cost) == 0) then return nil end
 	local root = part(name, BLACK, Enum.Material.SmoothPlastic)
 	root.Size = Vector3.one * 0.05
 	root.Parent = ctx.Camera
@@ -241,156 +251,256 @@ local function arrived(picture: string): boolean
 	return here[picture]
 end
 
--- The hole itself, torn: black breath boiling off the middle, and rags of violet and dark dragged round it at their own tilt,
--- length and speed, each falling in as it turns. No disc, no closed ring, nothing evenly spaced.
--- Light that is there in some places and gone in others along a strip, and always gone by both its ends.
-local function ragged(o: number, seed: number, t: number): NumberSequence
+-- HER NEW LOOKS, behind the switch ---------------------------------------------------------------------------------------------------------
+local smooth = WuEffects.drawProgress
+local EDGE, SWELL = 0.12, 0.3 -- seconds: until her gold stands on the true edge, and the last breath before the blow
+local WAITS = 0.2 -- seconds: the blow's cue is a network trip late. Till then the warning stands whole, or it would dim and blink back just as it hurts
+
+local function seq(points: { { number } }): NumberSequence -- time, value, and how far each particle may differ
+	local keys = {}
+	for i, p in points do keys[i] = NumberSequenceKeypoint.new(p[1], p[2], p[3] or 0) end
+	return NumberSequence.new(keys)
+end
+local function fade(...: Color3): ColorSequence
+	local keys, colors = {}, { ... }
+	for i, color in colors do keys[i] = ColorSequenceKeypoint.new((i - 1) / (#colors - 1), color) end
+	return ColorSequence.new(keys)
+end
+-- Light that is there in some places and thin in others along a strip (never under `least`), and always gone by both its ends.
+local function ragged(o: number, seed: number, t: number, least: number?): NumberSequence
 	local keys = table.create(10)
 	for n = 0, 9 do
-		local open = if n == 0 or n == 9 then 0 else math.clamp(0.55 + 1.9 * math.noise(seed, n * 1.37 - t, seed * 0.37), 0.03, 1)
+		local open = if n == 0 or n == 9 then 0 else math.clamp(0.55 + 1.9 * math.noise(seed, n * 1.37 - t, seed * 0.37), least or 0.03, 1)
 		keys[n + 1] = NumberSequenceKeypoint.new(n / 9, 1 - o * open)
 	end
 	return NumberSequence.new(keys)
 end
+local function thinned(o: number): NumberSequence return seq({ { 0, 1 }, { 0.1, 1 - o }, { 0.6, 1 - o * 0.8 }, { 1, 1 } }) end
 
-local function pit(ctx: Context, center: Vector3, radius: number, duration: number, age: number)
-	Torn.hold(center, radius, duration - age, "Void", function(p: Part) ctx.Track(p, ctx.Source) end)
-	local lifetime = duration + COLLAPSE - age
-	local root = group(ctx, "WuGravityLens", lifetime, PIT)
-	if not root then return end
-	local core = radius * 0.35
-	root.Position, root.Size = center, Vector3.new(core * 1.3, 0.05, core * 0.9)
-	local random = Random.new(math.floor(center.X * 7 + center.Z * 13))
-	local breath = Instance.new("ParticleEmitter")
-	breath.Texture, breath.Color = SMOKE, ColorSequence.new(BLACK)
-	breath.EmissionDirection, breath.Orientation = Enum.NormalId.Top, Enum.ParticleOrientation.VelocityPerpendicular
-	breath.Lifetime, breath.Speed, breath.Rate = NumberRange.new(0.7, 1.3), NumberRange.new(0.2, 0.9), 44
-	breath.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, core * 1.15, core * 0.6), NumberSequenceKeypoint.new(1, core * 0.5) })
-	breath.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0), NumberSequenceKeypoint.new(0.75, 0.15), NumberSequenceKeypoint.new(1, 1) })
-	breath.Rotation, breath.RotSpeed, breath.LightInfluence = NumberRange.new(0, 360), NumberRange.new(-120, -40), 0
-	breath.Parent = root
-	local falls, tears = { breath }, {}
-	for i, share in { 0.05, 0.31, 0.58 } do -- three mouthfuls of air hauled in, none opposite another
-		local point = arcFrame(radius * (0.98 - 0.14 * i), share * TAU + random:NextNumber(0, 0.5)).Position + Vector3.yAxis * (0.3 + i * 0.5)
-		local anchor = Instance.new("Attachment")
-		anchor.CFrame, anchor.Parent = CFrame.lookAt(point, Vector3.new(point.Z, 0, -point.X) * 0.35), root
-		local haul = breath:Clone()
-		haul.EmissionDirection, haul.Orientation, haul.SpreadAngle = Enum.NormalId.Front, Enum.ParticleOrientation.VelocityParallel, Vector2.new(9, 5)
-		haul.Color = ColorSequence.new(if i == 2 then Color3.fromRGB(70, 34, 108) else BLACK)
-		haul.Lifetime, haul.Speed, haul.Rate = NumberRange.new(0.4, 0.6), NumberRange.new(radius * 0.9, radius * 1.4), 16 - 3 * i
-		haul.Size = NumberSequence.new(radius * 0.13, radius * 0.03)
-		haul.Rotation, haul.RotSpeed = NumberRange.new(0), NumberRange.new(0)
-		haul.Parent = anchor
-		table.insert(falls, haul)
+local function strip(parent: Part, name: string, picture: string, color: ColorSequence, light: number, nearer: number): Arc
+	local piece = plate(parent, picture, BLACK)
+	piece.Beam.Name, piece.Beam.Color, piece.Beam.Segments, piece.Beam.LightEmission, piece.Beam.ZOffset = name, color, 12, light, nearer
+	return piece
+end
+local function show(piece: Arc, alpha: NumberSequence)
+	piece.Beam.Transparency = if arrived(piece.Beam.Texture) then alpha else NumberSequence.new(1)
+end
+-- One more fire or stream of specks, if her budget still has room.
+local function source(ctx: Context, parent: Instance, properties: { [string]: any }): ParticleEmitter?
+	if WuEffects.plan(usage(ctx), 1, FLAMES) == 0 then return nil end
+	local e = Instance.new("ParticleEmitter")
+	e.LightInfluence = 0
+	for key, value in properties do (e :: any)[key] = value end
+	e.Parent = parent
+	return e
+end
+-- What the warning laid goes in the frame in which the blow lays the same again in the same place; its last specks live out.
+local function takeOver(ctx: Context, name: string): boolean
+	local previous = findGroup(ctx, name)
+	if not previous then return false end
+	for _, d in previous:GetDescendants() do
+		if d:IsA("Beam") then d.Enabled = false end
 	end
-	local rags = {}
-	for i = 1, 9 do
-		local dark = i % 3 == 0
-		local piece = arc(root, if dark then BLACK else VIOLET:Lerp(BLACK, random:NextNumber(0, 0.5)))
-		piece.Beam.Texture, piece.Beam.TextureMode, piece.Beam.FaceCamera = STREAK, Enum.TextureMode.Stretch, false
-		if dark then piece.Beam.LightEmission = 0 end
-		rags[i] = { Arc = piece, Cycle = random:NextNumber(0.9, 2.1), Start = random:NextNumber(), Angle = random:NextNumber(0, TAU), Out = random:NextNumber(0.45, 0.96),
-			Sweep = random:NextNumber(0.5, 1.5), Wide = random:NextNumber(0.03, 0.09) * radius, Tilt = random:NextNumber(0.75, 1.7), Lift = random:NextNumber(0.2, 2.6) }
-	end
-	-- the floor torn open towards the hole: black splits of unequal length, most on one side
-	local heavy = random:NextNumber(0, TAU)
-	for i, t in { { 0.2, 2.7, 1.1 }, { 0.75, 1.9, 0.7 }, { -0.5, 2.2, 0.8 }, { 2.4, 1.5, 0.5 }, { 3.9, 1.8, 0.6 } } do
-		local tear, a = arc(root, BLACK), heavy + t[1] + random:NextNumber(-0.15, 0.15)
-		tear.Start.CFrame = CFrame.new(0, 0.03 + i * 0.006, 0) * arcFrame(core * 0.35, a) * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.Angles(0, 0, math.pi / 2)
-		tear.Finish.CFrame = CFrame.new(0, 0.03 + i * 0.006, 0) * arcFrame(core * t[2], a + random:NextNumber(-0.2, 0.2)) * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.Angles(0, 0, math.pi / 2)
-		tear.Beam.Texture, tear.Beam.TextureMode, tear.Beam.FaceCamera, tear.Beam.LightEmission = SPLIT, Enum.TextureMode.Stretch, false, 0
-		tear.Beam.Width0, tear.Beam.Width1 = core * t[3] * 1.4, core * t[3] * 0.7
-		tears[i] = tear.Beam
-	end
-	-- the light dragged under: hooks that start wide out and bend in over the lip, the great one hot, the rest scraps of it
-	local lips = {}
-	for i, l in { { 1.05, 1.5, 0.46, 0, 0.92, 2.1 }, { 1.15, 0.8, 0.3, -0.9, 0.6, 1.5 }, { 0.95, 0.55, 0.22, 2.5, 0.5, 2.5 }, { 1.3, 1, 0.4, 0.7, 0.4, 1.9 } } do
-		local piece = arc(root, VIOLET:Lerp(Color3.new(1, 1, 1), if i == 1 then 0.45 else 0.15))
-		piece.Beam.Texture, piece.Beam.TextureMode, piece.Beam.FaceCamera, piece.Beam.Segments = if i == 1 then FLAME else STREAK, Enum.TextureMode.Stretch, false, 20
-		piece.Beam.Brightness = if i == 1 then 2.4 else 1.5
-		lips[i] = { Arc = piece, Out = l[1], Sweep = l[2], Wide = l[3], Turn = l[4], Strength = l[5], Hook = l[6] }
-	end
-	animate(root, lifetime, function(elapsed)
-		local time = elapsed + age
-		local scale = WuEffects.collapseScale(time - duration)
-		for i, lip in lips do
-			local beam, r = lip.Arc.Beam, core * lip.Out * scale * (1 + 0.05 * math.sin(time * (2.1 + i)))
-			local a = heavy + lip.Turn + time * (0.9 + 0.35 * i)
-			lip.Arc.Start.CFrame = CFrame.new(0, 0.12 * i, 0) * arcFrame(r, a) * CFrame.Angles(-math.pi / 2, 0, 0)
-			lip.Arc.Finish.CFrame = CFrame.new(0, 0.12 * i, 0) * arcFrame(r * lip.Hook, a + lip.Sweep) * CFrame.Angles(-math.pi / 2, 0, 0)
-			local handle = r * (1 + lip.Hook) / 2 * (4 / 3) * math.tan(lip.Sweep / 4)
-			beam.CurveSize0, beam.CurveSize1 = handle, handle
-			beam.Width0, beam.Width1 = core * lip.Wide * scale, core * lip.Wide * 0.15 * scale
-			local clear = 1 - Comfort.flash(lip.Strength * scale * math.min(1, time / 0.35))
-			beam.Transparency = ragged(1 - clear, i * 5.3, time * 0.8)
-		end
-		for i, tear in tears do
-			local clear = 1 - 0.85 * math.min(1, time / (0.12 + 0.07 * i)) * scale
-			tear.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, clear), NumberSequenceKeypoint.new(0.6, clear), NumberSequenceKeypoint.new(1, 1) })
-		end
-		for i, rag in rags do
-			local k = (time / rag.Cycle + rag.Start) % 1
-			local r = radius * scale * (rag.Out + (0.2 - rag.Out) * k * k)
-			local a = rag.Angle + 5 * k * k + 1.3 * k + math.floor(time / rag.Cycle + rag.Start) * 2.4
-			local sweep, beam = rag.Sweep * (1 + 0.5 * k), rag.Arc.Beam
-			local tilt = CFrame.new(0, rag.Lift, 0)
-			rag.Arc.Start.CFrame = tilt * arcFrame(r, a) * CFrame.Angles(rag.Tilt, 0, 0)
-			rag.Arc.Finish.CFrame = tilt * arcFrame(r * 0.86, a + sweep) * CFrame.Angles(rag.Tilt, 0, 0)
-			local handle = r * (4 / 3) * math.tan(sweep / 4)
-			beam.CurveSize0, beam.CurveSize1 = handle, handle
-			beam.Width0, beam.Width1 = rag.Wide * 0.25 * scale, rag.Wide * scale
-			local clear = 1 - Comfort.flash(0.85 * math.sin(math.pi * k) * scale)
-			beam.Transparency = ragged(1 - clear, i * 2.7, time * 0.6)
-		end
-		for _, e in falls do e.Enabled = time < duration - 0.2 end
-	end)
+	return true
 end
 
--- Her ritual, torn: the arena's floor splits (GroundWarning), and five blood fires stand on it at their own height and lean.
-local function pyres(ctx: Context, center: Vector3, radius: number, duration: number, age: number)
-	Torn.hold(center, radius, duration - age, "Blood", function(p: Part) ctx.Track(p, ctx.Source) end)
-	local root = group(ctx, "WuRitual", duration - age, PYRES)
+local function round(a: number, r: number, up: number): Vector3 return Vector3.new(math.cos(a) * r, up, math.sin(a) * r) end
+-- Bends a strip along `way` (0 to 1) from u0 to u1. It leans away from the middle by `tilt`, so it is seen from low down too.
+local function bend(piece: Arc, way: (number) -> Vector3, u0: number, u1: number, tilt: number, w0: number, w1: number)
+	local step = (u1 - u0) * 0.05
+	local from, to = way(u0), way(u1)
+	local out0, out1 = (way(u0 + step) - from) / step, (to - way(u1 - step)) / step
+	local function lie(p: Vector3, out: Vector3): CFrame
+		local lean = Vector3.yAxis + Vector3.new(p.X, 0, p.Z).Unit * tilt
+		return CFrame.fromMatrix(p, out.Unit, lean:Cross(out).Unit)
+	end
+	piece.Start.CFrame, piece.Finish.CFrame = lie(from, out0), lie(to, out1)
+	piece.Beam.CurveSize0, piece.Beam.CurveSize1 = out0.Magnitude * (u1 - u0) / 3, out1.Magnitude * (u1 - u0) / 3
+	piece.Beam.Width0, piece.Beam.Width1 = w0, w1
+end
+
+-- Her dark star: the small black sun from her palm, laid into the stone (outputs/concepts/effects/ECLIPSE_AND_HEM.md). Gold burns on the true
+-- edge, torn and never a ring; specks and threads run in, faster the nearer they come; the middle is black under a burning rim that is open on
+-- one side. Warning and pull are one star from one seed, so the blow changes nothing's place.
+-- At most: 42 strips, 5 emitters, some 70 particles, and for 1.5 seconds after the blow 3 emitters and 60 particles left over from the warning.
+local function star(ctx: Context, center: Vector3, radius: number, duration: number, age: number, warning: boolean)
+	local function track(p: Part) ctx.Track(p, ctx.Source) end
+	if warning then Torn.patch(center, Vector3.zAxis, radius, TAU, "Eclipse", workspace:GetServerTimeNow() + duration - age, track)
+	else Torn.hold(center, radius, duration - age, "Eclipse", track, radius * 0.24) end -- no crack runs over the black sun
+	local follows = not warning and takeOver(ctx, "WuGravityWarning")
+	local lifetime = duration - age + (if warning then 1.6 else CLEARS)
+	local root = replaceGroup(ctx, if warning then "WuGravityWarning" else "WuGravityLens", lifetime, STAR)
 	if not root then return end
 	root.Position = center
-	local random = Random.new(math.floor(center.X * 5 + center.Z * 11))
-	-- round the watcher, not strewn over 260 studs of floor, and never close enough to hide a blow
-	local seen = ctx.Camera.CFrame.Position + ctx.Camera.CFrame.LookVector * 14 - center
-	local fires = {}
-	local function burn(i: number, size: number, texture: string, color: ColorSequence, light: number, rate: number, rise: number): ParticleEmitter
-		local fire = Instance.new("ParticleEmitter")
-		fire.Texture, fire.Color, fire.Rate = texture, color, rate
-		fire.EmissionDirection, fire.SpreadAngle = Enum.NormalId.Top, Vector2.new(random:NextNumber(6, 16), random:NextNumber(6, 16))
-		fire.Lifetime, fire.Speed = NumberRange.new(0.35, 0.8), NumberRange.new(size * 2 * rise, size * 4.5 * rise)
-		fire.Acceleration = Vector3.new(random:NextNumber(-9, 9), size, random:NextNumber(-9, 9)) -- each leans its own way
-		fire.Rotation, fire.RotSpeed, fire.Squash = NumberRange.new(-16, 16), NumberRange.new(-20, 20), NumberSequence.new(0.9, 1.6)
-		fire.LightEmission, fire.LightInfluence = light, if light > 0 then 0 else 0.6
-		fire.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.4, size * 0.15), NumberSequenceKeypoint.new(0.35, size, size * 0.3), NumberSequenceKeypoint.new(1, size * 0.25) })
-		fire.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(0.15, 0.25), NumberSequenceKeypoint.new(0.55, 0.45), NumberSequenceKeypoint.new(1, 1) })
-		table.insert(fires, fire)
-		return fire
+	local random = Random.new(math.floor(center.X * 7 + center.Z * 13))
+	local core, heavy = radius * 0.2, random:NextNumber(0, TAU) -- the black sun's reach, and the side the gold bears down on
+
+	-- The edge: each stroke starts on the true radius under the one before it and peels away inwards. So no gap, and no ring.
+	local edge, corners = {}, {}
+	for i = 1, 13 do corners[i] = (i + random:NextNumber(-0.22, 0.22)) / 13 * TAU end
+	for i, a in corners do
+		local press = math.clamp(0.5 + 0.5 * math.cos(a - heavy) + random:NextNumber(-0.2, 0.2), 0, 1)
+		local from, to = a - 0.14, (corners[i + 1] or corners[1] + TAU) + 0.12
+		local peel, tilt = random:NextNumber(0.3, 0.8 + 1.2 * press), random:NextNumber(-0.25, 0.25)
+		local e = { Arc = strip(root, "WuStarEdge", STREAK, fade(HER.Burnt:Lerp(HER.Gold, press), HER.Gold:Lerp(HER.Cream, 0.5 * press)), 0.6, 2.1),
+			Wide = 1.8 + 2 * press + random:NextNumber(-0.2, 0.3), Now = 0, Tilt = tilt, Way = function(_: number): Vector3 return Vector3.zero end }
+		e.Way = function(u: number): Vector3
+			return round(to + (from - to) * u, radius - 0.1 - e.Now / 2 - peel * (1 - u) ^ 2, 0.03 + 0.45 * math.abs(tilt) * e.Now)
+		end
+		edge[i] = e
 	end
-	for i, size in { 6.5, 2.4, 3.4, 5, 1.8 } do
-		local a, r = i * 2.4 + random:NextNumber(-0.6, 0.6), random:NextNumber(19, if size > 4 then 34 else 44)
-		local stands = Vector3.new(seen.X + math.cos(a) * r, 0, seen.Z + math.sin(a) * r)
+
+	-- The black sun: two soft discs off each other's middle, and three torn sheets that turn over them. No solid, which mirrored the sky.
+	local heart, veil = {}, {}
+	for i = 1, 5 do
+		local piece = plate(root, if i <= 2 then GLOW else SMOKE, HER.Sun)
+		piece.Beam.Name, piece.Beam.LightEmission, piece.Beam.ZOffset = "WuStarDark", 0, 1 + i * 0.02
+		heart[i] = { Arc = piece, Half = core * (if i <= 2 then 2.3 + 0.3 * i else 1 + 0.24 * i), At = round(random:NextNumber(0, TAU), core * random:NextNumber(0.04, 0.18), i * 0.012 - 0.03),
+			Yaw = random:NextNumber(0, TAU), Turn = if i <= 2 then 0 else random:NextNumber(0.2, 0.7) * (if i == 4 then -1 else 1) }
+	end
+	-- and a thin night over the whole floor, which stays when the marked ground clears: that alone would flash back to bright
+	for i = 1, 2 do
+		local piece = plate(root, SMOKE, HER.Night)
+		piece.Beam.Name, piece.Beam.LightEmission = "WuStarVeil", 0
+		veil[i] = { Arc = piece, At = round(heavy + i * 2.3, radius * 0.07, -0.05 - i * 0.012), Yaw = random:NextNumber(0, TAU) }
+	end
+
+	-- What burns round it hangs on one part that turns: wisps that start wide and are dragged in along the rim, brightest at two places, none on the far side.
+	local crown = part("WuStarCrown", BLACK, Enum.Material.SmoothPlastic)
+	crown.Size, crown.CFrame, crown.Parent = Vector3.one * 0.05, CFrame.new(center), root
+	local licks, close = {}, 0
+	-- where it ends on the rim, how far round it comes, how far out it starts, its width, its strength, how high its tip stands
+	for i, l in { { 0.45, 1.7, 1.8, 0.5, 0.9, 0.8 }, { 2.85, 1.2, 1.7, 0.42, 0.75, 0.8 }, { 0.6, 1.9, 2.1, 0.34, 1, 1.2 }, { 1, 1, 1.4, 0.24, 0.7, 0.5 },
+		{ -0.3, 1.2, 1.6, 0.26, 0.8, 1.4 }, { 3, 1.5, 2.3, 0.3, 0.95, 1 }, { 3.2, 0.8, 1.35, 0.22, 0.6, 1.4 }, { 1.9, 0.9, 1.25, 0.18, 0.4, 0.3 } } do
+		local wide = core * l[4]
+		local color = if i <= 2 then fade(HER.Cream:Lerp(HER.Burnt, 0.4), HER.Cream) else fade(HER.Burnt, HER.Gold, HER.Gold:Lerp(HER.Cream, l[5] ^ 3))
+		local lick = { Arc = strip(crown, "WuStarLick", if i <= 2 then FLAME else STREAK, color, 0.75, 2.2), Strength = l[5], Wait = 0.25 * (1 - math.min(math.abs(l[1] - 0.2) / 3, 1)), Lay = function() end }
+		lick.Arc.Beam.Brightness = if i <= 2 then 1.8 else 1.3
+		function lick.Lay()
+			bend(lick.Arc, function(u: number): Vector3
+				local k = 1 - u
+				return round(l[1] * (1 - close) - l[2] * k, core * (1 + (l[3] - 1) * k * k), 0.1 + 0.28 * wide + l[6] * k * k)
+			end, 0, 1, 0.6, wide * 0.15, wide)
+		end
+		lick.Lay()
+		licks[i] = lick
+	end
+	local needles = {}
+	for i, n in { { 0.1, 0.9, 1.3 }, { 0.42, 0.45, 1 }, { -0.4, 0.6, 0.4 }, { 2.6, 0.75, 1.3 }, { 3.05, 0.35, 0.7 } } do -- place, length, height of the tip
+		local piece = strip(crown, "WuStarNeedle", SPARK, fade(HER.Cream, HER.Gold), 1, 2.4)
+		bend(piece, function(u: number): Vector3 return round(n[1] - 0.35 * n[2] * u, core * (0.97 + n[2] * u), 0.3 + n[3] * u) end, 0, 1, 0.5, 3.6, 2)
+		needles[i] = piece
+	end
+
+	local threads = {}
+	for i = 1, if Fx then Fx.count(9) else 9 do
+		local th = { Arc = strip(root, "WuStarThread", STREAK, fade(HER.Violet, if i % 3 == 0 then HER.Speck else HER.Rose), 0.7, 1.8), Cycle = random:NextNumber(1.2, 2.4), Start = random:NextNumber(),
+			Angle = i * 2.4 + random:NextNumber(-0.5, 0.5), Out = random:NextNumber(), Turn = random:NextNumber(1.4, 2.9), Long = random:NextNumber(0.22, 0.4), Wide = random:NextNumber(0.9, 2.4) * radius / 32,
+			Lift = if i % 3 == 1 then random:NextNumber(2.2, 4.5) else random:NextNumber(0, 0.5), Tilt = random:NextNumber(0.2, 0.9), A = 0, R = 0, Scale = 1, Way = function(_: number): Vector3 return Vector3.zero end }
+		th.Way = function(u: number): Vector3 -- hardly moving out there, headlong at the rim
+			return round(th.A + th.Turn * (0.35 * u + 0.65 * u * u), (th.R + (core * 0.75 - th.R) * u * u) * th.Scale, 0.15 + 0.4 * th.Wide + th.Lift * 4 * u * (1 - u))
+		end
+		threads[i] = th
+	end
+
+	-- Specks fly off along the edge and are bent in: the pull is worked out so that every one of them ends in the black, drawn out into a thread and gold.
+	local specks, flames = {}, {}
+	local life = if warning then 1.5 else 1
+	for i, p in { { 0.93, 0.4, 3, 20 }, { 0.72, 2.6, 0.5, 14 }, { 0.86, 4.3, 13, 16 } } do -- how far out, where, how high, how many a second
+		if warning and i == 3 then break end
+		local from = radius * p[1]
+		local speed = Vector3.new(0.83 * from, p[3], 0.2 * from).Magnitude / life
 		local anchor = Instance.new("Attachment")
-		anchor.Position = if stands.Magnitude > radius * 0.95 then stands.Unit * radius * 0.95 else stands
 		anchor.Parent = root
-		burn(i, size, FLAME, ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 120, 84)), ColorSequenceKeypoint.new(0.25, Color3.fromRGB(196, 24, 34)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(52, 4, 14)) }), Comfort.flash(0.35), 22, 1).Parent = anchor
-		if size > 4 then burn(i, size * 1.1, SMOKE, ColorSequence.new(Color3.fromRGB(30, 8, 14), BLACK), 0, 9, 1.7).Parent = anchor end
+		local e = source(ctx, anchor, { Texture = SPECK, Color = fade(HER.Speck, HER.Rose, HER.Gold), LightEmission = Comfort.flash(0.75), Rate = 0, EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(5, 5),
+			Orientation = Enum.ParticleOrientation.VelocityParallel, Lifetime = NumberRange.new(life * 0.92, life * 1.05), Speed = NumberRange.new(speed * 0.9, speed * 1.05), ZOffset = 1.8,
+			Size = seq({ { 0, 0.3 }, { 0.2, 0.75, 0.3 }, { 0.8, 0.65, 0.2 }, { 1, 0.25 } }), Squash = seq({ { 0, 0 }, { 0.5, 0.5 }, { 1, 2.4 } }), Transparency = seq({ { 0, 1 }, { 0.12, 0.1 }, { 0.9, 0.1 }, { 1, 1 } }) })
+		if e then table.insert(specks, { Emitter = e, Anchor = anchor, From = from, Angle = heavy + p[2], Rise = p[3], Rate = if Fx then Fx.count(p[4]) else p[4] }) end
 	end
-	animate(root, duration - age, function(elapsed)
-		for _, fire in fires do fire.Enabled = elapsed + age < duration - 0.5 end
+	for i, a in { 0.25, 2.75 } do
+		if warning and i == 2 then break end
+		local anchor, at = Instance.new("Attachment"), round(a, core, 0.2)
+		anchor.CFrame, anchor.Parent = CFrame.lookAt(at, at + round(a + math.pi / 2, 1, 0.4) - round(a, 0.35, 0)), crown
+		local e = source(ctx, anchor, { Texture = FLAME, Color = fade(HER.Cream, HER.Cream:Lerp(HER.Burnt, 0.35)), LightEmission = Comfort.flash(0.55), Rate = 0, EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(14, 10),
+			Orientation = Enum.ParticleOrientation.VelocityParallel, Rotation = NumberRange.new(-20, 20), Lifetime = NumberRange.new(0.35, 0.7), Speed = NumberRange.new(2, 4), ZOffset = 2.3,
+			Size = seq({ { 0, 0.5 }, { 0.35, 1.7, 0.5 }, { 1, 0.4 } }), Squash = seq({ { 0, 0.4 }, { 1, 1.2 } }), Transparency = seq({ { 0, 1 }, { 0.2, 0.25 }, { 0.6, 0.5 }, { 1, 1 } }) })
+		if e then table.insert(flames, e) end
+	end
+
+	local beat = 0
+	animate(root, lifetime, function(elapsed)
+		if edge[1].Arc.Beam.Enabled == false then -- the blow has taken over: only the last specks are still on their way
+			for _, s in specks do s.Emitter.Enabled = false end
+			for _, e in flames do e.Enabled = false end
+			return
+		end
+		local time = elapsed + age
+		local over = time - duration -- since the blow, or since the pull let go
+		local flow, swell, stands, dark, lit, pace, night
+		if warning then
+			local left = math.clamp(-over / duration, 0, 1)
+			local gone = 1 - smooth((over - WAITS) / SWELL) -- no blow came: she was broken off
+			flow = over * (1 - 0.425 * left) -- creeps at first, and is as fast as the pull when the pull begins
+			swell = smooth(1 + over / SWELL) * gone
+			stands, dark = smooth(time / EDGE) * gone, 0.8 * smooth((1 - left) / 0.8) * gone
+			lit, pace = (0.7 * smooth((0.65 - left) / 0.6) + 0.3 * swell) * gone, (0.35 + 0.65 * (1 - left)) * gone
+			night = 0.3 * dark
+		else
+			local came = if follows then 1 else smooth(elapsed / 0.35) -- who comes late did not see the warning
+			local shut = 1 - smooth(over / CLEARS)
+			flow, swell = time, 1 - smooth(time / 0.5)
+			stands, dark = (if follows then 1 else smooth(elapsed / EDGE)) * (1 - smooth(over / SWELL)), (0.8 + 0.2 * smooth(time / SWELL)) * came * shut
+			lit, pace = came, came * WuEffects.collapseScale(over)
+			night = (0.24 + 0.3 * smooth(1 + over / 0.6)) * came * shut -- closes in just before the end, then thins out
+		end
+		beat += 1
+		local calm = beat > 1 and stands >= 1 and swell <= 0
+		for i, e in edge do -- it stands whole with reduced flashes too; at rest it is enough to look after a quarter of the strokes each frame
+			if not calm then
+				e.Now = e.Wide * (1 + 0.3 * swell)
+				bend(e.Arc, e.Way, 0, 1, e.Tilt, e.Now * 0.3, e.Now)
+			elseif (i + beat) % 4 ~= 0 then continue end
+			show(e.Arc, ragged(stands * (0.85 + Comfort.flash(0.15 * swell)), i * 3.1, -flow * 0.5, 0.6))
+		end
+		for _, d in heart do
+			setPlate(d.Arc, d.At, d.Half * (if warning then 0.6 + 0.5 * dark else 1), d.Yaw + flow * d.Turn, if arrived(d.Arc.Beam.Texture) then 0.96 * dark else 0)
+		end
+		for _, v in veil do setPlate(v.Arc, v.At, radius * 1.1, v.Yaw, if arrived(SMOKE) then night else 0) end
+
+		crown.CFrame = CFrame.new(center) * CFrame.Angles(0, -(heavy + flow * 0.3), 0)
+		close = if warning then 0 else smooth(over / 0.45)
+		for i, lick in licks do -- the rim shuts from its open side towards the heavy one
+			if close > 0 then lick.Lay() end
+			if calm and (i + beat) % 2 ~= 0 then continue end
+			show(lick.Arc, ragged(Comfort.flash(lick.Strength * lit * (if warning then 1 else 1 - smooth((over - lick.Wait) / 0.2))), i * 5.3, flow * 0.9, 0.2))
+		end
+		for i, piece in needles do
+			if calm and (i + beat) % 4 ~= 0 then continue end
+			show(piece, thinned(Comfort.flash(lit * (1 - close) * (0.75 + 0.25 * math.sin(flow * (1.7 + 0.4 * i) + i * 2)))))
+		end
+		for i, th in threads do
+			local k = flow / th.Cycle + th.Start
+			local turn = math.floor(k)
+			local u = k - turn
+			local head = math.max(u, 0.04)
+			th.A, th.R, th.Scale = th.Angle + turn * 2.4, radius * (0.5 + 0.44 * ((th.Out + turn * 0.618034) % 1)), if warning then 1 else math.max(WuEffects.collapseScale(over), 0.05)
+			bend(th.Arc, th.Way, math.clamp(u - th.Long, 0, head - 0.04), head, th.Tilt, th.Wide * 0.35, th.Wide * (1 - 0.6 * u * u))
+			show(th.Arc, ragged(Comfort.flash(0.9 * pace * math.min(smooth(u / 0.2), smooth((1 - u) / 0.14))), i * 2.7, flow * 0.6, 0.15))
+		end
+		for _, s in specks do
+			local a = s.Angle + flow * 0.3
+			local at, way = round(a, s.From, 0.3), round(a + math.pi / 2, 0.83 * s.From, s.Rise) - round(a, 0.2 * s.From, 0) -- where it would be, never bent, at the end of its life
+			s.Anchor.CFrame = CFrame.lookAt(at, at + way)
+			s.Emitter.Acceleration = (round(a + 1, core * 0.4, 0.6) - at - way) * 2 / (life * life)
+			s.Emitter.Rate, s.Emitter.Enabled = s.Rate * pace, over < (if warning then 0 else -0.5)
+		end
+		for _, e in flames do e.Rate, e.Enabled = 18 * lit, lit > 0.2 and over < 0 end
 	end)
 end
 
 local function gravity(ctx: Context, center: Vector3, radius: number, duration: number, age: number, warning: boolean)
 	local name = "WuGravityWarning"
-	if Torn and Torn.on() then
-		if warning then Torn.patch(center, Vector3.zAxis, radius, TAU, "Void", workspace:GetServerTimeNow() + duration - age, function(p: Part) ctx.Track(p, ctx.Source) end)
-		else pit(ctx, center, radius, duration, age) end
-		return
-	end
+	if Torn and Torn.on("SovereignWu") then star(ctx, center, radius, duration, age, warning); return end
 	if warning then
 		local root = replaceGroup(ctx, name, duration - age, PART)
 		if not root then return end
@@ -473,6 +583,15 @@ function WuEffects.ready(root: BasePart)
 	if Audio then Audio.preload(SOUNDS) end
 end
 
+local function cracks(root: Part, color: Color3): { Arc }
+	local all = {}
+	for i = 1, CRACKS do
+		all[i] = plate(root, CRACK, color)
+		all[i].Beam.Name = "WuRitualCrack"
+	end
+	return all
+end
+
 local function burning(root: Part, warning: boolean): Floor
 	local floor: Floor = { Beds = {}, Fires = {}, Cracks = {}, Shown = {}, Cell = nil }
 	local function emit(bed: Part, properties: { [string]: any })
@@ -499,11 +618,7 @@ local function burning(root: Part, warning: boolean): Floor
 	emit(floor.Beds[1], { Texture = SMOKE, LightEmission = 0, LightInfluence = 0.4, Rate = if warning then 6 else 24, Color = ColorSequence.new(Color3.fromRGB(30, 20, 24), BLACK),
 		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 7, 2) }), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1),
 			NumberSequenceKeypoint.new(0.25, 0.5), NumberSequenceKeypoint.new(1, 1) }), Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(5, 11), SpreadAngle = Vector2.new(14, 14) })
-	for i = 1, CRACKS do
-		local crack = plate(root, CRACK, Color3.fromRGB(255, 92, 60))
-		crack.Beam.Name = "WuRitualCrack"
-		floor.Cracks[i] = crack
-	end
+	floor.Cracks = cracks(root, Color3.fromRGB(255, 92, 60))
 	return floor
 end
 -- The beds go with the point the camera looks at; the cracks stay where they are in the stone, and a new square opens far off as he moves on. Neither
@@ -539,12 +654,73 @@ local function lay(floor: Floor, center: Vector3, radius: number, heat: number)
 	for i, crack in floor.Cracks do crack.Beam.Transparency = NumberSequence.new(if ready and floor.Shown[i] then 1 - Comfort.flash(0.9 * math.clamp(heat, 0, 1)) else 1) end
 end
 
-local function ritual(ctx: Context, center: Vector3, forward: Vector3, radius: number, duration: number, age: number, warning: boolean)
-	if Torn and Torn.on() then
-		if warning then Torn.patch(center, forward, radius, TAU, "Blood", workspace:GetServerTimeNow() + duration - age, function(p: Part) ctx.Track(p, ctx.Source) end)
-		else pyres(ctx, center, radius, duration, age) end
-		return
+-- Her ritual, torn: gold heats in the stone round him up to the blow, sparks fly up off it (the ground is what hurts, so up is the way out), and then five
+-- fires stand on it at their own height and lean: burnt gold at the foot, rose and violet higher up, dark smoke.
+-- At most: 9 strips, 7 emitters, some 130 particles for the second it burns.
+local function pyres(ctx: Context, center: Vector3, forward: Vector3, radius: number, duration: number, age: number, warning: boolean)
+	local function track(p: Part) ctx.Track(p, ctx.Source) end
+	if warning then Torn.patch(center, forward, radius, TAU, "Eclipse", workspace:GetServerTimeNow() + duration - age, track)
+	else Torn.hold(center, radius, duration - age, "Eclipse", track) end
+	local follows = not warning and takeOver(ctx, "WuRitualWarning")
+	local lifetime = duration - age + (if warning then 1.1 else 0.9)
+	local root = replaceGroup(ctx, if warning then "WuRitualWarning" else "WuRitual", lifetime, if warning then EMBERS else PART)
+	if not root then return end
+	root.Position = center
+	local floor: Floor = { Beds = {}, Fires = {}, Cracks = cracks(root, HER.Burnt), Shown = {}, Cell = nil }
+	for _, crack in floor.Cracks do crack.Beam.ZOffset = 2 end -- over the marked ground's dark, as its own cracks are
+	local function add(e: ParticleEmitter?) if e then table.insert(floor.Fires, e) end end
+	if warning then
+		local bed = part("WuRitualFloor", BLACK, Enum.Material.SmoothPlastic)
+		bed.Size, bed.Parent = Vector3.new(PATCH, 0.2, PATCH), root
+		floor.Beds[1] = bed
+		add(source(ctx, bed, { Texture = SPARK, Color = fade(HER.Cream, HER.Gold, HER.Burnt), LightEmission = Comfort.flash(0.8), Rate = 0, EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(16, 16), Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Lifetime = NumberRange.new(0.5, 1), Speed = NumberRange.new(3, 11), Size = seq({ { 0, 0.5 }, { 0.3, 1.1, 0.5 }, { 1, 0.2 } }), Transparency = seq({ { 0, 1 }, { 0.15, 0.1 }, { 0.6, 0.4 }, { 1, 1 } }) }))
+	else
+		local random = Random.new(math.floor(center.X * 5 + center.Z * 11))
+		-- round the watcher, not strewn over 260 studs of floor, and never close enough to hide a blow
+		local seen = ctx.Camera.CFrame.Position + ctx.Camera.CFrame.LookVector * 14 - center
+		local function burn(host: Attachment, size: number, texture: string, color: ColorSequence, light: number, rate: number, rise: number)
+			add(source(ctx, host, { Texture = texture, Color = color, LightEmission = light, Rate = rate, EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(random:NextNumber(6, 16), random:NextNumber(6, 16)),
+				Orientation = Enum.ParticleOrientation.VelocityParallel, Lifetime = NumberRange.new(0.35, 0.8), Speed = NumberRange.new(size * 2 * rise, size * 4.5 * rise), Acceleration = Vector3.new(random:NextNumber(-9, 9), size, random:NextNumber(-9, 9)), -- each leans its own way
+				Rotation = NumberRange.new(-16, 16), RotSpeed = NumberRange.new(-20, 20), Squash = NumberSequence.new(0.5, 1.4),
+				Size = seq({ { 0, size * 0.4, size * 0.15 }, { 0.35, size, size * 0.3 }, { 1, size * 0.25 } }), Transparency = seq({ { 0, 0.9 }, { 0.15, 0.25 }, { 0.55, 0.45 }, { 1, 1 } }) }))
+		end
+		for i, size in { 6.5, 5, 3.4, 2.4, 1.8 } do
+			local a, r = i * 2.4 + random:NextNumber(-0.6, 0.6), random:NextNumber(19, if size > 4 then 34 else 44)
+			local stands = Vector3.new(seen.X + math.cos(a) * r, 0, seen.Z + math.sin(a) * r)
+			local host = Instance.new("Attachment")
+			host.Position = if stands.Magnitude > radius * 0.95 then stands.Unit * radius * 0.95 else stands
+			host.Parent = root
+			-- the fire's own picture is orange: tinted cream it burns gold, tinted violet it would turn dark red. So what is violet is made of soft cloud.
+			if size > 4 then
+				burn(host, size, FLAME, fade(HER.Cream, HER.Cream, HER.Cream:Lerp(HER.Burnt, 0.5)), Comfort.flash(0.45), 22, 0.8)
+				burn(host, size * 1.1, SMOKE, fade(HER.Rose, HER.Violet, HER.Plum, HER.Night), Comfort.flash(0.3), 14, 1.6)
+			else burn(host, size, SMOKE, fade(HER.Gold, HER.Rose, HER.Violet, HER.Night), Comfort.flash(0.5), 22, 1) end
+		end
 	end
+	lay(floor, center, radius, 0)
+	if not warning and age < 0.5 then -- all 27 damage lands at once: the floor is on fire in that frame
+		for _, fire in floor.Fires do pcall(function() fire:Emit(6) end) end
+	end
+	local shown = -1
+	animate(root, lifetime, function(elapsed)
+		local time = elapsed + age
+		local heat = if warning then math.min(time / duration, 1) ^ 1.4 * 0.85 * (1 - smooth((time - duration - WAITS) / SWELL))
+			else (if follows then 0.85 + 0.15 * smooth(elapsed / 0.35) else smooth(elapsed / 0.35)) * (1 - smooth((time - duration) / 0.6))
+		lay(floor, center, radius, heat)
+		if math.floor(heat * 12) ~= shown then
+			shown = math.floor(heat * 12)
+			for _, crack in floor.Cracks do crack.Beam.Color = ColorSequence.new(HER.Burnt:Lerp(HER.Gold, heat)) end
+		end
+		for _, fire in floor.Fires do
+			if warning then fire.Rate = 38 * heat end
+			fire.Enabled = time < duration - (if warning then 0 else 0.1)
+		end
+	end)
+end
+
+local function ritual(ctx: Context, center: Vector3, forward: Vector3, radius: number, duration: number, age: number, warning: boolean)
+	if Torn and Torn.on("SovereignWu") then pyres(ctx, center, forward, radius, duration, age, warning); return end
 	local previous = findGroup(ctx, "WuRitualWarning")
 	if previous then
 		if not warning then forward = previous.CFrame.LookVector end
@@ -587,47 +763,58 @@ local function ritual(ctx: Context, center: Vector3, forward: Vector3, radius: n
 	end)
 end
 
-local function spearColor(entity: Caster?): (Color3, number)
-	if entity and entity.Model:GetAttribute("AsuraBossPhase") == 2 then return CRIMSON, 3.7 end
+-- A spear's colour and length, and with the new looks the light in its heart: gold in her second form, starlight before.
+local function spearColor(entity: Caster?): (Color3, number, Color3?)
+	local second = entity ~= nil and entity.Model:GetAttribute("AsuraBossPhase") == 2
+	if Torn and Torn.on("SovereignWu") then
+		if second then return HER.Rose:Lerp(HER.Violet, 0.35), 3.7, HER.Core end
+		return HER.Violet, 5.2, HER.Speck
+	end
+	if second then return CRIMSON, 3.7 end
 	return VIOLET, 5.2
 end
 
--- A long thorn instead of a square stick: thickest near the head, drawn out to nothing at both ends, no two alike.
-local function taper(spear: Part, index: number)
+-- The body of a spear, soft and torn: a thorn of light drawn out to nothing, a crooked shred of her violet dragged off it, and loose fire streaming back.
+-- No two alike. The part itself is only the spark in its heart, so that a spear coming straight at the eye still shows a point.
+type Thorn = { Light: Arc, Shred: Arc, Fire: ParticleEmitter? }
+local function thorn(ctx: Context, spear: Part, index: number, color: Color3, heart: Color3, length: number): Thorn
+	local own = index * 0.618034 % 1
+	local aside = if index % 2 == 0 then -1 else 1
 	local mesh = Instance.new("SpecialMesh")
-	mesh.MeshType = Enum.MeshType.Sphere
-	mesh.Scale = Vector3.new(0.8 + index % 3 * 0.25, 0.7 + index % 2 * 0.3, 0.6 + (index * 0.618034 % 1) * 0.6)
+	mesh.MeshType, mesh.Scale, mesh.Offset = Enum.MeshType.Sphere, Vector3.new(1, 0.75, 0.3 + 0.2 * own), Vector3.new(0, 0, -0.2 * length)
 	mesh.Parent = spear
+	local function strand(name: string, picture: string, tint: ColorSequence, light: number, from: Vector3, to: Vector3, bow: number, w0: number, w1: number): Arc
+		local piece = strip(spear, name, picture, tint, light, 0)
+		local function along(turn: number, at: Vector3): CFrame return CFrame.fromMatrix(at, Vector3.new(math.sin(turn), 0, math.cos(turn)), Vector3.yAxis) end
+		piece.Start.CFrame, piece.Finish.CFrame = along(bow, from), along(-bow * 0.6, to)
+		piece.Beam.FaceCamera, piece.Beam.CurveSize0, piece.Beam.CurveSize1, piece.Beam.Width0, piece.Beam.Width1 = true, length * 0.35, length * 0.35, w0, w1
+		return piece
+	end
+	local heavy = 0.7 + own * 0.8
+	return {
+		Light = strand("WuThorn", SPARK, fade(heart, heart, color), 0.9, Vector3.new(0, 0, -0.56 * length), Vector3.new(0.15 * aside, 0.1 * own, 0.5 * length), 0.12 * aside, 2.2 + own, 1.6),
+		Shred = strand("WuShred", STREAK, fade(color, color, HER.Indigo), 0.5, Vector3.new(0, 0, -0.36 * length), Vector3.new((0.3 + 0.4 * own) * aside, 0.5 * own - 0.25, 0.8 * length), -0.5 * aside, 0.5, 1 + own),
+		Fire = source(ctx, spear, { Texture = SMOKE, Color = fade(heart, color, color:Lerp(HER.Indigo, 0.6), HER.Night), LightEmission = Comfort.flash(0.7), Rate = 40, EmissionDirection = Enum.NormalId.Back, SpreadAngle = Vector2.new(24, 24),
+			Orientation = Enum.ParticleOrientation.VelocityParallel, Lifetime = NumberRange.new(0.12, 0.2 + 0.2 * heavy), Speed = NumberRange.new(0.5, 4 * heavy), Rotation = NumberRange.new(-30, 30), Squash = NumberSequence.new(0.6, 1.6),
+			Size = seq({ { 0, 0.6 * heavy, 0.2 }, { 0.3, 1.3 * heavy, 0.4 }, { 1, 0.3 } }), Transparency = seq({ { 0, 0.8 }, { 0.2, 1 - Comfort.flash(0.7) }, { 1, 1 } }) }),
+	}
 end
-
--- The body of a spear is dark fire streaming back off that thorn, each with its own weight and pace.
-local function burning(spear: Part, index: number, color: Color3)
-	local heavy = 0.7 + (index * 0.618034 % 1) * 0.8
-	local e = Instance.new("ParticleEmitter")
-	e.Texture, e.Color = FLAME, ColorSequence.new({ ColorSequenceKeypoint.new(0, color:Lerp(Color3.new(1, 1, 1), 0.35)), ColorSequenceKeypoint.new(0.35, color), ColorSequenceKeypoint.new(1, color:Lerp(BLACK, 0.8)) })
-	e.LightEmission, e.LightInfluence, e.Rate = Comfort.flash(0.7), 0, 52
-	e.Lifetime, e.Speed, e.EmissionDirection, e.SpreadAngle = NumberRange.new(0.12, 0.2 + 0.2 * heavy), NumberRange.new(0.5, 4 * heavy), Enum.NormalId.Back, Vector2.new(28, 28)
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9 * heavy, 0.3), NumberSequenceKeypoint.new(0.3, 1.6 * heavy, 0.5), NumberSequenceKeypoint.new(1, 0.4) })
-	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(0.2, 1 - Comfort.flash(0.75)), NumberSequenceKeypoint.new(1, 1) })
-	e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-120, 120)
-	e.Parent = spear
+local function kindle(body: Thorn, o: number, seed: number, time: number)
+	show(body.Light, thinned(o))
+	show(body.Shred, ragged(o, seed * 4.7, time * 1.5, 0.1))
 end
 
 local function gather(ctx: Context, entity: Caster?, cast: Vector3, forward: Vector3, duration: number, age: number)
 	local sourceRoot = if entity then entity.Root else nil
-	local new = Torn and Torn.on()
 	local root = replaceGroup(ctx, "WuSpearGather", duration - age, { Parts = 6, Emitters = 0, Lights = 0 })
 	if not root then return end
-	local color, length = spearColor(entity)
+	local color, length, heart = spearColor(entity)
 	local chest = if entity then entity.Model:FindFirstChild("Spine2", true) else nil
-	local silhouettes = {}
+	local silhouettes, bodies = {}, {}
 	for i = 1, 5 do
-		local spear = part("WuSpearSilhouette", color, Enum.Material.Neon)
+		local spear = part("WuSpearSilhouette", heart or color, Enum.Material.Neon)
 		spear.Size, spear.Parent = Vector3.new(0.14, 0.14, length * 0.86), root
-		if new then
-			taper(spear, i)
-			if WuEffects.plan(usage(ctx), 1, FLAMES) == 1 then burning(spear, i, color) end
-		end
+		if heart then bodies[i] = thorn(ctx, spear, i, color, heart, length * 0.86) end
 		silhouettes[i] = spear
 	end
 	animate(root, duration - age, function(elapsed)
@@ -639,11 +826,18 @@ local function gather(ctx: Context, entity: Caster?, cast: Vector3, forward: Vec
 		local progress = (elapsed + age) / duration
 		for i, spear in silhouettes do
 			local offset = WuEffects.spearGatherOffset(i, progress)
-			if new then offset += Vector3.new(math.sin(i * 4.1) * 0.7, math.sin(i * 2.4) * 1.1, 0) * (1 - 0.6 * progress) end -- held at odd heights, drawn level as they are let go
+			local pitch, yaw = 0, (3 - i) * math.rad(5)
+			if heart then -- held at odd heights and angles, drawn level as they are let go
+				offset += Vector3.new(math.sin(i * 4.1) * 0.7, math.sin(i * 2.4) * 1.1, 0) * (1 - 0.6 * progress)
+				local loose = 1 - 0.8 * WuEffects.drawProgress(progress)
+				pitch, yaw = math.sin(i * 3.3 + 0.6) * 0.34 * loose, yaw + math.sin(i * 1.7) * 0.22 * loose
+			end
 			local position = frame:PointToWorldSpace(offset)
-			local aim = (frame * CFrame.Angles(0, (3 - i) * math.rad(5), 0)).LookVector
+			local aim = (frame * CFrame.Angles(pitch, yaw, 0)).LookVector
+			local seen = WuEffects.drawProgress(progress * 2)
 			spear.CFrame = CFrame.lookAt(position, position + aim)
-			spear.Transparency = 1 - Comfort.flash(0.44 * WuEffects.drawProgress(progress * 2))
+			spear.Transparency = 1 - Comfort.flash(0.44 * seen)
+			if bodies[i] then kindle(bodies[i], Comfort.flash(0.85 * seen), i, elapsed) end
 		end
 	end)
 end
@@ -676,8 +870,8 @@ local function projectile(ctx: Context, cue: Cue, origin: Vector3, entity: Caste
 	local used = usage(ctx)
 	if WuEffects.plan(used, 1, PART) == 0 then return end
 	local lit = data.index == 1 and WuEffects.plan(used, 1, { Parts = 1, Emitters = 0, Lights = 1 }) == 1
-	local color, length = spearColor(entity)
-	local spear = part(name, color, Enum.Material.Neon)
+	local color, length, heart = spearColor(entity)
+	local spear = part(name, heart or color, Enum.Material.Neon)
 	local toward = if target then target.Position - origin else Vector3.zero
 	local direction = if toward.Magnitude > 0.001 then toward.Unit
 		elseif entity and entity.Root then entity.Root.CFrame.LookVector else -Vector3.zAxis
@@ -686,14 +880,14 @@ local function projectile(ctx: Context, cue: Cue, origin: Vector3, entity: Caste
 	a.Position, b.Position = Vector3.new(0, 0.14, length / 2), Vector3.new(0, -0.14, length / 2)
 	a.Parent, b.Parent = spear, spear
 	local trail = Instance.new("Trail")
-	if Torn and Torn.on() then
-		taper(spear, data.index)
-		if WuEffects.plan(used, 1, { Parts = 1, Emitters = 1, Lights = 0 }) == 1 then burning(spear, data.index, color) end
+	local body: Thorn? = nil
+	if heart then
+		body = thorn(ctx, spear, data.index, color, heart, length)
 		a.Position, b.Position = Vector3.new(0, 0.34, length * 0.3), Vector3.new(0, -0.22, length * 0.3)
 		trail.Texture, trail.TextureMode = STREAK, Enum.TextureMode.Stretch
 	end
 	trail.Attachment0, trail.Attachment1, trail.Lifetime, trail.FaceCamera = a, b, TRAIL_LIFE, true
-	local tail = if length < 4 then Color3.fromRGB(82, 7, 25) else Color3.fromRGB(83, 142, 124)
+	local tail = if heart then HER.Indigo elseif length < 4 then Color3.fromRGB(82, 7, 25) else Color3.fromRGB(83, 142, 124)
 	trail.Color = ColorSequence.new(color, tail)
 	trail.LightEmission, trail.LightInfluence, trail.MinLength = Comfort.flash(0.55), 0, 0.04
 	trail.Transparency, trail.WidthScale = NumberSequence.new(1 - Comfort.flash(0.65), 1), NumberSequence.new(1, 0)
@@ -706,7 +900,6 @@ local function projectile(ctx: Context, cue: Cue, origin: Vector3, entity: Caste
 	end
 	local motion: Flight = { From = origin, To = origin, Direction = direction, At = now, Hit = data.state == "hit" }
 	flights[spear] = motion
-	local fire = spear:FindFirstChildOfClass("ParticleEmitter")
 	spear.Parent = volley
 	spear.Destroying:Connect(function() flights[spear] = nil end)
 	-- The tracked volley owns the flight deadline. Stale samples can expire a spear sooner.
@@ -718,8 +911,11 @@ local function projectile(ctx: Context, cue: Cue, origin: Vector3, entity: Caste
 		local position = motion.From:Lerp(motion.To, math.min(1, elapsed / SPEAR_SAMPLE))
 		spear.CFrame = CFrame.lookAt(position, position + motion.Direction)
 		spear.Transparency = 1 - Comfort.flash(0.88 * opacity)
-		trail.Enabled = elapsed < fade + SPEAR_SAMPLE
-		if fire then fire.Enabled = elapsed < fade end
+		trail.Enabled = elapsed < fade + SPEAR_SAMPLE and (not body or arrived(STREAK))
+		if body then
+			kindle(body, Comfort.flash(0.95 * opacity), data.index, os.clock())
+			if body.Fire then body.Fire.Enabled = elapsed < fade end
+		end
 		if light then light.Brightness = Comfort.flash(0.36 * opacity) end
 	end)
 end

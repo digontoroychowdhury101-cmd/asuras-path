@@ -1,9 +1,10 @@
 --!nonstrict
--- Photosensitivity guards for the skill screen effects, offline. ImpactFrame's grades and impact frame
--- and SkillFx's flash cue and lightning run for real on the Roblox shim, with a virtual clock and a
--- TweenService that records and interpolates. Luminance comes from a display-space model, not a render:
--- paired Studio captures (brightest and darkest arenas, Celestial Negative, a skill that calls
--- SkillFx.flash) are separate.
+-- Flashes and grades of the skill screen effects, offline. The rule since 25 Dec 2026, no flash limit: nothing caps how
+-- bright an effect may be or how fast it may come; at most three large flashes in any one second, all effects together (section P).
+-- What the other sections hold still is the look of particular quiet things made before that day (the old shows' faint ink pictures, bell
+-- calls, threat marks, slow grades). They are pictures of those things, not a rule for new ones: change the look, change its line here.
+-- ImpactFrame's grades and SkillFx's flash cue and lightning run for real on the Roblox shim, with a virtual clock and a TweenService that
+-- records and interpolates. Luminance comes from a display-space model, not a render.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox") :: any
@@ -22,14 +23,14 @@ local PATHS = {
 	BlazingSun = "src/client/Controllers/BlazingSunShow.luau",
 	Supernova = "src/client/Controllers/SupernovaShow.luau",
 }
-local CAP = 0.05 -- flash-tier limit on effect-attributable luminance change at one pixel
+local CAP = 0.05 -- the strength the old shows' faint pictures share
 local MOOD_CAP = 0.55 -- mood-tier limit on slow, non-reversing scene colour grades
 local MOOD_RAMP = 0.40 -- shortest ramp in seconds for any mood-tier transition
 local MOOD_HOLD = 1.0 -- shortest hold in seconds before a mood grade may reverse direction
 local MOOD_RED = 0.75 -- ceiling on neutral/daylight linearised red ratio
-local RATE = 1 / 3 -- shortest transition: nothing on screen changes more than three times a second
+local RATE = 1 / 3 -- the shortest ramp of those quiet things
 local STEEP = 2.4 / 1.055 -- steepest sRGB rise of relative luminance per unit of display value
-local OVERLAY = CAP / STEEP -- most stacked opacity a dark screen layer may reach, even over white
+local OVERLAY = CAP / STEEP -- the most stacked opacity one of their dark layers has
 local VIEW = roblox.Vector2.new(1920, 1080)
 local WHITE = roblox.Color3.new(1, 1, 1)
 local rgb = roblox.Color3.fromRGB
@@ -445,34 +446,31 @@ local function isNeutral(cc): boolean
 end
 
 -------------------------------------------------------------------------------------------------
--- P. The shared budget in EffectsPreference
+-- P. Flashes and slow grades in EffectsPreference
 -------------------------------------------------------------------------------------------------
 
-section("P budget", function()
-	check("P-01 the shared luminance cap is 0.05", Effects.LuminanceCap == CAP, Effects.LuminanceCap)
-	check("P-02 no transition is shorter than a third of a second", type(Effects.MinRamp) == "number" and Effects.MinRamp >= RATE, Effects.MinRamp)
-	local seed, worstRatio = 17, 0
-	local function rand(): number
-		seed = (seed * 48271) % 2147483647
-		return seed / 2147483647
+section("P flashes", function()
+	-- Whoever asks, however bright: three yeses in any one second, whichever effect was first.
+	local yes = {}
+	for n = 0, 59 do -- somebody asks thirty times a second for two seconds
+		now += 1 / 30
+		if Effects.mayFlash() then table.insert(yes, now) end
 	end
-	for _ = 1, 40 do
-		local g = { Brightness = rand() * 0.06 - 0.03, Contrast = rand() * 0.1 - 0.05, Saturation = rand() * 0.2 - 0.1,
-			TintColor = roblox.Color3.new(1 - rand() * 0.03, 1 - rand() * 0.03, 1 - rand() * 0.03) }
-		worstRatio = math.max(worstRatio, worstGrade({ g }) / Effects.gradeAmplitude(g))
+	local most = 0
+	for i in yes do
+		local n = 0
+		for k = i, #yes do if yes[k] - yes[i] < 1 - EPS then n += 1 end end
+		most = math.max(most, n)
 	end
-	for name, g in Stage.Grades do
-		local amplitude = Effects.gradeAmplitude(g)
-		if amplitude > 0 then worstRatio = math.max(worstRatio, worstGrade({ g }) / amplitude) end
-		if name == "Neutral" then check("P-03 a neutral grade costs nothing", amplitude == 0) end
-	end
-	check("P-04 a grade's amplitude never understates its modelled luminance change", worstRatio <= 1 + EPS, string.format("%.3f", worstRatio))
+	check("P-01 at most three large flashes in any one second, all effects together", Effects.FlashesASecond == 3 and most == 3 and #yes == 6, most .. " of " .. #yes)
+	now += 1.1
+	check("P-02 and a second later the next three may come", Effects.mayFlash() and Effects.mayFlash() and Effects.mayFlash() and not Effects.mayFlash())
+	now += 1.1
 	check("P-05 reduced flashes keeps a share, not none", Effects.flash(1) == 1 and FLOOR > 0 and FLOOR < 1)
 	check("P-06 mood tier constants are configured safely", Effects.MoodLuminanceCap == MOOD_CAP
 		and type(Effects.MoodMinRamp) == "number" and Effects.MoodMinRamp >= MOOD_RAMP
 		and type(Effects.MoodMinHold) == "number" and Effects.MoodMinHold >= MOOD_HOLD
-		and type(Effects.MoodRedCeiling) == "number" and Effects.MoodRedCeiling <= MOOD_RED
-		and type(Effects.MinRecut) == "number" and Effects.MinRecut >= RATE)
+		and type(Effects.MoodRedCeiling) == "number" and Effects.MoodRedCeiling <= MOOD_RED)
 	local moodOk = type(Effects.moodDelta) == "function"
 	if moodOk then
 		local td, tr = Effects.moodDelta(Stage.Grades.TealVoid)
@@ -483,7 +481,7 @@ section("P budget", function()
 end)
 
 -------------------------------------------------------------------------------------------------
--- A. Global grades: Screen.grade, settle and pulse
+-- A. Global grades: Screen.grade and settle
 -------------------------------------------------------------------------------------------------
 
 section("A grades", function()
@@ -543,38 +541,6 @@ section("A grades", function()
 	end
 	check("A-05 reduced flashes scales brightness, contrast, saturation and tint alike", scaledAll,
 		string.format("B %.2f C %.2f S %.2f T %.2f", ratio("Brightness"), ratio("Contrast"), ratio("Saturation"), ratio("TintColor")))
-
-	-- A pulse eases in, holds and eases out: no channel is ever set directly.
-	do
-		local t = Kit.trove()
-		local grade = Screen.grade(t)
-		local w, tw = #writes, #tweens
-		local peak = 0
-		Screen.pulse(t, grade, Stage.Grades.White, 0.2, 0.1)
-		advance(2, function() peak = math.max(peak, screenDelta()) end, 1 / 30)
-		local moves = tweensOn(grade, tw)
-		check("A-06 pulse never snaps a channel", channelWrites(grade, w) == 0)
-		check("A-07 pulse eases in and out over at least a third of a second each", #moves >= 2 and allAtLeast(moves, RATE) and allSmooth(moves), #moves)
-		check("A-08 pulse returns to neutral within the cap", isNeutral(grade) and peak <= CAP + EPS and peak > 0, string.format("%.4f", peak))
-		flush(t)
-	end
-
-	-- Overlap: two casts' pulses at once, then a third while the first fades, never stack past the cap.
-	do
-		local ta, tb = Kit.trove(), Kit.trove()
-		local a, b = Screen.grade(ta), Screen.grade(tb)
-		local peak = 0
-		local function sample() peak = math.max(peak, screenDelta()) end
-		Screen.pulse(ta, a, Stage.Grades.White, 0.3, 0.4)
-		advance(0.1, sample, 1 / 30)
-		Screen.pulse(tb, b, Stage.Grades.White, 0.3, 0.4)
-		advance(0.8, sample, 1 / 30)
-		Screen.pulse(tb, b, Stage.Grades.Duotone, 0.2, 0.2)
-		advance(2, sample, 1 / 30)
-		check("A-09 two overlapping pulses never exceed the cap", peak <= CAP + EPS, string.format("%.4f", peak))
-		flush(ta)
-		flush(tb)
-	end
 
 	-- Overlapping settles across two grades, one interrupted mid-move.
 	do
@@ -661,20 +627,6 @@ section("A grades", function()
 		flush(t)
 	end
 
-	-- A-15: Finding 13 (flash tier) switching directly from brightening pulse to darkening pulse cannot swing > LuminanceCap.
-	do
-		local t = Kit.trove()
-		local grade = Screen.grade(t)
-		Screen.pulse(t, grade, Stage.Grades.White, 1.0, 0.4)
-		advance(0.4)
-		local before = liveGrades()
-		local peakStep = 0
-		Screen.pulse(t, grade, { Brightness = -0.5, Contrast = 0, Saturation = 0, TintColor = WHITE }, 0.5, 0.4)
-		advance(0.4, function() peakStep = math.max(peakStep, worstStep(before, liveGrades())) end, 1 / 30)
-		check("A-15 flash pulse measures step from current values and never swings past LuminanceCap", peakStep <= CAP + EPS, string.format("%.4f", peakStep))
-		flush(t)
-	end
-
 	-- A-16: Finding 13 (mood tier) switching directly from brightening settle to darkening settle cannot swing > MoodLuminanceCap.
 	do
 		local t = Kit.trove()
@@ -688,224 +640,6 @@ section("A grades", function()
 		advance(0.6, function() peakStep = math.max(peakStep, worstStep(before, liveGrades())) end, 1 / 30)
 		check("A-16 mood settle measures step from current values and never swings past MoodLuminanceCap", beforeDelta >= 0.45 and peakStep <= MOOD_CAP + EPS,
 			string.format("before=%.4f step=%.4f", beforeDelta, peakStep))
-		flush(t)
-	end
-end)
-
--------------------------------------------------------------------------------------------------
--- B. The impact frame: Screen.frame
--------------------------------------------------------------------------------------------------
-
-local function absSize(o): (number, number)
-	if o.ClassName == "ScreenGui" or o.Parent == nil then return VIEW.X, VIEW.Y end
-	local pw, ph = absSize(o.Parent)
-	local s = o.Size
-	local w, h = s.X.Scale * pw + s.X.Offset, s.Y.Scale * ph + s.Y.Offset
-	local aspect = o:FindFirstChildOfClass("UIAspectRatioConstraint")
-	if aspect then
-		local ratio = aspect.AspectRatio or 1
-		if aspect.DominantAxis == roblox.Enum.DominantAxis.Height then w = h * ratio else h = w / ratio end
-	end
-	return w, h
-end
-local function transparencyOf(o): number
-	if o.ClassName == "ViewportFrame" then return math.min(o.BackgroundTransparency, o.ImageTransparency) end
-	return o.BackgroundTransparency
-end
-local TRANSPARENCY = { BackgroundTransparency = true, ImageTransparency = true }
-local GEOMETRY = { Size = true, Position = true, Rotation = true }
-
--- Runs one frame and records every layer's opacity, colour, writes and tweens until it is gone.
-local function runFrame(palette: string, reduced: boolean, seconds: number, interrupt: number?)
-	Effects.set({ ReducedFlashes = reduced })
-	local trove = Kit.trove()
-	local c0, tw0 = #created, #tweens
-	Screen.frame(trove, character(), seconds, Screen.Palettes[palette])
-	local built = #writes
-	local gui = nil
-	for i = c0 + 1, #created do
-		if created[i].Instance.ClassName == "ScreenGui" then gui = created[i].Instance end
-	end
-	local layers = {}
-	if gui then
-		for _, d in gui:GetDescendants() do
-			if d:IsA("GuiObject") or d.ClassName == "ViewportFrame" then
-				local w, h = absSize(d)
-				table.insert(layers, { Instance = d, Area = math.min(1, (w * h) / (VIEW.X * VIEW.Y)), Covers = w >= VIEW.X * 0.95 and h >= VIEW.Y * 0.95,
-					Initial = transparencyOf(d), MinBack = d.BackgroundTransparency,
-					MinImage = if d.ClassName == "ViewportFrame" then d.ImageTransparency else 1 })
-			end
-		end
-	end
-	local function sample()
-		for _, l in layers do
-			l.MinBack = math.min(l.MinBack, l.Instance.BackgroundTransparency)
-			if l.Instance.ClassName == "ViewportFrame" then l.MinImage = math.min(l.MinImage, l.Instance.ImageTransparency) end
-		end
-	end
-	local cleanedAt, wClean, twClean, presentAfterClean = nil, nil, nil, nil
-	if interrupt then
-		advance(interrupt, sample)
-		cleanedAt, wClean, twClean = now, #writes, #tweens
-		Kit.clean(trove)
-		presentAfterClean = gui ~= nil and gui.Parent ~= nil
-	end
-	advance(seconds + 2, sample)
-	for _, l in layers do
-		l.BackPeak, l.ImagePeak = 1 - l.MinBack, 1 - l.MinImage
-		l.Peak = math.max(l.BackPeak, l.ImagePeak)
-		l.Final = transparencyOf(l.Instance)
-	end
-	Effects.set({ ReducedFlashes = false })
-	local result = { Gui = gui, Layers = layers, Built = built, Tweens = tw0, Trove = trove, CleanedAt = cleanedAt,
-		WritesAtClean = wClean, TweensAtClean = twClean, PresentAfterClean = presentAfterClean, Gone = gui == nil or gui.Parent == nil }
-	flush(trove)
-	return result
-end
-
-section("B frame", function()
-	local runs = {}
-	for _, palette in { "Fire", "FireNegative", "Celestial", "CelestialNegative" } do
-		for _, reduced in { false, true } do
-			local run = runFrame(palette, reduced, 0.5)
-			runs[palette .. (if reduced then "/reduced" else "")] = run
-			local label = palette .. (if reduced then " (reduced flashes)" else "")
-			check("B-00 " .. label .. " frame builds its discs, lines and silhouettes", run.Gui ~= nil and #run.Layers >= 50, #run.Layers)
-
-			local coverOk, opaqueOk, whiteOk, inkOk = true, true, true, true
-			local largeSum, smallMax = 0, 0
-			for _, l in run.Layers do
-				local o = l.Instance
-				if l.Covers and l.BackPeak > OVERLAY + EPS then coverOk = false end
-				if l.Peak >= 0.5 then opaqueOk = false end
-				if l.BackPeak > 1e-4 then
-					local c = o.BackgroundColor3
-					if math.min(c.R, c.G, c.B) >= 0.9 then whiteOk = false end
-					if luminance(c) > 0.06 then inkOk = false end
-				end
-				if l.ImagePeak > 1e-4 and luminance(o.ImageColor3) > 0.06 then inkOk = false end
-				if l.Area > 0.01 then largeSum += l.Peak else smallMax = math.max(smallMax, l.Peak) end
-			end
-			check("B-01 " .. label .. ": no full-viewport layer is drawn above a faint ink wash", coverOk)
-			check("B-02 " .. label .. ": no layer is opaque", opaqueOk)
-			check("B-03 " .. label .. ": no visible background is white", whiteOk)
-			check("B-04 " .. label .. ": every drawn colour is ink-dark", inkOk)
-			-- Large layers can all stack on one pixel; thin lines cross each other only where they fade out.
-			local stack = largeSum + smallMax
-			check("B-05 " .. label .. ": the stacked layers stay within the cap even over white", STEEP * stack <= CAP + EPS, string.format("%.4f", STEEP * stack))
-
-			local geometry, times = 0, {}
-			for i = run.Built + 1, #writes do
-				local w = writes[i]
-				for _, l in run.Layers do
-					if l.Instance == w.Instance and GEOMETRY[w.Property] then
-						geometry += 1
-						if times[#times] ~= w.At then table.insert(times, w.At) end
-						break
-					end
-				end
-			end
-			local burst = 0
-			for i = 1, #times do
-				local n = 0
-				for j = i, #times do
-					if times[j] - times[i] < 1 then n += 1 end
-				end
-				burst = math.max(burst, n)
-			end
-			check("B-06 " .. label .. ": no loop rebuilds the pattern once it is built", geometry == 0, geometry)
-			check("B-07 " .. label .. ": the pattern changes at most three times in any second", burst <= 3, burst)
-
-			local startsClear, endsClear, tweenOnly, slow, timing, oneEnvelope = true, true, true, true, nil, true
-			for _, l in run.Layers do
-				if l.Peak > 1e-4 then
-					if math.abs(l.Initial - 1) > EPS then startsClear = false end
-					if math.abs(l.Final - 1) > EPS then endsClear = false end
-					local mine = {}
-					for i = run.Tweens + 1, #tweens do
-						local t = tweens[i]
-						if t.Instance == l.Instance then
-							for prop in t.Goal do
-								if TRANSPARENCY[prop] then table.insert(mine, string.format("%.3f/%.3f", t.Created, t.Time)); break end
-							end
-							if t.Time < RATE - 1e-9 or not (t.Style and SMOOTH[t.Style.Name]) then slow = false end
-						end
-					end
-					local signature = table.concat(mine, ",")
-					if timing == nil then timing = signature elseif timing ~= signature then oneEnvelope = false end
-					for i = run.Built + 1, #writes do
-						local w = writes[i]
-						if w.Instance == l.Instance and TRANSPARENCY[w.Property] then tweenOnly = false end
-					end
-				end
-			end
-			check("B-08 " .. label .. ": every layer starts and ends fully clear", startsClear and endsClear)
-			check("B-09 " .. label .. ": layers fade only through eased tweens of at least a third of a second", tweenOnly and slow)
-			check("B-10 " .. label .. ": all layers ride one envelope", oneEnvelope and timing ~= nil and timing ~= "")
-			check("B-11 " .. label .. ": the frame is removed when its envelope ends", run.Gone)
-		end
-	end
-	for _, palette in { "Fire", "FireNegative", "Celestial", "CelestialNegative" } do
-		local full, calm = runs[palette], runs[palette .. "/reduced"]
-		local same = #full.Layers == #calm.Layers and #full.Layers > 0
-		for i, l in full.Layers do
-			local r = calm.Layers[i]
-			if same and l.Peak > 1e-6 and (not r or math.abs(r.Peak / l.Peak - FLOOR) > 1e-3) then same = false end
-		end
-		check("B-12 " .. palette .. ": reduced flashes scales every layer by the same share", same)
-	end
-
-	-- Interrupted mid-envelope: the layers ease out, then the frame goes.
-	do
-		local run = runFrame("CelestialNegative", false, 1.2, 0.3)
-		local eased, direct = true, false
-		for _, l in run.Layers do
-			if l.Peak > 1e-4 then
-				local outs = 0
-				for i = run.TweensAtClean + 1, #tweens do
-					local t = tweens[i]
-					if t.Instance == l.Instance and (t.Goal.BackgroundTransparency == 1 or t.Goal.ImageTransparency == 1) and t.Time >= RATE - 1e-9 then outs += 1 end
-				end
-				if outs == 0 then eased = false end
-				for i = run.WritesAtClean + 1, #writes do
-					local w = writes[i]
-					if w.Instance == l.Instance and TRANSPARENCY[w.Property] then direct = true end
-				end
-			end
-		end
-		check("B-13 an interrupted frame eases out before it is removed", run.PresentAfterClean and eased and not direct and run.Gone)
-	end
-
-	-- B-14 split: flash pulse and frame still share LuminanceCap (0.05), while a mood settle and
-	-- frame keep separate tier budgets (mood <= 0.55, frame <= 0.05).
-	do
-		local t = Kit.trove()
-		local grade = Screen.grade(t)
-		Screen.pulse(t, grade, Stage.Grades.White, 1, 0.4)
-		advance(0.4)
-		local base = screenDelta()
-		local run = runFrame("Celestial", false, 0.5)
-		local stack = 0
-		for _, l in run.Layers do stack += l.Peak end
-		check("B-14a a frame on top of a full flash pulse stays within the shared flash cap", base + STEEP * stack <= CAP + EPS,
-			string.format("%.4f + %.4f", base, STEEP * stack))
-		flush(t)
-	end
-	do
-		local t = Kit.trove()
-		local grade = Screen.grade(t)
-		Screen.settle(t, grade, Stage.Grades.White, 0)
-		advance(1)
-		local base = screenDelta()
-		local run = runFrame("Celestial", false, 0.5)
-		local largeSum, smallMax = 0, 0
-		for _, l in run.Layers do
-			if l.Area > 0.01 then largeSum += l.Peak else smallMax = math.max(smallMax, l.Peak) end
-		end
-		local frameStack = largeSum + smallMax
-		check("B-14b a frame on top of a mood settle keeps mood <= 0.55 and frame <= 0.05",
-			base <= MOOD_CAP + EPS and base >= 0.45 and STEEP * frameStack <= CAP + EPS and frameStack > 0,
-			string.format("mood=%.4f frame=%.4f", base, STEEP * frameStack))
 		flush(t)
 	end
 end)
@@ -964,29 +698,6 @@ section("C flash", function()
 		end
 	end
 	Effects.set({ ReducedFlashes = false })
-	-- C-06: Finding 14 — Fx.flash reserves from ImpactFrame's flash budget so it cannot stack past LuminanceCap.
-	do
-		local ta, tb = Kit.trove(), Kit.trove()
-		local grade = Screen.grade(ta)
-		Screen.pulse(ta, grade, Stage.Grades.White, 1.0, 0.4)
-		advance(0.1)
-		local folder = roblox.Instance.new("Folder")
-		local c0 = #created
-		Fx.flash(tb, folder, roblox.Vector3.new(0, 5, 0), rgb(255, 150, 40), 26, 0.6)
-		local parts = {}
-		for i = c0 + 1, #created do
-			local o = created[i].Instance
-			if o:IsA("BasePart") then table.insert(parts, { Instance = o, Min = o.Transparency }) end
-		end
-		advance(1.5, function()
-			for _, p in parts do p.Min = math.min(p.Min, p.Instance.Transparency) end
-		end)
-		local peak = 0
-		for _, p in parts do peak = math.max(peak, 1 - p.Min) end
-		check("C-06 Fx.flash honours remaining flash room when a pulse already holds LuminanceCap", peak <= EPS, string.format("peak=%.4f", peak))
-		flush(ta)
-		flush(tb)
-	end
 end)
 
 -------------------------------------------------------------------------------------------------
@@ -1107,9 +818,7 @@ section("E callers", function()
 	local frameSource, fxSource = fs.readFile(PATHS.Screen), fs.readFile(PATHS.Fx)
 	local signatures = {
 		{ frameSource, "Screen", "grade", "function Screen.grade(", { "trove" } },
-		{ frameSource, "Screen", "pulse", "function Screen.pulse(", { "trove", "cc", "goal", "hold", "fade" } },
 		{ frameSource, "Screen", "settle", "function Screen.settle(", { "trove", "cc", "goal", "seconds" } },
-		{ frameSource, "Screen", "frame", "function Screen.frame(", { "trove", "model", "seconds", "palette" } },
 		{ frameSource, "Screen", "silhouette", "local function silhouette(", { "parent", "model", "view", "fov", "tint", "scale", "z", "flat" } },
 		{ fxSource, "Fx", "sigil", "function Fx.sigil(", { "trove", "parent", "at", "radius", "outer", "inner", "grow" } },
 		{ fxSource, "Fx", "fade", "function Fx.fade(", { "trove", "model", "seconds" } },
@@ -1134,18 +843,9 @@ section("E callers", function()
 		check("E-01 " .. sig[2] .. "." .. sig[3] .. " keeps its parameters", table.concat(names, ",") == table.concat(sig[5], ","), table.concat(names, ","))
 		arity[sig[2]][sig[3]] = { required, #found }
 	end
-	check("E-02 the public names are still exported", type(Screen.grade) == "function" and type(Screen.pulse) == "function"
-		and type(Screen.settle) == "function" and type(Screen.frame) == "function" and type(Screen.silhouette) == "function"
-		and type(Fx.flash) == "function" and type(Fx.flat) == "function" and typeof(Screen.Ink) == "Color3"
-		and typeof(Screen.Yellow) == "Color3" and typeof(Screen.Pale) == "Color3")
-	local palettesOk = true
-	for _, name in { "Fire", "FireNegative", "Celestial", "CelestialNegative" } do
-		local p = Screen.Palettes[name]
-		if not p or typeof(p.Back) ~= "Color3" or #p.Rings ~= 3 or typeof(p.Lines) ~= "Color3" or typeof(p.Body) ~= "Color3" or typeof(p.Rim) ~= "Color3" then
-			palettesOk = false
-		end
-	end
-	check("E-03 the four palettes keep their fields", palettesOk)
+	check("E-02 the public names are still exported", type(Screen.grade) == "function"
+		and type(Screen.settle) == "function" and type(Screen.reserve) == "function" and type(Screen.silhouette) == "function"
+		and type(Fx.flash) == "function" and type(Fx.flat) == "function")
 
 	-- Every call site in src, through whatever name it requires the module by.
 	local files = {}
@@ -1186,6 +886,20 @@ end)
 -------------------------------------------------------------------------------------------------
 -- F. Showcase screen controllers (Defects 1-15 in section 4.4 and BlazingSunShow chest light)
 -------------------------------------------------------------------------------------------------
+
+local GEOMETRY = { Size = true, Position = true, Rotation = true }
+local function absSize(o): (number, number)
+	if o.ClassName == "ScreenGui" or o.Parent == nil then return VIEW.X, VIEW.Y end
+	local pw, ph = absSize(o.Parent)
+	local s = o.Size
+	local w, h = s.X.Scale * pw + s.X.Offset, s.Y.Scale * ph + s.Y.Offset
+	local aspect = o:FindFirstChildOfClass("UIAspectRatioConstraint")
+	if aspect then
+		local ratio = aspect.AspectRatio or 1
+		if aspect.DominantAxis == roblox.Enum.DominantAxis.Height then w = h * ratio else h = w / ratio end
+	end
+	return w, h
+end
 
 -- Runs a 2D ScreenGui overlay builder, returning its layers, peak opacities, colours, recut burst,
 -- and tween timing until teardown.

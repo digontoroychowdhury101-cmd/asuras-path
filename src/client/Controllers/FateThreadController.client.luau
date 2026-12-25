@@ -9,8 +9,9 @@
 -- It hangs in the air, not on the road (orchestrator, 18 Dec: the widened line read as white road tape): hip high, each
 -- span's sag breathing, the points drifting slowly like a thread in a draught, tied still at the player, thin with a
 -- soft glow, fading in from the player and out at the far end.
--- New look (Workspace AsuraNewHitLooks, off): it still read as white tape, so the core and its soft layer become two fine
--- strands of uneven thickness that part and cross as they hang, and light runs along them instead of lying on all of it.
+-- It still read as white tape with a grey border close up (film 309, 24 Dec), so the core and its soft layer are two fine
+-- strands of uneven thickness that part and cross as they hang, light runs along them instead of lying on all of it, and near
+-- the player they are thinnest and faintest. Off until it is filmed and rated: Workspace.AsuraTwistedThread = true shows it.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,7 +32,7 @@ local SAG = 0.4 -- studs each span hangs at its middle, breathing 0.15 either wa
 local DRIFT = 0.7 -- studs the points wander in the air, none at the player
 local CALM = 3 -- seconds after a lock-on ends before the thread returns
 
-local twisted = Workspace:GetAttribute("AsuraNewHitLooks") == true
+local twisted = Workspace:GetAttribute("AsuraTwistedThread") == true
 local lit: { number } = {} -- the twisted look: how bright each point may be
 -- A strand's brightness at point i: mostly dim, with a gleam that wanders along it and never repeats at an even beat.
 local function gleam(i: number, t: number, strand: number): number
@@ -68,10 +69,12 @@ for i = 1, POINTS do
 		g.Width0, g.Width1, g.LightEmission, g.LightInfluence = WIDTH * 5, WIDTH * 5, 1, 0 -- the opening thread's soft layer
 		if twisted then
 			for n, beam in { b, g } do
-				beam.Texture, beam.TextureMode, beam.TextureLength = "rbxassetid://139546609674187", Enum.TextureMode.Stretch, 1 -- soft-edged
+				beam.Texture, beam.TextureMode, beam.TextureLength, beam.TextureSpeed = "rbxassetid://139546609674187", Enum.TextureMode.Stretch, 1, 0 -- it stands still; soft-edged
 				beam.LightEmission, beam.LightInfluence = 0.7, 0
-				beam.Width0 = WIDTH * (1.1 + 1.6 * math.abs(math.noise((i - 1) * 0.37, n * 5.1))) * (if n == 1 then 1.3 else 0.8)
-				beam.Width1 = WIDTH * (1.1 + 1.6 * math.abs(math.noise(i * 0.37, n * 5.1))) * (if n == 1 then 1.3 else 0.8)
+				local function thick(k: number): number -- a hair at the player, its full thickness forty studs on
+					return WIDTH * (1.1 + 1.6 * math.abs(math.noise(k * 0.37, n * 5.1))) * (if n == 1 then 1.3 else 0.8) * (0.25 + 0.75 * math.clamp((k - 1) / 4, 0, 1))
+				end
+				beam.Width0, beam.Width1 = thick(i - 1), thick(i)
 			end
 		end
 		beams[i - 1], glows[i - 1] = b, g
@@ -102,10 +105,11 @@ local function locked(): boolean
 	return mark ~= nil and mark:IsA("BillboardGui") and mark.Enabled
 end
 
--- 0..1 brightness at point k of n spans: none at the player, rising over a span and a half, fainter with distance,
--- gone over the last four spans.
+-- 0..1 brightness at point k of n spans: none at the player, rising over a span and a half (the strands: over three and a
+-- half, slowly at first), fainter with distance, gone over the last four spans.
 local function glowAt(k: number, n: number, strength: number): number
-	return strength * 0.7 * (1 - 0.5 * k / n) * math.clamp(k / 1.5, 0, 1) * math.clamp((n - k) / 4, 0, 1)
+	local near = if twisted then math.clamp(k / 3.5, 0, 1) ^ 1.5 else math.clamp(k / 1.5, 0, 1)
+	return strength * 0.7 * (1 - 0.5 * k / n) * near * math.clamp((n - k) / 4, 0, 1)
 end
 
 local lastFrom: Vector3?, lastGoal: Vector3? = nil, nil

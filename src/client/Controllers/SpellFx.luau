@@ -20,6 +20,9 @@ Fx.TEX = table.freeze({
 	Smoke = ROBLOX .. "smoke_main.dds", Fire = ROBLOX .. "explosion01_core_main.dds", Star = ROBLOX .. "sparkles_main.dds",
 	Burst = Assets.Textures.GithubFlame, Pressure = ROBLOX .. "explosion01_shockwave_main.dds",
 })
+-- Hester's one family of colours: her star on the floor, her warnings and her great eclipse (ECLIPSE_ATTACK.md, section 6). No strong red.
+Fx.ECLIPSE = table.freeze({ Core = Color3.fromRGB(240, 175, 87), Cream = Color3.fromRGB(255, 240, 214), Gold = Color3.fromRGB(255, 186, 92), Burnt = Color3.fromRGB(206, 116, 38), Ember = Color3.fromRGB(74, 36, 14), Rose = Color3.fromRGB(214, 160, 214),
+	Violet = Color3.fromRGB(124, 78, 208), Indigo = Color3.fromRGB(44, 32, 112), Speck = Color3.fromRGB(236, 228, 255), Night = Color3.fromRGB(6, 4, 12), Plum = Color3.fromRGB(24, 14, 40), Sun = Color3.fromRGB(4, 2, 6) })
 local LIFT = 0.12 -- floor marks sit just above the floor they lie on
 
 export type Strip = { A: Attachment, B: Attachment, Beam: Beam }
@@ -38,7 +41,11 @@ function Fx.count(n: number): number
 end
 
 function Fx.floor(cast: any, at: Vector3): Vector3
-	local hit = Surfaces.ground(cast.Bag.Folder, at, { cast.Entity.Model })
+	local hit: RaycastResult? = nil
+	for n = 0, 2 do -- one look reaches 14 studs down; a great body is struck higher up, and its cracks hung in the air inside it
+		hit = Surfaces.ground(cast.Bag.Folder, at - Vector3.new(0, 14 * n, 0), { cast.Entity.Model })
+		if hit then break end
+	end
 	return (if hit then hit.Position else at - Vector3.new(0, 2.8, 0)) + Vector3.new(0, LIFT, 0)
 end
 
@@ -184,10 +191,10 @@ function Fx.drive(cast: any, seconds: number, update: (number) -> ())
 	Kit.add(cast.Trove, link)
 end
 
--- A light that eases up and down over at least MinRamp each way (EffectsPreference), so it never snaps.
+-- A light that eases up and down, as fast as it is told to.
 function Fx.glow(cast: any, host: Instance, color: Color3, range: number, peak: number, rise: number?, fall: number?)
 	local light = Kit.light(host, color, range, 0)
-	local up, down = math.max(Comfort.MinRamp, rise or 0), math.max(Comfort.MinRamp, fall or 0.5)
+	local up, down = rise or 0.35, fall or 0.5
 	Kit.tween(cast.Trove, light, up, { Brightness = Comfort.flash(peak) }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	Kit.after(cast.Trove, up, function() Kit.tween(cast.Trove, light, down, { Brightness = 0 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut) end)
 end
@@ -196,12 +203,27 @@ end
 -- strip on the player's own body: the engine may drop a fetched picture again while nothing on screen uses it (Roblox's page on
 -- ContentProvider.PreloadAsync; Bosses found it, 24 Dec), and a strip without its picture is a hard board.
 local holding = false
+-- Whether a picture is there to be drawn. A strip whose picture has not come yet is a hard flat board, so nothing is shown with it until
+-- the engine is done fetching it, well or badly. Roblox's own pictures are on every PC.
+local here: { [string]: boolean } = {}
+function Fx.arrived(id: string): boolean
+	if string.sub(id, 1, 11) == "rbxasset://" then return true end
+	if here[id] == nil then
+		here[id] = false
+		task.spawn(function()
+			pcall(ContentProvider.PreloadAsync, ContentProvider, { id } :: any)
+			here[id] = true
+		end)
+	end
+	return here[id]
+end
+
 function Fx.preload()
 	local list: { any } = {}
 	for _, id in Fx.TEX :: any do
 		if type(id) == "table" then for _, one in id do table.insert(list, one) end else table.insert(list, id) end
 	end
-	task.spawn(function() pcall(ContentProvider.PreloadAsync, ContentProvider, list) end)
+	for _, id in list do Fx.arrived(id) end -- so what is fetched here counts as there, and the first cast is whole
 	local player = game:GetService("Players").LocalPlayer
 	if holding or not player then return end
 	holding = true

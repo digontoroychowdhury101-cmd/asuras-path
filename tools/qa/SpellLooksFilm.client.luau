@@ -10,6 +10,9 @@
 -- looks one after another: a bullet jump, a dead foe's essence, a finisher, a change of form, torn cloth, a snatch, a body on fire.
 -- Take 18 is what a body shows of its own state: a foe noticing, out of breath, a broken stance, a fall, health taken back, a dodge.
 -- Take 19 is the weapon arts that are no spell, each with its wind-up. Takes 20 and 21 are the boss wave. Take 22 is the healing spell.
+-- Takes 23 to 28 are boss marks with the true wind-up. A grey square in the lower left corner turns as each look begins and a MARK line
+-- says where it hurts, so tools/qa/mark_contrast.py can measure whether a player sees it. Takes 29 to 32 are Hester's four dangers in her
+-- own court, with the new warnings switched on for her alone: near, then with her and her marks 40 studs off.
 local TAKE = TAKE or 1
 local TAKES = {
 	{ "ThunderclapPalm", "DragonsMaw", "EmberCataclysm" },
@@ -32,10 +35,20 @@ local TAKES = {
 	{ "wave ColossalHammer", "wave BloodWave", "wave WorldTremor" }, -- every boss's shock wave: on stone,
 	{ "wave ColossalHammer", "wave BloodWave", "wave WorldTremor" }, -- and again on grass (the runner walks there first)
 	{ "SutraOfMending" },
+	{ "warn LightningSpear", "warn ThunderQuickstep", "warn IronCharge" }, -- 23: the filled lanes, on stone,
+	{ "warn LightningSpear", "warn ThunderQuickstep", "warn IronCharge" }, -- 24: and on grass outside the Twins' court
+	{ "warn HesitantMoon", "warn AbbotSweep", "warn RidgeMaw" }, -- 25: the new marks alone: a cut, a sweep, a grab,
+	{ "warn ColossalHammer", "warn LightningSpear", "warn IronCharge" }, -- 26: a wave and two lanes,
+	{ "warn HesitantMoon", "warn AbbotSweep", "warn RidgeMaw" }, -- 27 and 28: the same two with the boss 40 studs off
+	{ "warn ColossalHammer", "warn LightningSpear", "warn IronCharge" },
+	{ "own StarlessSingularity", "own BloodflameRitual" }, { "own SoulSpears", "own Change" }, -- 29 and 30: Hester, near,
+	{ "own StarlessSingularity", "own BloodflameRitual" }, { "own SoulSpears", "own Change" }, -- 31 and 32: and 40 studs off
 } :: { any }
-local SWITCHES = { "AsuraNewSpellLooks", "AsuraHammerImpact", "AsuraNewWarnings", "AsuraNewHitLooks", "AsuraNewSkyLooks", "AsuraNewSwingLooks" }
+local COURT = TAKE >= 29 and TAKE <= 32
+local FAR = if TAKE == 27 or TAKE == 28 or TAKE == 31 or TAKE == 32 then 40 else nil :: number?
+local SWITCHES = { "AsuraNewSpellLooks", "AsuraHammerImpact", "AsuraNewWarnings", "AsuraNewHitLooks", "AsuraNewSkyLooks", "AsuraNewSwingLooks", "AsuraTornFills" }
 local LOAD = { "BlackflameSurge", "DragonsMaw", "GraveTendrils", "AbbotDirge", "FissureSlam", "JadeAegis" }
-local SECONDS = { ThunderclapPalm = 2, DragonsMaw = 2.6, EmberCataclysm = 4, BlackflameSurge = 2.4, GraveTendrils = 3.4, FissureSlam = 3.4, WindSlash = 2, GaleStep = 3,
+local SECONDS = { ["own StarlessSingularity"] = 7.3, ["own BloodflameRitual"] = 4.4, ["own SoulSpears"] = 5.6, ["own Change"] = 3.6, ThunderclapPalm = 2, DragonsMaw = 2.6, EmberCataclysm = 4, BlackflameSurge = 2.4, GraveTendrils = 3.4, FissureSlam = 3.4, WindSlash = 2, GaleStep = 3,
 	AbbotDirge = 5.4, JadeAegis = 4, SutraOfMending = 5.2, Load = 8, HeavenlyLightningSpear = 3, Thunderfall = 3.6, CelestialSupernova = 13, BlazingSunAwakening = 15.5, ["hit burning"] = 4, ["hit winded"] = 2.4, ["hit opened"] = 3.2, ["hit fallen"] = 2, ["hit deathblow"] = 2, ["hit LevelUp"] = 2.2, ["warn ColossalHammer"] = 4.6 } -- a boss blow gets 2.4, a warning 2.8, a hit 1.3
 
 local Stats = game:GetService("Stats")
@@ -47,8 +60,15 @@ local Impacts = require(controllers.BossImpacts)
 local Schema = require(Storage.AsurasPath.Simulation.SpellSchema)
 local char = player.Character
 local root = char.HumanoidRootPart
-local origin = root.Position
--- face the clearest way: 36 studs with nothing standing in it, and room for the camera behind
+local home = root.Position
+local origin = home
+if COURT then -- nobody without a fight may stand in her court: the player waits outside its gate, and only the picture is taken inside
+	local spot = require(Storage.AsurasPath.Shared.Overworld).Courts.SovereignWu.Spawn -- its middle, 3 studs over the floor
+	origin = Vector3.new(spot.X, spot.Y, spot.Z)
+	assert(workspace:Raycast(origin, Vector3.new(0, -8, 0)), "Hester's court has not streamed in")
+end
+-- face the clearest way: 36 studs (far takes: past the mark round him) with nothing standing in it, and room for the camera behind
+local span = if FAR then FAR + 16 else 36
 local forward, clear = (root.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit, -1
 local look = RaycastParams.new()
 look.FilterDescendantsInstances = { char }
@@ -56,9 +76,10 @@ for n = 0, 15 do
 	local way = CFrame.Angles(0, n * math.pi / 8, 0).LookVector
 	local far = math.huge
 	for _, up in { 0, 2.5 } do
-		local hit = workspace:Raycast(origin + Vector3.new(0, up, 0), way * 36, look)
-		far = math.min(far, if hit then hit.Distance else 36)
+		local hit = workspace:Raycast(origin + Vector3.new(0, up, 0), way * span, look)
+		far = math.min(far, if hit then hit.Distance else span)
 	end
+	if FAR and not workspace:Raycast(origin + way * FAR + Vector3.new(0, 4, 0), Vector3.new(0, -12, 0), look) then far = 0 end -- no floor there to mark
 	local behind = workspace:Raycast(origin + Vector3.new(0, 2.5, 0), way * -16, look)
 	if behind then far *= 0.5 end
 	if far > clear then forward, clear = way, far end
@@ -68,12 +89,13 @@ local camera, swing = workspace.CurrentCamera, nil :: number?
 Run:BindToRenderStep("SpellLooksFilm", Enum.RenderPriority.Camera.Value + 3, function()
 	local c = camera.CFrame
 	swing = swing or math.atan2(-forward.X, -forward.Z) - math.atan2(-c.LookVector.X, -c.LookVector.Z)
-	camera.CFrame = CFrame.new(origin) * CFrame.Angles(0, swing :: number, 0) * CFrame.new(-origin) * c
+	camera.CFrame = CFrame.new(origin) * CFrame.Angles(0, swing :: number, 0) * CFrame.new(-home) * c
 end)
 
 char.Archivable = true
 local function body(at: Vector3, facing: Vector3): Model
 	local m = char:Clone()
+	for _, d in m:GetDescendants() do if d:IsA("Light") then d:Destroy() end end -- the light on the player's root (AsuraQiAura) once, not once more for every body: film 280 shone four
 	for _, x in m:GetDescendants() do
 		if x:IsA("LuaSourceContainer") then x:Destroy() elseif x:IsA("BasePart") then x.Anchored, x.CanCollide = true, false end
 	end
@@ -84,7 +106,11 @@ local function body(at: Vector3, facing: Vector3): Model
 end
 local side = forward:Cross(Vector3.yAxis)
 local hero = body(origin, forward)
-local foes = { body(origin + forward * 12, -forward), body(origin + forward * 14 + side * 5, -forward) }
+local function stood(at: Vector3): Vector3 -- far off, the floor is not at the player's height
+	local hit = if FAR then workspace:Raycast(at + Vector3.new(0, 4, 0), Vector3.new(0, -12, 0), look) else nil
+	return if hit then Vector3.new(at.X, hit.Position.Y + 3, at.Z) else at
+end
+local foes = { body(stood(origin + forward * (FAR or 12)), -forward), body(stood(origin + forward * ((FAR or 12) + 2) + side * 5), -forward) }
 if TAKE == 7 then
 	for n = 1, 4 do table.insert(foes, body(origin + forward * (9 + n * 3) + side * (if n % 2 == 0 then 1 else -1) * (3 + n), -forward)) end
 end
@@ -102,6 +128,10 @@ gui.Name, gui.DisplayOrder, gui.Parent = "SpellLooksFilm", 100, player.PlayerGui
 local label = Instance.new("TextLabel")
 label.Size, label.Position, label.BackgroundTransparency = UDim2.new(1, 0, 0, 40), UDim2.new(0, 0, 0.08, 0), 1
 label.TextSize, label.TextColor3, label.TextStrokeTransparency, label.Font, label.Parent = 30, Color3.new(1, 1, 1), 0.4, Enum.Font.GothamMedium, gui
+local IDLE, OLD, NEW = Color3.fromRGB(40, 40, 40), Color3.fromRGB(130, 130, 130), Color3.fromRGB(220, 220, 220) -- as in mark_contrast.py
+local patch = Instance.new("Frame")
+patch.Size, patch.Position, patch.BorderSizePixel, patch.BackgroundColor3 = UDim2.fromScale(0.025, 0.05), UDim2.fromScale(0, 0.95), 0, IDLE
+patch.Visible, patch.Parent = not PROVE, gui -- a proof counts changed pixels
 
 local now = function() return workspace:GetServerTimeNow() end
 local function cue(kind: string, data: any)
@@ -171,41 +201,96 @@ local function blow(id: string)
 end
 
 -- One whole boss attack, as the server cues it: the warning, then the blow, and for the hammer the wave it sends out.
-local function attack(id: string)
-	local Boss, spec = require(controllers.BossEffects), nil :: any
-	for _, list in require(Storage.AsurasPath.Shared.BossAttackCatalog) :: any do
-		if type(list) == "table" then for _, a in list do if type(a) == "table" and a.Id == id then spec = a end end end
+local lines, began = {}, nil :: number?
+local folder = Instance.new("Folder")
+folder.Name, folder.Parent = "FilmHits", workspace
+local ctx: any, feel: any = nil, nil
+-- Tells mark_contrast.py what is struck, and where, as the warning of it begins.
+local function mark(what: string, fresh: boolean, wind: number, radius: number, from: Vector3, to: Vector3, arc: number?, yaw: number?, lane: number?)
+	began = began or os.clock()
+	local who = {}
+	for _, m in { hero, table.unpack(foes) } do
+		local p = m:GetPivot().Position
+		table.insert(who, { p.X, p.Y - 3, p.Z })
 	end
-	local wind, stands = 1.5, foes[1]:GetPivot().Position
-	local at = if spec.Kind == "PerilousThrust" then origin else stands
-	local data = { move = id, kind = spec.Kind, element = spec.Element, motion = spec.Motion, radius = spec.Radius, impact = now() + wind, x = at.X, y = origin.Y - 3, z = at.Z, ox = stands.X, oz = stands.Z } :: any
+	table.insert(lines, "MARK " .. game:GetService("HttpService"):JSONEncode({ look = what, new = fresh, at = os.clock() - began :: number, wind = wind, radius = radius, arc = arc or 360, yaw = yaw or 0,
+		lane = lane, from = { from.X, from.Y - 3, from.Z }, to = { to.X, from.Y - 3, to.Z }, who = who,
+		eye = { camera.CFrame:GetComponents() }, fov = camera.FieldOfView, aspect = camera.ViewportSize.X / camera.ViewportSize.Y }))
+end
+local function attack(what: string, fresh: boolean)
+	local id = string.sub(what, 6)
+	local Boss, spec = require(controllers.BossEffects), nil :: any
+	for who, list in require(Storage.AsurasPath.Shared.BossAttackCatalog) :: any do
+		if type(list) == "table" then for _, a in list do if type(a) == "table" and a.Id == id then
+			spec = a
+			foes[1]:SetAttribute("AsuraEncounter", if who == "Shen" then "GrandmasterShen" elseif who == "Baize" then "VenerableBaize" else nil) -- some marks know who strikes
+		end end end
+	end
+	local wind, stands = if TAKE >= 23 then spec.Windup else 1.5, foes[1]:GetPivot().Position
+	local lane = spec.Kind == "PerilousThrust" or spec.Kind == "ShieldCharge"
+	local at = if not lane then stands elseif FAR then origin + forward * 20 else origin
+	local data = { move = id, kind = spec.Kind, element = spec.Element, motion = spec.Motion, radius = spec.Radius, impact = now() + wind, x = at.X, y = stands.Y - 3, z = at.Z, ox = stands.X, oz = stands.Z } :: any
 	if spec.Kind == "PerilousCut" or spec.Kind == "PerilousSweep" or spec.Kind == "PerilousGrab" then -- measured from his feet, as the server sends it
 		data.cx, data.cz, data.yaw, data.arc = stands.X, stands.Z, math.atan2(-forward.X, -forward.Z), spec.Arc or (if spec.Kind == "PerilousCut" then 150 else nil)
 	end
+	mark(what, fresh, wind, spec.Radius, stands, at, data.arc, data.yaw, if lane then 5 else nil) -- 5: BossEffects.CHARGE_REACH
 	Boss.cue({ Kind = "Telegraph", Source = 2, Time = now(), Data = data }, state)
 	task.wait(wind)
 	blow(id)
 	if spec.Kind == "Shockwave" then
-		Boss.cue({ Kind = "BossHazard", Source = 2, Time = now(), Data = { move = id, kind = spec.Kind, element = spec.Element, start = now(), radius = spec.Radius, speed = spec.Speed or 36, x = stands.X, y = origin.Y - 3, z = stands.Z } }, state)
+		Boss.cue({ Kind = "BossHazard", Source = 2, Time = now(), Data = { move = id, kind = spec.Kind, element = spec.Element, start = now(), radius = spec.Radius, speed = spec.Speed or 36, x = stands.X, y = stands.Y - 3, z = stands.Z } }, state)
 	end
 end
 -- Skarn and Wu draw their own moves: { module, radius, arc, the warning's seconds, the hazard's }, by the server's cues.
 local OWN: { [string]: { any } } = {
 	Orbit = { "WyrmEffects", 24, 360, 1.3, 0 }, WingSweep = { "WyrmEffects", 45, 120, 1.15, 0 }, Arrival = { "WyrmEffects", 14, 360, 1, 0 },
-	StarlessSingularity = { "WuEffects", 32, 360, 1.8, 1.8 }, BloodflameRitual = { "WuEffects", 130, 360, 2.5, 1.6 },
+	StarlessSingularity = { "WuEffects", 32, 360, 1.8, 4 }, BloodflameRitual = { "WuEffects", 130, 360, 2.5, 1 }, SoulSpears = { "WuEffects", 140, 360, 1.25, 4.9 },
 }
 local areas: { [any]: number } = {}
-local function own(id: string)
+-- The wave at Hester's change, as the server sends it: her roar, her new form 0.55 s later, the blow at 2.45.
+local function change(fresh: boolean)
+	local Boss, stands = require(controllers.BossEffects), foes[1]:GetPivot().Position
+	ctx = ctx or require(controllers.SanguineRuntime).new(folder)
+	mark("own Change", fresh, 2.45, 32, stands, stands)
+	require(controllers.SanguineMagic).phase(ctx, stands, foes[1]:GetExtentsSize().Y, if fresh then require(controllers.SpellFx).ECLIPSE.Violet else nil)
+	Boss.cue({ Kind = "BossPhase", Source = 2, Time = now(), Data = { boss = "SovereignWu", reveal = 0.55, duration = 2.8 } }, state)
+	Boss.cue({ Kind = "Telegraph", Source = 2, Time = now(), Data = { class = "Perilous", move = "Shockwave", kind = "Shockwave", radius = 32, impact = now() + 2.45, x = stands.X, y = stands.Y - 3, z = stands.Z } }, state)
+	task.wait(2.45) -- the blow, as GameFeelController and SanguineDispatch answer it
+	local at = stands - Vector3.new(0, 2.8, 0)
+	if fresh then require(controllers.HitLooks).ground(folder, at, origin - stands, 24); return end
+	feel = feel or require(controllers.CombatVfx).new(folder)
+	feel:ring(at, Vector3.yAxis, Color3.fromRGB(237, 93, 44), 24)
+	feel:rupture(at, origin - stands)
+	require(controllers.SanguineMagic).impact(ctx, at, 32)
+end
+local function own(id: string, fresh: boolean)
+	if string.find("StarlessSingularity BloodflameRitual SoulSpears Change", id, 1, true) then foes[1]:SetAttribute("AsuraEncounter", "SovereignWu") end
+	if id == "Change" then change(fresh); return end
 	local module, radius, arc, wind, lasts = table.unpack(OWN[id])
 	local stands, entity = foes[1]:GetPivot().Position, { Model = foes[1], Root = foes[1].PrimaryPart }
 	local at = Vector3.new(stands.X, origin.Y - 3, stands.Z)
+	if COURT and id == "StarlessSingularity" and not FAR then at = origin + forward * 9 - Vector3.new(0, 3, 0) end -- it opens where its target stood a moment ago
 	local function cue(kind: string, stage: string?, lasting: number)
 		require(controllers[module]).cue({ Kind = kind, Source = 2, Time = now(), Data = { move = id, stage = stage, radius = radius, arc = arc, impact = now() + lasting, start = now(),
-			duration = lasting, fx = -forward.X, fz = -forward.Z, x = at.X, y = at.Y, z = at.Z, ax = at.X, az = at.Z, ox = at.X, oy = at.Y, oz = at.Z } },
+			duration = lasting, speed = 36, fx = -forward.X, fz = -forward.Z, x = at.X, y = at.Y, z = at.Z, ax = at.X, az = at.Z, ox = stands.X, oy = at.Y, oz = stands.Z } },
 			at, entity, nil, function(part: any, owner: number) if part then areas[part] = owner end end, areas)
 	end
 	if module == "WuEffects" then
+		if COURT and id == "StarlessSingularity" then mark("own " .. id, fresh, wind, radius, at + Vector3.new(0, 3, 0), at + Vector3.new(0, 3, 0)) end -- the ritual is the whole floor: no edge to find
+		if id == "SoulSpears" then at = origin - Vector3.new(0, 3, 0) end -- aimed at the player
 		cue("Telegraph", nil, wind); task.wait(wind); cue("BossHazard", nil, lasts)
+		if id == "SoulSpears" then -- five, 0.65 s apart, at 36 studs a second, a packet every tenth of a second
+			for i = 1, 5 do task.delay((i - 1) * 0.65, function()
+				local from, to = stands + Vector3.new(0, 8, 0) + side * (i - 3) * 2.2, origin + Vector3.new(0, 0.5, 0)
+				local time = (to - from).Magnitude / 36
+				for n = 0, math.floor(time / 0.1) do
+					local p = from:Lerp(to, n * 0.1 / time)
+					require(controllers[module]).cue({ Kind = "BossProjectile", Source = 2, Time = now(), Data = { move = id, attack = 1, index = i, state = "fly", x = p.X, y = p.Y, z = p.Z } },
+						p, entity, hero.HumanoidRootPart, function(part: any, owner: number) if part then areas[part] = owner end end, areas)
+					task.wait(0.1)
+				end
+			end) end
+		end
 	elseif id == "Arrival" then
 		cue("BossTeleport", "warn", wind); task.wait(wind); cue("BossTeleport", "arrive", 0)
 	else
@@ -213,9 +298,6 @@ local function own(id: string)
 	end
 end
 -- How a blow lands, by the calls SanguineDispatch and GameFeelController make.
-local folder = Instance.new("Folder")
-folder.Name, folder.Parent = "FilmHits", workspace
-local ctx: any, feel: any = nil, nil
 local function land(what: string, fresh: boolean)
 	local Combat, Magic, Hits, Surfaces = require(controllers.SanguineCombat), require(controllers.SanguineMagic), require(controllers.HitLooks), require(controllers.CombatSurfaces)
 	ctx = ctx or require(controllers.SanguineRuntime).new(folder)
@@ -332,12 +414,17 @@ local function seen(): (string, number)
 	end
 	return string.format("%d of %d pieces in view", inside, drawn), inside
 end
-local lines = {}
 local function read(name: string, start: number)
 	local n = math.max(1, frames)
 	table.insert(lines, string.format("%s: fps %.0f, worst frame %.0f ms, render cpu %.2f ms, gpu %.2f ms", name, frames / (os.clock() - start), worst * 1000, cpu / n, gpu / n))
 end
 local ok, err = pcall(function()
+	if TAKE >= 23 then -- the runner has fetched the marks' pictures; this copy of SpellFx must hear of it before the first new look
+		local Fx = require(controllers.SpellFx)
+		Fx.preload()
+		for _, id in Fx.TEX do for _, one in if type(id) == "table" then id else { id } do Fx.arrived(one) end end
+	end
+	if FAR and clear < FAR then table.insert(lines, "NO CLEAR WAY of " .. FAR .. " studs here: look at the picture before the numbers") end
 	label.Text = "NO EFFECT"
 	if PROVE then -- the runner takes its picture without an effect first, then says go
 		workspace:SetAttribute("FilmGo", nil)
@@ -358,13 +445,16 @@ local ok, err = pcall(function()
 	end
 	for _, id in ipairs(list) do -- a take also carries Only, which plain iteration would hand out as a move
 		for _, fresh in if list.Only == nil then { false, true } else { list.Only } do
-			for _, switch in SWITCHES do workspace:SetAttribute(switch, fresh) end
-			workspace:SetAttribute("AsuraHammerImpact", true)
+			local alone = TAKE >= 23 -- what every player gets: the torn lanes, and nothing else new; from 25 on the marks that wait for their switch too
+			for _, switch in SWITCHES do workspace:SetAttribute(switch, fresh and (not alone or switch == "AsuraTornFills" or (TAKE >= 25 and switch == "AsuraNewWarnings"))) end
+			if COURT and fresh then workspace:SetAttribute("AsuraNewWarnings", "SovereignWu") end -- as it would be released: hers alone
+			if not alone then workspace:SetAttribute("AsuraHammerImpact", true) end
 			label.Text = id .. (if fresh then "   NEW" else "   OLD")
 			if TAKE == 7 then task.wait(0.6) end -- the first look at the switch fetches its pictures
 			clear_()
 			table.clear(pieces)
 			local start = os.clock()
+			patch.BackgroundColor3 = if fresh then NEW else OLD
 			local length = SECONDS[id] or (if string.sub(id, 1, 4) == "hit " or string.sub(id, 1, 6) == "swing " then 1.3 elseif string.sub(id, 1, 5) == "warn " then 2.8 elseif string.sub(id, 1, 5) == "wave " then 4.2 elseif string.sub(id, 1, 4) == "own " then 3.9 else 2.4)
 			local view, best = "NOTHING IN VIEW", 0
 			for _, part in { 0.15, 0.3, 0.45, 0.6, 0.75 } do
@@ -376,9 +466,9 @@ local ok, err = pcall(function()
 			if id == "Load" then
 				for n, spell in LOAD do task.delay((n - 1) * 0.35, cast, spell) end
 				for n, move in { "IronCharge", "MeteorPounce" } do task.delay(1 + n, blow, move) end
-			elseif string.sub(id, 1, 5) == "warn " or string.sub(id, 1, 5) == "wave " then attack(string.sub(id, 6))
+			elseif string.sub(id, 1, 5) == "warn " or string.sub(id, 1, 5) == "wave " then attack(id, fresh)
 			elseif string.sub(id, 1, 4) == "hit " then land(string.sub(id, 5), fresh)
-			elseif string.sub(id, 1, 4) == "own " then own(string.sub(id, 5))
+			elseif string.sub(id, 1, 4) == "own " then own(string.sub(id, 5), fresh)
 			elseif string.sub(id, 1, 6) == "swing " then swing(string.sub(id, 7))
 			elseif string.sub(id, 1, 4) == "art " then art(string.sub(id, 5))
 			elseif not SECONDS[id] then blow(id) else cast(id) end

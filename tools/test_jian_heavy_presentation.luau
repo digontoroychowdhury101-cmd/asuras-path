@@ -718,7 +718,7 @@ function animations:PostAnimate() end
 function animations:Destroy() end
 local inert = { new = function() return { Update = function() end, Destroy = function() end } end }
 local Feel = load("src/client/Controllers/GameFeelController.luau", { Parent = {
-	SpatialAudio = Audio, CombatVfx = Vfx, HitLooks = { on = function() return false end }, CombatFeedback = { new = function() return feedback end }, WeaponTrails = inert,
+	SpatialAudio = Audio, CombatVfx = Vfx, HitLooks = { on = function() return false end, frames = function() end }, CombatFeedback = { new = function() return feedback end }, WeaponTrails = inert,
 	SkinWeaponFx = inert, EnemyDissolve = inert, FighterAnimations = { new = function() return animations end },
 } }, world, function() return wall end)
 

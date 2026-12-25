@@ -22,7 +22,7 @@ math.randomseed(11)
 local function signal()
 	local s = { Links = {} }
 	function s:Connect(fn)
-		local link = { Connected = true, Fn = fn }
+		local link = setmetatable({ Connected = true, Fn = fn }, { __type = "RBXScriptConnection" }) -- by this name SkillKit.dispose knows what to disconnect
 		function link.Disconnect() link.Connected = false end
 		table.insert(s.Links, link)
 		return link
@@ -130,7 +130,7 @@ end, function(o, v)
 end)
 local workspace = S.new("Workspace"); workspace.Name = "Workspace"
 local terrain = S.new("Terrain"); terrain.Name = "Terrain"; terrain.Parent = workspace
-local camera = S.new("Camera"); camera.Name = "Camera"; camera.CFrame = CF.new(); camera.Parent = workspace
+local camera = S.new("Camera"); camera.Name = "Camera"; camera.CFrame = CF.lookAt(V3.new(__CAM[1], __CAM[2], __CAM[3]), V3.new(__CAM[4], __CAM[5], __CAM[6])); camera.Parent = workspace
 camera.FieldOfView, camera.ViewportSize = 70, S.Vector2.new(1280, 720)
 workspace.CurrentCamera = camera
 S.implementMethod("Workspace", "GetServerTimeNow", function() return now end)
@@ -242,7 +242,7 @@ local function range(r, a) return if r then n(r.Min) .. "," .. n(r.Max) else a e
 local function name(e, d) return if e and type(e) == "table" and rawget(e, "Name") then e.Name else d end
 local function visible(o) return o:IsDescendantOf(workspace) end
 local function draw()
-	local parts, beams, trails, ems, lights, gui = {}, {}, {}, {}, {}, {}
+	local parts, beams, trails, ems, lights, gui, shapes = {}, {}, {}, {}, {}, {}, {}
 	for _, o in workspace:GetDescendants() do
 		local c = o.ClassName
 		if o:IsA("BasePart") then
@@ -284,6 +284,12 @@ local function draw()
 			local host = o.Parent
 			local at = if host.ClassName == "Attachment" then host.WorldPosition else host.CFrame.P
 			if o.Brightness > 0.001 then table.insert(lights, string.format('{"p":[%s],"c":[%s],"b":%s,"g":%s}', vec(at), col(o.Color), n(o.Brightness), n(o.Range))) end
+		elseif c == "Highlight" and rawget(o, "Adornee") then -- a body as one flat shape, over everything
+			for _, p in o.Adornee:GetDescendants() do
+				if p:IsA("BasePart") and p.Transparency < 1 then
+					table.insert(shapes, string.format('{"p":[%s],"r":[%s],"s":[%s],"c":[%s],"t":%s,"m":"Neon","h":"Block"}', vec(p.CFrame.P), rot(p.CFrame), vec(p.Size), col(o.FillColor), n(rawget(o, "FillTransparency") or 0.5)))
+				end
+			end
 		elseif c == "BillboardGui" then
 			local host = rawget(o, "Adornee") or o.Parent
 			local at = if host.ClassName == "Attachment" then host.WorldPosition else host.CFrame.P
@@ -295,7 +301,7 @@ local function draw()
 		end
 	end
 	table.clear(emits)
-	print(string.format('FRAME {"t":%s,"parts":[%s],"beams":[%s],"trails":[%s],"ems":[%s],"lights":[%s],"gui":[%s]}', n(now), table.concat(parts, ","), table.concat(beams, ","), table.concat(trails, ","), table.concat(ems, ","), table.concat(lights, ","), table.concat(gui, ",")))
+	print(string.format('FRAME {"t":%s,"dim":%s,"parts":[%s],"beams":[%s],"trails":[%s],"ems":[%s],"lights":[%s],"gui":[%s],"shapes":[%s]}', n(now), n(workspace:GetAttribute("PreviewDim") or 0), table.concat(parts, ","), table.concat(beams, ","), table.concat(trails, ","), table.concat(ems, ","), table.concat(lights, ","), table.concat(gui, ","), table.concat(shapes, ",")))
 end
 
 local Seq = { Color = function(x) return env.ColorSequence.new(x) end, Number = function(points)

@@ -53,6 +53,7 @@ local DeviceLayout = require(controllers:WaitForChild("DeviceLayout", timeout) :
 local LandscapeBudget = require(controllers:WaitForChild("LandscapeBudget", timeout) :: ModuleScript)
 local FoliageWind = require(controllers:WaitForChild("FoliageWind", timeout) :: ModuleScript)
 local ShenLake = require(controllers:WaitForChild("ShenLakeController", timeout) :: ModuleScript)
+local BossGrip = require(controllers:WaitForChild("BossGrip", timeout) :: ModuleScript)
 local TitleScreen = require(controllers:WaitForChild("TitleScreen", timeout) :: ModuleScript)
 local Creation = require(controllers:WaitForChild("CharacterCreation", timeout) :: ModuleScript)
 local LedgerPanel = require(controllers:WaitForChild("LedgerPanel", timeout) :: ModuleScript)
@@ -276,6 +277,7 @@ table.insert(connections, RunService.PreSimulation:Connect(function(dt: number)
 		movement:Step(math.min(dt, Config.Movement.MaxFrameDelta))
 		feel:PostAnimate(math.min(dt, Config.Movement.MaxFrameDelta)) -- the Animator has written this frame's pose; physics has not run
 		movement:PostAnimate() -- the jump spin on an AnimationConstraint waist, on top of that pose
+		BossGrip.step() -- a boss's polearm back in his fists while two clips mix
 	end
 end))
 

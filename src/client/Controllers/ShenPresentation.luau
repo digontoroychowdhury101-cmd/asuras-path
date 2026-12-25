@@ -283,7 +283,7 @@ local function startWave(s: Session, d: any)
 	local origin = Vector3.new(tonumber(d.x) or 0, tonumber(d.y) or 0.3, tonumber(d.z) or 0)
 	local wave: Wave = { Start = start, Speed = tonumber(d.speed) or 38, Radius = tonumber(d.radius) or 90, Origin = origin, Parts = {}, Cframes = {}, Layers = density.WaveLayers, Segments = density.WaveSegments }
 	local ground = groundLooks()
-	if ground and ground.on() then -- off until Workspace.AsuraNewWarnings
+	if ground and ground.on("GrandmasterShen") then -- off until Workspace.AsuraNewWarnings
 		for i = #s.Ground, 1, -1 do if not s.Ground[i].Parent then table.remove(s.Ground, i) end end
 		table.insert(s.Ground, ground.wave(origin, wave.Radius, wave.Speed, start, "Blood", 5, function(p: Part) p.Parent = holder() end))
 		return

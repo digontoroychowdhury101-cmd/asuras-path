@@ -444,7 +444,8 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 	local entity = state:Get(cue.Source)
 	local origin = if type(d.x) == "number" then Vector3.new(d.x, tonumber(d.y) or 0.5, tonumber(d.z) or 0) elseif entity and entity.Root then entity.Root.Position else Vector3.zero
 	-- The Azure Wyrm's moves (every Wyrm cue names its stage) draw azure-white in WyrmEffects: marks, strikes, the breath sweep, the vanish.
-	local wyrmCue = d.stage ~= nil and (cue.Kind == "Telegraph" or cue.Kind == "BossHazard" or cue.Kind == "BossTeleport")
+	-- BossBoltBack: his own bolt, caught by a player and on its way back to him.
+	local wyrmCue = ((d.stage ~= nil and (cue.Kind == "Telegraph" or cue.Kind == "BossHazard" or cue.Kind == "BossTeleport")) or cue.Kind == "BossBoltBack")
 		and entity ~= nil and entity.Model ~= nil and entity.Model:GetAttribute("AsuraEncounter") == "AzureWyrm"
 	local wyrmModule = if wyrmCue and script.Parent.FindFirstChild then script.Parent:FindFirstChild("WyrmEffects") else nil
 	if wyrmModule and wyrmModule:IsA("ModuleScript") then
@@ -466,6 +467,18 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 		wu.blink(cue, origin, entity, trackArea, hazardAreas)
 		return
 	end
+	-- A blow that hunts one player (Drust's pounce, behind AsuraDrustHunt on the server): until `lock` its mark goes with him, then it lies where he
+	-- was. Always in the torn ground, whatever AsuraNewWarnings says: a ring at the place where it began would lie.
+	local hunts = if d.move == "Pounce" and tonumber(d.radius) and (cue.Kind == "Telegraph" or cue.Kind == "ShockwaveLock") and script.Parent.FindFirstChild
+		then script.Parent:FindFirstChild("GroundWarning") else nil
+	if hunts then
+		local torn = require(hunts) :: any
+		local function hold(part: Part) trackArea(part, cue.Source) end
+		local prey = if cue.Kind == "Telegraph" and type(d.target) == "number" then state:Get(d.target) else nil
+		if cue.Kind == "ShockwaveLock" then torn.warn(cue, origin, entity, hold)
+		elseif prey and prey.Root and tonumber(d.lock) then torn.hunt(prey.Root, d.radius, d.lock, d, entity, hold) end
+		return
+	end
 	if cue.Kind == "ShockwaveLock" then
 		if d.kind == "Hurl" then hurl(cue.Source, d, entity) end
 		return
@@ -480,7 +493,11 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 	local groundModule = if d.kind and not shaped and script.Parent.FindFirstChild then script.Parent:FindFirstChild("GroundWarning") else nil
 	local ground = if groundModule and groundModule:IsA("ModuleScript") then require(groundModule) :: any else nil
 	local function own(part: Part) trackArea(part, cue.Source) end
-	if ground and not ground.on() then ground = nil end
+	-- A flat filled shape (a Twin's lane, the disc a landing leaves burning) is torn ground too with Workspace.AsuraTornFills, off until it is filmed
+	-- and rated; the rings wait for AsuraNewWarnings.
+	local filled = if cue.Kind == "Telegraph" then (d.kind == "ShieldCharge" or d.kind == "PerilousThrust") and type(d.ox) == "number" and type(d.oz) == "number"
+		else cue.Kind == "BossHazard" and (d.kind == "Gravity" or d.kind == "Ritual" or (d.kind == "Leap" and d.element == "Frost"))
+	if ground and not ground.on(if entity and entity.Model then entity.Model:GetAttribute("AsuraEncounter") else nil) and not (filled and workspace:GetAttribute("AsuraTornFills") == true) then ground = nil end
 	if ground and cue.Kind == "Telegraph" and ground.warn(cue, origin, entity, own) then return end
 	if cue.Kind == "Telegraph" and d.kind and not shaped then
 		-- Count down to the server's impact instant. Timing (impact - send time) from arrival closes late by the
@@ -578,8 +595,12 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 			if not model.Parent then return end
 			local box, size = model:GetBoundingBox() -- measured at the reveal, so it is the new form's bounds
 			local reach = size.Magnitude -- the box's circumscribed sphere: no point of the body lies outside it
-			if workspace:GetAttribute("AsuraNewHitLooks") == true then
-				require(script.Parent.HitLooks).turning(workspace, box.Position - Vector3.yAxis * size.Y * 0.5, math.max(size.X, size.Z) * 0.9, color)
+			local warnings = if script.Parent.FindFirstChild then script.Parent:FindFirstChild("GroundWarning") else nil
+			local looks = if script.Parent.FindFirstChild then script.Parent:FindFirstChild("HitLooks") else nil
+			if looks then (require(looks) :: any).frames("Great", box.Position, Vector3.yAxis, model) end -- the join: his new shape stands there when it ends
+			local hers = warnings ~= nil and model:GetAttribute("AsuraEncounter") == "SovereignWu" and (require(warnings) :: any).on("SovereignWu") -- her new warnings bring her own colours to her change too
+			if hers or workspace:GetAttribute("AsuraNewHitLooks") == true then
+				require(script.Parent.HitLooks).turning(workspace, box.Position - Vector3.yAxis * size.Y * 0.5, math.max(size.X, size.Z) * 0.9, if hers then require(script.Parent.SpellFx).ECLIPSE.Violet else color)
 				return
 			end
 			local p = spark(box.Position, color, Vector3.one * reach, 1.2)

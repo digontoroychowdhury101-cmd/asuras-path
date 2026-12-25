@@ -13,7 +13,9 @@ from PIL import Image, ImageDraw
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 MAIN = Path(subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT, capture_output=True, text=True).stdout.strip()).parent
-CHROME = next(p for p in ("C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe") if os.path.exists(p))
+CHROME = next((p for p in ("C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe") if os.path.exists(p)), None)  # cloud_job.py names its own
+DRAWN = ROOT / "work/eclipse_pictures"
+LIMIT = 300  # seconds for Chrome; cloud_job.py, without a graphics card, gives more
 
 
 def masks():
@@ -48,13 +50,14 @@ def textures():
         for row in json.loads(ledger.read_text(encoding="utf8")).values():
             if isinstance(row, dict) and str(row.get("file", "")).endswith(".png") and row.get("assetId") and os.path.exists(row["file"]):
                 out["rbxassetid://" + str(row["assetId"])] = Image.open(row["file"]).convert("RGBA")
+    for p in DRAWN.glob("ECLIPSE_*.png"): out[f"rbxassetid://{p.stem}"] = Image.open(p).convert("RGBA")  # drawn by tools/vfx/eclipse_pictures.py, not uploaded
     versions = sorted(Path(os.environ["LOCALAPPDATA"], "Roblox/Versions").glob("*/content/textures/particles"))
     for p in versions[-1].glob("*_main.dds") if versions else []:
         out[f"rbxasset://textures/particles/{p.name}"] = Image.open(p).convert("RGBA")
     return out
 
 
-def luau(job, src):
+def luau(job, src, cam="player"):
     def table(folder):
         rows = []
         for p in sorted((src / folder).glob("*.luau")):
@@ -65,6 +68,7 @@ def luau(job, src):
         return "{" + "\n".join(rows) + "}"
     code = (HERE / "preview.luau").read_text(encoding="utf8")
     body = f"local __SOURCES = {{ Shared = {table('src/shared')}, Simulation = {table('src/simulation')}, Controllers = {table('src/client/Controllers')} }}\n"
+    body += "local __CAM = {%s}\n" % ",".join(str(v) for p in pose(cam) for v in p)
     body += "local __JOB = (function()\n" + job + "\nend)()\n"
     with tempfile.TemporaryDirectory() as d:
         Path(d, "roblox_shim.luau").write_text((ROOT / "tools/roblox_shim.luau").read_text(encoding="utf8"), encoding="utf8")
@@ -75,11 +79,16 @@ def luau(job, src):
     return run.stdout
 
 
+COURT = dict(amb=[.30, .27, .36], sun=[.46, .36, .34], dir=[.5, .5, .4], fog=[.20, .17, .24], sky=[.24, .20, .30], ground=[.30, .28, .33])
 DUSK = dict(amb=[.34, .36, .44], sun=[.5, .42, .34], dir=[.5, .7, .35], fog=[.30, .32, .38], sky=[.33, .36, .43], ground=[.42, .41, .40])
 DAY = dict(amb=[.55, .57, .6], sun=[.62, .58, .5], dir=[.4, .85, .3], fog=[.68, .74, .8], sky=[.62, .72, .84], ground=[.62, .58, .5])
 NIGHT = dict(amb=[.10, .12, .18], sun=[.12, .14, .2], dir=[-.3, .8, .3], fog=[.05, .06, .09], sky=[.04, .05, .08], ground=[.36, .36, .38])
 GRASS = {**DAY, "ground": [.40, .46, .20]}  # with a job that sets w.Ground.Material
 CAMS = {"player": ([4.5, 7.5, 9.5], [0.6, 3.6, -9]), "close": ([2.5, 4.6, 7], [0, 3, 0]), "side": ([26, 9, 2], [0, 3, -9]), "far": ([5, 16, 32], [0, 3, -14]), "foe": ([2.5, 8, -26], [0, 3, -4]), "top": ([0, 42, 4], [0, 0, -9]), "court": ([1.5, 7, 12], [0, 8.6, -14]), "over": ([0, 150, 60], [0, 0, -14])}
+
+
+def pose(cam):
+    return CAMS.get(cam) or [[float(v) for v in p.split(",")] for p in cam.split(":")]
 
 
 def draw(frames, tex, env, cam, w, h):
@@ -90,15 +99,15 @@ def draw(frames, tex, env, cam, w, h):
     used = {t for f in frames for k in ("beams", "ems", "trails", "gui") for t in [o["tex"] for o in f[k]] if t}
     data, missing = {}, sorted(used - set(tex))
     for key in used & set(tex):
-        im = tex[key].copy(); im.thumbnail((256, 512)); b = io.BytesIO(); im.save(b, "PNG")
+        im = tex[key].copy(); im.thumbnail((1024, 1024) if "ECLIPSE_" in key else (256, 512)); b = io.BytesIO(); im.save(b, "PNG")
         data[key] = "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
     if missing: print("NO LOCAL COPY (not drawn):", missing)
-    eye, look = CAMS.get(cam) or [[float(v) for v in p.split(",")] for p in cam.split(":")]
+    eye, look = pose(cam)
     page = (HERE / "preview.html").read_text(encoding="utf8").replace("__DATA", json.dumps(dict(w=w, h=h, fov=70, env=env, eye=eye, look=look, frames=frames)), 1).replace("__TEX", json.dumps(data), 1)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         f = Path(d, "p.html"); f.write_text(page, encoding="utf8")
         run = subprocess.run([CHROME, "--headless=new", "--use-angle=d3d11", "--ignore-gpu-blocklist", f"--user-data-dir={d}/u", "--virtual-time-budget=600000", "--dump-dom", f.as_uri()],
-                             capture_output=True, text=True, encoding="utf8", timeout=300)
+                             capture_output=True, text=True, encoding="utf8", timeout=LIMIT)
     out = re.search(r'<pre id="out">(.*?)</pre>', run.stdout, re.S)
     if not out: sys.exit(f"CHROME FAILED {run.returncode} dom {len(run.stdout)} " + run.stdout[-300:] + run.stderr[-1500:])
     rows = out.group(1).split("\n")
@@ -108,14 +117,28 @@ def draw(frames, tex, env, cam, w, h):
     return [Image.open(io.BytesIO(base64.b64decode(r.split(",", 1)[1]))).convert("RGB") for r in rows if r.startswith("data:")]
 
 
-def flash(images):
-    """Worst rise of the frame's mean linear luminance within 1/3 s (docs/vfx/STUDIO_PITFALLS.md; the cap is 0.05)."""
-    lum = []
-    for im in images:
-        a = np.asarray(im.resize((320, 180)), dtype=np.float32) / 255
-        lin = np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)
-        lum.append(float((lin @ np.array([.2126, .7152, .0722])).mean()))
-    return max((lum[j] - lum[i], j / 30) for i in range(len(lum)) for j in range(i, min(len(lum), i + 11)))
+def flashes(lum, rate=30):
+    """Most flashes in any one second that a tenth of the screen or more goes through. `lum` is linear light, picture by picture. One flash is
+    the way up and the way back, 0.1 or more each. At most three (EffectsPreference.FlashesASecond); how bright they are does not matter."""
+    way, turns, low, high = np.zeros(lum[0].shape, int), np.zeros(lum.shape, int), lum[0], lum[0]
+    for f, now in enumerate(lum):
+        low, high = np.minimum(low, now), np.maximum(high, now)
+        up = (way != 1) & (now - low >= .1); down = (way != -1) & ~up & (high - now >= .1)
+        way, turns[f] = np.where(up, 1, np.where(down, -1, way)), up | down
+        low, high = np.where(turns[f], now, low), np.where(turns[f], now, high)
+    most = 0
+    for f in range(len(lum)):
+        while (turns[f:f + rate].sum(0) // 2 > most).mean() >= .1: most += 1
+    return most
+
+
+_blink = np.zeros((60, 4, 4)); _blink[::10] = 1
+assert flashes(_blink) == 3 and flashes(_blink * .09) == 0 and flashes(np.linspace(0, 1, 60)[:, None, None] * np.ones((1, 4, 4))) == 0
+
+
+def light(images):
+    small = np.stack([np.asarray(im.resize((64, 36), Image.BOX), dtype=np.float32) for im in images]) / 255
+    return np.where(small <= .04045, small / 12.92, ((small + .055) / 1.055) ** 2.4) @ np.array([.2126, .7152, .0722])
 
 
 def main():
@@ -124,12 +147,12 @@ def main():
     a.add_argument("--size", default="960x540"); a.add_argument("--no-clip", action="store_true"); o = a.parse_args()
     job = Path(o.job).read_text(encoding="utf8")
     job = "\n".join(f"local {k} = {v}" for k, v in (s.split("=", 1) for s in o.set)) + "\n" + job
-    text = luau(job, Path(o.src))
+    text = luau(job, Path(o.src), o.cam)
     frames = [json.loads(l[6:]) for l in text.splitlines() if l.startswith("FRAME ")]
     print("\n".join(l for l in text.splitlines() if not l.startswith("FRAME ")))
     w, h = map(int, o.size.split("x"))
-    images = draw(frames, textures(), {"dusk": DUSK, "day": DAY, "night": NIGHT, "grass": GRASS}[o.env], o.cam, w, h)
-    rise, at = flash(images); print(f"FLASH worst rise {rise:.3f} at {at:.2f}s (cap 0.05)")
+    images = draw(frames, textures(), {"dusk": DUSK, "day": DAY, "night": NIGHT, "grass": GRASS, "court": COURT}[o.env], o.cam, w, h)
+    n = flashes(light(images)); print(f"FLASHES {n} in the busiest second" + ("  TOO MANY, at most 3" if n > 3 else ""))
     print("BUSIEST parts %d emitters %d beams %d lights %d" % tuple(max(len(f[k]) for f in frames) for k in ("parts", "ems", "beams", "lights")))
     out = Path(o.out); out.mkdir(parents=True, exist_ok=True); name = o.name or Path(o.job).stem
     times = [float(t) for t in o.times.split(",")] if o.times else [len(images) / 30 * (i + .5) / 12 for i in range(12)]

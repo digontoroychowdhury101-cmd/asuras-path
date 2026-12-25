@@ -1,5 +1,7 @@
 -- Preview job: boss warnings from the player's camera, one after the other, with the cue the server sends (BossAttackService).
--- --set NEW=false is today's look (BossEffects). --set 'MOVES={"HesitantMoon"}' picks them.
+-- --set NEW=false is today's look (BossEffects). --set 'MOVES={"HesitantMoon"}' picks them. --set PHASE=2 is his second form. --set MIST=true lays the glade's low mist and the light the
+-- player carries over it (OverworldAmbience: GroundMist, Aura): marks that read well without them drowned in film 280.
+-- --set HUNT=true is Drust's pounce: its mark goes with a player who runs until 1.3 s, then lies still until 2.1. Worth a still: 0.5 0.9 1.25 1.45 1.7 2.05.
 local MOVES = MOVES or { "HesitantMoon", "AbbotSweep", "LightningSpear", "ColossalHammer", "RidgeMaw", "MeteorPounce", "MagmaWake" }
 return function(w)
 	local V3, C = w.V3, w.Controllers
@@ -8,19 +10,44 @@ return function(w)
 	w.Entities[1] = w.Figure("Player", V3.new(0, 3, 0), V3.new(0, 0, -1), w.C3.fromRGB(74, 70, 78))
 	w.Entities[2] = w.Figure("Boss", V3.new(3, 4.5, -13), V3.new(-3, 0, 13).Unit, w.C3.fromRGB(110, 84, 74), 1.5)
 	local boss = w.Entities[2]
+	if MIST then
+		local low, mist, aura = w.Shim.Instance.new("Part"), w.Shim.Instance.new("ParticleEmitter"), w.Shim.Instance.new("PointLight")
+		low.Anchored, low.Transparency, low.Size, low.CFrame = true, 1, V3.new(60, 3, 60), w.CF.new(0, 1.5, -6)
+		mist.Texture, mist.Rate, mist.Lifetime, mist.Speed = "rbxasset://textures/particles/smoke_main.dds", 6, w.Shim.NumberRange.new(4), w.Shim.NumberRange.new(0.3)
+		mist.Color, mist.Size, mist.LightInfluence, mist.LightEmission = w.Seq.Color(w.C3.fromRGB(200, 208, 204)), w.Seq.Number({ { 0, 9 }, { 1, 18 } }), 1, 0
+		mist.Transparency = w.Seq.Number({ { 0, 1 }, { 0.15, 0.82 }, { 0.8, 0.84 }, { 1, 1 } })
+		mist.Parent, low.Parent = low, w.Workspace
+		aura.Range, aura.Brightness, aura.Color, aura.Parent = 26, 0.85, w.C3.fromRGB(196, 218, 255), w.Entities[1].Root
+	end
 	local home = {}
 	for _, p in boss.Model:GetChildren() do home[p] = p.CFrame end
+	if HUNT then
+		boss.Model:SetAttribute("AsuraEncounter", "VenerableBaize")
+		boss.Model:SetAttribute("AsuraBossPhase", PHASE or 1)
+		local man, stand = w.Entities[1], {}
+		for _, p in man.Model:GetChildren() do stand[p] = p.CFrame end
+		local function ran(t: number): any return V3.new(-7, 0, -5) * math.clamp((t - 0.1) / 1.5, 0, 1) end
+		w.Run.PreSimulation:Connect(function() for p, c in stand do p.CFrame = c + ran(w.Now()) end end)
+		local function cue(kind, data)
+			for k, v in { move = "Pounce", kind = "PerilousThrust", radius = 6, target = 1, ox = 3, oz = -13 } do data[k] = v end
+			C.BossEffects.cue({ Kind = kind, Source = 2, Time = w.Now(), Data = data }, w.State)
+		end
+		w.at(0.1, function() cue("Telegraph", { x = 0, y = 0, z = 0, lock = w.Now() + 1.2, impact = w.Now() + 2 }) end)
+		w.at(1.3, function() local p = ran(w.Now()); cue("ShockwaveLock", { x = p.X, y = 0, z = p.Z, impact = w.Now() + 0.8 }) end)
+		return 2.6
+	end
 	local specs, whose = {}, {}
 	for who, list in w.Shared.BossAttackCatalog do
 		if type(list) == "table" then for _, a in list do if type(a) == "table" and a.Id then specs[a.Id], whose[a.Id] = a, who end end end
 	end
-	local t = 0.1
+	local t = if MIST then 1.6 else 0.1
 	for _, id in MOVES do
 		local a = specs[id]
 		local wind = math.min(a.Windup, 1.6)
 		w.at(t, function()
 			for p, c in home do p.CFrame = c end
-			boss.Model:SetAttribute("AsuraEncounter", if whose[id] == "Baize" then "VenerableBaize" else "Other")
+			boss.Model:SetAttribute("AsuraEncounter", if whose[id] == "Baize" then "VenerableBaize" elseif whose[id] == "Shen" then "GrandmasterShen" else "Other")
+			boss.Model:SetAttribute("AsuraBossPhase", PHASE or 1)
 			local around = a.Kind == "PerilousCut" or a.Kind == "PerilousSweep" or a.Kind == "PerilousGrab" -- measured from where he will stand
 			local feet = V3.new(3, 0, -13) + V3.new(-3, 0, 13).Unit * (if a.Motion == "Lunge" then 9.3 else 0)
 			local cue = { Kind = "Telegraph", Source = 2, Time = w.Now(), Data = { move = id, kind = a.Kind, element = a.Element, motion = a.Motion, radius = a.Radius,

@@ -18,15 +18,16 @@ Effects.CombatContrast = 0.45
 Effects.TextScales = table.freeze({ 1, 1.15, 1.3 })
 Effects.FlashFloor = 0.35 -- reduced flashes keep this share of a bloom's strength (still visible)
 Effects.MotionFloor = 0.25 -- reduced motion keeps this share of shake / kick (impacts still felt)
--- Nothing may flash or strobe. Effects split into two tiers:
--- 1. Flashes, pulses and transient overlays share LuminanceCap (0.05, half of WCAG's 0.10) with
---    eased ramps of at least MinRamp (0.35 s) and geometry recuts no quicker than MinRecut (0.35 s).
--- 2. Slow, non-reversing scene mood grades and dissolves share MoodLuminanceCap (0.55) with eased
---    ramps of at least MoodMinRamp (0.40 s), MoodMinHold (1.0 s) before reversing luminance
---    direction, and neutral/daylight linearised red ratio at most MoodRedCeiling (0.75).
+-- Flashes (decided 25 Dec 2026: no flash limit). Nothing caps how bright an effect may be, how fast it may come or how quickly a small
+-- light may flicker. One line stays, against seizures, for children play this: at most FlashesASecond flashes of the whole screen, or of a large
+-- part of it (a tenth or more), in any one second, all effects together. Whoever draws one asks mayFlash() in that frame and leaves it out on a no.
+Effects.FlashesASecond = 3
+-- How the quiet overlays, marks and lights made before that day are drawn. Their look, not a rule: a new effect sets its own.
 Effects.LuminanceCap = 0.05
 Effects.MinRamp = 0.35
 Effects.Steepest = 2.4 / 1.055 -- steepest rise of relative luminance per unit of display value (sRGB at white)
+-- Slow scene grades (ImpactFrame's Screen.settle) share MoodLuminanceCap, ease over MoodMinRamp or more, hold MoodMinHold before they turn
+-- back, and keep the neutral/daylight linearised red ratio at MoodRedCeiling or less.
 Effects.MoodLuminanceCap = 0.55
 Effects.MoodMinRamp = 0.40
 Effects.MoodMinHold = 1.0
@@ -121,14 +122,14 @@ function Effects.flash(strength: number): number
 	return if prefs.ReducedFlashes then strength * Effects.FlashFloor else strength
 end
 
--- Most a colour grade (ColorCorrectionEffect channels) can move any pixel's relative luminance.
--- Brightness and tint shift display values directly, contrast at most half as far (it pivots on
--- mid-grey), and saturation moves luminance at most 0.7 per unit (saturated greens).
-function Effects.gradeAmplitude(grade: { [string]: any }): number
-	local tint = grade.TintColor
-	local darkening = if tint then 0.2126 * math.abs(1 - tint.R) + 0.7152 * math.abs(1 - tint.G) + 0.0722 * math.abs(1 - tint.B) else 0
-	local shift = math.abs(grade.Brightness or 0) + math.abs(grade.Contrast or 0) / 2 + darkening
-	return Effects.Steepest * shift + 0.7 * math.abs(grade.Saturation or 0)
+-- Whether one more large flash may be drawn in this frame; a yes counts it.
+local flashed: { number } = {}
+function Effects.mayFlash(): boolean
+	local now = os.clock()
+	while flashed[1] and now - flashed[1] >= 1 do table.remove(flashed, 1) end
+	if #flashed >= Effects.FlashesASecond then return false end
+	table.insert(flashed, now)
+	return true
 end
 
 -- Display-space ColorCorrectionEffect model (WCAG 2.1 sRGB linearisation) for slow mood grades.

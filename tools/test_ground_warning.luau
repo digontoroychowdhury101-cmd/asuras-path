@@ -29,7 +29,7 @@ local services = { RunService = { Heartbeat = { Connect = function(_, fn) local 
 	ReplicatedStorage = { AsurasPath = { Shared = { EffectsPreference = { reduced = function() return false end, flash = function(x) return x end, MinRecut = 0.35, MinRamp = 0.35 }, BossAttackCatalog = Catalog,
 		BossBodies = require("../src/shared/BossBodies"), WorldDefinitions = { Bosses = {} } } } } }
 env.game = { GetService = function(_, n) return services[n] end }
-env.script.Parent.SpellFx = { HOT = {}, burst = function() return { Emit = function() end } end, TEX = { Spark = "p", Smoke = "s", Crack = "c", Band = "b", Streak = "k", Glow = "g", Bolt = { "1", "2", "3" } }, seq = function(p) return p end, count = function(n) return n end,
+env.script.Parent.SpellFx = { ECLIPSE = setmetatable({}, { __index = function() return env.Color3.fromRGB(255, 186, 92) end }), arrived = function() return true end, HOT = {}, burst = function() return { Emit = function() end } end, TEX = { Spark = "p", Smoke = "s", Crack = "c", Band = "b", Streak = "k", Glow = "g", Bolt = { "1", "2", "3" } }, seq = function(p) return p end, count = function(n) return n end,
 	flatUnit = function(v, fallback) local d = V3.new(v.X, 0, v.Z); return if d.Magnitude > 1e-3 then d.Unit else fallback end,
 	mark = function(host, texture) local m = { Host = host, Texture = texture }; table.insert(marks, m); return m end }
 env.script.Parent.CombatSurfaces = { ground = function() return nil end }
@@ -38,6 +38,9 @@ local Ground = Scene.load("src/client/Controllers/GroundWarning.luau", env)
 check("today's warnings are the default", Ground.on() == false)
 attributes.AsuraNewWarnings = true
 check("the switch turns the new ones on", Ground.on() == true)
+attributes.AsuraNewWarnings = "SovereignWu,AzureWyrm"
+check("or it turns them on for the bosses it names, and for no other", Ground.on("SovereignWu") and Ground.on("AzureWyrm") and not Ground.on("GrandmasterShen") and not Ground.on("Sovereign") and not Ground.on())
+attributes.AsuraNewWarnings = true
 
 -- Is a point (carrier space) inside the outline? Counts crossings of the pieces, each sampled along its own curve.
 local function inside(pieces, x: number, z: number): boolean
@@ -107,6 +110,96 @@ Ground.warn({ Data = { move = "FeralClaws", kind = "PerilousSweep", radius = 5.5
 check("a blow from the front of his body is marked there, not round him", (V3.new(carriers[#carriers].CFrame.Position.X, 0, carriers[#carriers].CFrame.Position.Z) - V3.new(2, 0, -12)).Magnitude < 0.01)
 step(2.5)
 
+-- The wave at Hester's change strikes everywhere at once: the floor kicks up at the blow, not before it, inside what is struck and never as high
+-- as it hurts (6 studs). Broken off, nothing kicks up. A wave that runs outwards (Anselm's, the hammer's) has a front and gets none of this.
+do
+	local plain, thrown = env.script.Parent.SpellFx.burst, {}
+	env.script.Parent.SpellFx.burst = function(host, _, props) if host.Parent and host.Parent.Name == "GroundHeave" then table.insert(thrown, { At = host.Position, Fast = props.Speed.Max, Falls = -props.Acceleration.Y, Size = props.Size }) end; return { Emit = function() end } end
+	local hers = { Root = root, Model = { GetAttribute = function(_, key) return if key == "AsuraEncounter" then "SovereignWu" else nil end, GetScale = function() return 1 end } }
+	local function warn(move: string)
+		table.clear(thrown)
+		now = 0
+		return Ground.warn({ Data = { move = move, kind = "Shockwave", radius = 32, impact = 1.8, x = 0, y = 0, z = 0 } }, V3.new(0, 0, 0), hers, track)
+	end
+	check("her wave is warned in the ground", warn("Shockwave") == true)
+	step(1.79)
+	check("nothing kicks up before the blow", #thrown == 0, #thrown)
+	step(1.81)
+	local far, high = 0, 0
+	for _, t in thrown do
+		far = math.max(far, V3.new(t.At.X, 0, t.At.Z).Magnitude)
+		high = math.max(high, t.Fast ^ 2 / (2 * t.Falls))
+	end
+	check("the floor kicks up at the blow, all over", #thrown >= 30, #thrown)
+	check("inside what is struck", far > 20 and far <= 32, far)
+	check("well under the six studs a jump clears", high > 2 and high <= 4.61, high)
+	local once = #thrown
+	step(1.9); step(2.6)
+	check("once", #thrown == once)
+	warn("Shockwave")
+	step(1)
+	for _, o in made do if o.Name == "GroundWarning" and not o.Dead then o.Destroy() end end
+	step(1.9)
+	check("broken off, nothing kicks up", #thrown == 0, #thrown)
+	warn("BloodWave"); step(1.81); step(2.6)
+	check("a wave with a front has its own ground", #thrown == 0, #thrown)
+	env.script.Parent.SpellFx.burst = plain
+end
+
+-- Anselm's cut carries six embers, one for each vow, and never a seventh; nobody else's does. A wide cut and a small circle alike.
+do
+	local plain, hosts = env.script.Parent.SpellFx.burst, {}
+	env.script.Parent.SpellFx.burst = function(host, _, props) if props.Squash then table.insert(hosts, host.Position) end; return { Emit = function() end } end
+	local function embers(who: string, radius: number, arc: number): (number, number)
+		table.clear(hosts)
+		now = 0
+		local model = { GetAttribute = function(_, key) return if key == "AsuraEncounter" then who else nil end, GetScale = function() return 1 end }
+		Ground.warn({ Data = { move = "HesitantMoon", kind = "PerilousCut", radius = radius, impact = 1.3, ox = 0, oz = 0, x = 0, z = 0, cx = 0, cz = 0, yaw = 0, arc = arc } }, V3.new(0, 0, 0), { Root = root, Model = model }, track)
+		local groups, outside = {}, 0
+		for _, p in hosts do
+			local near = false
+			for _, g in groups do if (g - p).Magnitude < 1.35 then near = true end end
+			if not near then table.insert(groups, p) end
+			outside = math.max(outside, V3.new(p.X, 0, p.Z).Magnitude - radius)
+		end
+		step(1.4); step(2.6)
+		return #groups, outside
+	end
+	for _, c in { { 14, 140 }, { 16, 360 }, { 6, 360 } } do
+		local count, outside = embers("GrandmasterShen", c[1], c[2])
+		check(string.format("six embers stand round a cut of %d studs over %d degrees", c[1], c[2]), count == 6 or (c[2] < 360 and count == 5), count) -- two may meet at his feet
+		check("and none stands outside what is struck", outside <= 0.1, outside)
+	end
+	check("no other foe carries them", (embers("Other", 16, 360)) == 0)
+	env.script.Parent.SpellFx.burst = plain
+end
+
+-- A lane stands within two tenths of a second, and its lip holds just as strong with reduced flashes: the old neon fill did both.
+do
+	local comfort = services.ReplicatedStorage.AsurasPath.Shared.EffectsPreference
+	local flash = comfort.flash
+	comfort.flash = function(x) return x * 0.35 end
+	for name, blow in { ["the lightning lane"] = { "LightningSpear", "Lightning" }, ["the lane of a Twin left alone"] = { "IronCharge", "Lightning+Iron" }, ["Voss's quickstep"] = { "ThunderQuickstep", nil } } :: any do
+		now = 0
+		local from, lit = #made, #marks
+		Ground.warn({ Data = { move = blow[1], kind = "ShieldCharge", element = blow[2], radius = 30, impact = 0.8, ox = 0, oz = -20, x = 0, z = 0 } }, V3.new(0, 0, 0), entity, track)
+		step(0.2)
+		local lips, faint, gold = 0, 0, 0
+		for i = from + 1, #made do
+			local o = made[i]
+			if o.ClassName ~= "Beam" or o.Name ~= "Lip" then continue end
+			lips += 1
+			for _, key in o.Transparency do if type(key) == "table" and key[2] and key[2] > 0.8 then faint += 1 end end
+			if o.Color.R > 0.9 and o.Color.G > 0.7 then gold += 1 end
+		end
+		check(name .. " has its lip, in its own colour", lips > 6 and gold == lips, lips .. " " .. gold)
+		check(name .. " can be read after 0.2 seconds with reduced flashes", faint == 0, faint)
+		check(name .. " glows from one end to the other", #marks - lit > 24, #marks - lit)
+		step(0.9); step(2)
+	end
+	comfort.flash = flash
+end
+
 -- Every live move that BossEffects used to ring draws here; the two shapes nobody uses, and a volley, are handed back.
 local AROUND = { PerilousSweep = true, PerilousCut = true, PerilousGrab = true } -- BossAttackService
 local drawn = 0
@@ -130,6 +223,65 @@ step(1.5)
 check("a held hazard lasts as long as it hurts", not carriers[#carriers].Dead)
 step(3)
 check("and then goes", carriers[#carriers].Dead == true)
+-- Drust's pounce hunts one player: the mark goes with him until it stops, then the real one lies there, round and not a lane.
+do
+	now = 0
+	local prey, from = { Position = V3.new(4, 3, 0), Parent = true }, #made
+	Ground.hunt(prey, 6, 1.2, { move = "Pounce" }, entity, track)
+	local hunt = nil
+	for i = from + 1, #made do if made[i].Name == "GroundHunt" then hunt = made[i] end end
+	step(0.6)
+	prey.Position = V3.new(-20, 3, 9)
+	step(1.19)
+	check("the mark goes with him", hunt ~= nil and (V3.new(hunt.CFrame.Position.X, 0, hunt.CFrame.Position.Z) - V3.new(-20, 0, 9)).Magnitude < 0.01)
+	local wide = 0
+	for i = from + 1, #made do local o = made[i]; if o.ClassName == "Beam" then wide = math.max(wide, o.Attachment0.CFrame.Position.Magnitude, o.Attachment1.CFrame.Position.Magnitude) end end
+	check("inside the place it will strike", wide > 2 and wide <= 6, wide)
+	prey.Position = V3.new(50, 3, 50)
+	step(1.21)
+	check("it stops where he was", (V3.new(hunt.CFrame.Position.X, 0, hunt.CFrame.Position.Z) - V3.new(-20, 0, 9)).Magnitude < 0.01)
+	step(1.5)
+	check("and is gone when the real one lies there", hunt.Dead == true)
+	Ground.warn({ Data = { move = "Pounce", kind = "PerilousThrust", radius = 6, impact = 2, ox = -60, oz = 0, x = -20, y = 0, z = 9 } }, V3.new(-20, 0, 9), entity, track)
+	local laid = carriers[#carriers]
+	check("round, where it stopped, though it names where he springs from", (V3.new(laid.CFrame.Position.X, 0, laid.CFrame.Position.Z) - V3.new(-20, 0, 9)).Magnitude < 0.01)
+	step(1.9); step(3.5)
+end
+
+-- What her black sun leaves: nothing is laid over its middle, the gold is gone 0.3 seconds after it stops hurting, the dark thins out later.
+do
+	now = 0
+	local from = #made
+	Ground.hold(V3.new(0, 0, 0), 32, 4, "Eclipse", track, 7.7)
+	local function left(): (number, number)
+		local gold, dark = 0, 0
+		for i = from + 1, #made do
+			local o = made[i]
+			if o.ClassName ~= "Beam" then continue end
+			local seen = 0
+			for _, key in o.Transparency do if type(key) == "table" and key[2] then seen = math.max(seen, 1 - key[2]) end end
+			if o.LightEmission > 0 then gold = math.max(gold, seen) else dark = math.max(dark, seen) end
+		end
+		return gold, dark
+	end
+	step(2)
+	local close = math.huge
+	for i = from + 1, #made do
+		local o = made[i]
+		if o.ClassName ~= "Beam" or o.Name ~= "Tear" then continue end
+		local a, b = o.Attachment0.CFrame.Position, o.Attachment1.CFrame.Position
+		for k = 0, 1, 0.1 do local p = a:Lerp(b, k); close = math.min(close, V3.new(p.X, 0, p.Z).Magnitude) end
+	end
+	check("no crack runs over the middle", close >= 7.5, close)
+	local gold, dark = left()
+	check("it burns gold on dark ground while it hurts", gold > 0.3 and dark > 0.3, gold .. " " .. dark)
+	step(4.31)
+	gold, dark = left()
+	check("then the gold is gone and the dark still thins out", gold < 0.02 and dark > 0.2, gold .. " " .. dark)
+	step(5.3)
+	check("and it goes too", carriers[#carriers].Dead == true)
+end
+
 -- A shock wave: every break lies on the front where BossHazards measures it at that instant, none ahead, and none of it is a line.
 local asked = {}
 local flown = {}

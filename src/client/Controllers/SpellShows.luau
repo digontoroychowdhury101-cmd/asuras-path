@@ -1274,12 +1274,17 @@ function Grave.hit(cast: any, at: Vector3, data: any, state: any)
 	struck(cast, at, ABYSS)
 	if not cast.Bag.Folder then return end
 	local hold = math.clamp(tonumber(data.root) or 2, 0.3, 3)
-	local victim: any = nil -- the cue names no target, so the tendril finds who stands there and lets go if they fall
+	-- The cue names no target, so the tendril finds whose body it is and lets go if they fall. A great body is struck on its skin, far from its
+	-- root, so each is asked how deep inside its own reach the blow lies: a man at Skarn's feet is still himself.
+	local victim: any, nearest, reach = nil, 1, 0
 	for _, e in state.Entities do
-		if e.Id ~= cast.Entity.Id and e.Root and (e.Root.Position - at).Magnitude < 3 then victim = e; break end
+		if e.Id == cast.Entity.Id or not e.Root then continue end
+		local half = math.max(3, e.Model:GetExtentsSize().Magnitude / 2)
+		local deep = (e.Root.Position - at).Magnitude / half
+		if deep < nearest then victim, nearest, reach = e, deep, half end
 	end
 	local function held(): boolean return not victim or (victim.Root ~= nil and victim.Root.Parent ~= nil and not Kit.fallen(state, victim)) end
-	if cast.Bag.Main and (cast.Bag.Main - at).Magnitude < 2.5 then cast.Bag.Hold, cast.Bag.Grip = hold, held; return end
+	if cast.Bag.Main and (cast.Bag.Main - at).Magnitude < math.max(2.5, reach * 0.5) then cast.Bag.Hold, cast.Bag.Grip = hold, held; return end
 	cast.Bag.Others = (cast.Bag.Others or 0) + 1
 	if cast.Bag.Others > 2 then return end
 	local floor, out = Fx.floor(cast, at), Fx.turn(Vector3.xAxis, between(0, 360))
@@ -1590,7 +1595,7 @@ function Dirge.hit(cast: any, at: Vector3)
 	Fx.burst(h, 7, { Texture = TEX.Fire, Color = TORN, LightEmission = 0, Size = seq({ { 0, 1.6 }, { 0.4, 4.2 }, { 1, 5 } }), Squash = NumberSequence.new(0.6), Orientation = ALONG, Rotation = range(-20, 20), Transparency = seq({ { 0, 0.1 }, { 0.4, 0.3 }, { 1, 1 } }), Lifetime = range(0.28, 0.6), Speed = range(12, 40), Drag = 4, SpreadAngle = Vector2.new(24, 20) })
 	Fx.burst(h, 8, { Texture = TEX.Spark, Color = fade(ABYSS.Edge, ABYSS.Mid), Size = seq({ { 0, 1 }, { 1, 0.15 } }), Orientation = ALONG, Rotation = range(0), Transparency = Fx.HOT, Lifetime = range(0.16, 0.45), Speed = range(14, 50), Drag = 3, SpreadAngle = Vector2.new(48, 40) })
 	Kit.after(cast.Trove, 0.12, function()
-		Fx.burst(h, 6, { Texture = TEX.Smoke, Color = fade(rgb(190, 70, 84), rgb(70, 20, 30)), LightEmission = 0.4, Size = seq({ { 0, 0.5 }, { 0.4, 1.6 }, { 1, 0.4 } }), Squash = NumberSequence.new(1), Orientation = ALONG, Rotation = range(0), Transparency = seq({ { 0, 1 }, { 0.2, 0.05 }, { 1, 0.7 } }),
+		Fx.burst(h, 6, { Texture = TEX.Smoke, Color = fade(rgb(216, 200, 202), rgb(74, 62, 68)), LightEmission = 0.4, Size = seq({ { 0, 0.5 }, { 0.4, 1.6 }, { 1, 0.4 } }), Squash = NumberSequence.new(1), Orientation = ALONG, Rotation = range(0), Transparency = seq({ { 0, 1 }, { 0.2, 0.05 }, { 1, 0.7 } }),
 			Lifetime = range(0.4, 0.62), Speed = range(1, 7), SpreadAngle = Vector2.new(90, 90), Acceleration = (heart - at) * 5 })
 	end)
 	Kit.after(cast.Trove, 0.74, function() h:Destroy() end)

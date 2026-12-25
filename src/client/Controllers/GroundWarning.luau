@@ -3,19 +3,21 @@
 -- It is drawn where the server will measure the hit (BossAttackService.strike): round the boss for a cut, a sweep or a grab,
 -- a cut only over the arc he faces, a lane for a charge. It stands at its true size from the first frame; the damage works
 -- in from there as the blow nears, and it is brightest just before it lands.
--- Off until Workspace.AsuraNewWarnings is true; BossEffects then hands its warnings here. Looks only: no hit, no timing.
+-- What used to be a filled shape (a lane, a disc) comes here with Workspace.AsuraTornFills, the rest once Workspace.AsuraNewWarnings is true or names the boss. Looks only: no hit, no timing.
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage").AsurasPath.Shared
 local Comfort = require(Shared.EffectsPreference)
 local Fx = require(script.Parent.SpellFx)
 local Surfaces = require(script.Parent.CombatSurfaces)
+local Lanes = require(script.Parent.TwinLanes)
 local Ground = {}
 
 type Joint = { P: Vector3, T: Vector3, N: Vector3 } -- a place on the outline, the way it runs, and outward
 type Piece = { A: Joint, B: Joint, Pull: number, Round: number? } -- Round: the radius of an arc piece
 -- Fill: how much of a patch's half-width its picture really covers, so a patch can sit right against the edge.
-type Look = { Edge: Color3, Body: Color3, Blot: string, Tone: Color3, Size: number, Fill: number, Glow: Color3?, Bolts: boolean?, Wet: boolean?, Loose: boolean?, Lit: boolean? } -- a wave of it has no stones: Wet splashes, Loose is dust off the floor, Lit is ash with its own light in it
+-- Heat: the colour the struck ground glows in (film 326: nothing else is read as fast). Without it the ground goes dark under what shines.
+type Look = { Edge: Color3, Body: Color3, Blot: string, Tone: Color3, Size: number, Fill: number, Glow: Color3?, Bolts: boolean?, Wet: boolean?, Loose: boolean?, Lit: boolean?, Six: boolean?, Heat: Color3?, Clears: number? } -- a wave of it has no stones: Wet splashes, Loose is dust off the floor, Lit is ash with its own light in it
 type Spot = { Host: Attachment, Due: number, Size: number }
 
 local rgb, seq, TEX = Color3.fromRGB, Fx.seq, Fx.TEX
@@ -28,26 +30,38 @@ local NEAR_CLEAR, NEAR_FULL = 3, 14 -- a wave fades out this close to the camera
 local STAINED = 2.1 -- how far each patch of stain overlaps the next
 local OUTWARD = 26 -- studs a wave or a landing splits the ground round its middle
 local AROUND = 34 -- a hazard far wider than this is broken only this far round the watcher
+local NEARER = 2 -- studs: what shines is drawn this much nearer the camera, over low mist and between grass, where flat marks drown (film 280, 24 Dec)
 
 -- Dark red light over ash, never blood: young children play this too.
-local STAIN: Look = { Lit = true, Edge = rgb(212, 50, 36), Body = rgb(46, 40, 42), Blot = TEX.Smoke, Tone = rgb(22, 20, 22), Size = 1, Fill = 0.38 }
+local STAIN: Look = { Lit = true, Heat = rgb(226, 96, 46), Edge = rgb(212, 50, 36), Body = rgb(46, 40, 42), Blot = TEX.Smoke, Tone = rgb(22, 20, 22), Size = 1, Fill = 0.38 }
 local LOOKS: { [string]: Look } = {
-	Lightning = { Edge = rgb(255, 224, 130), Body = rgb(64, 52, 26), Blot = TEX.Smoke, Tone = rgb(30, 26, 20), Size = 0.9, Fill = 0.38, Bolts = true },
+	Lightning = { Heat = rgb(226, 198, 114), Edge = rgb(255, 224, 130), Body = rgb(64, 52, 26), Blot = TEX.Smoke, Tone = rgb(30, 26, 20), Size = 0.9, Fill = 0.38, Bolts = true },
 	Thunder = { Edge = rgb(226, 230, 236), Body = rgb(16, 18, 24), Blot = TEX.Smoke, Tone = rgb(10, 11, 15), Size = 0.9, Fill = 0.38, Bolts = true },
-	Iron = { Edge = rgb(222, 150, 74), Body = rgb(46, 36, 28), Blot = TEX.Crack, Tone = rgb(12, 10, 9), Size = 2, Fill = 0.3, Glow = rgb(255, 146, 58) },
-	Magma = { Edge = rgb(255, 150, 70), Body = rgb(60, 22, 10), Blot = TEX.Crack, Tone = rgb(14, 8, 6), Size = 2, Fill = 0.3, Glow = rgb(255, 118, 40) },
-	Frost = { Edge = rgb(168, 204, 220), Body = rgb(84, 112, 128), Blot = TEX.Crack, Tone = rgb(20, 28, 36), Size = 2, Fill = 0.3, Glow = rgb(136, 158, 168) },
-	Void = { Edge = rgb(150, 84, 214), Body = rgb(40, 16, 62), Blot = TEX.Smoke, Tone = rgb(26, 10, 40), Size = 1, Fill = 0.38 },
+	Iron = { Heat = rgb(246, 166, 82), Edge = rgb(222, 150, 74), Body = rgb(46, 36, 28), Blot = TEX.Crack, Tone = rgb(12, 10, 9), Size = 2, Fill = 0.3, Glow = rgb(255, 146, 58) },
+	Magma = { Heat = rgb(244, 114, 46), Edge = rgb(255, 150, 70), Body = rgb(60, 22, 10), Blot = TEX.Crack, Tone = rgb(14, 8, 6), Size = 2, Fill = 0.3, Glow = rgb(255, 118, 40) },
+	Frost = { Heat = rgb(146, 188, 208), Edge = rgb(168, 204, 220), Body = rgb(24, 42, 54), Blot = TEX.Crack, Tone = rgb(7, 15, 21), Size = 2, Fill = 0.3, Glow = rgb(150, 178, 190) }, -- ice splitting over dark open water
+	Void = { Heat = rgb(116, 56, 180), Edge = rgb(150, 84, 214), Body = rgb(40, 16, 62), Blot = TEX.Smoke, Tone = rgb(26, 10, 40), Size = 1, Fill = 0.38 },
 }
 LOOKS.Earth = LOOKS.Iron
+LOOKS["Lightning+Iron"] = LOOKS.Lightning -- what a Twin strikes with once the other has fallen (BossTactics)
 LOOKS.Gust = { Loose = true, Edge = rgb(214, 217, 222), Body = rgb(128, 128, 128), Blot = TEX.Smoke, Tone = rgb(58, 58, 62), Size = 1.2, Fill = 0.38 } -- grit off a wing
 LOOKS.Blood = { Lit = true, Edge = rgb(232, 88, 58), Body = rgb(54, 46, 48), Blot = TEX.Smoke, Tone = rgb(24, 21, 23), Size = 1, Fill = 0.38 } -- the same, with a paler lip than his blade and his red-lit floor
 LOOKS.Water = { Wet = true, Edge = rgb(196, 210, 208), Body = rgb(74, 92, 90), Blot = TEX.Smoke, Tone = rgb(30, 38, 38), Size = 1, Fill = 0.38 } -- the lake, thrown by his cuts
--- The ice of Drust's court splits, lit red from below.
-local ICE: Look = { Edge = rgb(214, 48, 40), Body = rgb(70, 14, 18), Blot = TEX.Crack, Tone = rgb(26, 12, 16), Size = 2, Fill = 0.3, Glow = rgb(255, 62, 40) }
+-- Hester: her small black sun laid into the stone. Where gold burns it hurts; the dark alone never says so, for in her great eclipse her
+-- shadow is the safe place (outputs/concepts/effects/ECLIPSE_AND_HEM.md).
+LOOKS.Eclipse = { Lit = true, Edge = Fx.ECLIPSE.Gold, Body = Fx.ECLIPSE.Plum, Blot = TEX.Smoke, Tone = Fx.ECLIPSE.Night, Size = 1, Fill = 0.38, Glow = Fx.ECLIPSE.Burnt,
+	Clears = 1.2 } -- seconds: the dark thins out slowly, or the floor flashes back to bright; the gold goes in FADE, for it says danger
+-- Anselm's blade. Six vows, not one of them his: six embers stand round the edge of his cut, and no seventh (docs/canon/BOSS_SHEETS.md).
+local VOWS: Look = table.clone(STAIN)
+VOWS.Six = true
+-- Drust's ice in his second form: embers under dark ash, never a red floor. Before that it is Frost.
+local ICE: Look = { Heat = rgb(222, 88, 60), Edge = rgb(214, 48, 40), Body = rgb(46, 38, 42), Blot = TEX.Crack, Tone = rgb(22, 16, 20), Size = 2, Fill = 0.3, Glow = rgb(255, 62, 40) }
 
-function Ground.on(): boolean
-	return Workspace:GetAttribute("AsuraNewWarnings") == true
+-- The switch is true for every boss, or it names those that have it, so one can be shown and released alone: "SovereignWu,AzureWyrm".
+-- `who`: the boss who asks (his model's AsuraEncounter).
+function Ground.on(who: string?): boolean
+	local set = Workspace:GetAttribute("AsuraNewWarnings")
+	return set == true or (type(set) == "string" and who ~= nil and string.find("," .. set .. ",", "," .. who .. ",", 1, true) ~= nil)
 end
 
 local function smooth(x: number): number
@@ -100,7 +114,7 @@ local function strip(root: Part, name: string, a: Attachment, b: Attachment, tex
 	s.Name, s.Attachment0, s.Attachment1, s.Texture, s.Color = name, a, b, texture, ColorSequence.new(color)
 	s.TextureMode, s.TextureLength, s.TextureSpeed, s.Segments, s.FaceCamera = Enum.TextureMode.Stretch, 1, 0, 8, false
 	s.LightEmission, s.LightInfluence, s.Width0, s.Width1, s.CurveSize0, s.CurveSize1 = light, if light > 0 then 0 else 0.5, w0, w1, pull, pull
-	s.Transparency = NumberSequence.new(1)
+	s.Transparency, s.ZOffset = NumberSequence.new(1), if light > 0 then NEARER else 0
 	s.Parent = root
 	return s
 end
@@ -113,14 +127,38 @@ local function carrier(at: CFrame): Part
 	return root
 end
 
+-- A blow that strikes everywhere within `radius` in the same instant (AIService.releaseShockwave): the floor kicks up knee to waist high, here
+-- more and there less, and never as high as it hurts (6 studs), so it says "be in the air now". What it throws up is over in half a second.
+local HEAVE, FALLS = 4.6, 70 -- studs: how high at most; and how hard it comes down (studs a second squared)
+local function upheave(at: CFrame, radius: number, look: Look, track: (Part) -> ())
+	local root = carrier(at)
+	root.Name, root.Parent = "GroundHeave", Workspace.CurrentCamera
+	track(root)
+	local random, n = Random.new(math.floor(Workspace:GetServerTimeNow() * 1000) % 100000), Fx.count(24)
+	for i = 1, n do
+		local a, r = i * 2.4 + random:NextNumber(-0.5, 0.5), radius * 0.95 * math.sqrt((i - random:NextNumber()) / n)
+		local host = Instance.new("Attachment")
+		host.Position, host.Parent = Vector3.new(math.sin(a) * r, 0, math.cos(a) * r), root
+		local tall = HEAVE * random:NextNumber(0.35, 1)
+		local speed = math.sqrt(2 * FALLS * tall)
+		Fx.burst(host, 3, { Texture = TEX.Smoke, Color = ColorSequence.new(look.Body:Lerp(look.Edge, 0.15), look.Tone), LightEmission = 0.05, LightInfluence = 0.6, EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(18, 18),
+			Size = seq({ { 0, 0.8 }, { 0.4, tall * 0.55 }, { 1, tall * 0.7 } }), Transparency = seq({ { 0, 0.25 }, { 0.5, 0.45 }, { 1, 1 } }), Lifetime = NumberRange.new(0.32, 0.55),
+			Speed = NumberRange.new(speed * 0.5, speed * 0.85), Acceleration = Vector3.new(0, -FALLS, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-60, 60) })
+		Fx.burst(host, 4, { Texture = TEX.Spark, Color = ColorSequence.new(look.Edge, look.Glow or look.Edge), EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(24, 24), Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Rotation = NumberRange.new(0), Size = seq({ { 0, 0.9 }, { 1, 0.12 } }), Transparency = Fx.HOT, Lifetime = NumberRange.new(0.28, 0.5), Speed = NumberRange.new(speed * 0.6, speed), Acceleration = Vector3.new(0, -FALLS, 0) })
+	end
+	if task then task.delay(0.7, function() root:Destroy() end) end -- absent in the offline suites
+end
+
 -- Lays one warning down until `impact`.
 -- `flow`: "along" tears down a charge's `reach`; "out" splits the ground from the middle; "all" breaks the whole ground
 -- within `reach` at once and holds it (a hazard already burning, no blow to come); nil works in from the edge.
 -- Nothing here is a clean shape (creator's rule): the edge is a brush stroke, heavy on one side and dry on the other,
 -- and every tear, patch and fork has its own size, place and time. All of it lies on or inside the true edge.
-local function lay(at: CFrame, pieces: { Piece }, look: Look, impact: number, finale: boolean, flow: string?, reach: number, track: (Part) -> (), shadow: boolean?): Part
+local function lay(at: CFrame, pieces: { Piece }, look: Look, impact: number, finale: boolean, flow: string?, reach: number, track: (Part) -> (), shadow: boolean?, heaves: boolean?, free: number?): Part
 	local start = Workspace:GetServerTimeNow()
 	local total = math.max(impact - start, 0.1)
+	local gone = look.Clears or FADE -- seconds after `impact` until the dark of it has cleared
 	local root = carrier(at)
 	root.Parent = Workspace.CurrentCamera -- before any patch is emitted: an emitter outside the world drops what it is told to emit
 	track(root)
@@ -164,7 +202,14 @@ local function lay(at: CFrame, pieces: { Piece }, look: Look, impact: number, fi
 		return h
 	end
 
-	local strokes: { { Beam: Beam, A: number, B: number, Body: boolean } } = {}
+	local strokes: { { Beam: Beam, A: number, B: number, Body: boolean, Lip: boolean? } } = {}
+	-- A lane, a cut, a sweep, a grab: the struck ground glows in the boss's own colour, as easy to see as the neon it replaces and nowhere
+	-- straight, and hot patches run down a lane, or in from the edge, until the blow. A wave's ground goes dark under what shines.
+	local heat = if flow == "along" or flow == nil then look.Heat else nil
+	local glows = heat ~= nil
+	local hot = (heat or look.Edge):Lerp(if look.Bolts then rgb(255, 255, 255) else rgb(255, 214, 160), if glows then 0.45 else 0.35)
+	local band = if heat then look.Body:Lerp(heat, 0.8) else look.Body -- a dark one inside the edge would make the place look smaller than it is
+	local blot = if glows and look.Blot == TEX.Smoke then hot else look.Tone
 	local line = math.clamp(span * 0.15, 1.4, 5.5)
 	local run = 0
 	local places: { { P: Vector3, N: Vector3, T: Vector3, U: number, Round: number? } } = {}
@@ -172,15 +217,19 @@ local function lay(at: CFrame, pieces: { Piece }, look: Look, impact: number, fi
 		local u0 = run / perimeter
 		run += (p.B.P - p.A.P).Magnitude
 		local u1 = run / perimeter
-		local soft = if p.Round then 1 else 0.55 -- the straight sides of a cut or a lane stay the faintest
+		local soft = if p.Round then 1 elseif flow == "along" then 0.85 else 0.65 -- the straight sides of a cut stay the faintest; a lane's are what one steps out of
 		local a, b = press(u0) * soft, press(u1) * soft
 		local i0, i1 = wander(u0), wander(u1)
 		local tight = if p.Round then math.max(0, (p.Round - i0) / p.Round) else 1
 		local w0, w1 = line * (0.12 + 1.9 * a ^ 1.4), line * (0.12 + 1.9 * b ^ 1.4) -- the heavy side bears down, the dry side only marks the reach
 		if look.Bolts then w0, w1 = w0 * 1.6, w1 * 1.6 end
 		table.insert(strokes, { Beam = strip(root, "Edge", joint(p.A, i0 + w0 * 0.3, 0.02), joint(p.B, i1 + w1 * 0.3, 0.02), if look.Bolts then TEX.Bolt[random:NextInteger(1, 3)] else TEX.Streak, look.Edge, 0.5, w0, w1, p.Pull * tight), A = a, B = b, Body = false })
+		if flow ~= "all" then -- the lip where the ground gives: hot, uneven, close on the true edge, and nowhere quite gone
+			local n0, n1 = 0.25 + i0 * 0.4, 0.25 + i1 * 0.4
+			table.insert(strokes, { Beam = strip(root, "Lip", joint(p.A, n0, 0.06), joint(p.B, n1, 0.06), TEX.Streak, hot, 1, 0.35 + 1.3 * a, 0.35 + 1.3 * b, p.Pull * (if p.Round then math.max(0, (p.Round - n0) / p.Round) else 1)), A = a, B = b, Body = false, Lip = true })
+		end
 		local d0, d1 = depth * (0.35 + 1.1 * a), depth * (0.35 + 1.1 * b)
-		table.insert(strokes, { Beam = strip(root, "Sheet", joint(p.A, i0 + d0 * 0.38, -0.03), joint(p.B, i1 + d1 * 0.38, -0.03), TEX.Streak, look.Body, 0, d0, d1, p.Pull * tight), A = a, B = b, Body = true })
+		table.insert(strokes, { Beam = strip(root, "Sheet", joint(p.A, i0 + d0 * 0.38, -0.03), joint(p.B, i1 + d1 * 0.38, -0.03), TEX.Streak, band, 0, d0, d1, p.Pull * tight), A = a, B = b, Body = true })
 		table.insert(places, { P = p.A.P, N = p.A.N, T = p.A.T, U = u0, Round = p.Round })
 	end
 	-- A place just inside the edge, oftener on the heavy side.
@@ -188,6 +237,17 @@ local function lay(at: CFrame, pieces: { Piece }, look: Look, impact: number, fi
 		local best = places[random:NextInteger(1, #places)]
 		local other = places[random:NextInteger(1, #places)]
 		return if press(other.U) > press(best.U) then other else best
+	end
+	-- What stands up out of the edge: Anselm's six embers. Round every edge they ran together into one glaring cloud (film 320, 24 Dec).
+	local rags: { { Flame: ParticleEmitter, Hard: number } } = {}
+	for i = 0, if look.Six and flow ~= "all" then 11 else -1 do
+		local along = ((i % 6 + 0.5) * 0.618034 + turn) % 1 * #pieces
+		local p, hard = pieces[math.floor(along) + 1], 1
+		local host = spot(p.A.P:Lerp(p.B.P, along % 1) + p.A.T * random:NextNumber(-0.4, 0.4) - p.A.N * random:NextNumber(0.7, 1.3), 0.1)
+		table.insert(rags, { Hard = hard, Flame = Fx.burst(host, 0, { Texture = if look.Lit or look.Glow then TEX.Fire else TEX.Burst, Color = ColorSequence.new(hot, look.Edge:Lerp(look.Body, 0.35)), LightEmission = 0.85, ZOffset = NEARER,
+			EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(16, 16), Orientation = Enum.ParticleOrientation.VelocityParallel, Rotation = NumberRange.new(-24, 24), Squash = NumberSequence.new(0.5),
+			Size = seq({ { 0, 0.4 }, { 0.3, 0.8 + 1.5 * hard }, { 1, 0.3 } }), Transparency = seq({ { 0, 1 }, { 0.2, 1 - Comfort.flash(0.7) }, { 0.6, 1 - Comfort.flash(0.4) }, { 1, 1 } }),
+			Lifetime = NumberRange.new(0.35, 0.8), Speed = NumberRange.new(2 + 2 * hard, 4 + 6 * hard), Drag = 1.6 }) })
 	end
 
 	local camera = Workspace.CurrentCamera
@@ -208,6 +268,10 @@ local function lay(at: CFrame, pieces: { Piece }, look: Look, impact: number, fi
 			from = (if flow == "all" then middle else Vector3.zero) + turned * open * random:NextNumber(0, 0.55)
 			way, far = (turned + Vector3.new(-turned.Z, 0, turned.X) * random:NextNumber(-0.7, 0.7)).Unit, math.min(open * random:NextNumber(0.2, 0.42), if look.Glow then math.huge else random:NextNumber(7, 15))
 			if (from + way * far).Magnitude > reach then continue end
+			if free then -- something of its own lies in the middle: no crack runs over it
+				local along = math.clamp(-from:Dot(way), 0, far)
+				if (from + way * along).Magnitude < free then continue end
+			end
 		end
 		local a, b = spot(from, 0.03 + i * 0.002), spot(from + way * far, 0.03 + i * 0.002)
 		local across = Vector3.new(-way.Z, 0, way.X)
@@ -267,7 +331,8 @@ local function lay(at: CFrame, pieces: { Piece }, look: Look, impact: number, fi
 	local spots: { Spot } = {}
 	local base = (if flow == "all" then 6.5 else math.clamp(span * 0.3, 2.2, if flow == "out" then 4.4 else 5.5)) * look.Size
 	local count = if look.Glow then math.clamp(math.floor(perimeter / 3), 12, 34) else math.clamp(math.floor(perimeter / 2.2), 14, 56)
-	for i = 1, Fx.count(count) do
+	count = Fx.count(count)
+	for i = 1, count do
 		local e = pick()
 		local rim = i % 5 < (if flow == "out" then 1 else 3)
 		local size = math.min(13, base * (if look.Glow then (if i % 7 == 2 then random:NextNumber(1.7, 2.3) else random:NextNumber(0.4, 1.1)) else random:NextNumber(0.5, 1.2) * (if rim then 0.8 else 1.3)))
@@ -275,7 +340,7 @@ local function lay(at: CFrame, pieces: { Piece }, look: Look, impact: number, fi
 		if flow == "all" then -- strewn round the watcher, wherever the hazard reaches
 			local a = i * 2.399963 + random:NextNumber(-0.4, 0.4)
 			p = middle + Vector3.new(math.sin(a), 0, math.cos(a)) * math.min(reach, AROUND) * math.sqrt((i - random:NextNumber()) / count)
-			if p.Magnitude > reach - size * look.Fill then continue end
+			if p.Magnitude > reach - size * look.Fill or (free and p.Magnitude < free + size * look.Fill) then continue end
 		elseif flow == "out" and not rim then
 			local far = random:NextNumber() ^ (if size > base * 1.5 then 2 else 0.8) * math.min(OUTWARD, (e.Round or span) * 0.8)
 			p, due = e.N * far, far / OUTWARD * 0.7
@@ -306,8 +371,8 @@ local function lay(at: CFrame, pieces: { Piece }, look: Look, impact: number, fi
 		return crossings % 2 == 1
 	end
 	local wideX = if flow == "along" then LANE * 2 else far * 2
-	local gap = math.max(2.6, math.sqrt(wideX * (if flow == "along" then far else far * 2) / Fx.count(64)))
-	local stain, grime = look.Body:Lerp(look.Edge, if look == LOOKS.Thunder then 0.04 elseif look == LOOKS.Void then 0.12 else 0.3), gap * STAINED -- Skarn's crown is pale stone: his ground goes dark under the crackle
+	local gap = math.max(if glows then 2.1 else 2.6, math.sqrt(wideX * (if flow == "along" then far else far * 2) / (if glows then 110 else Fx.count(64))))
+	local stain, grime = heat or look.Body:Lerp(look.Edge, if look == LOOKS.Thunder then 0.04 else 0.12), gap * STAINED
 	local done: { [number]: boolean } = {}
 	local function stainRound(middle: Vector3, left: number)
 		local reachX, reachZ = wideX / 2, if flow == "along" then far / 2 else far
@@ -315,14 +380,15 @@ local function lay(at: CFrame, pieces: { Piece }, look: Look, impact: number, fi
 			for j = math.floor((middle.Z - reachZ) / gap), math.floor((middle.Z + reachZ) / gap) do
 				if done[i * 4096 + j] then continue end
 				done[i * 4096 + j] = true
-				local p = Vector3.new((i + 0.5 + random:NextNumber(-0.4, 0.4)) * gap, 0, (j + 0.5 + random:NextNumber(-0.4, 0.4)) * gap)
+				local stray = if glows then 0.22 else 0.4 -- a patch that strays out of a lane is dropped, and leaves a hole at its side
+				local p = Vector3.new((i + 0.5 + random:NextNumber(-stray, stray)) * gap, 0, (j + 0.5 + random:NextNumber(-stray, stray)) * gap)
 				local size = grime * random:NextNumber(0.75, 1.25)
-				local r0 = size * 0.36
+				local r0 = size * (if glows then 0.24 else 0.36) -- a lane's glow must reach its true sides
 				if not (within(p + Vector3.new(r0, 0, 0)) and within(p - Vector3.new(r0, 0, 0)) and within(p + Vector3.new(0, 0, r0)) and within(p - Vector3.new(0, 0, r0))) then continue end
-				local thick, lasts = random:NextNumber(0.3, 0.62), left + FADE
-				local full = math.min(0.4, Comfort.MinRamp / lasts)
+				local thick, lasts = if glows then random:NextNumber(0.5, 0.85) else random:NextNumber(0.45, 0.8), left + gone
+				local full = math.min(0.4, (if flow == "along" and Comfort.flash(1) >= 1 then 0.2 else Comfort.MinRamp) / lasts)
 				Fx.mark(spot(p, random:NextNumber(-0.08, -0.02)), TEX.Smoke, stain, seq({ { 0, size * 0.85 }, { 1, size } }), lasts,
-					seq({ { 0, 1 }, { full, 1 - thick * 0.7 }, { math.max(full + 0.01, 1 - FADE / lasts), 1 - thick }, { 1, 1 } }), 0.12).LockedToPart = true
+					seq({ { 0, 1 }, { full, 1 - thick * 0.7 }, { math.max(full + 0.01, 1 - gone / lasts), 1 - thick }, { 1, 1 } }), if glows then 0.3 else 0.12).LockedToPart = true
 			end
 		end
 	end
@@ -333,39 +399,57 @@ local function lay(at: CFrame, pieces: { Piece }, look: Look, impact: number, fi
 			Fx.mark(h, TEX.Smoke, Color3.new(), seq({ { 0, 40 - i * 7 }, { 1, 19 - i * 3 } }), total, seq({ { 0, 1 }, { 0.3, 0.8 }, { 1, 0.35 } }))
 		end
 	end
+	local waiting: { Beam } = {} -- strips whose picture has not come yet: until then each would be a hard board
+	for _, list in { strokes, tears, forks } :: { any } do
+		for _, s in list do
+			if not Fx.arrived(s.Beam.Texture) then s.Beam.Enabled = false; table.insert(waiting, s.Beam) end
+		end
+	end
 	local nextSpot = 1
 	local seen = -1
 	local link: RBXScriptConnection
 	local function update()
+		for i = #waiting, 1, -1 do
+			if Fx.arrived(waiting[i].Texture) then waiting[i].Enabled = true; table.remove(waiting, i) end
+		end
 		local now = Workspace:GetServerTimeNow()
 		local left = impact - now
-		if left <= -FADE or not root.Parent then
+		if left <= -gone or not root.Parent then
 			link:Disconnect()
 			root:Destroy()
 			return
+		end
+		if heaves and left <= 0 then -- broken off before the blow, the root is gone and nothing is thrown up
+			heaves = false
+			upheave(at, reach, look, track)
 		end
 		if wide and left > 0.5 then -- a watcher who runs keeps stained ground round him
 			local now = watched()
 			if (now - core).Magnitude > gap * 2 then core = now; stainRound(core, left) end
 		end
 		local grow = if flow == "all" then 1 else math.clamp(1 - left / total, 0, 1)
-		local shown = smooth((now - start) / math.min(RAMP, total / 2)) * (if left < 0 then smooth(1 + left / FADE) else 1)
+		local risen = smooth((now - start) / math.min(RAMP, total / 2))
+		local shown, dark = risen * (if left < 0 then smooth(1 + left / FADE) else 1), risen * (if left < 0 then smooth(1 + left / gone) else 1)
 		local late = if flow == "all" then 0 else smooth(1 - left / LATE)
-		local mark = math.floor((shown + grow) * 20 + late * 10)
+		-- a lane's dark and its lip stand sooner: the shortest warning is 0.7 seconds, and its first tenths count
+		local soon = if flow ~= "along" or left < 0 then shown else smooth((now - start) / math.min(0.2, total / 4))
+		local mark = math.floor((shown + grow) * 20 + late * 10) + 100 * math.floor(dark * 20)
 		if mark ~= seen then
 			seen = mark
 			local white = if finale and left < FINALE then ColorSequence.new(look.Edge:Lerp(Color3.new(1, 1, 1), smooth(1 - left / FINALE))) else nil
 			for _, s in strokes do
-				local o = if s.Body then shown * (0.4 + 0.5 * grow) else Comfort.flash(shown * (0.4 + 0.6 * late))
+				local o = if s.Body then (if left < 0 then dark else soon) * (0.4 + 0.5 * grow) elseif s.Lip then soon * (0.65 + 0.35 * late) -- steady, no flash: whole with reduced flashes too
+					else Comfort.flash(shown * (0.4 + 0.6 * late))
 				-- the dry side is never quite gone, so the reach can still be read there as the blow lands
-				local least = if s.Body then 0.3 else (if look.Bolts then 0.3 else 0.12) + 0.2 * late
+				local least = if s.Body then 0.3 elseif s.Lip then 0.4 else (if look.Bolts then 0.3 else 0.12) + 0.2 * late
 				s.Beam.Transparency = seq({ { 0, 1 - o * math.max(least, s.A) }, { 1, 1 - o * math.max(least, s.B) } })
 				if white and not s.Body then s.Beam.Color = white end
 			end
+			for _, r in rags do r.Flame.Rate = (1.5 + 6 * r.Hard) * shown * (0.6 + 0.4 * grow + 0.6 * late) end
 			for _, s in tears do
 				local k = smooth((grow - s.Due) / 0.4)
 				s.End.CFrame = s.Turn + s.From:Lerp(s.To, math.max(k, 0.02))
-				local o = shown * math.min(1, k * 2) * (0.65 + 0.3 * late) * s.Light
+				local o = (if s.Light < 1 then shown else dark) * math.min(1, k * 2) * (0.65 + 0.3 * late) * s.Light
 				if s.Light < 1 then o = Comfort.flash(o) end
 				s.Beam.Transparency = if s.Loose then seq({ { 0, 1 }, { 0.4, 1 - o }, { 0.7, 1 - o * 0.7 }, { 1, 1 } }) else seq({ { 0, 1 - o }, { 0.7, 1 - o * 0.7 }, { 1, 1 } })
 			end
@@ -382,13 +466,16 @@ local function lay(at: CFrame, pieces: { Piece }, look: Look, impact: number, fi
 			local s = spots[nextSpot]
 			nextSpot += 1
 			if left < 0.05 then continue end
-			local life = left + FADE
-			local rise = math.min(0.3, Comfort.MinRamp / life)
-			Fx.mark(s.Host, look.Blot, look.Tone, seq({ { 0, s.Size * 0.55 }, { rise, s.Size * 0.9 }, { 1, s.Size } }), life,
-				seq({ { 0, 1 }, { rise, 0.25 }, { math.max(rise + 0.01, 1 - FADE / life), 0.1 }, { 1, 1 } })).LockedToPart = true
+			local life, lights = left + gone, left + FADE
+			local rise = math.min(0.3, Comfort.MinRamp / lights)
+			local over = if glows then 0.5 else 0 -- over the glow, never veiled by it
+			local patch = Fx.mark(s.Host, look.Blot, blot, seq({ { 0, s.Size * 0.55 }, { rise, s.Size * 0.9 }, { 1, s.Size } }), life,
+				seq({ { 0, 1 }, { rise, 0.25 }, { math.max(rise + 0.01, 1 - gone / life), 0.1 }, { 1, 1 } }))
+			patch.LockedToPart, patch.ZOffset = true, over
 			if look.Glow then
-				Fx.mark(s.Host, TEX.Crack, look.Glow, seq({ { 0, s.Size * 0.5 }, { rise, s.Size * 0.88 }, { 1, s.Size * 0.97 } }), life,
-					seq({ { 0, 1 }, { rise, if flow == "all" then 0.6 else 0.75 }, { math.max(rise + 0.01, 1 - FADE / life), 1 - Comfort.flash(if flow == "all" then 0.45 else 0.8) }, { 1, 1 } }), 1).LockedToPart = true
+				local lit = Fx.mark(s.Host, TEX.Crack, look.Glow, seq({ { 0, s.Size * 0.5 }, { rise, s.Size * 0.88 }, { 1, s.Size * 0.97 } }), lights,
+					seq({ { 0, 1 }, { rise, if flow == "all" then 0.6 else 0.75 }, { math.max(rise + 0.01, 1 - FADE / lights), 1 - Comfort.flash(if flow == "all" then 0.45 else 0.8) }, { 1, 1 } }), 1)
+				lit.LockedToPart, lit.ZOffset = true, over
 			end
 			if nextSpot % 3 == 0 then -- what the ground gives up: a low wisp, and hot flecks as the blow nears
 				Fx.burst(s.Host, 1, { Texture = TEX.Smoke, Color = ColorSequence.new(look.Body:Lerp(look.Tone, 0.4)), LightEmission = 0.05, LightInfluence = 0.6, EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(35, 35),
@@ -405,19 +492,81 @@ local function lay(at: CFrame, pieces: { Piece }, look: Look, impact: number, fi
 	return root
 end
 
+-- How the ground looks under this boss's blow.
+local function lookOf(d: any, entity: any): Look
+	local model = if entity then entity.Model else nil
+	local who = if model then model:GetAttribute("AsuraEncounter") else nil
+	local second = model ~= nil and (tonumber(model:GetAttribute("AsuraBossPhase")) or 1) >= 2
+	local element = d.element or (if d.move == "ThunderQuickstep" then "Lightning" else nil) -- the catalogue names none for it; a lane of STAIN would be a pool of red
+	return if who == "VenerableBaize" then (if second then ICE else LOOKS.Frost) elseif who == "SovereignWu" then LOOKS.Eclipse else LOOKS[tostring(element)] or (if who == "GrandmasterShen" then VOWS else STAIN)
+end
+
+-- A blow that hunts one player and then stops (Drust's pounce, BossAttackService): until `lock` it goes with him, a faint shadow under his feet
+-- and a few torn threads drawn round them, never still. The moment they are gone Ground.warn lays the real mark, bright and standing.
+local LETS_GO = 0.25 -- seconds: the threads fading as the mark takes over
+function Ground.hunt(prey: BasePart, radius: number, lock: number, d: any, entity: any, track: (Part) -> ())
+	local start = Workspace:GetServerTimeNow()
+	local life = lock - start + LETS_GO
+	if life < 0.4 then return end
+	local look, random = lookOf(d, entity), Random.new(math.floor(start * 1000) % 100000)
+	local root = carrier(CFrame.new(prey.Position))
+	root.Name, root.Parent = "GroundHunt", Workspace.CurrentCamera
+	track(root)
+	local host = Instance.new("Attachment")
+	host.Parent = root
+	local rise = math.min(0.4, 0.35 / life)
+	for i = 1, 2 do
+		local size = radius * (1.1 + 0.4 * i)
+		Fx.mark(host, TEX.Smoke, look.Tone, seq({ { 0, size }, { 1, size } }), life, seq({ { 0, 1 }, { rise, 0.55 }, { math.max(rise + 0.01, 1 - LETS_GO / life), 0.55 }, { 1, 1 } })).LockedToPart = true
+	end
+	local threads = {}
+	for i = 1, 5 do
+		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+		a.Parent, b.Parent = root, root
+		local far, sweep = radius * random:NextNumber(0.5, 0.94), random:NextNumber(0.5, 1.2)
+		table.insert(threads, { A = a, B = b, Far = far, Sweep = sweep, At = random:NextNumber(0, 2 * math.pi), Turn = random:NextNumber(0.8, 1.7) * (if i == 3 then -1 else 1),
+			Beam = strip(root, "Thread", a, b, TEX.Streak, if i % 2 == 0 then look.Edge else look.Edge:Lerp(look.Body, 0.4), 0.6, random:NextNumber(0.5, 1), random:NextNumber(0.2, 0.5), far * 4 / 3 * math.tan(sweep / 4)) })
+	end
+	local link: RBXScriptConnection
+	local function update()
+		local now = Workspace:GetServerTimeNow()
+		if now >= lock + LETS_GO or not root.Parent or not prey.Parent then
+			link:Disconnect()
+			root:Destroy()
+			return
+		end
+		if now < lock then
+			local hit = Surfaces.ground(root, prey.Position)
+			root.CFrame = CFrame.new(prey.Position.X, (if hit then hit.Position.Y else prey.Position.Y - 3) + LIFT, prey.Position.Z)
+		end
+		local o = 0.55 * smooth((now - start) / 0.35) * (if now > lock then smooth(1 - (now - lock) / LETS_GO) else 1)
+		for _, t in threads do
+			local a = t.At + t.Turn * (now - start)
+			local from, to = round(Vector3.zero, t.Far, a), round(Vector3.zero, t.Far * 0.9, a + t.Sweep) -- each winds in a little: no ring
+			t.A.CFrame, t.B.CFrame = CFrame.fromMatrix(from.P, from.T, -from.N), CFrame.fromMatrix(to.P, to.T, -to.N)
+			local seen = if Fx.arrived(TEX.Streak) then o else 0
+			t.Beam.Transparency = seq({ { 0, 1 }, { 0.3, 1 - seen }, { 0.7, 1 - seen }, { 1, 1 } })
+		end
+	end
+	link = RunService.Heartbeat:Connect(update)
+	update()
+end
+
 -- Draws the warning a Telegraph asks for. False if its shape is not one of these: the caller then draws its own.
 function Ground.warn(cue: any, origin: Vector3, entity: any, track: (Part) -> ()): boolean
 	local d = cue.Data
 	local impact, radius = tonumber(d.impact), tonumber(d.radius)
 	if not impact or not radius or d.kind == "Pattern" or d.kind == "Breath" or d.kind == "Barrage" then return false end -- of a volley only the shots strike, never the ground
-	local model = if entity then entity.Model else nil
-	local drust = model ~= nil and model:GetAttribute("AsuraEncounter") == "VenerableBaize"
-	local look = LOOKS[tostring(d.element)] or (if drust then ICE else STAIN)
+	local look = lookOf(d, entity)
 	local stood = if type(d.ox) == "number" and type(d.oz) == "number" then Vector3.new(d.ox, origin.Y, d.oz) else nil
 	local finale = d.finale == true
-	if stood and (d.kind == "ShieldCharge" or d.kind == "PerilousThrust") then
+	if stood and d.move ~= "Pounce" and (d.kind == "ShieldCharge" or d.kind == "PerilousThrust") then -- the pounce comes down on a round place
 		local flat = Vector3.new(origin.X - stood.X, 0, origin.Z - stood.Z)
-		lay(CFrame.lookAt(stood, stood + Fx.flatUnit(flat, Vector3.zAxis)), Ground.capsule(flat.Magnitude, LANE), look, impact, finale, "along", flat.Magnitude, track)
+		local at = CFrame.lookAt(stood, stood + Fx.flatUnit(flat, Vector3.zAxis))
+		if Lanes and Lanes.handles(d.move) and not finale then Lanes.draw(d.move, at, Ground.capsule(flat.Magnitude, LANE), flat.Magnitude, LANE, impact, track)
+		else lay(at, Ground.capsule(flat.Magnitude, LANE), look, impact, finale, "along", flat.Magnitude, track) end
+	elseif d.kind == "Shockwave" and d.move == "Shockwave" then -- a change of form or a foe's stamp: no front runs, all of it strikes at once
+		lay(CFrame.new(stood or origin), Ground.sector(radius, 360), look, impact, finale, nil, radius, track, nil, true)
 	elseif d.kind == "Shockwave" then -- the wave leaves from him and runs its full radius
 		lay(CFrame.new(stood or origin), Ground.sector(radius, 360), look, impact, finale, "out", radius, track)
 	elseif type(d.cx) == "number" and type(d.cz) == "number" then -- a sweep, a cut or a grab, measured from where he will stand; without it the blow lands at x, z
@@ -466,7 +615,7 @@ local function breaking(origin: Vector3, radius: number, speed: number, start: n
 		hosts[n] = { Air = air, Floor = floor, Tone = nil :: Color3?,
 			-- the dirt that rolls along behind the front, low and heavy
 			Dust = Fx.burst(air, 0, { Texture = TEX.Smoke, LightEmission = 0, LightInfluence = if wet or lit then 0.5 else 0.8, Color = ColorSequence.new(look.Body), EmissionDirection = OUT, SpreadAngle = Vector2.new(36, 20), RotSpeed = NumberRange.new(-50, 50),
-				Size = wide({ { 0, 1.4 }, { 0.25, height * 0.55 }, { 1, height * 0.95 } }), Transparency = seq({ { 0, 1 }, { 0.08, if wet or lit then 0.25 else 0 }, { 0.45, 0.25 }, { 1, 1 } }), Lifetime = NumberRange.new(0.4, 1.05), Speed = NumberRange.new(speed * 0.2, speed * 0.7), Drag = 1.9, Acceleration = Vector3.new(0, 0.6, 0) }),
+				Size = wide({ { 0, 1.4 }, { 0.25, height * 0.55 }, { 1, height * 0.95 } }), Transparency = seq({ { 0, 1 }, { 0.08, if wet or lit then 0.25 else 0.3 }, { 0.45, if wet or lit then 0.25 else 0.5 }, { 1, 1 } }), Lifetime = NumberRange.new(0.4, 1.05), Speed = NumberRange.new(speed * 0.12, speed * 0.4), Drag = 1.9, Acceleration = Vector3.new(0, 0.6, 0) }),
 			-- and what is flung up out of it, in ragged crowns
 			Plume = Fx.burst(air, 0, { Texture = if wet or lit then TEX.Fire elseif look.Loose then TEX.Smoke else TEX.Burst, LightEmission = if lit then 0.45 elseif wet then 0.12 else 0, LightInfluence = if lit then 0.1 elseif wet then 0.4 else 0.9, Color = if lit then ColorSequence.new(look.Edge:Lerp(Color3.new(), 0.15), look.Edge:Lerp(Color3.new(), 0.7)) else ColorSequence.new(look.Body), EmissionDirection = TOP, SpreadAngle = Vector2.new(20, 24), Orientation = ALONG, Rotation = NumberRange.new(-24, 24), Squash = NumberSequence.new(if wet then 0.9 else 0.35),
 				Size = wide({ { 0, height * 0.18 }, { 0.3, height * (if wet or lit then 0.42 else 0.66) }, { 1, height * (if wet or lit then 0.3 else 0.72) } }), Transparency = seq({ { 0, 0.3 }, { 0.15, 0.05 }, { 0.55, 0.35 }, { 1, 1 } }), Lifetime = NumberRange.new(0.28, 0.55), Speed = NumberRange.new(height * 1.2, height * 2.8), Acceleration = Vector3.new(0, -height * 7, 0) }),
@@ -538,7 +687,8 @@ local function breaking(origin: Vector3, radius: number, speed: number, start: n
 		local foot, low = root.CFrame:PointToObjectSpace(at), at - flow * 1.4 + normal * 0.5
 		h.Air.CFrame = CFrame.lookAt(low, low + flow + normal * 0.3, normal)
 		if not look.Wet and not look.Lit then
-			local dirt = if grass then rgb(88, 66, 44) elseif tone then tone:Lerp(rgb(206, 194, 174), 0.72) else rgb(186, 174, 156) -- broken stone is paler than the floor it came from
+			local dirt = if grass then rgb(88, 66, 44) elseif tone then tone:Lerp(rgb(150, 138, 120), 0.5) else rgb(128, 116, 100)
+			dirt = dirt:Lerp(Color3.new(), 1 - math.min(1, 0.42 / math.max(0.2126 * dirt.R + 0.7152 * dirt.G + 0.0722 * dirt.B, 0.01))) -- never pale: lit, it went white and hid the player (film 280)
 			if dirt ~= h.Tone then
 				h.Tone = dirt
 				local torn = dirt:Lerp(Color3.new(), if grass or look.Loose then 0.22 else 0.66) -- on stone the crowns stand dark against their own pale dust
@@ -549,7 +699,7 @@ local function breaking(origin: Vector3, radius: number, speed: number, start: n
 			if k > 0.45 and r > 5 and not look.Loose then heave(at - out * 0.8, normal, out, Fx.turn(out, random:NextNumber(-60, 60)), 0.3 + 0.9 * k, when) end
 			if grass then h.Blade:Emit(Fx.count(2 + math.floor(5 * k))) end
 		end
-		h.Dust:Emit(Fx.count((if near then 3 else 1) + math.floor(5 * k)))
+		h.Dust:Emit(Fx.count(math.floor(((if near then 3 else 1) + 5 * k) * smooth(((at - eye).Magnitude - 8) / 18) + 0.5))) -- thin between the watcher and himself
 		h.Plume:Emit(Fx.count(if look.Wet or look.Lit then 3 + math.floor(5 * k) else 1 + math.floor(3 * k)))
 		h.Crumb:Emit(Fx.count(1 + math.floor(4 * k)))
 		if look.Loose then h.Fleck:Emit(Fx.count(2 + math.floor(4 * k))) elseif k > 0.5 then h.Fleck:Emit(Fx.count(2)) end
@@ -610,8 +760,9 @@ end
 function Ground.fall(root: Part, seconds: number) fallen[root] = seconds end
 
 -- Ground that goes on hurting for `life` seconds, everywhere within `radius` (a frost landing, the Titan's burn).
-function Ground.hold(center: Vector3, radius: number, life: number, element: any, track: (Part) -> ())
-	lay(CFrame.new(center), Ground.sector(radius, 360), LOOKS[tostring(element)] or STAIN, Workspace:GetServerTimeNow() + life, false, "all", radius, track)
+-- `free`: that far from its middle nothing is laid, for something of its own lies there.
+function Ground.hold(center: Vector3, radius: number, life: number, element: any, track: (Part) -> (), free: number?)
+	lay(CFrame.new(center), Ground.sector(radius, 360), LOOKS[tostring(element)] or STAIN, Workspace:GetServerTimeNow() + life, false, "all", radius, track, nil, nil, free)
 end
 
 -- A warning for a module that times its own (Skarn's): `arc` radians of `radius` round `at`, facing `forward`, until `impact`.
@@ -623,7 +774,7 @@ end
 
 if task then -- absent in the offline suites
 	task.spawn(function()
-		if not Ground.on() then Workspace:GetAttributeChangedSignal("AsuraNewWarnings"):Wait() end
+		if Workspace:GetAttribute("AsuraNewWarnings") == nil and Workspace:GetAttribute("AsuraTornFills") ~= true then Workspace:GetAttributeChangedSignal("AsuraNewWarnings"):Wait() end
 		Fx.preload()
 	end)
 end

@@ -9,6 +9,7 @@ frame time that counts. Any failure ends the job before a second of film.
 """
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 import time
@@ -23,7 +24,7 @@ from film_preflight import Refused, Take
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 MODULES = ("SkillKit", "SpellFx", "SkillAudio", "SpellShows", "BossImpacts", "SkillShowcase", "HitLooks", "SanguineCombat", "SanguineMagic",
-           "BladeSmear", "GroundWarning", "BossEffects", "WyrmEffects", "WuEffects", "SkyShows", "WeaponTrails", "ArtLooks",
+           "BladeSmear", "TwinLanes", "GroundWarning", "BossEffects", "WyrmEffects", "WuEffects", "SkyShows", "WeaponTrails", "ArtLooks",
            "SunShots", "SanguineGeometry", "CombatSurfaces")  # every controller changed on this branch that one of these requires
 
 
@@ -55,7 +56,9 @@ pcall(pl.RequestStreamAroundAsync, pl, Vector3.new(a.X, a.Y, a.Z), 8)
 pl.Character:PivotTo(CFrame.new(a.X, a.Y + 1, a.Z))
 return 'moved'"""
 STONE, GRASS = "Altars.Altar_MonasteryGate.Spawn", "Courts.TwinSentinels.Gate.Outside"  # outside the Twins' court: nobody without a fight may stand in it
-ON_GRASS = 21  # the take that is filmed there
+ON_GRASS = (21, 24)  # the takes that are filmed there
+HESTER, HERS = "Courts.SovereignWu.Gate.Outside", (29, 30, 31, 32)  # the player waits at her gate, the film script takes the picture in her court
+QUICK = {23, 24, 25, 26, 27, 28, *HERS}  # one short look: no first-use picture, no proof, no load test
 WHERE = """local r = game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position
 local L = game:GetService("Lighting")
 local q = RaycastParams.new(); q.FilterDescendantsInstances = { game:GetService("Players").LocalPlayer.Character }
@@ -80,6 +83,17 @@ t.Attachment0, t.Attachment1, t.Texture, t.Width0, t.Width1, t.FaceCamera = c, d
 t.TextureMode, t.TextureLength, t.LightEmission, t.LightInfluence, t.Transparency, t.Parent = Enum.TextureMode.Stretch, 1, 0, 0, NumberSequence.new(0), p
 task.wait(4); p:Destroy()
 return 'first use drawn'"""
+# The quick takes skip all that: without this the first lane of a Play is drawn before its pictures have come, as flat boards (film 326).
+WARM = """local Fx = require(game:GetService("Players").LocalPlayer.PlayerScripts:FindFirstChild("FilmControllers", true).SpellFx)
+Fx.preload()
+local ids, till, left = {}, os.clock() + 8, 0
+for _, id in Fx.TEX do for _, one in if type(id) == "table" then id else { id } do table.insert(ids, one) end end
+repeat
+	task.wait(0.1)
+	left = 0
+	for _, id in ids do if not Fx.arrived(id) then left += 1 end end
+until left == 0 or os.clock() > till
+return string.format("%d of %d fetched", #ids - left, #ids)"""
 # The first-death lesson would sit over the picture.
 HIDE = """for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
 	if d:IsA("TextLabel") and string.find(string.upper(d.Text), "WHAT DEATH TAKES", 1, true) then
@@ -91,10 +105,15 @@ return 'ok'"""
 
 def run(take: Take, number: int, lead: float = 0) -> str:
     time.sleep(lead)
-    got = take.luau(f"local TAKE = {number}\n{FILM}")
+    told = take.luau(f"local TAKE = {number}\n{FILM}").splitlines()
+    marks = [line[5:] for line in told if line.startswith("MARK ")]  # for mark_contrast.py, not for a reader
+    got = "\n".join(line for line in told if not line.startswith("MARK "))
     take.note(f"take {number}", got)
     if f"take {number} done" not in got:
         raise Refused(f"the film script failed in take {number}: {got[:400]}")
+    if marks:
+        take.out.mkdir(parents=True, exist_ok=True)
+        (take.out / f"take{number}.marks").write_text("\n".join(marks), encoding="utf-8")
     return got
 
 
@@ -143,18 +162,25 @@ def main() -> None:
         take.textures("{ workspace }")
         take.luau(HIDE)
         take.focus()
-        with ThreadPoolExecutor(1) as pool:
-            job = pool.submit(lambda: (time.sleep(6), take.luau(FIRST_USE))[1])
-            take.film("first_use", 9)
-            take.note("first use", job.result())
-        for number in [n for n in wanted if n <= 6 or 12 <= n <= 15 or n == 20] or wanted[:1]:  # spells; the small looks are over too fast for a still
-            prove(take, number)
-        run(take, 7)
-        lines = [run(take, 7)]
-        take.still("glade")
+        lines = []
+        if not set(wanted) <= QUICK:
+            with ThreadPoolExecutor(1) as pool:
+                job = pool.submit(lambda: (time.sleep(6), take.luau(FIRST_USE))[1])
+                take.film("first_use", 9)
+                take.note("first use", job.result())
+            for number in [n for n in wanted if n <= 6 or 12 <= n <= 15 or n == 20] or wanted[:1]:  # spells; the small looks are over too fast for a still
+                prove(take, number)
+            run(take, 7)
+            lines.append(run(take, 7))
+            take.still("glade")
+        else:
+            take.note("pictures", take.luau(WARM))
+        spot = STONE
         for number in wanted:
-            if number == ON_GRASS:
-                take.note("stand", take.luau(STAND % GRASS, "Server"))
+            place = GRASS if number in ON_GRASS else HESTER if number in HERS else STONE
+            if spot != place:  # and back again: takes 25 to 28 may follow 24
+                spot = place
+                take.note("stand", take.luau(STAND % spot, "Server"))
                 time.sleep(20)
                 take.note("at", take.luau(WHERE))
             take.luau(HIDE)
@@ -165,7 +191,22 @@ def main() -> None:
                 lines.append(job.result())
             (take.out / "frame_time.txt").write_text(  # after every take, so a later failure keeps the earlier ones
                 commit + f"\nUnrecorded load take first, then takes {wanted} while recording.\n\n" + "\n\n".join(lines), encoding="utf-8")
-        print("OUT", take.out)
+    # The sheets are cut here, with Play closed but in this film's own slot: nobody may cut pictures while another chat films.
+    for number in wanted if shutil.which("ffmpeg") else []:
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(take.out / f"take{number}.mp4"), "-vf", "fps=2,scale=800:-1,tile=4x5",
+                        str(take.out / f"take{number}_%d.jpg")], check=False)
+    # Can a player see where it hurts? Every take with a warning or a wave in it left its marks. No failure here may cost the film.
+    marks = []
+    for number in [n for n in wanted if (take.out / f"take{n}.marks").exists()]:
+        try:
+            from mark_contrast import measure  # here, so a fault in that file cannot stop a film from starting
+            marks += [f"take {number}", *measure(take.out / f"take{number}.mp4", []), ""]
+        except Exception as why:
+            marks += [f"take {number}: not measured, {type(why).__name__}: {why}", ""]
+        (take.out / "marks.txt").write_text("\n".join(marks), encoding="utf-8")
+    if marks:
+        take.note("marks", "\n" + "\n".join(marks))
+    print("OUT", take.out)
 
 
 if __name__ == "__main__":
