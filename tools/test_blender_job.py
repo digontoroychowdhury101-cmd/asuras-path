@@ -731,7 +731,7 @@ class Folder(unittest.TestCase):
             for n in ("0/s6/arena/r4/look.png", "0/s6/arena/own.npz", "0/s6/Drust.glb", "run.json", "blender.log"):
                 (top / "job" / "out" / n).parent.mkdir(parents=True, exist_ok=True)
                 (top / "job" / "out" / n).write_text(n)
-            for bring, home in ((["*.png", "Drust.glb"], ["0/s6/Drust.glb", "0/s6/arena/r4/look.png"]), (["arena/*"], ["0/s6/arena/own.npz", "0/s6/arena/r4/look.png"]),
+            for bring, home in ((["*.png", "Drust.glb"], ["0/s6/Drust.glb", "0/s6/arena/r4/look.png"]), (["arena/*"], ["0/s6/arena/own.npz", "0/s6/arena/r4/look.png"]), (["out/0/s6/Drust.glb"], ["0/s6/Drust.glb"]),
                                 ([], ["0/s6/Drust.glb", "0/s6/arena/own.npz", "0/s6/arena/r4/look.png"])):
                 bj.hand_over({"done": True, "bring": bring}, top)
                 self.assertTrue(json.loads((top / "index.json").read_text())["complete"])
@@ -927,6 +927,23 @@ print("SCRIPT DONE")
         with self.fake_blender():
             r = bj.blender_step(d, "blender", "pc")
         self.assertIn("add --out", r["note"])
+
+    def test_helper_files_left_behind_are_a_warning_not_a_failure(self):
+        helper = "open('helper.txt', 'w').write('x')\n"
+        result = "open('out/a.txt', 'w').write('x')\n"
+        for script, ok, said in ((result + helper, True, "WARNING: 1 file(s)"),
+                                 (result, True, ""),
+                                 (result + helper + "raise SystemExit(3)\n", False, "ended with code 3"),
+                                 (helper, False, "not made: out/a.txt"),              # nothing came home
+                                 (result + "open('sent.txt', 'w').write('new')\n", False, "add --out")):       # a sent file was written over
+            with self.subTest(script=script), tempfile.TemporaryDirectory() as tmp:
+                d = Path(tmp)
+                (d / "job.py").write_text(script)
+                (d / "sent.txt").write_text("before")
+                (d / "job.json").write_text(json.dumps({"what": "t", "script": "job.py", "blender": "none", "where": "cloud", "files": ["sent.txt"], "expect": ["out/a.txt"], "minutes": 1}))
+                r = bj.blender_step(d, "", "pc")
+                self.assertEqual(r["ok"], ok, r)
+                self.assertTrue(said in r["note"] if said else not r["note"], r)
 
 
 if __name__ == "__main__":

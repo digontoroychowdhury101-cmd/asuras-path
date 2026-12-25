@@ -1,3 +1,4 @@
+Landed: a Colab job whose results came home counts as done and names the helper files left behind; tools only, no save needed. Version 858 holds the code of f96ff9bb. Next: Anselm's ring after its walk-in, his strings once joined.
 Landed run 1033: a parry in time counts after a server hiccup, Anselm and Hester throw facing you, a leaver holds nobody at a boss door, boss music returns at once. Off: three dagger cuts, Anselm's long change, gift card. Next: save, then job tool alone.
 Landed run 742: off behind switches, the Twins' oath with a better frame and readable words (AsuraTwinOath) and Drust's harder hunt (AsuraDrustHunt). Next: save, the second oath film (Bosses), Anselm's grip off beside on.
 Landed run 737 (tools only, no save): short jobs use the idle card machine on Colab, no film starts under 15 GB of free disk, --bring names the results that come home. Next: the gift card's film, Anselm's grip off beside on.

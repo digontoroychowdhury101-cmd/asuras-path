@@ -131,7 +131,7 @@ def load_job(d: Path) -> dict:
 
 def wanted(name: str, bring: list[str] | None) -> bool:
     """Does this file of out/ go home? A pattern is a file's name or the end of its path."""
-    return not bring or name in ("out/run.json", "out/blender.log") or any(fnmatch.fnmatch(name, "*/" + p) for p in bring)
+    return not bring or name in ("out/run.json", "out/blender.log") or any(fnmatch.fnmatch(name, "*/" + p.removeprefix("out/")) for p in bring)
 
 
 def pack(d: Path, job: dict, tar: Path) -> None:
@@ -369,12 +369,16 @@ def blender_step(d: Path, blender: str, place: str) -> dict:
         note = f"{'the script' if job['blender'] == 'none' else 'Blender'} ended with code {code}"
     elif missing:
         note = "not made: " + ", ".join(missing[:6])
-    elif stray:                 # it would be lost: only out/ goes back
+    elif any(n in before for n in stray) or stray and not any(wanted(n, job["bring"]) for n in made):
+        # the result itself would be lost: a file that was sent has been written over, or nothing came home beside it
         note = "written outside the results folder (add --out for it): " + ", ".join(stray[:6])
+    ok = not note
+    if ok and stray:            # results came home beside them: helper files, most likely, but whoever misses one must read of it
+        note = f"WARNING: {len(stray)} file(s) written outside the results folder stayed behind (add --out for one you need): " + ", ".join(stray[:12]) + (" ..." if len(stray) > 12 else "")
     stays = [n for n in files if not wanted(n, job["bring"])]
-    result = {"ok": not note, "note": note, "place": place, "device": device[1].strip() if device else "?", "blender": version[1] if version else "?",
+    result = {"ok": ok, "note": note, "place": place, "device": device[1].strip() if device else "?", "blender": version[1] if version else "?",
               "blender_seconds": round(time.time() - start, 1), "made": time.strftime("%Y-%m-%d %H:%M:%S"),
-              "files": {n: h for n, h in files.items() if n not in stays}, "stays": stays}
+              "files": {n: h for n, h in files.items() if n not in stays}, "stays": stays, "left": stray}
     write_json(out / "run.json", result)
     return result
 
@@ -1035,6 +1039,8 @@ def run_job(d: Path, place: str) -> int:
     writing.free()
     if r["ok"]:
         print(f"DONE on {place} in {r['seconds']:.0f} s ({made.get('device', '?')}), units spent {spent or 0}: {out}")
+        if r["note"]:
+            print(r["note"])
     else:
         print(f"{'UNAVAILABLE' if r['code'] == UNAVAILABLE else 'FAILED'} on {place}: {r['note']}")
         if (out / "blender.log").exists() and made and not made["ok"]:
