@@ -335,6 +335,7 @@ type Fields = {
 	Banner: TextLabel,
 	BannerSub: TextLabel,
 	BannerUntil: number,
+	Oath: { Lines: { Sound }, Model: Model?, Cut: boolean }?, -- the scene of the Twins' oath, while it runs
 	Altar: Frame,
 	AltarTitle: TextLabel,
 	AltarPages: { [string]: Frame },
@@ -1260,6 +1261,8 @@ function Controller.BossVoice(self: Interface, cue: Cue, data: any)
 	local beat = BossVoiceCues.beat(cue.Kind, data)
 	if not beat then return end
 	local boss = tostring(data.boss or self.BossId or "")
+	local oath = if data.oath then { Lines = {} :: { Sound }, Cut = false } else nil
+	if oath then self.Oath = oath end
 	local function twin(id: number?): string?
 		local entity = if id then self.State:Get(id) else nil
 		return if entity then BossVoiceCues.twinOf(entity.Model:GetAttribute("AsuraLookKey")) else nil
@@ -1270,7 +1273,9 @@ function Controller.BossVoice(self: Interface, cue: Cue, data: any)
 			for _, line in { { key, delay }, if answer then { answer.Key, delay + answer.Delay } else nil } do
 				task.delay(line[2], function()
 					local entity = if id then self.State:Get(id) else nil
-					if entity and entity.Root and entity.Root.Parent then Audio.play(line[1], entity.Root, 1, false, 1, "ClipLength") end
+					if not entity or not entity.Root or not entity.Root.Parent or (oath and oath.Cut) then return end
+					local sound = Audio.play(line[1], entity.Root, 1, false, 1, "ClipLength")
+					if oath and sound then table.insert(oath.Lines, sound) end
 				end)
 			end
 		end
@@ -1279,7 +1284,7 @@ function Controller.BossVoice(self: Interface, cue: Cue, data: any)
 	if boss == "TwinSentinels" and cue.Kind == "BossEnrage" then -- the fallen twin's last words, then the survivor's oath
 		local fallen = if members[1] == cue.Source then members[2] else members[1]
 		say(BossVoiceCues.pick(boss, "Fall", twin(fallen)), fallen, 0)
-		say(BossVoiceCues.pick(boss, "Oath", twin(cue.Source)), cue.Source, tonumber(data.duration) or 2)
+		say(BossVoiceCues.pick(boss, "Oath", twin(cue.Source)), cue.Source, if data.oath then BossVoiceCues.OathAt[twin(cue.Source) or ""] or 0 else tonumber(data.duration) or 2)
 	elseif boss == "TwinSentinels" and beat == "Victory" then -- whichever twin still stands
 		for _, id in members do
 			local entity = self.State:Get(id)
@@ -1288,6 +1293,26 @@ function Controller.BossVoice(self: Interface, cue: Cue, data: any)
 	else
 		say(BossVoiceCues.pick(boss, beat, if boss == "TwinSentinels" then twin(cue.Source) else data.phase), cue.Source, 0)
 	end
+end
+
+-- The oath's clip starts once he has turned to his fallen brother and looked at him: what is left of his last swing would hold his feet.
+function Controller.Swear(self: Interface, model: Model, delay: number, act: () -> ())
+	local oath = self.Oath -- BossVoice began it with this cue
+	if oath then oath.Model = model end
+	BossAnimations.play(model, "Idle")
+	task.delay(delay, function() if model.Parent and not (oath and oath.Cut) then act() end end)
+end
+
+-- The oath's scene is over: its words go with it. Cut short, so do his line and his gesture.
+function Controller.EndOath(self: Interface, cut: boolean)
+	local oath = self.Oath
+	if not oath then return end
+	self.Oath, self.BannerUntil = nil, 0
+	for _, word in { self.Banner, self.BannerSub } do word.TextTransparency, word.TextStrokeTransparency = 1, 1 end
+	if not cut then return end
+	oath.Cut = true
+	for _, sound in oath.Lines do Audio.stop(sound) end
+	if oath.Model and oath.Model.Parent then BossAnimations.play(oath.Model, "Idle") end
 end
 -- The scene's roar, its skip or its end: the held score starts, if the fight is still on.
 function Controller.ReleaseScore(self: Interface)
@@ -1330,8 +1355,12 @@ function Controller.OnCue(self: Interface, cue: Cue)
 		-- follows lands the strike contact (w29s: taken as the first contact, the strike pose came 2.5 s after he landed).
 		if sourceEntity and not data.stray and (cue.Kind == "Telegraph" or cue.Kind == "BossSwing" or cue.Kind == "BossPhase" or cue.Kind == "BossEnrage"
 			or (cue.Kind == "BossTeleport" and data.stage == "depart") or cue.Kind == "BossOrbit") then
-			BossAnimations.action(sourceEntity.Model, cue.Kind == "BossPhase" or cue.Kind == "BossEnrage",
-				if data.run then data.move .. "Run" else data.move, data.kind, data.impact or data.finish)
+			local function act()
+				BossAnimations.action(sourceEntity.Model, cue.Kind == "BossPhase" or cue.Kind == "BossEnrage",
+					if data.run then data.move .. "Run" else data.move, data.kind, data.impact or data.finish)
+			end
+			if type(data.oath) == "number" then self:Swear(sourceEntity.Model, data.oath, act)
+			else act() end
 		end
 	end
 	if cue.Kind == "AltarRest" and cue.Source == own then
@@ -1375,7 +1404,7 @@ function Controller.OnCue(self: Interface, cue: Cue)
 	elseif cue.Kind == "BossPhase" or cue.Kind == "BossEnrage" then
 		self.BossPhase.Text = tostring(data.name or "")
 		if data.survivor and #self.Duo.Rows == 0 then self.BossTitle.Text = Forge.tracked(tostring(data.survivor)) end
-		self:ShowBanner(string.upper(tostring(data.name or "")), tostring(data.line or ""), 2.4)
+		self:ShowBanner(string.upper(tostring(data.name or "")), tostring(data.line or ""), math.max(2.4, (tonumber(data.shot) or 0) - 0.4)) -- an oath's words stand until the line is spoken; EndOath takes them away
 		if data.shot == nil then self.Camera:BossShot(cue.Source, tonumber(data.duration) or 2.4) end -- handoff shots: EncounterHandoffController
 		BossMusic.set(self.BossScore, self.BossId or "", tonumber(data.phase) or 2)
 	elseif cue.Kind == "BossFinish" then

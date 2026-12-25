@@ -710,8 +710,11 @@ local function closeIn(agent: Agent, self: Entity, target: Entity, reach: number
 		moveTo(agent, Vector3.new(x, to.Y, z))
 		return
 	end
-	local x, z = Bodies.closeIn(at.X, at.Z, to.X, to.Z, math.max(reach * 0.6, fitBody(agent, self) or 0))
-	if (agent.Boss :: any).Colossal then
+	local colossal = (agent.Boss :: any).Colossal
+	-- Humanoid:MoveTo ends a stud or so short of its goal, and only half a stud lies between a colossus's standoff and where he may strike:
+	-- he stood out of his own reach for as long as the player stood still. He aims 2 nearer; decide halts him once he is in reach, as before.
+	local x, z = Bodies.closeIn(at.X, at.Z, to.X, to.Z, math.max(reach * 0.6, fitBody(agent, self) or 0) - (if colossal then 2 else 0))
+	if colossal then
 		-- He walks no further than his attacks aim (BossMotion.clamp), so his hull never wedges in the Underhall's pillar strip.
 		local inside = BossMotion.clamp(agent.Id, Vector3.new(x, to.Y, z))
 		x, z = inside.X, inside.Z

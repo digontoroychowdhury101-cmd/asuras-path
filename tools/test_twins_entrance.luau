@@ -117,7 +117,8 @@ function AnimStub.present(model, action, from, priority)
 end
 -- The light itself is TwinOath's (test_twin_oath); here only when it starts and ends.
 local oaths = {}
-local OathStub = { preload = function() end, clear = function(o) if o then o.Ended = true end end,
+local let = {}
+local OathStub = { LetsGo = 2, letGo = function(id) table.insert(let, { Id = id, At = server }) end, preload = function() end, clear = function(o) if o then o.Ended = true end end,
 	fallen = function(cue) local m = cue.Data.members; return m and (if m[1] == cue.Source then m[2] else m[1]) end,
 	begin = function(cue) local o = { Source = cue.Source }; table.insert(oaths, o); return o end }
 local state = { LocalId = 7 }
@@ -716,6 +717,158 @@ do
 	swear(-9)
 	cueListener({ Kind = "BossDefeated", Source = -9, Time = server, Data = { boss = "TwinSentinels" } })
 	check("the end of the fight ends it", oaths[5].Ended)
+	spawnTwins()
+end
+
+-- 3b2. The oath as one scene (AsuraTwinOath on): the shot frames both brothers, the light starts once and ends with the fight ---------------------------
+do
+	local TURN = HandoffRules.Look
+	local near = true -- what BossDuo sends when the brothers are near enough for one frame
+	local words = Instance.new("TextLabel")
+	handoff.Ui.Banner, handoff.Ui.BannerSub, handoff.Ui.BannerUntil = words, Instance.new("TextLabel"), 1e9
+	local function swear(source) cueListener({ Kind = "BossEnrage", Source = source, Time = server, Data = { boss = "TwinSentinels", members = { -9, -10 },
+		participants = { 7 }, shot = HandoffRules.Shots.Oath, duration = 2, oath = HandoffRules.Look, near = near } }) end
+	spawnTwins()
+	table.clear(oaths); table.clear(played)
+	swear(-10)
+	local shot = camera.BossShotState
+	check("the oath's shot frames the one who swears, then the fallen", shot and shot.Target == -10 and shot.With and shot.With[1] == -10 and shot.With[2] == -9)
+	check("the oath is written over its scene, not on the hidden HUD", words.Parent == handoff.Layer and handoff.Ui.Gui.Enabled == false)
+	check("no light while he turns to his brother and looks at him", #oaths == 0)
+	advance(TURN + 0.05)
+	check("the light starts once, on the survivor", #oaths == 1 and oaths[1].Source == -10 and not oaths[1].Ended)
+	advance(1.6)
+	check("no clang before maul meets shield", count(played, Data.Entrance.IronBull.Sound.Key) == 0)
+	advance(0.1)
+	check("the Bulwark's oath is heard on his shield", count(played, Data.Entrance.IronBull.Sound.Key) == 1)
+	camera.BossShotState = nil; handoff:Update()
+	check("the light outlives the shot", not oaths[1].Ended)
+	check("and the words go back to the HUD", words.Parent == handoff.Ui.Gui and handoff.Ui.BannerUntil == 1e9)
+	cueListener({ Kind = "BossReset", Source = -10, Time = server, Data = {} })
+	check("a reset ends it", oaths[1].Ended)
+	table.clear(played)
+	swear(-9)
+	advance(TURN + 2)
+	check("Voss's oath has no shield to strike", #oaths == 2 and count(played, Data.Entrance.IronBull.Sound.Key) == 0)
+	handoff:Skip()
+	check("skipping the shot keeps what he carries", not oaths[2].Ended)
+	near = nil
+	swear(-9)
+	advance(TURN + 0.05)
+	check("brothers far apart: the shot stays on the one who swears, on the same clock", camera.BossShotState.With == nil and oaths[2].Ended and #oaths == 3)
+	near = true
+	swear(-9)
+	advance(TURN + 0.05)
+	check("near each other it frames both, wherever they stand (BossCinematics keeps clear of the walls)", camera.BossShotState.With ~= nil and #oaths == 4)
+	localEncounter = nil
+	swear(-9)
+	advance(2)
+	check("a player who is not in the fight sees no light", #oaths == 4)
+	localEncounter = "TwinSentinels"
+	swear(-9)
+	cueListener({ Kind = "BossReset", Source = -9, Time = server, Data = {} })
+	advance(2)
+	check("a reset while he turns: no light comes after it", #oaths == 4)
+	swear(-9)
+	advance(TURN + 0.05)
+	cueListener({ Kind = "BossDefeated", Source = -9, Time = server, Data = { boss = "TwinSentinels" } })
+	check("the end of the fight ends it", oaths[5].Ended)
+	handoff.Ui.Banner, handoff.Ui.BannerSub, handoff.Ui.BannerUntil = nil, nil, nil
+	spawnTwins()
+end
+
+-- 3c. The scene switched on: the line, the words and the scene start and end together, whoever falls first, watched to its end or skipped --------
+do
+	local UI = src("src/client/Controllers/InterfaceController.luau")
+	local function part(from: string, to: string): string return string.sub(UI, string.find(UI, from, 1, true), (string.find(UI, to, 1, true) :: number) - 1) end
+	local Cues = require("../src/shared/BossVoiceCues")
+	local heard, clips = {}, {}
+	local Voice = { play = function(key, root) local s = { Key = key, Root = root, At = server }; table.insert(heard, s); return s end,
+		stop = function(s) s.Stopped = server end }
+	local Ui = luau.load("local Controller = {}\n" .. part("function Controller.ShowBanner(", "function Controller.Telegraph(")
+		.. part("function Controller.BossVoice(", "-- The scene's roar, its skip or its end") .. "\nreturn Controller", { debugName = "InterfaceController", environment = {
+		Visibility = { of = function() return { Notices = true } end }, IVORY = roblox.Color3.new(1, 1, 1), UDim2 = roblox.UDim2, BossVoiceCues = Cues, Audio = Voice,
+		BossAnimations = { play = function(_, name) table.insert(clips, { Name = name, At = server }) end }, task = fakeTask, os = { clock = function() return clock end },
+		type = type, tostring = tostring, tonumber = tonumber, table = table, math = math, string = string } })()
+	local ui = handoff.Ui
+	for name, f in Ui do ui[name] = f end
+	ui.State, ui.BossMembers, ui.Banner, ui.BannerSub = state, { -9, -10 }, Instance.new("TextLabel"), Instance.new("TextLabel")
+	local voice, swear = string.find(UI, "self:BossVoice(cue, data)", 1, true), string.find(UI, "self:Swear(sourceEntity.Model, data.oath, act)", 1, true)
+	check("the voice is begun before the gesture, as here", voice and swear and voice < swear)
+	check("the words stand until 0.4 s before the scene's end", has("src/client/Controllers/InterfaceController.luau", "math.max(2.4, (tonumber(data.shot) or 0) - 0.4))"))
+	local shot, look = HandoffRules.Shots.Oath, HandoffRules.Look
+	check("the whole scene is five seconds at most", shot + HandoffRules.Blend <= 5)
+	-- First and last word in each recording, seconds (measured in the uploaded takes).
+	local WORDS = { Voice_Voss_Oath = { 0, 1.25 }, Voice_Bulwark_Oath = { 1.1, 3.15 }, Voice_Voss_Fall = { 0.1, 2 }, Bulwark_FurnaceOut = { 0, 0 } }
+	local HIT = { [-9] = 1.66, [-10] = 1.72 } -- TwinOath.Hit
+	local function scene(source: number, cut: number?, off: boolean?)
+		spawnTwins()
+		for _, e in entities do e.Model.Parent = true end
+		table.clear(heard); table.clear(clips); table.clear(played); table.clear(oaths); table.clear(let)
+		local acted: number? = nil
+		local began = server
+		local data = { boss = "TwinSentinels", members = { -9, -10 }, participants = { 7 }, shot = if off then HandoffRules.Shots.Enrage else shot, duration = 2, oath = if off then nil else look, near = if off then nil else true }
+		local cue = { Kind = "BossEnrage", Source = source, Time = server, Data = data }
+		cueListener(cue)
+		ui:BossVoice(cue, data)
+		if data.oath then ui:Swear(entities[source].Model, data.oath, function() acted = server end) else acted = server end
+		ui:ShowBanner("OATH OF THE FALLEN", "What the first lays down, the second takes up.", math.max(2.4, data.shot - 0.4))
+		local lit: number? = nil
+		while server - began < (cut or data.shot) - 1e-6 do
+			advance(0.05)
+			if #oaths > 0 and not lit then lit = server end
+		end
+		return began, function() return acted end, function() return lit end
+	end
+	local function shown(): boolean return ui.Banner.TextTransparency < 1 and ui.BannerSub.TextTransparency < 1 end
+	for source, who in { [-9] = "Voss", [-10] = "the Bulwark" } do
+		local began, acted, lit = scene(source)
+		local last, line = heard[1], heard[2]
+		local a, b = WORDS[last.Key], line and WORDS[line.Key]
+		check(who .. " swears: his brother speaks first, then he does, and nobody else", #heard == 2 and a and b and last.Root == entities[-19 - source].Root and line.Root == entities[source].Root)
+		local first, final = line.At - began + b[1], line.At - began + b[2]
+		check(who .. " swears: not over his brother's last word", first >= last.At - began + a[2] - 0.051, string.format("%.2f", first))
+		check(who .. " swears: the gesture and the light begin after he has looked at him", math.abs(acted() - began - look) < 0.051 and math.abs(lit() - began - look) < 0.051 and look >= HandoffRules.Turn + 0.4)
+		check(who .. " swears: the light goes into him on his last words", look + HIT[source] > (first + final) / 2 and look + HIT[source] < final)
+		check(who .. " swears: the words stand for the whole line", shown() and ui.Banner.Parent == handoff.Layer and ui.BannerUntil - (clock - shot) >= final - 1e-6)
+		check(who .. " swears: the line ends inside the scene", final <= shot)
+		check(who .. " swears: only a fallen Voss lets go of his glaive, after his last word", if source == -10 then #let == 1 and let[1].Id == -9 and let[1].At >= last.At + a[2] - 0.051 else #let == 0)
+		camera.BossShotState = nil; handoff:Update()
+		check(who .. " swears: the words end with the scene, before the life bars are back", not shown() and ui.BannerUntil == 0 and ui.Gui.Enabled and not input.MenuOpen)
+		check(who .. " swears: nothing of it is cut", line.Stopped == nil and clips[#clips].Name == "Idle" and #clips == 1 and ui.Oath == nil)
+		for _, cut in { 0.5, 1.7, 2.6 } do
+			local label = string.format("%s swears, skipped at %.1f s: ", who, cut)
+			began, acted = scene(source, cut)
+			local before, clangs = #heard, count(played, Data.Entrance.IronBull.Sound.Key)
+			handoff:Skip()
+			local at = server
+			check(label .. "scene and words end at once", camera.BossShotState == nil and not shown() and ui.Gui.Enabled and not input.MenuOpen)
+			local still = 0
+			for _, s in heard do if s.Stopped ~= at then still += 1 end end
+			check(label .. "so does every line that was being spoken", still == 0 and before >= 1)
+			check(label .. "and his gesture", clips[#clips].Name == "Idle" and clips[#clips].At == at and #clips == 2)
+			check(label .. "the light still goes to him", #oaths == 1 and not oaths[1].Ended)
+			local did = acted()
+			advance(6)
+			check(label .. "nothing of it comes afterwards", #heard == before and acted() == did and count(played, Data.Entrance.IronBull.Sound.Key) == clangs and #oaths == 1)
+			check(label .. "a fallen Voss still lets go", #let == if source == -10 then 1 else 0)
+		end
+	end
+	for source, who in { [-9] = "Voss", [-10] = "the Bulwark" } do -- switched off (the cue has no `oath`): the moment players have today
+		local began, acted, lit = scene(source, 0.05, true)
+		check("switched off, " .. who .. " swears: gesture and light at once, words on the HUD, 2.4 s", acted() == began and lit() ~= nil and ui.Banner.Parent ~= handoff.Layer and math.abs(ui.BannerUntil - (clock - 0.05) - 2.4) < 1e-6 and ui.Oath == nil)
+		for _ = 1, 45 do advance(0.05) end -- to the end of today's shot
+		check("switched off, " .. who .. " swears: his line comes after two seconds, his brother's at once", #heard == 2 and heard[1].At - began < 0.051 and math.abs(heard[2].At - began - 2) < 0.051 and heard[2].Root == entities[source].Root)
+		handoff:Skip()
+		camera.BossShotState = nil; handoff:Update()
+		advance(6)
+		check("switched off, " .. who .. " swears: nothing is cut, nobody lets go of anything", #heard == 2 and heard[1].Stopped == nil and heard[2].Stopped == nil and #clips == 0 and #let == 0 and #oaths == 1 and not oaths[1].Ended)
+	end
+	ui:ShowBanner("THE NEXT PLACE", "", 3)
+	ui:EndOath(true)
+	check("the end of another scene leaves another notice alone", ui.Banner.TextTransparency == 0)
+	ui.Banner, ui.BannerSub, ui.BannerUntil, ui.EndOath = nil, nil, nil, nil
+	cueListener({ Kind = "BossReset", Source = -10, Time = server, Data = {} })
 	spawnTwins()
 end
 

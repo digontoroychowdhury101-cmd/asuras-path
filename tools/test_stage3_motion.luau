@@ -883,7 +883,7 @@ do
 
 	-- Bosses: the scale reaches their one speed write, the plan's rate returns after it, and the debt is repaid.
 	do
-		local bossRules = { Reactions = {}, Contacts = { Boss = { Smash = { 0.5 } } }, contactFor = function() return 1 end,
+		local bossRules = { Reactions = {}, Sequenced = {}, Chain = {}, Contacts = { Boss = { Smash = { 0.5 } } }, contactFor = function() return 1 end,
 			startPlan = function(contact, lead) return 0, 1, 0 end, retime = function() return 1 end,
 			resolve = function() return { Key = "Boss_Smash", Source = "Custom", Id = "rbxassetid://9", Priority = "Action", Looped = false, Speed = 1 } end }
 		local track = newTrack("rbxassetid://9")

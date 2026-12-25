@@ -33,5 +33,13 @@ for phase = 1, 2 do
 	local away = right + V3.new(0, 6, 0)
 	check(`P{phase} a left hand on its way elsewhere turns nothing`, (Rigs.seat(drifted, grip.Line, right, away).LookVector - drifted.LookVector).Magnitude < 1e-4)
 end
+local want = CF.Angles(0.9, -0.4, 0.3)
+local _, all = want:ToAxisAngle()
+local first = Rigs.toward(CF.new(), want, 0.1)
+local _, one = first:ToAxisAngle()
+check("a turn goes no faster than it may", math.abs(one - 0.1) < 1e-3 and all > 0.5)
+local at = CF.new()
+for _ = 1, math.ceil(all / 0.1) + 1 do at = Rigs.toward(at, want, 0.1) end
+check("and arrives", (at.LookVector - want.LookVector).Magnitude < 1e-3 and (at.UpVector - want.UpVector).Magnitude < 1e-3)
 print(`{passed} passed, {failed} failed`)
 if failed > 0 then error("boss grip") end

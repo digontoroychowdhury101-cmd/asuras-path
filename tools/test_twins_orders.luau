@@ -19,7 +19,9 @@ local PartyScaling = require("../src/shared/PartyScaling")
 local DamageShare = require("../src/shared/DamageShare")
 local BossRules = require("../src/shared/BossEncounterRules")
 local LakeRules = require("../src/shared/ShenLakeRules")
-local HandoffRules = require("../src/shared/BossHandoff")
+local place = { On = false } -- the Workspace attribute AsuraTwinOath; off for all but the last section
+function place:GetAttribute(name) return if name == "AsuraTwinOath" then self.On else nil end
+local HandoffRules = luau.load(fs.readFile("src/shared/BossHandoff.luau"), { debugName = "BossHandoff", environment = { workspace = place } })()
 local Types = require("../src/shared/BossTypes")
 local Bodies = require("../src/shared/BossBodies")
 local Weapons = require("../src/simulation/WeaponSchema")
@@ -66,7 +68,8 @@ function Characters.Entities() return actors end
 function Characters.Now() return now end
 function Characters.StopMoving() end
 function Characters.SetGuard() end
-function Characters.Face() end
+local faced = {} -- { id, where, when }
+function Characters.Face(id, at) table.insert(faced, { Id = id, At = at, When = now }) end
 function Characters.Teleport(id, cf) local e = actors[id]; if e then e.Root.Position = cf.Position end end
 function Characters.Cue(kind, id, data) table.insert(cues, { Kind = kind, Id = id, Data = data }) end
 function Characters.ApplyBossAttack(id, target, damage, posture, kind)
@@ -122,8 +125,26 @@ local engine = {
 	Workspace = { Blockcast = function() return nil end, Raycast = function() return nil end },
 }
 local game = { GetService = function(_, name) return engine[name] end }
+-- BossDuo's oath runs on the task library: its thread moves only when pass() moves the clock.
+local threads = {}
+local function resume(thread) local fine, err = coroutine.resume(thread); if not fine then error(err, 0) end end
+local clockwork = {
+	spawn = function(f) resume(coroutine.create(f)) end,
+	wait = function(seconds) table.insert(threads, { At = now + seconds, Thread = coroutine.running() }); coroutine.yield() end,
+}
+local function pass(seconds: number)
+	local till = now + seconds
+	while true do
+		table.sort(threads, function(a, b) return a.At < b.At end)
+		if not threads[1] or threads[1].At > till + 1e-9 then break end
+		local due = table.remove(threads, 1)
+		now = math.max(now, due.At)
+		resume(due.Thread)
+	end
+	now = till
+end
 local function loadService(name: string)
-	local env = { script = { Parent = Services }, game = game, require = function(m) return m end, Vector3 = V3, CFrame = CF,
+	local env = { script = { Parent = Services }, game = game, task = clockwork, require = function(m) return m end, Vector3 = V3, CFrame = CF,
 		RaycastParams = { new = function() return {} end }, Enum = { RaycastFilterType = { Exclude = "Exclude" } } }
 	local path = "src/server/Services/" .. name .. ".luau"
 	local m = luau.load(fs.readFile(path), { debugName = path, environment = env })()
@@ -681,6 +702,84 @@ check("a claimed finish is the fight's only one", Duo.claimFinish(boss.Id) == fa
 setup({ [1] = true })
 enter(1)
 check("a new fight (retry after a wipe) can claim its finish again", Duo.claimFinish(boss.Id) == true and Duo.claimFinish(boss.Id) == false)
+
+local sooner = {}
+do
+	local real = Tactics.sooner
+	Tactics.sooner = function(...) table.insert(sooner, { ... }); return real(...) end
+end
+-- The oath's scene (Workspace attribute AsuraTwinOath): the survivor turns to his fallen brother, swears and turns back, locked and unhurt from first to last.
+local function fell(apart: number): (any, any, any)
+	setup({ [1] = true })
+	enter(1)
+	local a, b = twins()
+	b.Root.Position = a.Root.Position + V3.new(apart, 0, 0)
+	table.clear(threads); table.clear(faced); table.clear(cues); table.clear(sooner)
+	ko(a.Id)
+	return a, b, (lastCue("BossEnrage") :: any).Data
+end
+do -- switched off: today's moment, to the letter
+	local a, b, data = fell(20)
+	local today = { boss = boss.Id, duration = 2, name = "Oath of the Fallen", affinity = "Lightning+Iron", survivor = b.Model.Name, shot = 2.3 }
+	local same = true
+	for key, value in today do same = same and data[key] == value end
+	for key in data do same = same and (today[key] ~= nil or key == "members" or key == "line") end
+	check("switched off: the cue is today's, nothing more in it and nothing else", same)
+	check("switched off: he is locked for two seconds, and held for the shot", b.Fighter.State == "Recovery" and near(b.Fighter.InvulnerableUntil, now + 2) and near(agents[b.Id].HoldUntil, now + 2.3 + HandoffRules.Blend + HandoffRules.Lead * 0.5))
+	pass(0.5)
+	Handoff.skip(1)
+	pass(6)
+	check("switched off: nobody turns him, nothing runs, a skip changes nothing in his next attack", #faced == 0 and #threads == 0 and #sooner == 0)
+end
+place.On = true
+local TURN, LOOK, SHOT = HandoffRules.Turn, HandoffRules.Look, HandoffRules.Shots.Oath
+local function held(e, seconds) return e.Fighter.State == "Recovery" and near(e.Fighter.InvulnerableUntil, now + seconds) end
+do
+	local a, b, data = fell(20)
+	local ahead = b.Root.Position + b.Root.CFrame.LookVector * 10
+	check("the oath: the cue tells the client when he swears, and that both are in the frame", data.oath == LOOK and data.near == true and data.shot == SHOT)
+	check("the oath: nobody can strike him while it lasts, nor a friend who skipped it", held(b, SHOT + HandoffRules.Blend))
+	pass(TURN + 0.02)
+	local toBrother = #faced >= 10
+	for i, f in faced do if f.Id ~= b.Id or (i > 1 and (f.At - a.Root.Position).Magnitude > 1e-3) then toBrother = false end end
+	check("the oath: he turns to his brother first, and to nothing else", toBrother)
+	check("the oath: his first look is straight ahead, so the turn starts without a jump", (faced[1].At - b.Root.Position - b.Root.CFrame.LookVector).Magnitude < 1e-3)
+	table.clear(faced)
+	pass(LOOK + HandoffRules.Swear - TURN - 0.07)
+	check("the oath: nobody turns him while he looks at him and his clip runs", #faced == 0)
+	pass(SHOT - LOOK - HandoffRules.Swear)
+	check("the oath: he turns back to whoever he was fighting", #faced >= 10 and (faced[#faced].At - ahead).Magnitude < 1e-3)
+	check("the oath: also without a jump", (faced[1].At - b.Root.Position - b.Root.CFrame.LookVector).Magnitude < 1e-3)
+	check("the oath: he has turned back before the shot ends", LOOK + HandoffRules.Swear + TURN <= SHOT)
+	pass(6)
+	check("the oath: and then it lets go of him", #threads == 0)
+end
+for _, at in { 0.3, 1.2, 2.6, 3.7 } do
+	local _, b = fell(20)
+	local began = now
+	pass(at)
+	Handoff.skip(1)
+	pass(0.06)
+	local when = string.format("the oath skipped at %.1f s: ", at)
+	check(when .. "his next attack no longer waits for the end it would have had", #sooner == 1 and sooner[1][1] == b.Id and near(sooner[1][2], began + SHOT + HandoffRules.Blend) and near(sooner[1][3], began + at + HandoffRules.Blend))
+	check(when .. "he and the player are free together", actors[1].Fighter.InvulnerableUntil <= now + HandoffRules.Blend and b.Fighter.InvulnerableUntil <= now + HandoffRules.Blend
+		and b.Fighter.InvulnerableUntil > now and agents[b.Id].HoldUntil <= now + HandoffRules.Blend + HandoffRules.Lead)
+	table.clear(faced)
+	pass(6)
+	check(when .. "nobody turns him afterwards", #faced == 0 and #threads == 0)
+end
+do
+	local _, b, data = fell(90)
+	check("the oath, brothers far apart: the same scene without a turn, and unhurt all the same", data.oath == LOOK and data.near == false and held(b, SHOT + HandoffRules.Blend))
+end
+do
+	fell(20)
+	pass(0.3)
+	AIService.DespawnBoss(boss.Id)
+	table.clear(faced)
+	pass(6)
+	check("the oath: a fight that ends leaves no turning behind", #faced == 0 and #threads == 0)
+end
 
 print(string.format("twins orders: %d passed, %d failed", passed, failed))
 if failed > 0 then error("twins orders regression failed") end

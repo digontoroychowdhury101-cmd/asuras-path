@@ -77,7 +77,9 @@ end
 function Twins.pair(self: any, cue: any): { number }?
 	local id = Oath.fallen(cue)
 	local swears, fell = self.State:Get(cue.Source), id and self.State:Get(id)
-	if not swears or not swears.Root or not fell or not fell.Root or (swears.Root.Position - fell.Root.Position).Magnitude > PAIR then return nil end
+	if not swears or not swears.Root or not fell or not fell.Root then return nil end
+	local near = if cue.Data.oath then cue.Data.near else (swears.Root.Position - fell.Root.Position).Magnitude <= PAIR -- in the oath's scene BossDuo says so
+	if not near then return nil end
 	return { cue.Source, id }
 end
 
@@ -119,6 +121,11 @@ end
 -- Control returns (the shot ended or was skipped): Zhao steps into guard; nothing more starts. A strike already under way
 -- keeps its clang: the clip plays on to its end.
 function Twins.ready(self: any)
+	if self.Swears then -- an oath cut short: no maul on shield without his gesture, but the light still goes to him
+		self:drop(self.Swears)
+		self.Swears = nil
+		if self.Unsworn then self.Unsworn() end
+	end
 	local entrance = self.Entrance
 	if not entrance then return end
 	self.Entrance = nil
@@ -130,7 +137,7 @@ end
 
 -- Reset, victory or death: the entrance ends where it is and every pending sound is dropped.
 function Twins.clear(self: any)
-	self.Entrance = nil
+	self.Entrance, self.Swears, self.Unsworn = nil, nil, nil
 	for source in self.Pending do self:drop(source) end
 	Oath.clear(self.Sworn)
 	self.Sworn = nil
@@ -172,10 +179,18 @@ function Twins.cue(self: any, cue: any)
 		Oath.clear(self.Sworn)
 		self.Sworn = nil
 		if not self:ours(cue.Source) then return end -- someone watching from the gate sees his clip no more than this
-		self.Sworn = Oath.begin(cue, self.State)
+		local begins = tonumber(cue.Data.oath) or 0 -- he turns to his brother first; the light leaves as his clip begins
+		local function light() self.Unsworn = nil; self.Sworn = Oath.begin(cue, self.State) end
+		if cue.Data.oath then
+			self.Swears, self.Unsworn = cue.Source, light
+			self:schedule(cue.Source, begins, light)
+			local id = Oath.fallen(cue)
+			local fallen = id and self.State:Get(id)
+			if fallen and lookOf(fallen) == "GeneralZhao" then self:schedule(id, Oath.LetsGo, function() Oath.letGo(id, self.State) end) end
+		else light() end
 		local plan = Data.Entrance[lookOf(self.State:Get(cue.Source)) or ""]
 		if plan and plan.Contact and plan.Sound then -- the Bulwark's oath clip beats maul on shield here too
-			self:schedule(cue.Source, plan.Contact, function()
+			self:schedule(cue.Source, begins + plan.Contact, function()
 				local entity = self.State:Get(cue.Source)
 				if entity and entity.Root then self:play(plan.Sound, entity.Root) end
 			end)

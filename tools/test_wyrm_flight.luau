@@ -186,7 +186,7 @@ check("a long windup waits for its deferred start", string.find(client, "Flight.
 check("a deferred start fades in over DeferFade", string.find(client, "play(model, due.Action, due.Kind, due.Impact, nil, Flight.DeferFade)", 1, true) ~= nil
 	and string.find(client, "track:Play(fade or 0.1, 1,", 1, true) ~= nil)
 check("an attack's contacts fall back to BossFlight", string.find(client, "Flight.contacts(look, action)", 1, true) ~= nil)
-check("a reaction drops a waiting attack", string.find(client, 'if reaction or state == "KO" then pending[model] = nil end', 1, true) ~= nil)
+check("a reaction drops a waiting attack", string.find(client, 'if reaction or state == "KO" then%s+pending%[model%] = nil') ~= nil)
 
 -- StormVanish sends no Telegraph (no damage, no warning), so its depart cue must start his authored clip (w29q, 11 Dec 2026:
 -- the 4.3 s vanish never played; the rise ran on Hover and the arrival on Land).

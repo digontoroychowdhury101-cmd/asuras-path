@@ -154,7 +154,7 @@ function Sim.fight(opts)
 		Bodies = Bodies, ThreatCode = ThreatCode, GuardRoster = GuardRoster, Tactics = Tactics, Vector3 = Vector3, agents = agents, turns = turns, finishes = {}, AIService = {},
 		BossRules = { scoreAnnounce = function() return false end, crowded = require("../src/shared/BossEncounterRules").crowded }, AnimationRules = require("../src/shared/BossAnimationRules"), Zones = {}, Telemetry = nil,
 		-- Pair: two foes with Boss set are brothers, as the Twins are. Named(id, ..., now): whether that one is in a listed attack.
-		BossMotion = { standing = function(e) return e.Root.Position end, duoGap = function() return 2.5 end, partner = function(e)
+		BossMotion = { clamp = function(_, at) return at end, standing = function(e) return e.Root.Position end, duoGap = function() return 2.5 end, partner = function(e)
 			if opts.Pair then
 				for id, other in entities do if id < 0 and other ~= e and other.Fighter.State ~= "KO" then return other end end
 			end

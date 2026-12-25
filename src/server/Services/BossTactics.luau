@@ -8,6 +8,8 @@ local Characters = require(script.Parent.CharacterService)
 local Attacks = require(script.Parent.BossAttackService)
 local Motion = require(script.Parent.BossMotion)
 local Bodies = require(Shared.Shared.BossBodies)
+-- nil in test_boss_runtime.py, which binds a require only when its line ends there
+local Hunt = require(script.Parent.DrustHunt)
 local Tactics = {}
 -- Every gap closer (Pursuit) is a Leap, so unblockable: it gets Combat's 1.2 s floor for unblockables (19 Dec; it was 1).
 local PURSUIT = 1.2
@@ -50,6 +52,7 @@ end
 local schedules: { [number]: Schedule } = {}
 function Tactics.reset(id: number)
 	Attacks.cancel(id)
+	if Hunt then Hunt.reset(id) end
 	schedules[id] = nil
 end
 function Tactics.enrage(id: number, inherited: { Types.Attack })
@@ -71,9 +74,20 @@ function Tactics.hold(id: number, untilTime: number)
 	schedule.Next, schedule.NextClose = math.max(schedule.Next, untilTime), math.max(schedule.NextClose, untilTime)
 	schedule.FarSince = math.max(schedule.FarSince, untilTime)
 end
+-- Everyone has skipped the scene he was held for: what waited for its end (`was`) comes forward.
+function Tactics.sooner(id: number, was: number, untilTime: number)
+	local schedule = schedules[id]
+	if not schedule then return end
+	local function at(t: number): number return if t == was then untilTime else t end
+	schedule.Next, schedule.NextClose, schedule.FarSince = at(schedule.Next), at(schedule.NextClose), at(schedule.FarSince)
+end
 function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: number, allowed: { [number]: boolean }?, now: number): boolean
 	local e, target = Characters.GetEntity(id), Characters.GetEntity(targetId)
 	if not e then return false end
+	if Hunt then
+		if Hunt.on(boss) then return Hunt.step(id, boss, phase, allowed, now) end
+		Hunt.reset(id) -- the switch went off in the middle of a fight: he does not stay hanging in a leap
+	end
 	local schedule = schedules[id]
 	if not schedule then
 		schedule = { Next = now + 2, Cursor = 0, FarSince = now, NextClose = now, Extra = {}, Kneeling = false }

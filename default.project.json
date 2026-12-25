@@ -905,6 +905,9 @@
           "BossAttackService": {
             "$path": "src/server/Services/BossAttackService.luau"
           },
+          "DrustHunt": {
+            "$path": "src/server/Services/DrustHunt.luau"
+          },
           "BossTactics": {
             "$path": "src/server/Services/BossTactics.luau"
           },

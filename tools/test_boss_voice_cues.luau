@@ -38,6 +38,19 @@ check("Hester's phase-2 hit hisses", same(VoiceCues.pick("SovereignWu", "Hit", 2
 check("Hester's phase-1 hit falls back to the breath", same(VoiceCues.pick("SovereignWu", "Hit", 1), { "Hester_HitBreath" }))
 check("Voss falling first speaks", same(VoiceCues.pick("TwinSentinels", "Fall", "Voss"), { "Voice_Voss_Fall" }))
 check("the Bulwark falling first breathes out", same(VoiceCues.pick("TwinSentinels", "Fall", "Bulwark"), { "Bulwark_FurnaceOut" }))
+-- The oath is spoken inside its scene. Where the words start and end in each recording (dec19v/index.html, and its level every 0.1 s).
+do
+	local Handoff, Oath = require("../src/shared/BossHandoff"), fs.readFile("src/client/Controllers/TwinOath.luau")
+	local hit = { Voss = tonumber(Oath:match("GeneralZhao = (1%.%d+), IronBull")), Bulwark = tonumber(Oath:match("IronBull = (1%.%d+) }%)")) }
+	for twin, words in { Voss = { 0, 1.4 }, Bulwark = { 1.1, 3.1 } } do
+		local from = VoiceCues.OathAt[twin]
+		local light = Handoff.Look + (hit[twin] or 0)
+		check(twin .. "'s oath: he waits for his brother's last word (Voss's ends at 2 s)", from + words[1] >= if twin == "Bulwark" then 2 else 1.9)
+		check(twin .. "'s oath: the light goes into him on his last words", hit[twin] and light > from + (words[1] + words[2]) / 2 and light < from + words[2])
+		check(twin .. "'s oath: they are over while the words still stand", from + words[2] <= Handoff.Shots.Oath - 0.4 + 1e-6)
+	end
+	check("the fallen Voss has spoken (2.0 s) before the Bulwark answers", Handoff.Turn + VoiceCues.OathAt.Bulwark + 1.1 >= 2.0)
+end
 check("the twins' survivor dies silent", #VoiceCues.pick("TwinSentinels", "Defeat", "Voss") == 0)
 check("a twin beat with no qualifier gives nothing", #VoiceCues.pick("TwinSentinels", "Fall") == 0)
 check("Anselm opens on the sixth bead", same(VoiceCues.pick("GrandmasterShen", "Intro"), { "Voice_Anselm_Intro" }))

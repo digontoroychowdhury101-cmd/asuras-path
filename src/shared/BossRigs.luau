@@ -227,4 +227,11 @@ function Rigs.seat(weapon: CFrame, line: { Vector3 }, right: Vector3, left: Vect
 	return weapon
 end
 
+-- A turn brought nearer to the one wanted, by at most `most` radians. Pure.
+function Rigs.toward(have: CFrame, want: CFrame, most: number): CFrame
+	local axis, angle = (want * have:Inverse()):ToAxisAngle()
+	if angle <= most then return want end
+	return CFrame.fromAxisAngle(axis, most) * have
+end
+
 return Rigs

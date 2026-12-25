@@ -137,7 +137,34 @@ Rules.Locomotion = table.freeze({
 -- new phase's Transform from its handoff pose, not its idle.
 Rules.RevealContinues = table.freeze({ GrandmasterShen = true } :: { [string]: boolean })
 Rules.GaitRate = table.freeze({ Min = 0.45, Max = 1.9, Stand = 0.7, StandGrace = 0.35 })
-local GAIT: { [string]: boolean } = { TurnLeft = true, TurnRight = true, WalkForward = true, RunForward = true, WalkBackward = true, StrafeLeft = true, StrafeRight = true, GuardLoop = true, GuardHit = true }
+local GAIT: { [string]: boolean } = { TurnLeft = true, TurnRight = true, WalkForward = true, RunForward = true, WalkBackward = true, StrafeLeft = true, StrafeRight = true, GuardLoop = true, GuardHit = true,
+	StalkLeft = true, StalkRight = true, TurnOutLeft = true, TurnOutRight = true, TurnInLeft = true, TurnInRight = true }
+
+-- Drust's hunt (Services.DrustHunt names both on his model, and only while it runs; the clips' own times and speeds: Boss rigs, tools/animation/baize/baize_hunt.py).
+-- AsuraBossGait: the step he takes round his prey, by the ground speed of its paws (studs per second, first and second form) or its turn (degrees per second).
+Rules.Stalk = table.freeze({ VenerableBaize = table.freeze({ StalkLeft = { 6.8, 7.7 }, StalkRight = { 6.8, 7.7 }, TurnOutLeft = 60, TurnOutRight = 60, TurnInLeft = 60, TurnInRight = 60 }) } :: { [string]: { [string]: any } })
+function Rules.stalk(look: string, phase: number, name: string, speed: number, yawRate: number): number?
+	local own = Rules.Stalk[look] and Rules.Stalk[look][name]
+	if not own or (type(own) == "table" and speed < Rules.GaitRate.Stand) then return nil end
+	return math.clamp(if type(own) == "table" then speed / own[math.clamp(phase, 1, #own)] else math.abs(math.deg(yawRate)) / own, 0.6, 1.4)
+end
+-- AsuraBossClips: clips that run into each other at given server times, "Name@time@from@rate;..." (from: seconds into the clip). The number is the fade into each.
+Rules.Sequence = table.freeze({ VenerableBaize = table.freeze({ Coil = 0.15, Freeze = 0.1, Pounce = 0.05, Catch = 0.05, Caught = 0.1, SpringAway = 0.1, CoilLanded = 0.04, Vigil = 0.2 }) } :: { [string]: { [string]: number } })
+-- A move whose clip is the middle of such a sequence, by the clip it begins with: with that clip in the place, its warning starts nothing by itself.
+Rules.Sequenced = table.freeze({ VenerableBaize = table.freeze({ Pounce = "Coil" }) } :: { [string]: { [string]: string } })
+-- A look whose blows run straight into each other: his paw is still swinging as the next begins, so they cross over this long, and the same blow twice starts again.
+Rules.Chain = table.freeze({ VenerableBaize = 0.35 } :: { [string]: number })
+local LOOPS: { [string]: boolean } = { Idle = true, StaggerLoop = true, Freeze = true, Vigil = true }
+export type Step = { Name: string, At: number, From: number, Rate: number }
+function Rules.readSequence(stamp: string): { Step }
+	local list = {}
+	for part in string.gmatch(stamp, "[^;]+") do
+		local bits = string.split(part, "@")
+		local at = tonumber(bits[2])
+		if at then table.insert(list, { Name = bits[1], At = at, From = tonumber(bits[3]) or 0, Rate = tonumber(bits[4]) or 1 }) end
+	end
+	return list
+end
 
 -- Which gait action a moving or guarding actor plays, and at what rate. speed: planted root speed in studs/s; forward, right: components of the travel
 -- direction along his facing (unit); current: the action now playing, for hysteresis. Pure.
@@ -257,7 +284,7 @@ end
 
 -- rig: "R15" | "R6" | "Creature"; attribute reads the actor (nil-safe for pure use).
 function Rules.resolve(look: string, phase: number, action: string, kind: string?, rig: string, attribute: (string) -> any): Resolved
-	local looped = action == "Idle" or action == "StaggerLoop" or (GAIT[action] == true and action ~= "GuardHit")
+	local looped = LOOPS[action] == true or (GAIT[action] == true and action ~= "GuardHit")
 	local priority = if action == "Idle" then "Idle" elseif GAIT[action] then "Movement" elseif action == "Transform" then "Action4" elseif REACTION[action] then "Action3" else "Action"
 	local oath = Rules.Oath[look] == true and attribute("AsuraBossEnraged") == true
 	for _, key in keys(look, phase, action, oath) do

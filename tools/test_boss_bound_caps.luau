@@ -150,7 +150,7 @@ do
 	stand()
 	check("with no built column he leaps straight and the impact stays", Motion.plungeImpact(9, V3.new(c.X + 40, baize.Spawn.Y, c.Z), 0, pounce.Windup) == pounce.Windup)
 	check("BossAttackService warns for the later landing", string.find(fs.readFile("src/server/Services/BossAttackService.luau"),
-		'if attack.Motion == "Pillar" then impact = Motion.plungeImpact(id, aim, now, impact) end\n\tactive[id] = { Attack = attack, Impact = impact,', 1, true) ~= nil)
+		'if attack.Motion == "Pillar" then impact = Motion.plungeImpact(id, aim, now, impact, (attack :: any).Climb) end\n\tturnedAside[id] = nil\n\tactive[id] = { Attack = attack, Impact = impact,', 1, true) ~= nil)
 	pounceNote = string.format(" (pounce: fastest dive %.1f studs/s, centre dive %.2f s over %.0f studs, longest %.2f s)", worst, seconds, studs, longest)
 end
 print(string.format("boss bound caps: %d passed, %d failed", passed, failed) .. pounceNote)

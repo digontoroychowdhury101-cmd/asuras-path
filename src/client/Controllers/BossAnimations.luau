@@ -17,7 +17,7 @@ local WyrmSoundPlayer = require(script.Parent.WyrmSoundPlayer)
 local Animations = {}
 type Playing = { Signature: string, Key: string, Source: string, Track: AnimationTrack?, Move: string?, Contacts: { number }?,
 	First: number?, Target: number?, Speed: number?, HoldUntil: number?, Rate: number?, Debt: number?, WrittenAt: number?,
-	PhaseTimeline: string?, Seek: boolean? }
+	PhaseTimeline: string?, Seek: boolean?, Step: string? }
 local playing: { [Model]: Playing } = {}
 local reacted: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any
 local struck: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any -- when this finisher began (Rules.VictimWait)
@@ -33,6 +33,9 @@ local gaits: { [Model]: Gait } = {}
 -- carries the body; it starts at StartAt so its first contact lands on Impact at speed 1.
 type Pending = { Action: string, Kind: string?, Impact: number, StartAt: number }
 local pending: { [Model]: Pending } = {}
+-- Clips the server times itself (Rules.Sequence; his model's AsuraBossClips): each starts once, at its moment, unless a stagger took the body.
+type Sequence = { Stamp: string, Done: number, List: { Rules.Step } }
+local sequences: { [Model]: Sequence } = setmetatable({}, { __mode = "k" }) :: any
 local warming: { [string]: boolean } = {}
 local warmedModels: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
@@ -61,13 +64,13 @@ local function fadeTrack(track: AnimationTrack, seconds: number)
 	end
 end
 
-local function stop(model: Model)
+local function stop(model: Model, fade: number?)
 	local previous = playing[model]
-	if previous and previous.Track then fadeTrack(previous.Track, 0.15) end
+	if previous and previous.Track then fadeTrack(previous.Track, fade or 0.15) end
 	playing[model] = nil
 end
 
-local function play(model: Model, action: string, kind: string?, impact: number?, authoredOnly: boolean?, fade: number?): Rules.Resolved?
+local function play(model: Model, action: string, kind: string?, impact: number?, authoredOnly: boolean?, fade: number?, out: number?): Rules.Resolved?
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	local look, phase, sig = signature(model)
 	local resolved = Rules.resolve(look, phase, action, kind, rigOf(model, humanoid), function(name) return model:GetAttribute(name) end)
@@ -75,7 +78,7 @@ local function play(model: Model, action: string, kind: string?, impact: number?
 	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
 	if authoredOnly and (not authored or not animator) then return nil end
 	model:SetAttribute("AsuraAnimationPlaying", resolved.Key .. "|" .. resolved.Source)
-	stop(model)
+	stop(model, out)
 	if not resolved.Id or not animator then
 		model:SetAttribute("AsuraAuthoredMotion", nil)
 		playing[model] = { Signature = sig, Key = resolved.Key, Source = resolved.Source, Track = nil }
@@ -102,7 +105,7 @@ local function play(model: Model, action: string, kind: string?, impact: number?
 		entry.HoldUntil = if hold > 0 then now + hold else nil
 	else
 		entry.Rate = resolved.Speed
-		track:Play(0.15, 1, entry.Rate * (PlaybackScale.of(model, os.clock())))
+		track:Play(if out then fade else 0.15, 1, entry.Rate * (PlaybackScale.of(model, os.clock())))
 	end
 	model:SetAttribute("AsuraAuthoredMotion", if authored then true else nil)
 	playing[model] = entry
@@ -181,6 +184,63 @@ local function flightClip(model: Model, humanoid: Humanoid, look: string, phase:
 	return resolved
 end
 
+-- Whether every clip of a look's leaps is in the place: with some of them missing he would fly in the pose of the last, so then none plays (today's look).
+local function whole(model: Model, look: string, phase: number): boolean
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if not humanoid or not Rules.Sequence[look] then return false end
+	for name in Rules.Sequence[look] do
+		local clip = flightClip(model, humanoid, look, phase, name)
+		if not clip or not clip.Id then return false end
+	end
+	return true
+end
+
+-- True while one of the server's timed clips has the body. It stands on its last frame until the next one is due.
+local function syncSequence(model: Model): boolean
+	local stamp = model:GetAttribute("AsuraBossClips")
+	local entry = playing[model]
+	if type(stamp) ~= "string" then
+		sequences[model] = nil
+		if entry and entry.Step then play(model, "Idle") end
+		return false
+	end
+	local own = sequences[model]
+	if not own or own.Stamp ~= stamp then
+		own = { Stamp = stamp, Done = 0, List = if whole(model, signature(model)) then Rules.readSequence(stamp) else {} }
+		sequences[model] = own
+	end
+	local sequence = own :: Sequence
+	local now, due = Animations.now(), sequence.Done
+	while sequence.List[due + 1] and now >= sequence.List[due + 1].At do due += 1 end
+	if due > sequence.Done then
+		sequence.Done = due
+		local step = sequence.List[due]
+		local look, phase = signature(model)
+		local humanoid, fade = model:FindFirstChildOfClass("Humanoid"), Rules.Sequence[look] and Rules.Sequence[look][step.Name]
+		local clip = if humanoid and fade then flightClip(model, humanoid, look, phase, step.Name) else nil
+		if not clip or not clip.Id then return false end
+		if not (entry and entry.Step == step.Name and entry.Track and entry.Track.IsPlaying) then
+			if not play(model, step.Name, nil, nil, true, fade, fade) then return false end
+			entry = playing[model]
+			if entry then entry.Step = step.Name end
+		end
+		local track = entry and entry.Track
+		if entry and track then
+			local at = step.From + (now - step.At) * step.Rate
+			if math.abs(track.TimePosition - at) > 0.05 then track.TimePosition = at end
+			entry.Rate = step.Rate
+		end
+	end
+	local track = entry and entry.Track
+	if not entry or not entry.Step or not track or not track.IsPlaying then return false end
+	if sequence.Done == 0 then -- another list, and nothing of it is due: what is left of the last one ends here
+		play(model, "Idle")
+		return false
+	end
+	if sequence.List[sequence.Done + 1] and not track.Looped and track.Length > 0 and track.TimePosition >= track.Length - 0.04 then entry.Rate = 0 end
+	return true
+end
+
 local function syncGait(model: Model, state: string?)
 	local root, humanoid = model:FindFirstChild("HumanoidRootPart"), model:FindFirstChildOfClass("Humanoid")
 	local look, phase = signature(model)
@@ -236,6 +296,10 @@ local function syncGait(model: Model, state: string?)
 			local turning, turnRate = Rules.turning(look, gait.YawRate or 0, gait.Action)
 			if turning then action, rate = turning, turnRate end
 		end
+		local step = model:GetAttribute("AsuraBossGait") -- he circles his prey: his own steps for it, once they are in the place
+		local stalk = if type(step) == "string" and action ~= "GuardLoop" and action ~= "GuardHit" then Rules.stalk(look, phase, step, speed, gait.YawRate or 0) else nil
+		local clip = if stalk then flightClip(model, humanoid, look, phase, step :: string) else nil
+		if stalk and clip and clip.Id then action, rate = step :: string, stalk end
 		-- A struck guard: Blockstun is 0.18 s and the recoil 0.4, so it was cut before it showed. It plays out unless he walks off,
 		-- and starts over for the next blow.
 		local recoil, stunned = if gait.Action == "GuardHit" then gait.Track else nil, state == "Blockstun"
@@ -318,6 +382,8 @@ local function prewarm(model: Model)
 	local function queueMotion(index: number)
 		for action in Rules.Locomotion[look .. "_P" .. index] or Rules.Locomotion[look] or {} do queue(index, action) end
 		if Rules.Turns[look] then queue(index, "TurnLeft"); queue(index, "TurnRight") end
+		for name in Rules.Stalk[look] or {} do queue(index, name) end
+		for name in Rules.Sequence[look] or {} do queue(index, name) end
 		-- a flying look's gait lives in BossFlight, not Rules.Locomotion: Skarn's first run skated 1.0 s on the idle (W49b, 20 Dec)
 		local flying = Flight.Looks[look]
 		if flying then
@@ -417,7 +483,11 @@ syncFrame = function(model: Model, state: string?, snapshot: any?)
 		if Animations.now() - struck[model] < Rules.VictimWait then state, snapshot = reacted[model], nil end -- the blade is not in yet
 	end
 	local reaction = state and Rules.Reactions[state]
-	if reaction or state == "KO" then pending[model] = nil end
+	if reaction or state == "KO" then
+		pending[model] = nil
+		local sequence = sequences[model]
+		if sequence then sequence.Done = #sequence.List end
+	end
 	if not reaction then
 		-- A heavy flinch outlasts the stagger it plays for (0.8 s on 0.48): once he is free he straightens out of it, or he would
 		-- walk or guard while still reeling.
@@ -472,6 +542,7 @@ syncFrame = function(model: Model, state: string?, snapshot: any?)
 		play(model, due.Action, due.Kind, due.Impact, nil, Flight.DeferFade)
 		return
 	end
+	if not reaction and state ~= "KO" and syncSequence(model) then return end
 	local _, _, sig = signature(model)
 	local previous = playing[model]
 	local track = previous and previous.Track
@@ -507,6 +578,8 @@ function Animations.action(model: Model, transform: boolean, move: string?, kind
 	local changing = playing[model]
 	if move == "Shockwave" and changing and string.sub(changing.Key, -10) == "_Transform" and changing.Track and changing.Track.IsPlaying then return end
 	local action = if transform then "Transform" elseif move and move ~= "" then move else "Strike"
+	local actor, form = signature(model)
+	if Rules.Sequenced[actor] and Rules.Sequenced[actor][action] and whole(model, actor, form) then return end -- the server times its clips (syncSequence)
 	local waiting = pending[model]
 	if waiting and waiting.Action == action and type(impact) == "number" then
 		-- a later cue of the waiting move (the Orbit's dive): the clip plays on to it at speed 1 from the first contact
@@ -527,6 +600,11 @@ function Animations.action(model: Model, transform: boolean, move: string?, kind
 	end
 	local current = playing[model]
 	local track = current and current.Track
+	local chain = Rules.Chain[actor]
+	if chain and type(model:GetAttribute("AsuraBossClips")) == "string" and current and track and track.IsPlaying and current.Contacts and track.TimePosition >= current.Contacts[#current.Contacts] - 0.05 and type(impact) == "number" then
+		play(model, action, kind, impact, nil, chain, chain) -- he struck, and the next blow comes out of the swing
+		return
+	end
 	if current and track and track.IsPlaying and current.Move == action and current.Contacts and current.First and type(impact) == "number" then
 		local contacts = current.Contacts :: { number }
 		local index = Rules.contactFor(contacts, impact - current.First)

@@ -1,6 +1,7 @@
 --!strict
 local Characters = require(script.Parent.CharacterService)
 local Tactics = require(script.Parent.BossTactics)
+local Handoff = require(script.Parent.EncounterHandoff)
 local World = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.WorldDefinitions)
 local HandoffRules = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossHandoff)
 local Narrative = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.NarrativeCatalog)
@@ -10,6 +11,7 @@ type Encounter = { Members: { number }, Enraged: boolean, Finished: boolean, Bos
 -- The last Twin's body names its partner for one shared finish (R-02). BossCinematics reads the same name.
 local FINISH_PAIR = "AsuraFinishPair"
 local LIES = "AsuraLies" -- a fallen Twin stays where he fell until his brother falls too (CharacterService, EnemyDissolve)
+local NEAR = 60 -- studs: further apart the shot would hold two specks and frames the survivor alone; he does not turn then, or the lens would swing round with him
 local encounters: { [string]: Encounter } = {}
 -- The oath cut on a pair's court (NarrativeCatalog.Carvings, found by its Court): the enrage banner's second line, so the
 -- survivor takes up the fallen one's moves under the words the player read at the gate. Nil for a boss without one.
@@ -61,6 +63,32 @@ local function pairFinish(encounter: Encounter, bossId: string, victim: number, 
 	Characters.Cue("BossFinish", victim, { boss = bossId, with = partner })
 end
 
+-- The survivor turns to his brother, swears to him, then turns back to whoever he was fighting; locked and unhurt for the whole scene.
+-- Once everyone has skipped it he is free with them. brother: nil when they stand too far apart for one frame; he does not turn then.
+local function swear(encounter: Encounter, bossId: string, survivor: number, root: BasePart, brother: Vector3?)
+	local shot = HandoffRules.shot("Enrage")
+	Characters.Cinematic(survivor, shot + HandoffRules.Blend)
+	local before = root.Position + root.CFrame.LookVector * 10
+	task.spawn(function()
+		local aim: Vector3? = nil
+		while true do
+			task.wait(0.05) -- first, so the scene's own window is open (AIService opens it after onKO)
+			local window = Handoff.window(bossId)
+			local t = if window then Characters.Now() - window.Start else shot
+			if t >= shot or encounters[bossId] ~= encounter or encounter.Finished then return end
+			if (window :: any).Skipped then
+				Characters.Cinematic(survivor, HandoffRules.Blend)
+				Tactics.sooner(survivor, HandoffRules.window("Enrage", (window :: any).Start).Ends, (window :: any).Ends)
+				return
+			end
+			local want = if not brother then nil elseif t < HandoffRules.Turn then brother elseif t >= HandoffRules.Look + HandoffRules.Swear then before else nil
+			-- Face makes up for the time since the last one in a single step: a first look straight ahead, and a turn begins without a jump
+			if want then Characters.Face(survivor, if want == aim then want else root.Position + root.CFrame.LookVector) end
+			aim = want
+		end
+	end)
+end
+
 -- True when the encounter is won; the second value is the Twin who just swore the oath (the
 -- caller opens the "Enrage" handoff for the participants). A survivor already being executed swears
 -- nothing; its own KO completes the encounter.
@@ -78,12 +106,14 @@ function Duo.onKO(bossId: string, victim: number): (boolean, number?)
 				local fallen = Characters.GetEntity(victim)
 				if fallen then fallen.Model:SetAttribute(LIES, true) end
 				Characters.RestoreFighter(survivor)
-				Characters.Cinematic(survivor, 2)
+				local brother = if fallen and (fallen.Root.Position - e.Root.Position).Magnitude <= NEAR then fallen.Root.Position else nil
+				local scene = HandoffRules.sworn()
+				if scene then swear(encounter, bossId, survivor, e.Root, brother) else Characters.Cinematic(survivor, 2) end
 				e.Model:SetAttribute("AsuraBossEnraged", true)
 				e.Model:SetAttribute("AsuraAffinity", "Lightning+Iron")
 				Tactics.enrage(survivor, if survivor == encounter.Members[1] and boss.Partner then boss.Partner.Attacks else boss.Phases[1].Attacks or {})
 				Characters.Cue("BossEnrage", survivor, { boss = bossId, duration = 2, name = "Oath of the Fallen", affinity = "Lightning+Iron",
-					members = encounter.Members, survivor = e.Model.Name, shot = HandoffRules.shot("Enrage"), line = oathLine(bossId) })
+					members = encounter.Members, survivor = e.Model.Name, shot = HandoffRules.shot("Enrage"), oath = if scene then HandoffRules.Look else nil, near = if scene then brother ~= nil else nil, line = oathLine(bossId) })
 				return false, survivor
 			end
 		end

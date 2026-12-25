@@ -168,6 +168,8 @@ python3 tools/test_underhall_kit.py
 python3 tools/test_underhall_shell_layout.py
 python3 tools/lune_compat.py tools/test_underhall_runtime.luau
 "$LUAU" tools/test_underhall_lights.luau # Underhall lights: oculus spot on the dais, 8 sconces, 3x3 fills over the fight, none buried, no green
+python3 tools/lune_compat.py tools/test_drust_hunt.luau # Drust's hunt, switched off (AsuraDrustHunt): his mind, blows and leaps against stand-in players
+python3 tools/lune_compat.py tools/test_pounce.luau # the pounce of a hunting beast: its mark, its circle, the longer opening after a deflect
 python3 tools/test_vesperhold_layout_sizes.py
 python3 tools/test_ancient_giant_spec.py
 python3 tools/test_bellwood_tree_delta.py

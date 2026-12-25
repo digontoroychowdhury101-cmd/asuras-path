@@ -6,6 +6,7 @@ local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.E
 local Kit = require(script.Parent.SkillKit)
 local Fx = require(script.Parent.SpellFx)
 local Audio = require(script.Parent.SpatialAudio)
+local RunService = game:GetService("RunService")
 local Oath = {}
 
 local rgb, range, seq, TEX = Color3.fromRGB, NumberRange.new, Fx.seq, Fx.TEX
@@ -189,39 +190,151 @@ local function take(cast: any, light: Light, body: BasePart, forward: Vector3, f
 	end
 end
 
-local function stir(trove: Kit.Trove, light: Light, tip: BasePart, model: Model) -- one line over him, then a rest of its own length
+-- scene: his oath was the whole scene (BossHandoff.sworn), and what he carries shows from every side.
+local function stir(trove: Kit.Trove, light: Light, tip: BasePart, model: Model, scene: boolean) -- one line over him, then a rest of its own length
 	if not tip.Parent then return end
-	climb(trove, tip, light, model, CLIMBS[math.random(#CLIMBS)], 0.7 + math.random() * 0.5, 0.65)
-	Kit.after(trove, 1.4 + math.random() * 2.4, function() stir(trove, light, tip, model) end)
+	local bolt = scene and #light.Strand > 1 -- the Bulwark hides his maul from whoever fights him, so his body has to show it
+	climb(trove, tip, light, model, CLIMBS[math.random(#CLIMBS)], 0.7 + math.random() * 0.5, if bolt then 0.9 else 0.65)
+	Kit.after(trove, if bolt then 0.7 + math.random() * 1.3 else 1.4 + math.random() * 2.4, function() stir(trove, light, tip, model, scene) end)
+end
+
+-- One arc between two points of `host`, eased in and out, then a rest of its own length (rest: the least, and how much more). ends: where it holds on, and how far it bows.
+local function arcs(trove: Kit.Trove, light: Light, host: BasePart, wide: number, thin: number, rest: { number }, ends: () -> (Vector3, Vector3, number))
+	if not host.Parent then Kit.clean(trove); return end -- his body has left this client's world
+	local s = Fx.strip(host, "OathArc", light.Strand[math.random(#light.Strand)], ColorSequence.new(light.Edge, light.Core), { ZOffset = 0.3 })
+	local a, b, bow = ends()
+	local up = CFrame.Angles(0, 0, math.rad(90)) -- a Beam leaves along its attachment's X axis
+	s.A.CFrame, s.B.CFrame = CFrame.new(a) * up, CFrame.new(b) * up:Inverse()
+	s.Beam.CurveSize0, s.Beam.CurveSize1, s.Beam.Segments = bow, bow, if bow > 0 then 12 else 1 -- one segment is a straight line, whatever its bow
+	s.Beam.Width0, s.Beam.Width1 = wide, thin
+	for _, piece in { s.Beam, s.A, s.B } :: { Instance } do Kit.add(trove, piece) end
+	Fx.drive({ Trove = trove }, 0.8, function(k)
+		Fx.show(s, math.sin(k * math.pi) * 0.9, 0.8, 0.8)
+		if k >= 1 then for _, piece in { s.Beam, s.A, s.B } :: { Instance } do Kit.release(trove, piece); piece:Destroy() end end
+	end)
+	Kit.after(trove, rest[1] + math.random() * rest[2], function() arcs(trove, light, host, wide, thin, rest, ends) end)
 end
 
 -- What he carries from now on: it plays on the end of his weapon, and now and then runs over his body again.
-local function carry(trove: Kit.Trove, light: Light, tip: BasePart, model: Model)
+local function carry(trove: Kit.Trove, light: Light, tip: BasePart, model: Model, scene: boolean)
 	local bolt = #light.Strand > 1
 	local glow = Kit.add(trove, Kit.light(tip, light.Edge, 14, 0))
 	Kit.tween(trove, glow, 0.8, { Brightness = Comfort.flash(1.1) }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	Kit.add(trove, motes(tip, light, 0, 4, 180, { Rate = Fx.count(if bolt then 12 else 24), Size = seq({ { 0, 0.9 }, { 1, 0.1 } }), Lifetime = range(0.5, 1.3), Acceleration = UP * (if bolt then -3 else 5) }))
 	if not bolt then
 		Kit.add(trove, smoke(tip, rgb(40, 32, 28), 0, 2.4, 1, { Rate = Fx.count(7), Acceleration = UP * 2 }))
-		Kit.after(trove, 3, function() stir(trove, light, tip, model) end)
+		Kit.after(trove, 3, function() stir(trove, light, tip, model, scene) end)
 		return
 	end
+	Kit.after(trove, 3, function() stir(trove, light, tip, model, scene) end)
 	local reach = tip.Size * 0.75
-	Kit.after(trove, 3, function() stir(trove, light, tip, model) end)
-	local function crawl() -- one arc across the weapon, eased in and out, then a rest
-		if not tip.Parent then Kit.clean(trove); return end -- his body has left this client's world
-		local function edge(): Vector3 return Vector3.new((math.random() * 2 - 1) * reach.X, (math.random() * 2 - 1) * reach.Y, (math.random() * 2 - 1) * reach.Z) end
-		local s = Fx.strip(tip, "OathArc", light.Strand[math.random(#light.Strand)], ColorSequence.new(light.Edge, light.Core), { ZOffset = 0.3 })
-		s.A.Position, s.B.Position = edge(), edge()
-		s.Beam.Width0, s.Beam.Width1 = 1.8, 1.2
-		for _, piece in { s.Beam, s.A, s.B } :: { Instance } do Kit.add(trove, piece) end
-		Fx.drive({ Trove = trove }, 0.8, function(k)
-			Fx.show(s, math.sin(k * math.pi) * 0.9, 0.8, 0.8)
-			if k >= 1 then for _, piece in { s.Beam, s.A, s.B } :: { Instance } do Kit.release(trove, piece); piece:Destroy() end end
-		end)
-		Kit.after(trove, 0.5 + math.random() * 1.1, crawl)
+	local function edge(): Vector3 return Vector3.new((math.random() * 2 - 1) * reach.X, (math.random() * 2 - 1) * reach.Y, (math.random() * 2 - 1) * reach.Z) end
+	arcs(trove, light, tip, 1.8, 1.2, { 0.5, 1.1 }, function() return edge(), edge(), 0 end)
+	if not scene then return end
+	-- The storm stands in his horns, above him from every side, as Voss's embers do on the blade over his head.
+	local head = model:FindFirstChild("Head")
+	if not head or not head:IsA("BasePart") then return end
+	local size = head.Size
+	Kit.add(trove, motes(head, light, 0, 6, 180, { Rate = Fx.count(22), Size = seq({ { 0, 0.8, 0.4 }, { 1, 0.1 } }), Lifetime = range(0.35, 1.1), Acceleration = UP * -4 }))
+	arcs(trove, light, head, 2.2, 1.43, { 0.22, 0.55 }, function() -- horn to horn, or down onto a shoulder
+		local side = if math.random() < 0.5 then -1 else 1
+		local from = Vector3.new(side * size.X * (0.65 + math.random() * 0.25), size.Y * (0.6 + math.random() * 0.45), -size.Z * 0.1)
+		if math.random() < 0.6 then return from, Vector3.new(-side * size.X * 0.8, size.Y * (0.55 + math.random() * 0.4), 0), size.Y * (0.3 + math.random() * 0.6) end
+		return from, Vector3.new(side * size.X * 1.3, -size.Y * 0.8, size.Z * 0.2), size.Y * 0.4
+	end)
+end
+
+-- Voss lets go, until his own fall is animated: his death clip leaves him kneeling with his head up and the glaive in his fist. When he has
+-- spoken he sinks where he kneels, by turning his joints alone, and the glaive, no longer held, tips over on its butt.
+Oath.LetsGo = 2 -- seconds after his fall (his last word: Voice_Voss_Fall)
+local BUTT = Vector3.new(-0.21, -0.03, 1.74) -- the haft's lower end from his right hand (tools/animation/general_zhao/rig.py)
+local LENGTH = 11
+local V3 = Vector3.new
+-- Parents first. Way: where the part ends up pointing (his right, up, his back), whichever way his clip has bent it. From, Time: seconds.
+local SINK = {
+	{ Joint = "Waist", Part = "UpperTorso", Axis = UP, Way = V3(0, 1, -0.35), From = 0.1, Time = 1.3 },
+	{ Joint = "Neck", Part = "Head", Axis = -Vector3.zAxis, Way = V3(0, -0.8, -0.55), From = 0, Time = 1.1 },
+	{ Joint = "RightShoulder", Part = "RightUpperArm", Axis = -UP, Way = V3(0.12, -1, -0.25), From = 0.15, Time = 0.8 },
+	{ Joint = "RightElbow", Part = "RightLowerArm", Axis = -UP, Way = V3(0, -1, -0.55), From = 0.15, Time = 0.7 },
+	{ Joint = "LeftShoulder", Part = "LeftUpperArm", Axis = -UP, Way = V3(-0.3, -1, -0.1), From = 0.35, Time = 1 },
+	{ Joint = "LeftElbow", Part = "LeftLowerArm", Axis = -UP, Way = V3(-0.1, -1, -0.5), From = 0.35, Time = 0.9 },
+}
+local function frame(joint: any): CFrame? -- where the joint stands now, before its own turn
+	if joint:IsA("Motor6D") then return if joint.Part0 then joint.Part0.CFrame * joint.C0 else nil end
+	local a = joint:IsA("AnimationConstraint") and joint.Attachment0
+	return if a and a.Parent then a.Parent.CFrame * a.CFrame else nil
+end
+function Oath.letGo(id: number, state: any)
+	local entity = state:Get(id)
+	local model: Model? = entity and entity.Model
+	local hand = model and model:FindFirstChild("RightHand")
+	if not model or not hand or not hand:IsA("BasePart") then return end
+	local own = entity.Root.CFrame
+	local sinks = {}
+	for _, s in SINK do
+		local part = model:FindFirstChild(s.Part)
+		local joint = part and part:FindFirstChild(s.Joint) :: any
+		if joint then table.insert(sinks, { Joint = joint, S = s, Way = own:VectorToWorldSpace(s.Way).Unit, Base = joint.Transform, Wrote = nil :: CFrame? }) end
 	end
-	crawl()
+	local began = os.clock()
+	local link: RBXScriptConnection
+	link = RunService.PreSimulation:Connect(function() -- after his clip has posed him (ActorPose)
+		local now = state:Get(id)
+		if not hand.Parent or not now or now.Model ~= model or (now.Snapshot and now.Snapshot.State ~= "KO") then link:Disconnect(); return end
+		for _, j in sinks do
+			local held, turn = frame(j.Joint), j.Joint.Transform
+			if not held then continue end
+			if turn ~= j.Wrote then j.Base = turn end
+			local k = math.clamp((os.clock() - began - j.S.From) / j.S.Time, 0, 1)
+			local points = (held * j.Base):VectorToWorldSpace(j.S.Axis)
+			local about = points:Cross(j.Way)
+			if about.Magnitude < 1e-3 then continue end
+			local angle = math.atan2(about.Magnitude, points:Dot(j.Way)) * k * k * (3 - 2 * k)
+			j.Wrote = CFrame.fromAxisAngle(held:VectorToObjectSpace(about.Unit), angle) * j.Base
+			j.Joint.Transform = j.Wrote
+		end
+	end)
+	local pieces: { [BasePart]: CFrame } = {}
+	for _, part in model:GetDescendants() do
+		-- the glaive that is seen: under his skin the costume's own hangs hidden in the same hand
+		if part:IsA("BasePart") and part:GetAttribute("AsuraRole") == "Weapon" and part.Transparency < 1 then pieces[part] = part.CFrame end
+	end
+	if not next(pieces) then return end
+	local cast = { Trove = Kit.trove(), Entity = entity, Own = false, Bag = {} :: any }
+	cast.Bag.Folder = Kit.folder(cast.Trove, "TwinFall")
+	local scale = model:GetScale()
+	local butt, haft = (hand.CFrame * CFrame.new(BUTT * scale)).Position, -hand.CFrame.LookVector
+	haft = if haft.Y > 0 then haft else -haft -- it stands blade up
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { model }
+	local right = Fx.flatUnit(entity.Root.CFrame.RightVector, Vector3.xAxis)
+	local way, room = right, -1
+	for _, turn in { 20, 65, -30, 110, 180 } do -- to his right if there is room for it, away from a wall and his brother if not
+		local to = Fx.turn(right, turn)
+		local hit = workspace:Raycast(butt + UP * 1.5, to * LENGTH * scale, params)
+		local free = if hit then hit.Distance else LENGTH * scale
+		if free > room + 1 then way, room = to, free end
+	end
+	local axis, whole = haft:Cross(way).Unit, math.acos(math.clamp(haft:Dot(way), -1, 1)) - math.rad(3) -- the blade's own width holds it off the floor
+	for part in pieces do
+		for _, weld in part:GetChildren() do if weld:IsA("WeldConstraint") or weld:IsA("JointInstance") then weld.Enabled = false end end
+		part.Anchored = true
+	end
+	local function tip(angle: number)
+		local turned = CFrame.new(butt) * CFrame.fromAxisAngle(axis, angle) * CFrame.new(-butt)
+		for part, at in pieces do if part.Parent then part.CFrame = turned * at end end
+	end
+	Fx.drive(cast, 0.95, function(k)
+		tip(whole * k ^ 2.6)
+		if k < 1 then return end
+		for n = 1, 3 do -- where it strikes the floor
+			smoke(Fx.holder(cast, "GlaiveDust", butt + way * LENGTH * scale * (0.25 + n * 0.22), way), rgb(112, 98, 84), 2 + n, 3.4, 7, { LightInfluence = 0.5 })
+		end
+		local s = Audio.play("BladeClash", hand, 0.6, false, 0.62)
+		if s then Kit.add(cast.Trove, s) end
+		Fx.drive(cast, 0.24, function(j) tip(whole - math.rad(2.6) * math.sin(j * math.pi)) end)
+	end)
+	Kit.after(cast.Trove, 4, function() Kit.clean(cast.Trove) end)
 end
 
 -- The member who fell: the pair's other name on the cue.
@@ -272,7 +385,7 @@ function Oath.begin(cue: any, state: any): { any }?
 		take(cast, light, chest(taker), Fx.flatUnit(taker.Root.CFrame.LookVector, Vector3.zAxis), floor)
 		local s = Audio.play(light.Hit, taker.Root, 0.9, false, 0.85)
 		if s then Kit.add(cast.Trove, s) end
-		carry(kept, light, tip, taker.Model)
+		carry(kept, light, tip, taker.Model, cue.Data.oath ~= nil)
 	end)
 	return { cast.Trove, kept }
 end

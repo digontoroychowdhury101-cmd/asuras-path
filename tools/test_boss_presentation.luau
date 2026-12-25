@@ -1065,6 +1065,118 @@ do -- a struck guard shows: 0.18 s of Blockstun, and the 0.4 s recoil plays out
 	Guard.sync(ox, "Blocking")
 	check("then he holds his guard", ox.loads[#ox.loads].Id == "rbxassetid://94")
 end
+do -- Drust's hunt (Services.DrustHunt): the server names his step and times the clips of a leap; without the clips he looks as he did
+	local pace, yaw = V3.zero, 0
+	local Hunts = Scene.load("src/client/Controllers/BossAnimations.luau", {
+		game = { GetService = function() return { AsurasPath = { Shared = { BossAnimationRules = AnimRules, BossFlight = FLIGHT_STUB }, Simulation = { AnimationTiming = { MAX_RATE = 1.5 } } } } end },
+		script = { Parent = { PlaybackScale = { of = function() return 1, 1 end }, GaitVelocity = { step = function(gait) gait.Velocity, gait.YawRate = pace, yaw end } } },
+		Instance = { new = function() return { Destroy = function() end } end },
+		Enum = { HumanoidRigType = { R6 = "R6" }, AnimationPriority = { Idle = 1, Movement = 2, Action = 3, Action3 = 3, Action4 = 4 } } })
+	Hunts.now = function() return clock end
+	local LENGTH = { Coil = 1.1, Freeze = 0.6, Pounce = 0.55, Catch = 0.7, Caught = 1.5, SpringAway = 0.6, CoilLanded = 1.05, Vigil = 3, FeralClaws = 1.65, Idle = 5.6 }
+	local LOOP = { Freeze = true, Vigil = true, Idle = true, StalkLeft = true, TurnOutLeft = true, RunForward = true }
+	local function drust(names)
+		local slots, of = {}, {}
+		for i, name in names do slots["AsuraBossAnimation_VenerableBaize_P1_" .. name] = "rbxassetid://" .. 1000 + i; of["rbxassetid://" .. 1000 + i] = name end
+		local a = fakeActor("VenerableBaize", "Creature", slots)
+		local root = { CFrame = CF.new(0, 3, 0), Position = V3.new(0, 3, 0), Anchored = false, IsA = function() return true end }
+		function a:FindFirstChild(name) return if name == "HumanoidRootPart" then root else nil end
+		function a:GetScale() return 1.5 end
+		-- steps the world to `untilTime`; returns what stood on him each frame: the newest clip still playing, idle and gait aside
+		function a:run(untilTime, state, each)
+			local told = {}
+			while clock < untilTime do
+				clock += 1 / 60
+				for _, t in self.loads do
+					local name = of[t.Id]
+					t.Looped = LOOP[name] == true
+					t.Length = LENGTH[name] or 1
+					if t.IsPlaying then
+						t.TimePosition += (t.Speed or 1) / 60
+						if t.TimePosition >= t.Length then if t.Looped then t.TimePosition -= t.Length else t.IsPlaying = false end end
+					end
+				end
+				Hunts.sync(self, state or "Idle")
+				local top = "none"
+				for _, t in self.loads do if t.IsPlaying then top = of[t.Id] end end
+				if told[#told] ~= top then table.insert(told, top) end
+				if each then each(top) end
+			end
+			return table.concat(told, " ")
+		end
+		return a
+	end
+	local ALL = { "Idle", "Coil", "Freeze", "Pounce", "Catch", "Caught", "SpringAway", "CoilLanded", "Vigil", "FeralClaws", "StalkLeft", "TurnOutLeft", "RunForward", "Strike" }
+	clock = 5000
+	local a = drust(ALL)
+	a:run(5000.2)
+	a.attributes.AsuraBossClips = "Coil@5000.550@0.000@1.000;Pounce@5001.650@0.000@1.100;Catch@5002.150@0.000@1.000"
+	Hunts.action(a, false, "Pounce", "PerilousThrust", 5002.15)
+	local gap = false
+	local order = a:run(5003.2, nil, function(top) if clock > 5000.6 and clock < 5002.8 and top == "Idle" then gap = true end end)
+	check("a leap plays its clips one out of the other, and its warning starts nothing else", order == "Idle Coil Pounce Catch Idle", order)
+	check("with no stand in between", not gap)
+	a.attributes.AsuraBossClips = "Coil@5003.300@0.000@1.000;Freeze@5003.650@0.000@1.000;Coil@5004.250@0.350@1.000;Pounce@5005.000@0.000@1.100;Catch@5005.500@0.000@1.000"
+	local from = nil
+	order = a:run(5004.27, nil, function(top) if top == "Coil" and clock > 5004.2 then from = a.loads[#a.loads].TimePosition end end)
+	check("the held stillness goes back into the coil where it left it", order == "Idle Coil Freeze Coil" and from and from >= 0.34 and from < 0.42, order .. " " .. tostring(from))
+	order = a:run(5004.4, "Hitstun")
+	a.attributes.AsuraBossClips = ""
+	order = a:run(5005.8)
+	check("a blow he reels from ends the list: no leap plays afterwards", not string.find(order, "Pounce", 1, true) and not string.find(order, "Catch", 1, true), order)
+	a.attributes.AsuraBossClips = "SpringAway@5005.900@0.000@1.000;CoilLanded@5006.500@0.000@1.000"
+	a:run(5006.55)
+	local loads = #a.loads
+	a.attributes.AsuraBossClips = "CoilLanded@5006.500@0.000@1.000;Pounce@5007.600@0.000@1.100;Catch@5008.100@0.000@1.000"
+	order = a:run(5007.5)
+	check("the next leap goes on out of his landing without starting it over", #a.loads == loads and order == "CoilLanded", order .. " " .. #a.loads - loads)
+	a:run(5009)
+	a.attributes.AsuraBossClips = "Vigil@5009.000@0.000@1.000"
+	order = a:run(5013.5)
+	check("he stands over her for as long as it lasts", order == "Vigil", order)
+	a.attributes.AsuraBossClips = ""
+	order = a:run(5013.8)
+	check("and no longer", order == "Idle", order)
+	-- the same claw twice in a string
+	loads = #a.loads
+	Hunts.action(a, false, "FeralClaws", "PerilousSweep", clock + 1)
+	a:run(clock + 1.02)
+	Hunts.action(a, false, "FeralClaws", "PerilousSweep", clock + 0.9)
+	check("the second claw of a string is a second swing", #a.loads == loads + 2 and a.loads[#a.loads].TimePosition < 0.1, #a.loads - loads)
+	a:run(clock + 2)
+	-- the stalk
+	pace = V3.new(0, 0, -9)
+	order = a:run(clock + 0.3)
+	check("walking, he gallops as he does today", order == "Idle RunForward" or order == "RunForward", order)
+	a.attributes.AsuraBossGait = "StalkLeft"
+	order = a:run(clock + 0.3)
+	check("round his prey he stalks, at the pace of his paws", string.find(order, "StalkLeft", 1, true) and math.abs(a.loads[#a.loads].Speed - 9 / 6.8) < 0.01, order .. " " .. a.loads[#a.loads].Speed)
+	a.attributes.AsuraBossGait, yaw = "TurnOutLeft", math.rad(70)
+	pace = V3.new(0, 0, -1.35)
+	order = a:run(clock + 0.3)
+	check("and turns out of it with his eyes on them", string.find(order, "TurnOutLeft", 1, true) and math.abs(a.loads[#a.loads].Speed - 70 / 60) < 0.01, order .. " " .. a.loads[#a.loads].Speed)
+	pace, yaw = V3.zero, 0
+	-- some of them missing (an upload that failed): as if there were none, or he would fly in his crouch
+	local c = drust({ "Idle", "Coil", "Freeze", "Catch", "SpringAway", "CoilLanded", "Vigil", "Caught", "Strike" })
+	c:run(clock + 0.2)
+	c.attributes.AsuraBossClips = string.format("Coil@%.3f@0.000@1.000;Pounce@%.3f@0.000@1.100;Catch@%.3f@0.000@1.000", clock + 0.35, clock + 1.45, clock + 1.95)
+	Hunts.action(c, false, "Pounce", "PerilousThrust", clock + 1.95)
+	order = c:run(clock + 1.6)
+	check("with one of the clips missing the leap keeps the swing it had", order == "Strike", order)
+	-- without the clips: today's look
+	local b = drust({ "Idle", "Strike", "RunForward", "FeralClaws" })
+	b:run(clock + 0.2)
+	b.attributes.AsuraBossClips = string.format("Coil@%.3f@0.000@1.000;Pounce@%.3f@0.000@1.100;Catch@%.3f@0.000@1.000", clock + 0.35, clock + 1.45, clock + 1.95)
+	Hunts.action(b, false, "Pounce", "PerilousThrust", clock + 1.95)
+	order = b:run(clock + 1.6)
+	check("without the new clips the leap keeps the swing it had", order == "Strike", order)
+	pace = V3.new(0, 0, -9)
+	b.attributes.AsuraBossGait = "StalkLeft"
+	order = b:run(clock + 2)
+	check("and he runs as he did", string.find(order, "RunForward", 1, true) ~= nil and not string.find(order, "Stalk", 1, true), order)
+	local wu = AnimRules.resolve("SovereignWu", 1, "Pounce", nil, "Creature", function() return nil end)
+	check("nobody else has a hunt's clips", AnimRules.Stalk.SovereignWu == nil and AnimRules.Sequence.SovereignWu == nil and wu.Id == nil)
+end
 do -- a finisher: the body waits for the blade (0.46 s), and its clip still ends with the state
 	local Stun = require("../src/shared/CombatSettings").Stun
 	local held = fakeActor("GrandmasterShen", "Humanoid", { AsuraBossAnimation_GrandmasterShen_P1_PostureBreak = "rbxassetid://76",

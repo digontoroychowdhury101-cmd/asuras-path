@@ -31,8 +31,11 @@ type Active = { Attack: Types.Attack, Impact: number, Origin: Vector3, Aim: Vect
 	From: Vector3?, -- a lunge's lane hurts from here on, by his feet where he lands, and a later thrust from where he stands
 	Ahead: number?, -- a Front move with its switch on: studs from his root to the front of his body, where the blow is centred
 	Ground: number?, -- the height his marks are drawn at: a court's stone lies over the height his blows are measured from
+	Locks: number?, -- a mark that goes with its target (Follow): when it stops and he picks his landing
+	Turned: boolean?, -- his pounce was deflected: he has had the longer opening
 	Open: number? } -- the strike is spent and he stands in its follow-through until then (a move's Recovery)
 local active: { [number]: Active } = {}
+local turnedAside: { [number]: boolean } = {} -- his last blow was deflected (a move with Turned; DrustHunt asks)
 local soared: { [number]: boolean } = {} -- he swept up by himself: the next move he is given is no flight again (AIService.updateWyrm)
 -- A move with Hold lets go of its boss that many seconds after it started, while its hazard runs on: the Titan's rings travel for
 -- nine seconds and his clip lasts under four. Only a move that sets Hold changes. A released hazard is not ended by the next attack
@@ -81,6 +84,13 @@ if (Characters :: any).Subscribe then
 			w.Ends = math.max(w.Ends, bite.Impact + spec.Open) + spec.Turned
 			return
 		end
+		local turned = current and (current.Attack :: any).Turned
+		if turned and deflected and not current.Turned and Characters.Now() >= current.Impact and Characters.Now() - current.Impact <= HELD and current.Allowed and current.Allowed[player] then
+			current.Turned = true
+			turnedAside[boss] = true
+			if current.Open then current.Open += turned end
+			return
+		end
 		local sky = skies[boss]
 		local at = sky and sky.Struck[player]
 		if not sky or not at or Characters.Now() - at > HELD then return end
@@ -124,7 +134,7 @@ end
 -- seconds from the blow: the opening the right answer earns (Anselm, 23 Dec 2026). Without it he is free at once, as he always was.
 local function spent(id: number, current: Active, now: number)
 	local a = current.Attack
-	local free = current.Impact + Rules.pulseOffset(a, Rules.pulseCount(a) - 1) + ((a :: any).Recovery or 0)
+	local free = current.Impact + Rules.pulseOffset(a, Rules.pulseCount(a) - 1) + ((a :: any).Recovery or 0) + (if current.Turned then (a :: any).Turned else 0)
 	if now < free then current.Open = free else finish(id, true) end
 end
 local function dropReleased(id: number)
@@ -369,7 +379,8 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	local brakeUntil = if brake then now + (e :: any).StopRamp else nil
 	local stand = brake or e.Root.Position
 	local origin = Vector3.new(stand.X, rootY, stand.Z)
-	local aim = Motion.clamp(id, Vector3.new(victim.Root.Position.X, e.Root.Position.Y, victim.Root.Position.Z))
+	local aim = Vector3.new(victim.Root.Position.X, e.Root.Position.Y, victim.Root.Position.Z)
+	if not (attack :: any).Follow then aim = Motion.clamp(id, aim) end -- a mark that goes with him goes to the wall too; the body lands inside (land)
 	-- A charge reaches its listed distance and no farther (expansion R-01): the marked lane, the strike and the body all stop there.
 	-- A bound with Travel (the Twins' Pursuit leap) lands short of a far target and walks the rest; its hit centres on the
 	-- capped aim, where the body lands.
@@ -390,12 +401,13 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 		impact = release + ((attack :: any).Flight or 1)
 	end
 	-- A pillar pounce to a far landing dives for longer (BossMotion's plunge limit), so it lands later and is warned for that time.
-	if attack.Motion == "Pillar" then impact = Motion.plungeImpact(id, aim, now, impact) end
+	if attack.Motion == "Pillar" then impact = Motion.plungeImpact(id, aim, now, impact, (attack :: any).Climb) end
+	turnedAside[id] = nil
 	active[id] = { Attack = attack, Impact = impact, Origin = origin, Aim = aim, Target = target, Allowed = allowed, Hazard = nil, Pulse = 0, Started = now,
 		Release = release, BrakeUntil = brakeUntil, Ground = rootY - 3 + (if gate and gate.Court then COURT_STONE else 0) }
 	-- Off until the creator has seen it: Workspace attribute AsuraTrueBlows. A claw or a bite is warned, lands and is drawn at the
 	-- front of the body he wears (each form has its own), so nobody behind him is hurt by a paw.
-	local shape = if (attack :: any).Front and boss and workspace:GetAttribute("AsuraTrueBlows") then Bodies.shapeFor(e.Model, boss.Archetype) else nil
+	local shape = if (attack :: any).Front and boss and ((attack :: any).True or workspace:GetAttribute("AsuraTrueBlows")) then Bodies.shapeFor(e.Model, boss.Archetype) else nil
 	local ahead = if shape then Bodies.front(shape, e.Model:GetScale()) else nil
 	if ahead then -- he turns toward the foe himself: the clamped aim can lie behind him when both stand at the court's edge
 		aim = Vector3.new(victim.Root.Position.X, aim.Y, victim.Root.Position.Z)
@@ -424,13 +436,17 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 		local lunge = attack.Motion == "Lunge" and not AROUND[attack.Kind]
 		running = Motion.begin(id, attack.Motion, land, now, impact, (attack :: any).AerialHeight,
 			if AROUND[attack.Kind] then look elseif lunge then direction(aim - land, look) else nil, depart,
-			if run then { Bound = attack.Radius, Speed = (attack :: any).RunSpeed or 16 } else nil) == true
+			if run then { Bound = attack.Radius, Speed = (attack :: any).RunSpeed or 16 } else nil, (attack :: any).Climb) == true
 		if lunge then Motion.plant(id, look) end
+		-- The hunt's leaps (DrustHunt): he comes round, no snap; before his pounce while he slows down, so that nothing moves in his stillness.
+		if (attack :: any).Follow then Motion.turn(id, 0.35) elseif (attack :: any).Climb then Motion.turn(id, 0.9) end
 		-- His lane hurts from where he lands to his mark, never where he passed long before (the lane is LANE studs round this line).
 		if lunge and (attack.Kind == "PerilousThrust" or attack.Kind == "ShieldCharge") then active[id].From = from(land, aim) end
+		if (attack :: any).Round then active[id].From = nil end -- a circle round his mark, no lane
 		if brake then Motion.brakeFirst(id, brake, brakeUntil :: number) end -- the leap leaves from the brake's end
 	end
 	-- run: the charge runs before its bound (BossMotion.begin), so the client plays the running clip (IronChargeRun) over the planted one.
+	if (attack :: any).Follow then active[id].Locks = impact - (attack :: any).Follow end
 	local feet = if AROUND[attack.Kind] and not ahead then (if attack.Motion then Motion.standing(e) else origin) else nil
 	-- Every blow of a move of several, from its first warning on: the warning of a later one leaves only as the one before it lands, too late for a
 	-- sound on a slow connection (24 Dec 2026). Waves and bolts have their own cues.
@@ -445,6 +461,7 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 		motion = attack.Motion, pulse = 1, cuts = cuts, land = if release then impact else nil, run = if running then true else nil,
 		height = if attack.Kind == "Shockwave" then (attack.Height or 6) - (ground(active[id]) - (rootY - 3)) else nil, -- over the mark, where the wave stops hurting
 		parts = if attack.Kind == "Pattern" then Hazards.partsCue(attack, origin, aim, release or impact) else nil, -- every spot and lane, warned from the cast
+		target = if active[id].Locks then target else nil, lock = active[id].Locks, -- the mark goes with this player until then
 		finale = if (attack :: any).Finale then true else nil }) -- a phase's Once move (BossTactics): BossEffects flashes before contact
 	if (attack :: any).Firm then brace(id, active[id], now) end
 end
@@ -469,6 +486,7 @@ function Service.soared(id: number): boolean
 	soared[id] = nil
 	return did
 end
+function Service.turnedAside(id: number): boolean return turnedAside[id] == true end
 function Service.lastImpact(id: number): number?
 	local pending: number? = nil
 	for _, r in released[id] or {} do
@@ -885,8 +903,18 @@ local function strikeCue(a: Types.Attack, current: Active, root: CFrame, now: nu
 		x = point.X, y = ground(current), z = point.Z, ox = (if current.From then root.Position else current.Origin).X, oz = (if current.From then root.Position else current.Origin).Z,
 		yaw = math.atan2(ahead.X, ahead.Z), radius = if current.Ahead then (a :: any).Front else a.Radius, ahead = current.Ahead,
 		-- The sizes the hit test below uses, defaults included.
-		arc = if a.Kind == "PerilousCut" then a.Arc or 150 else a.Arc, width = if lane then 5 else nil,
+		arc = if a.Kind == "PerilousCut" then a.Arc or 150 else a.Arc, width = if lane and not (a :: any).Round then 5 else nil,
 		height = if a.Kind == "PerilousSweep" or a.Kind == "Tail" then a.Height or 5 else a.Height, hits = hits }
+end
+-- What stands between two points, fighters aside. `solid`: only what a body would run into.
+local function barrier(from: Vector3, to: Vector3, solid: boolean): RaycastResult?
+	local fighters = {}
+	for _, other in Characters.Entities() do table.insert(fighters, other.Model) end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = fighters
+	if solid then params.RespectCanCollide = true end
+	return workspace:Raycast(from, to - from, params)
 end
 local function strike(id: number, current: Active, now: number)
 	local e = Characters.GetEntity(id)
@@ -910,7 +938,8 @@ local function strike(id: number, current: Active, now: number)
 		end
 		if a.Kind == "PerilousThrust" or a.Kind == "ShieldCharge" then
 			local p, origin, aim = victim.Root.Position, current.From or current.Origin, current.Aim
-			within = Rules.segmentHit(p.X, p.Z, origin.X, origin.Z, aim.X, aim.Z, 5) and math.abs(delta.Y) < 8
+			within = (if (a :: any).Round then Vector3.new(p.X - aim.X, 0, p.Z - aim.Z).Magnitude <= a.Radius else Rules.segmentHit(p.X, p.Z, origin.X, origin.Z, aim.X, aim.Z, 5)) and math.abs(delta.Y) < 8
+			if within and (a :: any).Round then within = barrier(e.Root.Position, p, true) == nil end -- a column he sprang against shields whoever stands behind it
 		elseif a.Kind == "PerilousCut" then
 			local look = e.Root.CFrame.LookVector
 			within = Rules.cutHit(look.X, look.Z, flat.X, flat.Z, a.Radius, a.Arc or 150) and math.abs(delta.Y) < 8
@@ -943,12 +972,7 @@ local function letGo(id: number, current: Active)
 	local a = current.Attack
 	local from = current.Origin + Vector3.yAxis * 3
 	local to = Vector3.new(current.Aim.X, from.Y, current.Aim.Z)
-	local fighters = {}
-	for _, other in Characters.Entities() do table.insert(fighters, other.Model) end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = fighters
-	local hit = workspace:Raycast(from, to - from, params)
+	local hit = barrier(from, to, false)
 	if hit then
 		local centre = if hit.Instance:IsA("BasePart") then hit.Instance.Position else hit.Position
 		if flat(centre - hit.Position).Magnitude > PILLAR_BURST then centre = hit.Position end
@@ -956,6 +980,35 @@ local function letGo(id: number, current: Active)
 	end
 	Characters.Cue("ShockwaveLock", id, { kind = a.Kind, move = a.Id, impact = current.Impact, target = current.Target,
 		radius = if current.Pillar then PILLAR_BURST else a.Radius, pillar = current.Pillar,
+		x = current.Aim.X, y = ground(current), z = current.Aim.Z, ox = current.Origin.X, oz = current.Origin.Z })
+end
+-- The mark that went with his target stops where the target is now: from here on he comes round to it, springs and lands short of it. What stands in
+-- his way stops him, and then the blow lands there too, never on the far side of a column.
+local function lock(id: number, e: any, current: Active, now: number)
+	local a, victim = current.Attack, Characters.GetEntity(current.Target)
+	current.Locks = nil
+	if victim and victim.Fighter.State ~= "KO" then
+		local way = flat(victim.Root.Position - current.Origin)
+		local reach = math.min(way.Magnitude, (a :: any).Travel or math.huge)
+		current.Aim = Vector3.new(current.Origin.X, current.Aim.Y, current.Origin.Z) + direction(way, e.Root.CFrame.LookVector) * reach
+	end
+	local spare = (a :: any).Spare
+	if spare then
+		local out = flat(current.Aim - Vector3.new(spare.X, 0, spare.Z))
+		if out.Magnitude < spare.Radius then
+			local edge = direction(out, direction(current.Origin - Vector3.new(spare.X, 0, spare.Z), Vector3.zAxis)) * spare.Radius
+			current.Aim = Vector3.new(spare.X + edge.X, current.Aim.Y, spare.Z + edge.Z)
+		end
+	end
+	local look = direction(current.Aim - current.Origin, e.Root.CFrame.LookVector)
+	local land = Motion.clamp(id, Motion.approach(id, a.Motion :: any, current.Aim))
+	local leaves = current.Impact - (a.Windup - (a.Depart or 0)) -- the spring keeps its time, however long he stood still
+	Motion.begin(id, a.Motion :: any, land, now, current.Impact, (a :: any).AerialHeight, direction(current.Aim - land, look), leaves)
+	Motion.plant(id, look)
+	Motion.turn(id, (current.Impact - now) * 0.9)
+	local short = flat(Motion.standing(e) - land)
+	if short.Magnitude > 1 then current.Aim += short end
+	Characters.Cue("ShockwaveLock", id, { kind = a.Kind, move = a.Id, impact = current.Impact, target = current.Target, radius = a.Radius,
 		x = current.Aim.X, y = ground(current), z = current.Aim.Z, ox = current.Origin.X, oz = current.Origin.Z })
 end
 function Service.step(id: number, now: number): boolean
@@ -974,7 +1027,7 @@ function Service.step(id: number, now: number): boolean
 	end
 	if not current then return false end
 	-- A blow into the storm's rest makes him flinch and no more: the opening is the player's to use, with a heavy too.
-	local open = current.Wyrm and current.Wyrm.Ends and (current.Attack :: any).Rest
+	local open = current.Turned or current.Wyrm and current.Wyrm.Ends and (current.Attack :: any).Rest
 	if not e or e.Fighter.State == "KO" or e.Fighter.State == "StanceBroken" or e.Fighter.State == "DeathblowVictim"
 		or e.Fighter.State == "Hitstun" and not open or e.Fighter.State == "GuardBroken" then finish(id); return false end
 	if (current.Attack :: any).Firm then brace(id, current, now) end -- it ends as the spell lands
@@ -1000,6 +1053,7 @@ function Service.step(id: number, now: number): boolean
 		current.Release = nil
 		letGo(id, current)
 	end
+	if current.Locks and now >= current.Locks then lock(id, e, current, now) end
 	if now < current.Impact then
 		-- A claw, a bite or a cut lands where he faces, so he goes on turning to its warning (a Face order is spent after 0.25 s). The
 		-- aim was fixed with the warning: a player who has moved since is not followed.

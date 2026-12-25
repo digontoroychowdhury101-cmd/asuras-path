@@ -435,7 +435,7 @@ do
 	local function free(): boolean return hester.Fighter.Firm == nil and hester.Model:GetAttribute("AsuraFirm") == nil and hester.Fighter.PoiseArmor == OWN end
 	local listed, others = {}, 0
 	for list, moves in Catalog :: any do
-		if type(moves) ~= "table" or list == "WyrmStorm" then continue end -- the storm's own: test_wyrm_kit
+		if type(moves) ~= "table" or list == "WyrmStorm" or list == "BaizeHunt" then continue end -- their own suites: test_wyrm_kit, test_pounce
 		for _, m in moves do if type(m) == "table" and m.Firm then table.insert(listed, m); if list ~= "Wu" then others += 1 end end end
 	end
 	check("Firm is on Hester's three spells and nobody else's", #listed == 3 and others == 0, #listed)

@@ -70,7 +70,9 @@ local Answers: { [string]: { Key: string, Delay: number } } = {
 
 -- A boss's hit sound plays at most once per HitGap seconds per body, so multi-hit moves and damage ticks never stack
 -- grunts. Same gap as the player's hurt cue (GameFeelController HURT_GAP).
-local VoiceCues = { Cues = Cues, Answers = Answers, HitGap = 0.35 }
+-- OathAt: seconds into the oath's scene at which the survivor's recording starts, so that both speak from 2 s on, after the fallen's last word
+-- (the Bulwark's opens on a second of breath), and the light goes in on their last words.
+local VoiceCues = { Cues = Cues, Answers = Answers, HitGap = 0.35, OathAt = { Voss = 1.95, Bulwark = 0.9 } }
 local lastHit: { [number]: number } = {}
 
 -- Which twin a body is: Zhao's body is shown as Marshal Voss, the Bull's as the Horned Bulwark (BossRoster).

@@ -17,6 +17,7 @@ type Flight = { From: Vector3, To: Vector3, Start: number, Impact: number, Heigh
 -- A pillar pounce's dive crosses the floor at no more than this, studs per second (orchestrator, 10 Dec 2026): a plunging
 -- dive is not a glide, so it has its own limit, not the 50 of a bound. A long dive takes longer; the rise and the hold on
 -- the column keep their time.
+local ASTRIDE = 45 -- studs: with `climb` the column he leaps to stands at least this far from his mark
 local PLUNGE_SPEED = 100
 local flights: { [number]: Flight } = {}
 -- The server owns every boss root at all times (Studio queue 22c, 8 Dec 2026: the Titan's root was owned by the player's
@@ -65,16 +66,26 @@ local function columnStands(e: any, pillar: any): boolean
 end
 -- The pillar across the arena from the target, perched on its top (feet just above it), plus the
 -- horizontal radius within which the body must stay above the column. The third value is false when that column is
--- not built, so a pounce never holds on air.
-local function pillarPerch(id: number, target: Vector3): (Vector3, number, boolean)
+-- not built, so a pounce never holds on air. With `climb` (the catalog's Climb, studs a second: how fast he may go up) it is the column
+-- nearest to him that stands clear of the mark: across a wide arena he would have to vanish, not leap.
+local function pillarPerch(id: number, target: Vector3, climb: number?): (Vector3, number, boolean)
 	local e = Characters.GetEntity(id)
 	local bossId = e and e.Model:GetAttribute("AsuraEncounter")
 	local boss = if type(bossId) == "string" then World.Bosses[bossId] else nil
 	if boss and e then
 		local scale = e.Model:GetScale()
 		local c = boss.Arena.Center
-		for _, pillar in Bodies.pillars(boss) do
-			if (pillar.X < c.X) == (target.X >= c.X) and (pillar.Z < c.Z) == (target.Z >= c.Z) then
+		local columns = Bodies.pillars(boss)
+		if climb then
+			local near, least = nil, math.huge
+			for _, pillar in columns do
+				local way = Vector3.new(pillar.X - e.Root.Position.X, 0, pillar.Z - e.Root.Position.Z).Magnitude
+				if way < least and Vector3.new(pillar.X - target.X, 0, pillar.Z - target.Z).Magnitude >= ASTRIDE then near, least = pillar, way end
+			end
+			columns = { near :: any }
+		end
+		for _, pillar in columns do
+			if climb or (pillar.X < c.X) == (target.X >= c.X) and (pillar.Z < c.Z) == (target.Z >= c.Z) then
 				if not columnStands(e, pillar) then break end
 				local hull = Bodies.hullFor(e.Model, boss.Archetype) -- the attached skin's body when it has one
 				local reach = if hull then math.max(hull[1], hull[3]) * 0.5 * scale else 2
@@ -173,24 +184,30 @@ end
 -- starting late showed him sprinting on the spot); the bound covers the rest. Nearer marks get no run. Returns whether he runs.
 -- When a pillar pounce aimed at `aim` must land so its dive keeps to PLUNGE_SPEED: `impact`, or later for a far landing.
 -- The caller warns for the time this returns. A site with no built column leaps straight and keeps `impact`.
-function Motion.plungeImpact(id: number, aim: Vector3, now: number, impact: number): number
+-- With `climb` the way up takes the time it needs too (it is the first 30% of the move).
+function Motion.plungeImpact(id: number, aim: Vector3, now: number, impact: number, climb: number?): number
 	local e = Characters.GetEntity(id)
 	if not e then return impact end
 	local target = Motion.clamp(id, aim)
-	local perch, _, built = pillarPerch(id, target)
+	local perch, _, built = pillarPerch(id, target, climb)
 	if not built then return impact end
+	if climb then impact = math.max(impact, now + (perch - e.Root.Position).Magnitude / climb / 0.3) end
 	local x, z = Bodies.closeIn(perch.X, perch.Z, target.X, target.Z, bodyStop(e))
 	return math.max(impact, now + (impact - now) * 0.65 + Vector3.new(x - perch.X, 0, z - perch.Z).Magnitude / PLUNGE_SPEED)
 end
+-- Whether a column stands for a leap at `aim` (DrustHunt).
+function Motion.canPerch(id: number, aim: Vector3, climb: number): boolean
+	return select(3, pillarPerch(id, Motion.clamp(id, aim), climb))
+end
 function Motion.begin(id: number, kind: string, destination: Vector3, now: number, impact: number, aerialHeight: number?, face: Vector3?, depart: number?,
-	run: { Bound: number, Speed: number }?)
+	run: { Bound: number, Speed: number }?, climb: number?)
 	Motion.cancel(id, true)
 	local e = Characters.GetEntity(id)
 	if not e then return false end
 	local target = Motion.clamp(id, destination)
 	if kind == "Lunge" then target = wallStop(e, e.Root.Position, target) end
 	local perch, clear, built = Vector3.zero, 0, false
-	if kind == "Pillar" then perch, clear, built = pillarPerch(id, target) end
+	if kind == "Pillar" then perch, clear, built = pillarPerch(id, target, climb) end
 	if kind == "Pillar" and not built then
 		-- No built column on that side: leap straight at the mark instead, landing short of it on the boss's side.
 		kind = "Aerial"

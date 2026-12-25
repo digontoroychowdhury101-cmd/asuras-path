@@ -114,7 +114,7 @@ end
 
 local moves, seen = 0, {}
 for listName, list in Catalog do
-	if type(list) ~= "table" or listName == "Wyrm" then continue end -- the Wyrm's moves run their own staged path
+	if type(list) ~= "table" or listName == "Wyrm" or listName == "BaizeHunt" then continue end -- the Wyrm's moves run their own staged path, the hunt's in test_pounce
 	for _, attack in list do
 		local family = type(attack) == "table" and STRIKES[attack.Kind]
 		if not family then continue end
@@ -344,7 +344,7 @@ end
 do
 	local multi = 0
 	for listName, list in Catalog do
-		if type(list) ~= "table" or listName == "Wyrm" then continue end
+		if type(list) ~= "table" or listName == "Wyrm" or listName == "BaizeHunt" then continue end
 		for _, attack in list do
 			if type(attack) ~= "table" or not STRIKES[attack.Kind] then continue end
 			run(attack)

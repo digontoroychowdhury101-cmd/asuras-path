@@ -68,10 +68,16 @@ function Controller.OnCue(self: any, cue: any)
 		self.Pill.Text = "Skip ›  " .. self:Key()
 		self.Pill.Visible = true
 		self.Ui.Gui.Enabled = false
+		if cue.Data.oath then self:Words(self.Layer) end
 	elseif self.Active and (ENDS[cue.Kind] or (cue.Kind == "BossParticipantLeft" and cue.Source == self.State.LocalId)) then
 		self:Finish(true)
 	end
 	if self.Twins then self.Twins:cue(cue) end
+end
+
+-- An oath's words (ShowBanner) are drawn over their scene: the HUD they live in is off while it runs.
+function Controller.Words(self: any, gui: Instance)
+	for _, word in { self.Ui.Banner, self.Ui.BannerSub } do word.Parent = gui end
 end
 
 function Controller.Key(self: any): string
@@ -99,6 +105,8 @@ function Controller.Finish(self: any, cut: boolean)
 	self.Active = false
 	self.Pill.Visible = false
 	self.Ui.Gui.Enabled = true
+	self:Words(self.Ui.Gui)
+	if self.Ui.EndOath then self.Ui:EndOath(cut) end
 	if self.Blocked then
 		self.Blocked = false
 		self.Input:SetMenu(false, "Handoff")

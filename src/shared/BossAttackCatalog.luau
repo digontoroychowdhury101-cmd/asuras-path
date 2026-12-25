@@ -17,6 +17,12 @@ type BossAttack = {
 	Run: number?, RunSpeed: number?,
 	Each: number?, -- Barrage: seconds between one shot leaving the hand and the next (absent: all at once)
 	Front: number?, -- a beast's claw or bite: its hit is a ring of this radius centred on the front of the body it wears
+	-- A pounce (Drust), a planted Lunge: Follow: his mark goes with his target until so many seconds before he lands. Round: it is a circle of Radius
+	-- round the mark, not a lane. Turned: whoever deflects it leaves him open so many seconds longer than Recovery.
+	Follow: number?, Round: boolean?, Turned: number?,
+	Climb: number?, -- Motion Pillar: he takes the column nearest to him, and goes up no faster than this (studs a second)
+	Spare: { X: number, Z: number, Radius: number }?, -- and no mark of his ever lies nearer than Radius to this place
+	True: boolean?, -- Front holds without the switch AsuraTrueBlows
 }
 type GapCloser = { Range: number, Delay: number, Cooldown: number, Motion: Motion, Depart: number? }
 local function move(id: string, kind: AttackKind, radius: number, damage: number, windup: number, options: { [string]: any }?): BossAttack
@@ -51,6 +57,20 @@ local Catalog = {
 		-- and the mouth are, not in a circle round all of him (BossAttackService.start; 24 Dec 2026).
 		move("FeralClaws", "PerilousSweep", 18, 23, 0.9, { Front = 5.5 }),
 		move("RidgeMaw", "PerilousGrab", 13, 38, 1.15, { Front = 3.5 }),
+	},
+	-- His fight as a hunt (Services.DrustHunt, Workspace attribute AsuraDrustHunt, off): he stalks, stops dead and springs. True: his claw
+	-- and bite land where the paw and the mouth are, whatever AsuraTrueBlows says.
+	BaizeHunt = {
+		-- He slows (0.35 s), stands dead still (0.5 s), loads his haunches (0.6 s), and is half a second in the air. Travel: he starts it from 34 studs
+		-- at most, and still reaches whoever runs round him until his mark stops.
+		move("Pounce", "PerilousThrust", 6, 28, 1.95, { Depart = 1.45, Motion = "Lunge", AerialHeight = 7, Travel = 62, Round = true, Follow = 0.8,
+			Counter = "Catch", Firm = true, Recovery = 0.7, Turned = 0.8 }),
+		move("FeralClaws", "PerilousSweep", 18, 23, 1, { Front = 5.5, True = true, Firm = true, Recovery = 0.7 }), -- Firm: heavies alone knocked him out of every claw and won
+		move("RidgeMaw", "PerilousGrab", 13, 38, 1.35, { Front = 3.5, True = true, Firm = true, Recovery = 1 }),
+		-- He lies where he landed until his wave has run out, 3.1 s: that is his long opening. No Duration, or the wave would be drawn further than it hits
+		-- (2.6 s ends it at 83 studs, the drawing runs to 100). No Element: a "Frost" leap covers the whole ground for
+		-- all that time and nobody stays in the air so long (simulated 24 Dec: every answer cost 56 life); so it is one ring that runs out and is cleared once.
+		move("MeteorPounce", "Leap", 100, 32, 2.4, { Motion = "Pillar", Climb = 120, Speed = 32, Height = 9 }),
 	},
 	Titan = {
 		-- Windups are his mass-pass clips' contacts (Titan session's bake, 10 Dec 2026): heavier and slower than the first set.

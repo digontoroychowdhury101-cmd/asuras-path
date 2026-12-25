@@ -98,6 +98,23 @@ do
 	-- He is never let go between the two: the next starts on the think after the first ends (6 s of windup and duration).
 	check("no Rest: a move longer than the interval is followed at once", #starts >= 2 and #ends == 0 and near(starts[2] - starts[1], 6, 3 * THINK))
 end
+do -- the oath's scene holds him; skipped by everyone, he does not wait for the end it would have had (Tactics.sooner, BossDuo)
+	local id = fresh()
+	Tactics.hold(id, now + 5)
+	check("held: nothing starts before the scene is over", near(run(bossDef({ grab }), id, 8)[1] or -1, 5, THINK))
+	id = fresh()
+	Tactics.hold(id, now + 5)
+	local till = now + 5
+	Tactics.hold(id, now + 0.5)
+	Tactics.sooner(id, till, now + 0.5)
+	check("held, then skipped: he may begin when the skipped scene ends", near(run(bossDef({ grab }), id, 8)[1] or -1, 0.5, THINK))
+	id = fresh()
+	run(bossDef({ grab }), id, 2.2) -- his first attack has begun: the next one is due an interval after it
+	Tactics.hold(id, now + 0.2)
+	Tactics.sooner(id, now + 0.2, now + 0.1)
+	local starts = run(bossDef({ grab }), id, 4)
+	check("held for less than his own rest: that rest stays", near(starts[1] or -1, 3, 3 * THINK), starts[1])
+end
 do -- Rest 3
 	local id = fresh()
 	local starts, ends = run(bossDef({ grab }, 3), id, 14)
