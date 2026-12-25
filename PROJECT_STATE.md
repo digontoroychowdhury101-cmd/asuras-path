@@ -1,3 +1,4 @@
+Job queue: two test machines on Colab at once; a job that finds no machine keeps its tries. Next: save, one joined film.
 Landed run 650: Hester's floor warnings and gathering spears always come; no second body of a foe beside the first. Off behind switches: new warnings, torn lanes, impact frames, new spell and hit looks, Skarn's storm, Anselm's grip (never on without e46ff73d). Next: save, one joined film.
 Landed run 585: spells reach every part of a great body, Anselm's lake with its relic, hit sounds on time; off: ground first, raised blade, spell dodge, the far arena's edge. Next: save, one film of a spell on Skarn's head, arm and tail, then the loading film.
 Landed run 513: the Twins take turns, Skarn storm (off), an arena gate (off), gift card (off), dying and six chests, eight new hit sounds, new world sound, boss camera. Next: save, then films of the switched-off parts and the hit sounds.

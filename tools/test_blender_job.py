@@ -655,8 +655,12 @@ class TwoWorkers(unittest.TestCase):
             r = self.beside(fake, slot="cloud_cpu.lock", minutes=30)                # and the other way round
             self.assertEqual((r["off"], fake.on), (True, [name(9)]))
             fake = FakeColab(on=[name(9)])
-            r = self.beside(fake, slot="cloud_cpu.lock", **cpu)                     # two without a card take turns
+            with mock.patch.object(bj, "CPU_SLOTS", 1):
+                r = self.beside(fake, slot="cloud_cpu.lock", **cpu)                 # one machine without a card: two jobs take turns
             self.assertEqual((r["note"], [c for c in fake.calls if c[0] == "new"]), ("another job is using the Colab machine", []))
+            fake = FakeColab(on=[name(9)], status=(0, "| Hardware: CPU |"), exec=(1, "x"))
+            r = self.beside(fake, slot="cloud_cpu.lock", **cpu)                     # two machines: the second job gets its own, the first keeps its
+            self.assertEqual((r["gpu"], r["off"], fake.on), ("CPU", True, [name(9)]))
             fake = FakeColab(on=[name(9)], new=(1, "[colab] Allocation refused (precondition failed)."))
             r = self.beside(fake, **cpu)                                            # Colab says no: the render is not touched
             self.assertEqual((r["code"], fake.on), (75, [name(9)]))

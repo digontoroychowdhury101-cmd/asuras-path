@@ -10,7 +10,8 @@ from pathlib import Path
 
 TOOL = str(Path(__file__).with_name("job_queue.py"))
 D = Path(tempfile.mkdtemp(prefix="asura_queue_"))
-ENV = {**{k: v for k, v in os.environ.items() if k != "ASURA_TICKET"}, "ASURA_QUEUE": str(D / "q"), "ASURA_LOCKROOT": str(D / "work"), "ASURA_QUEUE_TICK": "0.5"}
+ENV = {**{k: v for k, v in os.environ.items() if k != "ASURA_TICKET"}, "ASURA_QUEUE": str(D / "q"), "ASURA_LOCKROOT": str(D / "work"), "ASURA_QUEUE_TICK": "0.5",
+       "ASURA_QUEUE_PAUSE": "2", "ASURA_QUEUE_SHOUT": "7"}
 HEAVY = D / "work" / "vesperhold-claude" / "heavy.lock"
 checks = [0, 0]
 
@@ -172,12 +173,27 @@ try:
     check("a long job the PC cannot do fails instead of waiting for ever", q("wait", str(a), "--minutes", "1")[0] == 1)
     # the cloud lane runs one job at a time, two once ASURA_CLOUD_JOBS says so; each of a pair ends only if the other is there too
     pair = [f"echo {me} >> {w}/{{0}}; for i in $(seq 40); do grep -q {other} {w}/{{0}} && exit 0; sleep 0.2; done; exit 1" for me, other in (("x", "y"), ("y", "x"))]
-    # a test run has a machine of its own there: it and a render meet, two test runs do not
+    # test runs have machines of their own there: one and a render meet, two test runs do too, a third waits
     both = [add(p.format("beside"), kind, "5", "--where", "cloud") for p, kind in zip(pair, ("render", "verify"))]
     check("a test run goes beside a render on Colab", [q("wait", str(n))[0] for n in both] == [0, 0])
     tests = [add(p.format("tests"), "verify", "5", "--where", "cloud") for p in pair]
-    check("but only one test run at a time", q("wait", str(tests[0]))[0] == 1)
-    q("wait", str(tests[1]))
+    late = add(f"cp {w}/tests {w}/late", "verify", "5", "--where", "cloud")
+    check("two test runs at once", [q("wait", str(n))[0] for n in tests] == [0, 0])
+    check("and a third waits for a machine", q("wait", str(late))[0] == 0 and any(ticket(n)["ended"] <= ticket(late)["started"] for n in tests))
+    # a job without a graphics card takes the test machine even when it is booked as a render, so it never holds up the renders
+    (D / "small job").mkdir()
+    (D / "small job" / "job.json").write_text('{"script": "a.py", "blender": "none"}')
+    (D / "blender_job.py").write_text(f"""import time
+open(r"{D / 'small'}", "a").write("x\\n")
+for _ in range(40):
+    if "y" in open(r"{D / 'small'}").read(): raise SystemExit(0)
+    time.sleep(0.2)
+raise SystemExit(1)
+""")
+    small = [int(q("add", "--chat", "t", "--kind", "render", "--minutes", "5", "--what", "x", "--where", "cloud", "--", "python",
+                   f"{w}/blender_job.py", "run", f"{w}/small job")[1].split()[1]), add(pair[1].format("small"), "render", "5", "--where", "cloud")]
+    check("a render without a graphics card goes beside a real render", [q("wait", str(n))[0] for n in small] == [0, 0])
+    check("because the queue read its job.json", [ticket(n)["cardless"] for n in small] == [True, False])
     def commit(**files):    # the newest commit GitHub has, with these files changed; nothing points at it
         index = {**os.environ, "GIT_INDEX_FILE": str(D / "index")}
         g = lambda *a, text="": subprocess.run(["git", "-C", str(Path(TOOL).parent), *a], env=index, input=text, capture_output=True, text=True, check=True).stdout.strip()
@@ -198,6 +214,14 @@ try:
     check("a test that Colab had no machine for goes back in line", q("wait", str(a))[0] == 0 and ticket(a)["tries"] == 2)
     a = add("exit 75", "verify", "5", "--where", "cloud")
     check("but not for ever", q("wait", str(a), "--minutes", "1")[0] == 1 and ticket(a)["tries"] == 3)
+    # Colab full, or its machine taken: the ticket waits a little and asks again as often as it takes, and it is said once when that lasts
+    full = f'echo x >> {w}/asked; [ "$(wc -l < {w}/asked)" -gt 6 ] || {{{{ echo "UNAVAILABLE on cloud: {{}}"; exit 75; }}}}'
+    a = add(full.format("another job is using the Colab machine"), "render", "5", "--where", "cloud")
+    check("a job that finds Colab's machine taken six times still runs", q("wait", str(a))[0] == 0 and ticket(a)["tries"] == 1 and len(text("asked")) == 7)
+    said = D / "q" / "ALERTS.txt"
+    check("and that is said once when it lasts", said.exists() and said.read_text(encoding="utf-8").count(f"ticket {a} ") == 1)
+    a = add('echo "UNAVAILABLE on cloud: arrived damaged: x"; exit 75', "render", "5", "--where", "cloud")
+    check("any other trouble still counts", q("wait", str(a), "--minutes", "1")[0] == 1 and ticket(a)["tries"] == 3)
     one = [add(p.format("one"), "render", "5", "--where", "cloud") for p in pair]
     check("one cloud job at a time by default", q("wait", str(one[0]))[0] == 1)
     q("wait", str(one[1]))

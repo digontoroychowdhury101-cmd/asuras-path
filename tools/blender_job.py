@@ -44,6 +44,7 @@ CHUNK = 32 * 2**20          # colab sends a file as one block of text, so nothin
 BATCH = 128 * 2**20         # finished results are fetched in lots of about this size
 LOT_EVERY = 45               # seconds between two lots while the job runs: each costs the PC about 5 s to fetch, however small
 SLOTS = 1                   # Colab machines with a card on at once; a job without Blender has a turn of its own beside them. Colab refused the second one on 24 Dec; the code and its tests are ready for 2
+CPU_SLOTS = 2               # and machines without one: Colab gave the second beside a first one and a render on 25 Dec
 PREFIX = "asura2-"          # must not begin with "asura-": older copies of this file stop every machine called that, whoever uses it
 MINE, LIVE, DEAD, UNSURE, OTHER = "this run's", "another live job's", "left by a dead job", "maybe ours, left alone", "not ours"   # whose a machine is
 RESERVE = 20.0              # units never touched: a tenth of the 200
@@ -718,7 +719,7 @@ def cloud_worker(run: Path) -> None:
     result, t0 = {"ok": False, "code": UNAVAILABLE, "note": ""}, time.time()
     home, slot = run.parent.parent, None
     cpu = job["blender"] == "none"
-    slots = [Lock(home / "cloud_cpu.lock")] if cpu else [Lock(home / f"cloud{n if n > 1 else ''}.lock") for n in range(1, SLOTS + 1)]
+    slots = [Lock(home / f"cloud{'_cpu' if cpu else ''}{n if n > 1 else ''}.lock") for n in range(1, (CPU_SLOTS if cpu else SLOTS) + 1)]
     old_lock = None if cpu else slots[0]        # the one lock older copies of this file know
     starting = Lock(home / "starting.lock")     # one asks colab for a machine at a time, so a nameless new one has one possible owner
     # a ticket can go to the PC instead; 240 s is enough for a dead run's machine to be stopped

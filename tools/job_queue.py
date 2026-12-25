@@ -14,7 +14,8 @@ Every command starts the runner when none is alive. A job that exits 75 says "th
 moves to the other lane. Job environment: ASURA_LANE (pc or cloud), ASURA_TICKET.
 Film hours: while a file named FILM_BLOCK is in the queue folder only films start on the PC, which the chats keep quiet; without it
 films wait and everything else runs. The cloud lane goes on, so an `either` ticket then runs there. The file goes away by itself
-after the last film. A film the PC was too busy for goes back in line.
+after the last film. A film the PC was too busy for goes back in line, and so does a Colab job that found no machine; after an hour of that
+ALERTS.txt in the queue folder says so.
 A --hold ticket runs at any time.
 """
 from __future__ import annotations
@@ -45,11 +46,16 @@ HEAVY = [LOCKROOT / "vesperhold-claude" / "heavy.lock"]
 STUDIO = [LOCKROOT / "studio.lock", LOCKROOT / "vesperhold-claude" / "studio.lock"]
 PRIORITY = {"ask": 0, "landing": 1, "film": 2, "render": 3}  # ask = the creator's direct request
 DEFAULT = {"verify": "landing", "film": "film", "render": "render"}
+# What blender_job.py says when Colab has no machine for us now: not the job's fault, so it costs no try.
+CROWDED = re.compile(rb"UNAVAILABLE on cloud: (another job is |no machine is free)")
+PAUSE = float(os.environ.get("ASURA_QUEUE_PAUSE") or 180)     # seconds before such a job asks again
+SHOUT = float(os.environ.get("ASURA_QUEUE_SHOUT") or 3600)    # after this long without a machine it is said once in ALERTS.txt
 OVER = ("done", "failed", "cancelled")
 UNAVAILABLE = 75
 CLOUD_MINUTES = 25  # shortcut: one machine has stayed on for 30 minutes with its setup (24 Dec); raise it only after a longer run
 # shortcut: 2 needs the two-machine runner (2679bdc4) and its proof on two real machines; set it here then
 CLOUD_JOBS = int(os.environ.get("ASURA_CLOUD_JOBS") or 1)
+TEST_JOBS = int(os.environ.get("ASURA_TEST_JOBS") or 2)    # Colab machines without a graphics card at once: Google gave the second one on 25 Dec
 TICK = float(os.environ.get("ASURA_QUEUE_TICK") or 3)
 STARTUP = 20 * TICK  # seconds a job's keeper may take to appear before it counts as dead
 NOWINDOW, DETACHED, BREAKAWAY = 0x08000000, 0x00000008 | 0x00000200, 0x01000000
@@ -161,14 +167,15 @@ def fits(t: dict, lane: str) -> bool:
 
 
 def place(t: dict, lane: str) -> str:
-    """Which machine a ticket takes. A test run on Colab has one of its own, without a graphics card, beside the renders (24 Dec)."""
-    return "tests" if lane == "cloud" and t["kind"] == "verify" else lane
+    """Which machine a ticket takes. Test runs and other jobs that need no graphics card have machines of their own on Colab, beside the renders (24 Dec)."""
+    return "tests" if lane == "cloud" and (t["kind"] == "verify" or t.get("cardless")) else lane
 
 
 def next_ticket(all_: list[dict], lane: str, full: set[str] = frozenset()) -> dict | None:
     state, films = {t["n"]: t["state"] for t in all_}, lane == "pc" and BLOCK.exists()
     ready = [t for t in all_ if t["state"] == "ready" and t["where"] in (lane, "either") and fits(t, lane)
-             and place(t, lane) not in full and (t["hold"] or (t["kind"] == "film") == films) and state.get(t["after"], "done") in OVER]
+             and place(t, lane) not in full and (t["hold"] or (t["kind"] == "film") == films) and state.get(t["after"], "done") in OVER
+             and t.get("not_before", 0) <= time.time()]
     return min(ready, key=rank, default=None)
 
 
@@ -265,6 +272,14 @@ def execute(n: int, lane: str) -> None:
     other = "cloud" if lane == "pc" else "pc"
     if code == UNAVAILABLE and t["where"] == "either" and not t.get("moved") and fits(t, other):
         update(n, ("running",), state="ready", where=other, moved=True, note=f"{lane} was unavailable, moved to {other}")
+    elif code == UNAVAILABLE and t["where"] == lane == "cloud" and CROWDED.search((LOGS / f"{n:04d}.log").read_bytes()[began:]):
+        since = t.get("crowded_since") or start
+        long = time.time() - since >= SHOUT
+        note = f"no Colab machine for it since {time.strftime('%H:%M', time.localtime(since))}, asks again after a pause"
+        update(n, ("running",), state="ready", tries=t["tries"] - 1, crowded_since=since, not_before=time.time() + PAUSE, shouted=long or bool(t.get("shouted")), note=note)
+        if long and not t.get("shouted"):
+            with open(Q / "ALERTS.txt", "a", encoding="utf-8") as f:
+                f.write(f"{stamp()} ticket {n} ({t['chat']}: {t['what']}) has found {note}. TELL THE ORCHESTRATOR CHAT.\n")
     elif code == UNAVAILABLE and t["where"] == lane == "cloud" and t["tries"] < 3:     # Colab was slow or full, or another job was starting its machine
         update(n, ("running",), state="ready", note=f"Colab was unavailable at {stamp()[11:16]}, back in line")
     elif code and t["kind"] == "film" and BUSY.search((LOGS / f"{n:04d}.log").read_bytes()[began:]):
@@ -327,7 +342,7 @@ def step(lane: str, blocked: str | None) -> str | None:
             update(t["n"], ("running",), state="failed", note="its process died" + ("" if t["hold"] else " twice"), ended=stamp())
         elif update(t["n"], ("running",), state="ready", note="its process died, put back in line"):
             print(f"{stamp()} ticket {t['n']} died, back in line", flush=True)
-    full = {p for p in busy if busy.count(p) >= (CLOUD_JOBS if p == "cloud" else 1)}
+    full = {p for p in busy if busy.count(p) >= {"cloud": CLOUD_JOBS, "tests": TEST_JOBS}.get(p, 1)}
     if lane == "pc" and full:
         return None
     if lane == "pc":
@@ -399,6 +414,15 @@ def line(t: dict) -> str:
             f"{t.get('chat', '')}: {t.get('what', '')} {t.get('note', '')}").rstrip()
 
 
+def cardless(command: str) -> bool:
+    """A blender_job.py job whose job.json says "blender": "none" runs on Colab's machine without a graphics card, however it is booked."""
+    m = re.search(r"""blender_job\.py['"]?\s+['"]?run['"]?\s+(?:'([^']+)'|"([^"]+)"|(\S+))""", command)
+    try:
+        return bool(m) and json.loads((Path(m[1] or m[2] or m[3]) / "job.json").read_text(encoding="utf-8-sig")).get("blender") == "none"
+    except (OSError, ValueError, AttributeError):
+        return False    # blender_job.py itself says what is wrong with the job
+
+
 def add(o: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
     words = o.command[1:] if o.command[:1] == ["--"] else o.command
     # one word is a shell line as typed; several are quoted back into one
@@ -426,7 +450,7 @@ def add(o: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
     with mutex():
         n = max((int(p.stem) for p in T.glob("[0-9]*.json") if p.stem.isdigit()), default=0) + 1
         save({"n": n, "chat": o.chat, "kind": o.kind, "what": o.what, "where": o.where, "priority": o.priority or DEFAULT[o.kind],
-              "minutes": o.minutes, "after": o.after, "hold": o.hold, "command": command, "cwd": os.getcwd(),
+              "minutes": o.minutes, "after": o.after, "hold": o.hold, "command": command, "cwd": os.getcwd(), "cardless": cardless(command),
               "state": "ready", "tries": 0, "added": stamp(), "added_s": time.time(), "note": ""})
     print(f"ticket {n}\noutput: {LOGS / f'{n:04d}.log'}")
 
