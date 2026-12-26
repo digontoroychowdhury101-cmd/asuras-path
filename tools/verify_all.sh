@@ -110,6 +110,7 @@ python3 tools/test_wyrm_export_guard.py # Skarn: wyrm_export refuses bakes older
 python3 tools/test_wyrm_floor.py # Skarn: no grounded tail through the floor, every clip baked (20 Dec)
 python3 tools/test_grave_robber_dig.py # M1-03: the diggers' dig clip loops, bites once on its Dig marker, moves joints only
 "$LUAU" tools/test_boss_mixup.luau
+python3 tools/test_vow_pictures.py # Anselm's gold warning: no dark gap a player fits into, no light past the reach, no line (26 Dec)
 python3 tools/test_cloth_sim.py
 
 echo "[9/14] Testing Objectives System..."
@@ -144,6 +145,7 @@ python3 tools/test_overworld_handoff.py
 "$LUAU" tools/test_bell_pull.luau # the player's rope pull (STYL trial) lands before each bell strikes
 python3 tools/lune_compat.py --all # includes test_vesperhold_massing / _loader / _atmosphere, test_slice_dressing, test_weather_composition
 python3 tools/lune_compat.py tools/test_landmark_layout.luau # no @lune/ import, so --all skips it
+python3 tools/lune_compat.py tools/test_boss_steps_whole.luau # every boss fought through in every form: no step of theirs throws; no @lune/ import either
 python3 tools/lune_compat.py tools/test_boss_windup_brake.luau # Drust's lead-in brake; no @lune/ import, so --all skips it
 python3 tools/lune_compat.py tools/test_drust_true_blows.luau # Drust's claw and bite land where they look; the same
 python3 tools/lune_compat.py tools/test_wu_spells.luau # Hester's spears and fire can be answered; the same
@@ -154,6 +156,8 @@ python3 tools/lune_compat.py tools/test_boss_hurl.luau # Cairn's thrown stone la
 python3 tools/lune_compat.py tools/test_bellwood_fit.luau # colossal temple world fit, same reason
 python3 tools/lune_compat.py tools/test_short_way_back.luau # expansion M1-08: altar within 40 s of each new arena; no @lune/ import
 python3 tools/lune_compat.py tools/test_shen_lake.luau # Shen's lake trial (win-106), same reason
+python3 tools/lune_compat.py tools/test_anselm_lake.luau # his hunting lights, the split lake and the wave, same reason
+python3 tools/lune_compat.py tools/test_anselm_steps.luau # how he walks round the player, same reason
 python3 tools/lune_compat.py tools/test_economy_slice.luau # first-hour economy: forge costs and the monk plus quest purse, same reason
 python3 tools/lune_compat.py tools/test_frostmere_dragon.luau # Frostmere Ice Dragon slots (LANDMARK-BUILD-SPEC 4), same reason
 python3 tools/lune_compat.py tools/test_frostmere_observatory.luau # Frostmere Ruined Observatory slots (LANDMARK-BUILD-SPEC 4), same reason

@@ -662,18 +662,29 @@ end
 -- How far under the water the approach fill tops out inside Shen's arena (water 150.5, so the top is 148, a voxel boundary: the
 -- 148-152 layer that holds the surface stays all water, as under the Straight and Broken causeway bays, Fill -2.5).
 World.ArenaDrown = 2.5
-function World.colossalApproach(lm: any, frame: CFrame, A: any?): { any }
+local function approachFills(lm: any, frame: CFrame, A: any?): ({ any }, { any })
 	local paths = World.approachPaths(lm, frame)
 	local stretches = World.approachStretches(lm, A)
 	local floor, water = World.Layout.basinLevels(lm)
 	local bed = floor - lm.Basin.Deep - 3
-	local out = {}
+	local out, sinking = {}, {}
 	-- Grandmaster Shen's lake trial (creator 12 Dec: "both shen and the player fight on top of the water"): where a run crosses the
 	-- arena box (world axes, grown by half the run's width) its fill tops out World.ArenaDrown under the water, so the stilled floor
-	-- is the only surface there in the fight. Outside the box the walk keeps its dry top.
-	local arena = lm.Basin.ShenLake and World.Layout.shenLake(lm).Arena
-	local function crossing(a: Vector3, b: Vector3, width: number): (number?, number?)
+	-- is the only surface there in the fight. Outside the box the walk keeps its dry top. Anselm's wide ring (`wide`) reaches further over
+	-- the dry walk: that is built all the same, so the view from the tunnel stays as it was, and sinks for the fight (World.dryEarth).
+	local arena = lm.Basin.ShenLake and World.Layout.shenLake(lm, true).Arena
+	local wide = lm.Basin.ShenLake and World.Layout.shenLake(lm).Arena
+	local function crossing(arena: any, a: Vector3, b: Vector3, width: number): (number?, number?)
 		local t0, t1 = 0, 1
+		if arena.Radius then
+			local d, o = Vector3.new(b.X - a.X, 0, b.Z - a.Z), Vector3.new(a.X - arena.Center.X, 0, a.Z - arena.Center.Z)
+			local r, mid = arena.Radius + width / 2, -o:Dot(d) / d:Dot(d)
+			local half2 = (r * r - (o + d * mid).Magnitude ^ 2) / d:Dot(d)
+			if half2 <= 0 then return nil, nil end
+			t0, t1 = math.max(t0, mid - math.sqrt(half2)), math.min(t1, mid + math.sqrt(half2))
+			if t0 < t1 then return t0, t1 end
+			return nil, nil
+		end
 		for _, ax in { "X", "Z" } do
 			local d, h = (b :: any)[ax] - (a :: any)[ax], arena.Size[ax] / 2 + width / 2
 			local lo, hi = arena.Center[ax] - h - (a :: any)[ax], arena.Center[ax] + h - (a :: any)[ax]
@@ -690,7 +701,9 @@ function World.colossalApproach(lm: any, frame: CFrame, A: any?): { any }
 		local flat = (b - a) * Vector3.new(1, 0, 1)
 		local length = flat.Magnitude
 		local t0, t1
-		if arena then t0, t1 = crossing(a, b, width) end
+		if arena then t0, t1 = crossing(arena, a, b, width) end
+		local w0, w1
+		if wide and wide.Radius then w0, w1 = crossing(wide, a, b, width) end
 		if t0 and t1 then
 			kit = table.clone(kit)
 			table.insert(kit, { t0 * length, t1 * length, water - World.ArenaDrown, width })
@@ -705,6 +718,16 @@ function World.colossalApproach(lm: any, frame: CFrame, A: any?): { any }
 		for c = 1, #cuts - 1 do
 			local r0, r1 = cuts[c], cuts[c + 1]
 			local segments = if r1 - r0 > 1e-3 then math.max(1, math.ceil((r1 - r0) / 16)) else 0
+			local dry, across = segments > 0, width
+			for _, k in kit do
+				if (r0 + r1) / 2 > k[1] and (r0 + r1) / 2 < k[2] then dry, across = k[3] > water - World.ArenaDrown, math.max(width, k[4]) end
+			end
+			local s0, s1 = math.max(r0, (w0 or 1) * length), math.min(r1, (w1 or 0) * length)
+			if dry and s0 < s1 then
+				local last = sinking[#sinking]
+				if last and last.A == a and math.abs(last.To - s0) < 1e-3 then last.To, last.Width = s1, math.max(last.Width, across)
+				else table.insert(sinking, { A = a, Way = flat.Unit, From = s0, To = s1, Width = across }) end
+			end
 			for i = 1, segments do
 				local run = r0 + (r1 - r0) * (i - .5) / segments
 				local sample = a:Lerp(b, run / length)
@@ -721,6 +744,31 @@ function World.colossalApproach(lm: any, frame: CFrame, A: any?): { any }
 	end
 	path(paths.Main[1], paths.Main[2], 16, stretches.Main)
 	path(paths.Branch[1], paths.Branch[2], 12, stretches.Branch)
+	return out, sinking
+end
+function World.colossalApproach(lm: any, frame: CFrame, A: any?): { any }
+	return (approachFills(lm, frame, A))
+end
+
+-- The dry earth inside Anselm's wide ring, one unseen block round each stretch, tagged like the ruins (World.sinks): BossArenas lets the
+-- ground in it down as the lake grows still and puts back the very same ground afterwards. Empty in the old ring.
+function World.dryEarth(lm: any, frame: CFrame, A: any?): { Model }
+	local out = {}
+	local _, sinking = approachFills(lm, frame, A)
+	local _, water = World.Layout.basinLevels(lm)
+	for _, s in sinking do
+		local model, block = Instance.new("Model"), Instance.new("Part")
+		model.Name, block.Name = "DryEarth", "Earth"
+		local at = s.A + s.Way * ((s.From + s.To) / 2)
+		at = Vector3.new(at.X, math.round((water - World.ArenaDrown) / 4) * 4 + 4, at.Z) -- on the terrain's own grid, two cells high
+		block.Size, block.CFrame = Vector3.new(s.Width, 8, s.To - s.From), CFrame.lookAt(at, at + s.Way)
+		block.Anchored, block.CanCollide, block.CanQuery, block.CanTouch, block.CastShadow, block.Transparency = true, false, false, false, false, 1
+		block.Parent = model
+		model.PrimaryPart = block -- the pivot turns with the walk
+		model:SetAttribute("AsuraSinkBy", 1) -- the whole of it, not a stud
+		game:GetService("CollectionService"):AddTag(model, "AsuraLakeSinks")
+		table.insert(out, model)
+	end
 	return out
 end
 
@@ -753,6 +801,7 @@ function World.causeways(lm: any, frame: CFrame, A: any): Model?
 			model:Destroy()
 			return nil
 		end
+		World.sinks(lm, m, 21) -- half a bay's length
 		m.Parent = model
 	end
 	return model
@@ -760,6 +809,19 @@ end
 
 -- Lake scatter (Basin.Shallows): rocks, logs and the hull are hulls to stand on; reeds and the wreck's ribs never collide.
 World.ShallowsFidelity = { Stone = HULL, Bark = HULL, Hull = HULL }
+-- Anselm's wide ring closes round some of it, and round bays of the causeway: a piece whose footprint (`r`) reaches into the ring is
+-- tagged with how far BossArenas sinks it while the lake is still, its top then under the deepest bed. Nothing changes until then.
+function World.sinks(lm: any, model: Model, r: number)
+	local arena = lm.Basin.ShenLake and World.Layout.shenLake(lm).Arena
+	local at = model:GetPivot().Position
+	if not arena or not arena.Radius or (at.X - arena.Center.X) ^ 2 + (at.Z - arena.Center.Z) ^ 2 >= (arena.Radius + r) ^ 2 then return end
+	local top = -math.huge
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") then top = math.max(top, p.Position.Y + p.ExtentsSize.Y / 2) end
+	end
+	model:SetAttribute("AsuraSinkBy", math.max(top - (World.Layout.basinLevels(lm) - lm.Basin.Deep - 1), 0))
+	game:GetService("CollectionService"):AddTag(model, "AsuraLakeSinks")
+end
 function World.shallowsFrame(lm: any, s: any): CFrame
 	local at = World.Layout.shallowsSpot(lm, s)
 	return CFrame.new(at.X, at.Y, at.Z) * CFrame.Angles(0, math.rad(lm.Yaw + (s.Yaw or 0)), 0)
@@ -1432,7 +1494,7 @@ function World.build(folders: { [string]: Instance }, waitReady: (string) -> boo
 				shallows.Name = "Shallows"
 				for _, s in lm.Basin.Shallows do
 					local m = Kit.place(s.Model, World.shallowsFrame(lm, s), Vector3.one * s.Scale, { Fidelity = World.ShallowsFidelity })
-					if m then m.Parent = shallows else warn("[LandmarkWorld] " .. id .. ": kit piece " .. s.Model .. " is not available") end
+					if m then World.sinks(lm, m, s.R); m.Parent = shallows else warn("[LandmarkWorld] " .. id .. ": kit piece " .. s.Model .. " is not available") end
 				end
 				shallows.Parent = model
 			end
@@ -1498,6 +1560,7 @@ function World.build(folders: { [string]: Instance }, waitReady: (string) -> boo
 				for _, f in lake do fill(f) end
 				if colossalFrame then
 					for _, f in World.colossalApproach(lm, colossalFrame, approach) do fill(f) end
+					for _, earth in World.dryEarth(lm, colossalFrame, approach) do earth.Parent = model end
 					model:SetAttribute("ColossalTemplePlayableTop", colossalFrame.Y + 122)
 					if T.Chimes then
 						model:SetAttribute("ColossalTempleChimes", colossalFrame * Vector3.new(T.Chimes.X, T.Chimes.Y, T.Chimes.Z))

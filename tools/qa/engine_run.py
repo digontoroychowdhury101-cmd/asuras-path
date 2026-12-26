@@ -4,7 +4,7 @@
 The lines come from every chat, one TOML file each (LINES below, README.md there says how). It opens the test copy in a Studio of its own, sets
 the switches, walks through relic, awakening, first form, today's change and today's second form, and asks every line while its part runs.
 Red: a line that is not green, any script error, any caught warning. The table lies in OUT/table.txt. Nothing is saved or uploaded."""
-import json, re, subprocess, sys, tempfile, time, tomllib
+import json, os, re, subprocess, sys, tempfile, time, tomllib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -21,6 +21,26 @@ SHOT = 'local g = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChil
 LAKE = 'return tostring(workspace:GetAttribute("AsuraShenLake"))'
 FIGHT = 'return tostring(game:GetService("Players"):GetPlayers()[1]:GetAttribute("AsuraEncounter") ~= nil and workspace:GetAttribute("AsuraShenLake") == "Fight")'
 SECOND = 'local b = game:GetService("CollectionService"):GetTagged("EngineBoss")[1]; return tostring(b ~= nil and b:GetAttribute("AsuraBossPhase") == 2)'
+# his last warned blow has landed and no new one is told
+QUIET = 'local b = game:GetService("CollectionService"):GetTagged("EngineBoss")[1]; local at = b and tonumber(string.match(b:GetAttribute("AsuraTelegraph") or "", "([%d%.]+)$")); return tostring(at == nil or at < workspace:GetServerTimeNow() - 0.3)'
+STILLS = {"form1_stand": "", "form1_near": "near", "form1_temple": "temple", "form1_hall": "hall"}  # name: the lens (EngineLens.luau), "" = the player's own. Eight at most in a run
+# Cloud GPU's question (LIGHT_STILLS.md), asked on the player's side: are three of the six lanterns out? "none" = the lights that put them out are not in this package
+DARK = '''if not game:GetService("Players").LocalPlayer.PlayerScripts:FindFirstChild("HuntLight", true) then return "none" end
+local folder = workspace:FindFirstChild("AsuraArenaLighting")
+local stand, out, n = folder and folder:FindFirstChild("AnselmLanterns"), {}, 0
+local flames = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.LakeLook).flames()
+for _, pane in if stand then stand:GetDescendants() else {} do
+	if pane:IsA("BasePart") and string.match(pane.Name, "Glow$") and pane.Color.R < 0.3 then
+		local nearest, reach = 1, math.huge
+		for i, flame in flames do
+			local off = (flame - pane.Position).Magnitude
+			if off < reach then nearest, reach = i, off end
+		end
+		out[nearest] = true
+	end
+end
+for _ in out do n += 1 end
+return tostring(n >= 3)'''
 # 75 studs inside the ring's edge, or half way in where the ring is small
 WADE = '''local L = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Overworld).shenLake()
 local c, o, g = L.Arena.Center, L.Gate.Outside, L.Gate.Inside
@@ -92,6 +112,9 @@ def compiled(text, what):
 
 
 def check(switches, lines):
+    bad = [f"{l['where']}: nothing in the game lies at {one}" for l in lines for one in lost(l.get("setup", "") + "\n" + l["luau"])]
+    if bad:
+        raise SystemExit("\n".join(dict.fromkeys(bad)))
     for l in lines:
         compiled("local _ = { " + maker(l) + " }", l["where"])
     for side in ("Server", "Client"):
@@ -170,6 +193,16 @@ def walk(take, lines, relic, press):
             if ran >= most or ran >= least and ready and done():
                 return take.note(name, f"{ran:.0f} s, {'every line decided' if ready else 'time over'}")
 
+    def still(name, lens=""):
+        say(f'workspace:SetAttribute("EngineLens", "{lens}") return "ok"')
+        time.sleep(1.2 if lens else 0.3)  # water, mist and brightness follow the lens
+        for _ in range(20):
+            if lens in ("temple", "hall") or "true" in say(QUIET):
+                break
+            time.sleep(0.2)
+        take.still(name)
+        say('workspace:SetAttribute("EngineLens", "") return "ok"')
+
     try:
         for side in ("Server", "Client"):
             take.wait_open(f'return tostring(workspace:GetAttribute("Engine{side}") == true)', 60, side)
@@ -193,12 +226,25 @@ def walk(take, lines, relic, press):
         take.focus()
         press("X", 0.1)
         part("fight", 40, 75)
+        say('workspace:SetAttribute("EnginePhase", "stills") return "ok"')  # no line is asked while the lens stands elsewhere
+        for name, lens in STILLS.items():
+            still(name, lens)
+        if "none" not in take.luau(DARK):  # the lanterns come back with his next blow, so this picture waits for nothing
+            say('workspace:SetAttribute("EngineGo", "beads") return "ok"')
+            began, dark = time.time(), False
+            while not dark and time.time() - began < 45:
+                time.sleep(0.1)
+                dark = "true" in take.luau(DARK)
+            if dark:
+                take.still("form1_dark")
+            else:
+                take.note("form1_dark", "left out: never three lanterns out in 45 s")
         say('workspace:SetAttribute("EngineGo", "half") return "ok"')
         part("change", 6, 45, lambda: "true" in say(SECOND) and "true" not in take.luau(SHOT))
         if "true" not in say(SECOND):
             raise Bad("his second form never came")
         part("second", 8, 9)
-        take.still("second_form")
+        still("form2_stand")
         part("second", 25, 50)
         part("end", 3, 10)
     except (Exception, SystemExit) as e:  # a refused film is a SystemExit. The table is told in any case, and says where the way ended
@@ -236,6 +282,7 @@ def main(out, place, head):
             self.note("switches", self.luau(" ".join(f'workspace:SetAttribute("{n}", {value(v)})' for n, v in switches.items()) + ' return "set"', "Edit"))
             self.note("in", self.luau(put("EngineServer", "Script", 'game:GetService("ServerScriptService")', program("Server", switches, lines)), "Edit"))
             self.note("in", self.luau(put("EngineClient", "LocalScript", 'game:GetService("StarterPlayer").StarterPlayerScripts', program("Client", switches, lines)), "Edit"))
+            self.note("in", self.luau(put("EngineLens", "LocalScript", 'game:GetService("StarterPlayer").StarterPlayerScripts', text("EngineLens.luau")), "Edit"))
             pilot = text("EnginePilot.luau").replace("--!nonstrict", '--!nonstrict\nwhile not workspace:GetAttribute("AsuraReady") do task.wait(0.2) end', 1)
             self.note("in", self.luau(put("EnginePilot", "Script", 'game:GetService("ServerScriptService")', pilot), "Edit"))
 
@@ -254,6 +301,36 @@ def finish(out, head, lines, left, said, faults, broke):
     return 1 if red else 0
 
 
+def lost(text):
+    """Fixed paths under ReplicatedStorage that default.project.json does not have: WaitForChild on one of them waits for ever (26 Dec 2026: Net lies beside Shared)."""
+    root = json.loads((HERE.parents[1] / "default.project.json").read_text(encoding="utf-8"))["tree"]["ReplicatedStorage"]
+    bad = []
+    for m in re.finditer(r'(E\.Shared|game:GetService\("ReplicatedStorage"\))((?:\.\w+|:WaitForChild\("\w+"\))*)', text):
+        way = [root, root["AsurasPath"], root["AsurasPath"]["Shared"]] if m[1] == "E.Shared" else [root]
+        for name in re.findall(r"\w+", m[2].replace(":WaitForChild", "")):
+            if way[-1] is not root and (way[-1].get("$path") or way[-1].get("$className", "Folder") != "Folder"):
+                break  # a script or a remote: what follows is its own
+            if name == "Parent":
+                way.pop()
+            elif name in way[-1]:
+                way.append(way[-1][name])
+            else:
+                bad.append(m[0])
+                break
+    return bad
+
+
+def entrance(args, env):
+    """Why this may not start a real run, or nothing. 26 Dec 2026: `engine_run.py check boss-rigs.toml`, meant as a dry look, was one for three minutes."""
+    if len(args) not in (2, 3):
+        return __doc__
+    if not args[1].endswith(".rbxlx"):
+        return f"{args[1]} is no test copy (.rbxlx). To try your lines without Studio: engine_run.py --stand-in"
+    if "ASURA_TICKET" not in env:
+        return "a real run starts through tools/job_queue.py only. Without Studio: engine_run.py --stand-in"
+    return ""
+
+
 def stand_in():
     """The whole run without Studio. First the asking half itself in a small made-up world (EngineStub.luau), then this half, from first line to last."""
     trial = [dict(name="t: " + n, chat="t", id=n, where="stand-in", side="Server", green="-", when=w, luau=code, **more) for n, w, code, more in (
@@ -265,6 +342,7 @@ def stand_in():
         ("told", ["second"], 'return true, "7 | 8"', dict(tell=True)),
         ("faulty", ["fight"], 'return nil + 1', {}),
         ("no start", ["fight"], 'return true', dict(setup='error("nothing here")')),
+        ("stands", ["fight"], 'return true', dict(setup='task.wait(99)')),
         ("waits", ["fight"], 'task.wait(1) return true', {}),
         ("unasked", ["end"], 'return true, ""', {}),
         ("nothing yet", ["fight"], 'return nil', {}))]
@@ -273,21 +351,30 @@ def stand_in():
         path.write_text((HERE / "EngineStub.luau").read_text(encoding="utf-8").replace("--[[PROGRAM]]", program("Server", {"AsuraWideLake": True}, trial)), encoding="utf-8")
         got = subprocess.run([str(LUAU / "luau.exe"), str(path)], capture_output=True, text=True, timeout=60)
     said, faults = rows(got.stdout)
-    want = dict(good="green", late="green", never="open", breaks="red", holds="green", told="told", faulty="BROKEN", waits="BROKEN", unasked="never asked") | {"no start": "BROKEN", "nothing yet": "never asked"}
+    want = dict(good="green", late="green", never="open", breaks="red", holds="green", told="told", faulty="BROKEN", waits="BROKEN", stands="BROKEN", unasked="never asked") | {"no start": "BROKEN", "nothing yet": "never asked"}
     assert got.returncode == 0 and {k[3:]: v["state"] for k, v in said.items()} == want, (got.stdout, got.stderr)
     assert said["t: told"]["said"] == "7 8" and "fight" in said["t: breaks"]["said"]
     assert [f["n"] for f in faults] == [1, 3], faults
     red, _ = judge(trial, {"Server": said}, {"Server": faults})
-    assert len(red) == 7 + 1 and "listener failed" in red[-1], red  # the plain warning is only seen
+    assert len(red) == 8 + 1 and "listener failed" in red[-1], red  # the plain warning is only seen
+
+    job = {"ASURA_TICKET": "1"}
+    assert not entrance(["out", "x.rbxlx"], job) and not entrance(["out", "x.rbxlx", "abc"], job)
+    assert all((entrance(["check", "boss-rigs.toml"], job), entrance(["out", "x.rbxlx"], {}), entrance(["--help"], job)))
+
+    remote = 'E.Shared%s:WaitForChild("Net"):WaitForChild("StateSnapshots").OnClientEvent:Connect(f)'
+    assert lost(remote % "") and not lost(remote % ".Parent") and not lost('require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Overworld).shenLake()')
+    assert lost("require(E.Shared.NoSuchThing)") and not lost("require(E.Shared.Overworld).shenLake()")
 
     switches, lines, left = collect()
     check(switches, lines)
-    for l in left:  # in the trial every line is asked, also those whose switch is off today
-        compiled("local _ = { " + maker(l) + " }", l["where"])
+    compiled((HERE / "EngineLens.luau").read_text(encoding="utf-8"), "EngineLens")
+    check(switches, left)  # in the trial every line is asked, also those whose switch is off today
     lines, off = lines + left, left
 
     class Stand:
-        """Says what the game would say, all lines green; `mind` = his mind fails, `stuck` = the change never comes, `gone` = the fight never opens."""
+        """Says what the game would say, all lines green; `mind` = his mind fails, `stuck` = the change never comes, `gone` = the fight never opens,
+        `lit` = the lanterns stay on, `none` = no light of his can put them out."""
         def __init__(self, fault=""):
             self.fault, self.did = fault, []
 
@@ -309,6 +396,8 @@ def stand_in():
                 return '"' + text[n - 1:n + 5999].replace("\n", "\\n") + '"'
             if code == SHOT:
                 return "false"
+            if code == DARK:
+                return {"lit": "false", "none": "none"}.get(self.fault, "true")
             if code == LAKE:
                 return "Wading"
             return "false" if code == SECOND and self.fault == "stuck" else "true"
@@ -317,12 +406,13 @@ def stand_in():
     time.sleep, time.time = lambda s: clock.__setitem__(0, clock[0] + s), lambda: clock[0]
     try:
         with tempfile.TemporaryDirectory() as d:
-            for fault, code in (("", 0), ("mind", 1), ("stuck", 1), ("gone", 1)):
+            for fault, code in (("", 0), ("mind", 1), ("stuck", 1), ("gone", 1), ("lit", 0), ("none", 0)):
                 take = Stand(fault)
                 began = clock[0]
                 got = walk(take, lines, "relic", lambda key, seconds: time.sleep(seconds))
                 assert finish(Path(d), "stand-in " + fault, lines, [], *got) == code, fault
-                assert (("still", "second_form") in take.did) == (fault not in ("stuck", "gone"))
+                want = [] if fault == "gone" else [*STILLS] + ["form1_dark"] * (fault not in ("lit", "none")) + ["form2_stand"] * (fault != "stuck")
+                assert [name for what, name in take.did if what == "still"] == want, take.did
                 print(f"-- stand-in {fault or 'green'}: {clock[0] - began:.0f} s of the game's time without what Studio itself needs\n")
     finally:
         time.sleep, time.time = real
@@ -333,6 +423,6 @@ def stand_in():
 if __name__ == "__main__":
     if sys.argv[1:] == ["--stand-in"]:
         sys.exit(stand_in())
-    if len(sys.argv) not in (3, 4):
-        sys.exit(__doc__)
+    if why := entrance(sys.argv[1:], os.environ):
+        sys.exit(why)
     sys.exit(main(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), sys.argv[3] if len(sys.argv) == 4 else Path(sys.argv[2]).stem))

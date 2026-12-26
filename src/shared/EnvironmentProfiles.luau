@@ -146,6 +146,34 @@ wyrmStorm.CB_Atmosphere.Offset, wyrmStorm.CB_Atmosphere.Glare = 0.32, 0
 wyrmStorm.CB_ColorCorrection.Contrast = 0.12
 wyrmStorm.CB_Bloom.Intensity = 0.08
 byKey["Combat:AzureWyrm"] = wyrmStorm
+-- The vault of Anselm's lake in its new look (LakeLook, off): drowned green shade under warm lanterns, from the colours Voss's chat found
+-- for it on 24 Dec. No sun: every highlight and shadow comes from the lamps (LakeLight), so the shade itself may be darker than Floor.
+-- `clear`: studs from the lens that stay free of mist, so the fighters are crisp and only the wall behind them sinks into it.
+local function drowned(shade: Color3, mist: Color3, density: number, haze: number, exposure: number, clear: number): any
+	local p = profile(12, shade, shade, rgb(240, 246, 242), mist, density, haze, exposure, 0, 0)
+	p.CB_Atmosphere.StartDistance = clear
+	p.Lighting.Brightness, p.Lighting.EnvironmentDiffuseScale, p.Lighting.ShadowSoftness = 0, 1, 0.35
+	p.CB_Atmosphere.Decay, p.CB_Atmosphere.Offset, p.CB_Atmosphere.Glare = rgb(96, 84, 60), 0.3, 0
+	p.CB_ColorCorrection.Contrast = 0.12
+	p.CB_Bloom = { Intensity = 0.3, Threshold = 1.8, Size = 32 }
+	return p
+end
+byKey["Lake:Walk"] = drowned(rgb(50, 64, 62), rgb(34, 48, 48), 0.24, 1.2, 0.2, 60)
+-- The temple stands 450 studs from the ring and must stay readable: at 0.26 it was (film 634), so the dark comes from the mist's colour.
+-- shortcut: six settings stand side by side until one is chosen (LakeLook.key); then the other five go, here and in LakeLight.Sets.
+for n, forms in {
+	{ { rgb(62, 74, 70), rgb(206, 211, 214), 0.47, 0.12, 1.9 }, { rgb(92, 44, 42), rgb(190, 64, 52), 0.46, 0.15, 1.8 } }, -- thick air: the bench's choice, 26 Dec 2026
+	{ { rgb(40, 50, 49), rgb(120, 142, 134), 0.34, 0 }, { rgb(86, 40, 40), rgb(104, 38, 34), 0.34, 0 } }, -- strong edge
+	{ { rgb(40, 50, 60), rgb(122, 142, 158), 0.34, 0.05 }, { rgb(88, 40, 40), rgb(92, 34, 32), 0.33, 0 } }, -- cold moon
+	{ { rgb(42, 50, 49), rgb(126, 144, 134), 0.33, 0 }, { rgb(74, 36, 36), rgb(96, 34, 28), 0.33, 0.05 } }, -- lantern and moon
+	{ { rgb(38, 48, 48), rgb(84, 104, 98), 0.32, 0.1 }, { rgb(68, 40, 42), rgb(70, 26, 26), 0.32, 0.1 } }, -- deepest
+	{ { rgb(46, 56, 54), rgb(152, 174, 164), 0.36, 0 }, { rgb(76, 38, 40), rgb(124, 58, 54), 0.36, 0 } }, -- thick air
+} do
+	for form, name in { "Lake:Fight#", "Lake:Unbound#" } do
+		local v: any = forms[form]
+		byKey[name .. n] = drowned(v[1], v[2], v[3], v[5] or 1, v[4], 45)
+	end
+end
 Profiles.WyrmApex = table.freeze({
 	Cover = 0.96, Density = 0.81, Cloud = rgb(70, 81, 97), WindGain = 1.7, -- light B: 70% of rgb(100, 116, 138)
 	Sea = rgb(181, 197, 218), Lightning = rgb(176, 180, 188), LightningCore = rgb(242, 245, 250), -- white-hot core, iron-grey arcs, never blue (BOSS_SHEETS 6)

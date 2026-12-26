@@ -422,7 +422,7 @@ template("AsuraBoss_GrandmasterShen_P2", { "Head", "UpperTorso" })
 local storage = { FindFirstChild = function(_, n) return if n == "AsuraAssets" then library else nil end }
 local prewarmFolder = Instance.new("Folder"); prewarmFolder.Name = "AsuraSkinPrewarm"
 local Skin = Scene.load("src/server/Services/BossSkin.luau", {
-	game = { GetService = function(_, n) return if n == "ServerStorage" then storage else { FindFirstChild = function() return prewarmFolder end, WaitForChild = function() return { Shared = { CostumeSchema = Schema, BossRigs = { ByTemplate = {} }, BossBodies = Bodies } } end } end },
+	game = { GetService = function(_, n) return if n == "ServerStorage" then storage else { FindFirstChild = function() return prewarmFolder end, WaitForChild = function() return { Shared = { CostumeSchema = Schema, BossRigs = { ByTemplate = {} }, BossBodies = Bodies, AnselmScenes = { on = function(which) return which == "Change" end } } } end } end },
 	script = { Parent = { PbrAssets = { validate = function() return true end } } } })
 local function actor(key, encounter, phase)
 	local rig = Scene.rig(key)
@@ -475,7 +475,7 @@ check("a humanoid skin missing a hand is refused (hands would vanish)", not Skin
 local armed = template("AsuraBoss_GrandmasterShen_P1", full)
 local blade = mesh("GlaiveBladeMesh", "RightHand"); blade:SetAttribute("AsuraRole", "Weapon"); blade.Parent = armed
 library.AsuraBoss_GrandmasterShen_P2:Destroy()
-template("AsuraBoss_GrandmasterShen_P2", full)
+mesh("Shen2_Bead1", "Head").Parent = template("AsuraBoss_GrandmasterShen_P2", full)
 local master = actor("GrandmasterShen", "GrandmasterShen", 1)
 Kit.build(master, LOOKS.GrandmasterShen, 1)
 check("a skin with its own weapon hides the costume weapon", Skin.attach(master) and master.AsuraBossSkin:GetAttribute("OwnsWeapon") == true
@@ -487,6 +487,7 @@ master:SetAttribute("AsuraBossPhase", 2); Kit.phase(master, 2)
 check("phase 2 skin without a weapon shows the costume glaive again", Skin.attach(master) and master.AsuraBossSkin:GetAttribute("OwnsWeapon") == false
 	and master.AsuraAttire.GlaiveHaft.Transparency == 0 and master.AsuraAttire.MasterGlaiveBlade.Transparency == 1
 	and master:GetAttribute("AsuraSkinStatus") == "Template:AsuraBoss_GrandmasterShen_P2")
+check("no bead floats round the head of his second form", master.AsuraBossSkin.Shen2_Bead1.Transparency == 1 and master.AsuraBossSkin.SkinHead.Transparency == 0)
 check("creature skins only need the root bone", Schema.RequiredBones.Creature[1] == "HumanoidRootPart" and #Schema.RequiredBones.Creature == 1)
 check("template names: phase, look, then legacy", table.concat(Schema.templates("GeneralZhao", 2, "TwinSentinels", "Ancient Oath"), ",")
 	== "AsuraBoss_GeneralZhao_P2,AsuraBoss_GeneralZhao,AsuraBoss_TwinSentinels_Ancient Oath,AsuraBoss_TwinSentinels")

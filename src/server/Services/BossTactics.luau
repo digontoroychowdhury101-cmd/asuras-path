@@ -10,6 +10,7 @@ local Motion = require(script.Parent.BossMotion)
 local Bodies = require(Shared.Shared.BossBodies)
 -- nil in test_boss_runtime.py, which binds a require only when its line ends there
 local Hunt = require(script.Parent.DrustHunt)
+local Anselm = require(script.Parent.AnselmMind)
 local Tactics = {}
 -- Every gap closer (Pursuit) is a Leap, so unblockable: it gets Combat's 1.2 s floor for unblockables (19 Dec; it was 1).
 local PURSUIT = 1.2
@@ -51,8 +52,9 @@ function Tactics.reaches(attack: Types.Attack, from: Vector3, point: Vector3, ce
 end
 local schedules: { [number]: Schedule } = {}
 function Tactics.reset(id: number)
-	Attacks.cancel(id)
+	Attacks.cancel(id, true)
 	if Hunt then Hunt.reset(id) end
+	if Anselm then Anselm.reset(id) end
 	schedules[id] = nil
 end
 function Tactics.enrage(id: number, inherited: { Types.Attack })
@@ -81,12 +83,26 @@ function Tactics.sooner(id: number, was: number, untilTime: number)
 	local function at(t: number): number return if t == was then untilTime else t end
 	schedule.Next, schedule.NextClose, schedule.FarSince = at(schedule.Next), at(schedule.NextClose), at(schedule.FarSince)
 end
-function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: number, allowed: { [number]: boolean }?, now: number): boolean
+-- Whether his own mind chooses for him, and the cut of his weapon it wants now (AnselmMind). AIService throws it.
+-- Whether he comes nearer by himself before the fight begins (AIService.StalkBoss).
+function Tactics.stalks(boss: World.BossDef, phase: number?): boolean return Anselm ~= nil and Anselm.on(boss, phase) end
+-- Whether his fight opens with a walk: no health bar before the cue BossRoused. In the round ring that walk lies before the fight.
+function Tactics.quiet(boss: World.BossDef): boolean? return if Tactics.stalks(boss) and not (boss.Arena :: any).Radius then true else nil end
+-- How much more stance his mind gives him than his form has by itself.
+function Tactics.stance(boss: World.BossDef, phase: number): number return if Anselm ~= nil and Anselm.on(boss, phase) then Anselm.Stance else 1 end
+function Tactics.leads(id: number): boolean return Anselm ~= nil and Anselm.leads(id) end
+function Tactics.spares(id: number, prey: any): boolean return Anselm ~= nil and Anselm.spares(id, prey) end
+function Tactics.cut(id: number): any? return if Anselm then Anselm.cut(id) else nil end
+function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: number, allowed: { [number]: boolean }?, now: number, waits: boolean?): boolean
 	local e, target = Characters.GetEntity(id), Characters.GetEntity(targetId)
 	if not e then return false end
 	if Hunt then
 		if Hunt.on(boss) then return Hunt.step(id, boss, phase, allowed, now) end
 		Hunt.reset(id) -- the switch went off in the middle of a fight: he does not stay hanging in a leap
+	end
+	if Anselm then
+		if Anselm.on(boss, phase) then return Anselm.step(id, phase, targetId, allowed, now, waits) end
+		Anselm.reset(id)
 	end
 	local schedule = schedules[id]
 	if not schedule then
@@ -222,11 +238,11 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 		end
 		if #thrown > 0 then moves = thrown end
 		mix = nil
-	else -- MinRange and MaxRange gate a move on the ground distance to the foe
+	else -- MinRange and MaxRange gate a move on the ground distance to the foe; RingRange where his ground is round (the wide lake)
 		local ground = Vector3.new(target.Root.Position.X - e.Root.Position.X, 0, target.Root.Position.Z - e.Root.Position.Z).Magnitude
 		for _, move in order do
 			local gate = move :: any
-			if ground >= (gate.MinRange or 0) and ground <= (gate.MaxRange or math.huge)
+			if ground >= (gate.MinRange or 0) and ground <= (gate.MaxRange or gate.RingRange and (boss.Arena :: any).Radius and gate.RingRange or math.huge)
 				and ground <= (clawReach(e, boss, gate) or math.huge) then table.insert(moves, move) end
 		end
 	end

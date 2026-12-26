@@ -1,0 +1,5 @@
+# Switches of the engine run that came after the first list (outputs/orchestration/evidence/pipeline/engine_lines/pipeline.toml). Only a pipeline.toml may hold switches.
+# AsuraAnselmNew names Combat's new pieces of step one. Without "Lights" no hunting light ever wakes, so nothing of it would be tried.
+chat = "pipeline"
+[switches]
+AsuraAnselmNew = "Unbroken Split Lights"

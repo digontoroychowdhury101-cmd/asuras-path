@@ -8,6 +8,7 @@ local Overworld = require(Shared.Overworld)
 local Plan = require(Shared.ArenaLightPlan)
 local Profiles = require(Shared.EnvironmentProfiles)
 local Pbr = require(script.Parent.PbrAssets)
+local LakeLook = require(Shared.LakeLook) :: any
 local Lighting = {}
 -- The legacy plan assumes a floor 20 studs below the arena centre.
 local CENTER_ABOVE_FLOOR = 20
@@ -20,6 +21,27 @@ local function anchor(folder: Instance, name: string, at: Vector3): Part
 	part.Anchored,part.CanCollide,part.CanQuery,part.CanTouch,part.CastShadow=true,false,false,false,false
 	part.Parent=folder
 	return part
+end
+-- The six lanterns in Anselm's lake (LakeLook): they stand there only while the new look is on, outside the ring, and stop nobody.
+function Lighting.lanterns(folder: Instance)
+	local old = folder:FindFirstChild("AnselmLanterns")
+	if old then old:Destroy() end
+	if not LakeLook.on() then return end
+	local kit, set = require(script.Parent.VesperholdKit) :: any, Instance.new("Model")
+	set.Name = "AnselmLanterns"
+	for _, foot in LakeLook.lanterns() do
+		local piece = kit.place(LakeLook.Lantern.Piece, foot, Vector3.one * LakeLook.Lantern.Scale, {})
+		-- the glass glows of itself: its painted surface hides that, and the lamp inside cannot light it from without (film 1240: dark windows, no streak on the water)
+		for _, part in if piece then piece:GetDescendants() else {} do
+			if part:IsA("SurfaceAppearance") and part.Parent and string.match(part.Parent.Name, "Glow$") then
+				local glass = part.Parent :: MeshPart
+				glass.Material, glass.Color = Enum.Material.Neon, Color3.fromRGB(255, 150, 64)
+				part:Destroy()
+			end
+		end
+		if piece then piece.Parent = set else warn("[ArenaLighting] no lantern for Anselm's lake") end
+	end
+	set.Parent = folder
 end
 function Lighting.Build(): Folder
 	local old = workspace:FindFirstChild("AsuraArenaLighting")
@@ -48,6 +70,8 @@ function Lighting.Build(): Folder
 			light.Parent=anchor(folder,"ArenaFillLight",at);CollectionService:AddTag(light,"AsuraArenaFill")
 		end
 	end
+	workspace:GetAttributeChangedSignal(LakeLook.Attribute):Connect(function() Lighting.lanterns(folder) end)
+	if LakeLook.on() then task.spawn(Lighting.lanterns, folder) end
 	return folder
 end
 return Lighting

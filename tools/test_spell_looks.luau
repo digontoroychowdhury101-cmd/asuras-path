@@ -92,7 +92,7 @@ local drawn = 0
 local anything
 anything = setmetatable({}, { __index = function() return anything end, __call = function() return anything end,
 	__mul = function() return anything end, __add = function() return anything end })
-local fx = setmetatable({ floor = function() drawn += 1; error("drawn", 0) end }, { __index = function() return anything end })
+local fx = setmetatable({ floor = function() drawn += 1; error("drawn", 0) end, flatUnit = function(_, fallback) return fallback end }, { __index = function() return anything end })
 base.NumberRange, base.Color3, base.Vector3, base.Enum = { new = function() return 0 end }, Scene.V3 and require("@lune/roblox").Color3, V3, require("@lune/roblox").Enum
 local Impacts = load("BossImpacts", { SkillKit = Kit, SpellFx = fx, SkillAudio = silent, SpellShows = { Parts = {} } })
 local function blow(kind, move)
@@ -124,6 +124,18 @@ for _, spell in { "CelestialSupernova", "BlazingSunAwakening", "SutraOfMending" 
 		print = function(line) left = left or string.match(line, "^LEFT (%d+)$"); if string.sub(line, 1, 5) == "SOUND" then sounds += 1 end end } }))
 	if not ok then print("  " .. spell .. ": " .. tostring(err)) end
 	check(spell .. " casts, lands, pulses and leaves nothing behind", ok and left == "0" and sounds >= 8)
+end
+
+do -- a streak flies point first: the engine puts the picture's right edge in front, ours are drawn with the point on top
+	local text = string.gsub(fs.readFile("src/client/Controllers/SpellFx.luau"), "\r\n", "\n")
+	local from = assert(string.find(text, "function Fx.burst(", 1, true))
+	local body = "local Fx, Comfort = { count = function(n) return n end }, { flash = function(x) return x end }\n" .. string.sub(text, from, assert(string.find(text, "\nend\n", from, true)) + 4) .. "return Fx.burst"
+	local R = require("@lune/roblox")
+	local burst = luau.load(body, { debugName = "burst", environment = { Instance = { new = function() return { Emit = function() end } end }, Enum = R.Enum, NumberRange = R.NumberRange } })()
+	local along = burst({}, 1, { Orientation = R.Enum.ParticleOrientation.VelocityParallel, Rotation = R.NumberRange.new(-20, 20) })
+	local facing = burst({}, 1, { Rotation = R.NumberRange.new(-20, 20) })
+	check("a streak flies point first", along.Rotation.Min == -110 and along.Rotation.Max == -70)
+	check("what faces the player is turned as it was asked", facing.Rotation.Min == -20 and facing.Rotation.Max == 20)
 end
 
 local project = fs.readFile("default.project.json")

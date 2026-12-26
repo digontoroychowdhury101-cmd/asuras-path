@@ -86,11 +86,14 @@ function Fx.boulder(parent: Instance, size: Vector3): BasePart
 end
 
 -- One burst of n particles. Emission leaves by the holder's front unless props say otherwise.
+-- A picture laid along its flight flies top first, as our streaks are drawn. The engine itself puts the picture's RIGHT edge in front (measured on a
+-- board in Studio, 26 Dec 2026), so every spark lay across its way, a small bar. The same board: a particle is drawn TWICE as wide as its Size.
 function Fx.burst(host: Instance, n: number, props: { [string]: any }): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
 	e.Rate, e.LightInfluence, e.EmissionDirection = 0, 0, Enum.NormalId.Front
 	e.Rotation, e.LightEmission = NumberRange.new(0, 360), 1
 	for k, v in props do (e :: any)[k] = v end
+	if e.Orientation == Enum.ParticleOrientation.VelocityParallel then e.Rotation = NumberRange.new(e.Rotation.Min - 90, e.Rotation.Max - 90) end
 	if e.LightEmission > 0.9 then e.Brightness = (props.Brightness or 1) * Comfort.flash(1) end -- the player's reduced-flashes setting
 	e.Parent = host
 	if n > 0 then e:Emit(Fx.count(n)) end
@@ -208,6 +211,8 @@ local holding = false
 local here: { [string]: boolean } = {}
 function Fx.arrived(id: string): boolean
 	if string.sub(id, 1, 11) == "rbxasset://" then return true end
+	-- A picture of ours that is not uploaded yet has a name for an id: it never comes. The offline preview, which has it, sets AsuraDrawnPictures.
+	if string.find(id, "^rbxassetid://%a") and game:GetService("Workspace"):GetAttribute("AsuraDrawnPictures") ~= true then return false end
 	if here[id] == nil then
 		here[id] = false
 		task.spawn(function()

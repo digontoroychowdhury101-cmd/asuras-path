@@ -95,7 +95,8 @@ end
 local function age(step: number)
 	local now = os.clock()
 	for smear, model in smears do
-		if not smear.Carrier.Parent or not smear:step(step * PlaybackScale.of(model, now)) then
+		-- in the hold of a hit it ages at half pace: standing still, a stroke hung in the air for 0.4 s and hid the next cut (film 794)
+		if not smear.Carrier.Parent or not smear:step(step * math.max(0.5, PlaybackScale.of(model, now))) then
 			smears[smear] = nil
 		end
 	end
@@ -375,7 +376,7 @@ local function updateTrails(self: any, now: number)
 				draw(self.Folder, root, fresh)
 			end
 			-- A fighter whose own blade is already smeared (ShenPresentation) gets no second stroke.
-			if not data and not (Smear.on() and e.Model:GetAttribute("AsuraOwnSmear")) then
+			if not data and not (Smear.on(e.Model) and e.Model:GetAttribute("AsuraOwnSmear")) then
 				finishGeneric(self.Generic, id)
 				local style = if fresh.Move then STYLES[fresh.Move] else nil
 				local color, carrier = (COLORS :: any)[fresh.Weapon] or DEFAULT_COLOR, carrierAt(self.Folder, CFrame.new(root.Position))

@@ -9,6 +9,8 @@ local Vector3, CFrame, Color3, Enum, Instance = roblox.Vector3, roblox.CFrame, r
 local O = require("../src/shared/Overworld")
 local L = require("../src/shared/VesperholdLayout")
 
+-- The ground of the walk to the temple, measured before Anselm had a wide ring: it stays this whatever the ring does.
+local APPROACH = { N = 51, Sum = -965583.278520 }
 local passed, failed = 0, 0
 local function check(name: string, ok: any)
 	if ok then passed += 1 else failed += 1; print("FAIL " .. name) end
@@ -740,7 +742,7 @@ do
 			if m.Name ~= "Water" and m.Name ~= "Air" then -- every solid write's XZ box and top, for the Shen arena check (section 9)
 				local r10, r11, r12 = select(7, cf:GetComponents())
 				local ey = (math.abs(r10) * size.X + math.abs(r11) * size.Y + math.abs(r12) * size.Z) / 2
-				table.insert(t.Solids, { x - ex, z - ez, x + ex, z + ez, cf.Y + ey, cf.Y - ey })
+				table.insert(t.Solids, { x - ex, z - ez, x + ex, z + ez, cf.Y + ey, cf.Y - ey, { CFrame = cf, Size = size } })
 			end
 		end,
 		Inside = function(t, area, box, tight)
@@ -764,7 +766,7 @@ do
 		return { Placements = list, place = function(piece, frame, scale, opts)
 			placedAt[piece] = frame; scaleAt[piece] = scale
 			table.insert(list, { Piece = piece, Frame = frame, Scale = scale, Opts = opts })
-			local m = Instance.new("Model"); m.Name = piece; return m
+			local m = Instance.new("Model"); m.Name = piece; m:PivotTo(frame); return m
 		end }
 	end)()
 	W2.Layout = LL
@@ -901,7 +903,8 @@ do
 			local p = W2.shallowsFrame(bw, s).Position
 			local dx = math.max(math.abs(p.X - A2.Center.X) - A2.Size.X / 2, 0)
 			local dz = math.max(math.abs(p.Z - A2.Center.Z) - A2.Size.Z / 2, 0)
-			arenaClear = arenaClear and math.sqrt(dx * dx + dz * dz) >= s.R
+			-- The wide ring (AsuraWideLake) closes round some of them: they sink (tools/test_wide_lake.luau, LandmarkWorld.sinks).
+			arenaClear = arenaClear and (A2.Radius ~= nil or math.sqrt(dx * dx + dz * dz) >= s.R)
 		end
 		check("lake scatter: every piece's footprint clear of Shen's arena box", arenaClear)
 		check("lake scatter: within 50 degrees of the exit's view of the basin centre and 320 studs of the exit", viewOk)
@@ -1136,20 +1139,27 @@ do
 		-- Shen's arena (creator 12 Dec: both fighters "on top of the water"): a fill whose XZ box reaches into the arena box is drowned
 		-- (top water - ArenaDrown), any other keeps the dry walk. Every solid terrain write of the build stays under StillTop - 0.4 there.
 		local shen = O.shenLake()
-		local function inArena(x0, z0, x1, z1)
-			local c, h = shen.Arena.Center, { X = shen.Arena.Size.X / 2, Z = shen.Arena.Size.Z / 2 }
+		local walked = LL.shenLake(bw, true).Arena -- the old ring shapes the walk's ground, also under the wide one
+		local function inArena(x0, z0, x1, z1, fill, arena)
+			arena = arena or shen.Arena
+			local c, h, r = arena.Center, { X = arena.Size.X / 2, Z = arena.Size.Z / 2 }, arena.Radius
+			if r then -- round: how near the turned block itself comes to the middle
+				local p = fill.CFrame:PointToObjectSpace(Vector3.new(c.X, fill.CFrame.Position.Y, c.Z))
+				return math.max(math.abs(p.X) - fill.Size.X / 2, 0) ^ 2 + math.max(math.abs(p.Z) - fill.Size.Z / 2, 0) ^ 2 < (r - 1e-3) ^ 2
+			end
 			return x1 > c.X - h.X + 1e-3 and x0 < c.X + h.X - 1e-3 and z1 > c.Z - h.Z + 1e-3 and z0 < c.Z + h.Z - 1e-3
 		end
 		local function boxOf(fill)
 			local x, _, z, r00, r01, r02, _, _, _, r20, r21, r22 = fill.CFrame:GetComponents()
 			local ex = (math.abs(r00) * fill.Size.X + math.abs(r01) * fill.Size.Y + math.abs(r02) * fill.Size.Z) / 2
 			local ez = (math.abs(r20) * fill.Size.X + math.abs(r21) * fill.Size.Y + math.abs(r22) * fill.Size.Z) / 2
-			return x - ex, z - ez, x + ex, z + ez
+			return x - ex, z - ez, x + ex, z + ez, fill
 		end
 		local dry, drowned = true, 0
 		for _, fill in W2.colossalApproach(bw, frame0) do
 			local top = fill.CFrame.Position.Y + fill.Size.Y / 2
-			if inArena(boxOf(fill)) then
+			local x0, z0, x1, z1 = boxOf(fill)
+			if inArena(x0, z0, x1, z1, fill, walked) then
 				drowned += 1; dry = dry and math.abs(top - (water - W2.ArenaDrown)) < 1e-6
 			else
 				dry = dry and top >= water + 1 - 1e-6
@@ -1158,10 +1168,35 @@ do
 		print(string.format("  colossal approach: %d fill segments drowned in Shen's arena", drowned))
 		check("without its causeway bays the colossal causeway tops out at least a stud above the lake, so the walk to the stair is dry, "
 			.. "except in Shen's arena, where it is drowned", dry and drowned > 0)
+		-- In the wide ring the dry walk is built as ever and sinks for the fight (World.dryEarth): every part of a dry fill that lies in the
+		-- ring has to lie in one of its blocks, which stand on the terrain's grid.
+		local earths, onGrid = {}, true
+		for _, m in built:GetChildren() do
+			if m.Name == "DryEarth" then
+				local e = m:FindFirstChild("Earth")
+				table.insert(earths, e)
+				onGrid = onGrid and (e.Position.Y - 4) % 4 == 0 and e.Size.Y == 8 and not e.CanCollide and e.Transparency == 1 and m:GetAttribute("AsuraSinkBy") == 1
+			end
+		end
+		local function lets(fill)
+			if not shen.Arena.Radius or fill.CFrame.Position.Y + fill.Size.Y / 2 > 156 then return false end
+			for i = 0, 20 do
+				for j = -1, 1 do
+					local p, covered = fill.CFrame * Vector3.new(fill.Size.X / 2 * j, 0, fill.Size.Z * (i / 20 - 0.5)), false
+					if (p.X - shen.Arena.Center.X) ^ 2 + (p.Z - shen.Arena.Center.Z) ^ 2 >= shen.Arena.Radius ^ 2 then continue end
+					for _, e in earths do
+						local q = e.CFrame:PointToObjectSpace(Vector3.new(p.X, e.Position.Y, p.Z))
+						covered = covered or (math.abs(q.X) <= e.Size.X / 2 + 0.01 and math.abs(q.Z) <= e.Size.Z / 2 + 0.5)
+					end
+					if not covered then return false end
+				end
+			end
+			return true
+		end
 		local over, worst = 0, -math.huge
 		local roof = shen.Arena.Center.Y + shen.Arena.Size.Y / 2 -- the box is 3D: the Hollow's vault passes far over it
 		for _, b in ws.Terrain.Solids do
-			if inArena(b[1], b[2], b[3], b[4]) and b[6] < roof and b[5] > shen.StillTop - 0.4 then over += 1; worst = math.max(worst, b[5]) end
+			if inArena(b[1], b[2], b[3], b[4], b[7]) and b[6] < roof and b[5] > shen.StillTop - 0.4 and not lets(b[7]) then over += 1; worst = math.max(worst, b[5]) end
 		end
 		check(string.format("no solid terrain write reaches above StillTop - 0.4 inside Shen's arena box (%d over, highest %.1f)",
 			over, if over > 0 then worst else 0), over == 0)
@@ -1189,12 +1224,18 @@ do
 					end
 				end
 			end
-			if wet and not inArena(boxOf(fill)) then bedded += 1; fitOk = fitOk and under end
+			local x0, z0, x1, z1 = boxOf(fill)
+			if wet and not inArena(x0, z0, x1, z1, fill, walked) then bedded += 1; fitOk = fitOk and under end
 		end
 		print(string.format("  colossal approach: %d fill segments bedded under the causeway bays", bedded))
 		check("with its causeway bays the approach fill beds under each bay at its model's Fill, and the dry fill stops at each bay's ends",
 			fitOk and bedded > 0)
 		check("the six causeway bays stand on the colossal approach (all or none)", causeways ~= nil and #causeways:GetChildren() == 6)
+		local sum = 0
+		for _, f in W2.colossalApproach(bw, frame0, A) do sum += f.CFrame.Position:Dot(Vector3.new(1, 3, 7)) + f.Size:Dot(Vector3.new(11, 13, 17)) end
+		print(string.format("  approach ground %d fills, sum %.6f, %d earths", #W2.colossalApproach(bw, frame0, A), sum, #earths))
+		check("the walk is built the same with the wide ring and without it", #W2.colossalApproach(bw, frame0, A) == APPROACH.N and math.abs(sum - APPROACH.Sum) < 1e-3)
+		check("only the wide ring lets dry earth down, in blocks on the terrain's grid", (#earths > 0) == (shen.Arena.Radius ~= nil) and onGrid)
 		local placed = built:FindFirstChild(colossal.Model)
 		check("the colossal pack is kept whole at distance (LandscapeBudget AsuraKeepFar)", placed ~= nil and placed:GetAttribute("AsuraKeepFar") == true)
 		-- The Hollow (creator 2026-11-23: the eye leads underground, no sky): a vault over the colossal basin, a doorway where the route

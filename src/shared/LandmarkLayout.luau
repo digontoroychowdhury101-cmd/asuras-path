@@ -6,6 +6,12 @@
 -- +Z and the front in world XZ is (sin Yaw, cos Yaw) for CFrame.Angles(0, rad(Yaw), 0). Every kit piece of a landmark shares
 -- the origin; Foot places each GLB's own foot frame back on it so the pieces line up exactly as baked.
 local Layout = {}
+-- The much larger, round ring for Anselm (creator, 26 Dec 2026). Read once, as this module loads, on server and client: the Workspace
+-- attribute is saved in the place or set before Play, never flipped during one. Outside Roblox there is no workspace: then it is off.
+do
+	local ok, on = pcall(function() return (workspace :: any):GetAttribute("AsuraWideLake") end)
+	Layout.WideLake = ok and on == true
+end
 
 export type Vec = { X: number, Y: number, Z: number }
 
@@ -196,7 +202,11 @@ Layout.Landmarks = {
 			-- studs along that causeway. Relic: the altar on the upper hall floor, Run along the temple's front axis and Rise over its foot
 			-- (LandmarkWorld.colossalTempleCollision HallFloor: top 113, run -40..-128).
 			ShenLake = { Across = 40, Along = 255, Width = 180, Depth = 170, Height = 100, Sink = 50, Still = 0.4, Toe = 258, Out = 12, In = 45,
-				Relic = { Run = -80, Rise = 113 } },
+				Relic = { Run = -80, Rise = 113 },
+				-- With AsuraWideLake: a round ring. Across/Along its centre, where he waits. The stair foot stays 20 studs outside it, and
+				-- 46 are free before the tunnel mouth. It closes behind whoever is Deep studs inside its edge, or has come Wander studs
+				-- through it (along the edge, past him); he strikes from Near studs, or after Seconds.
+				Wide = { Across = -20, Along = 325, Radius = 165, In = 65, Deep = 60, Meet = { Near = 28, Seconds = 25, Wander = 90 } } },
 			-- Walkable route gate landing -> rim -> forest (plan section 3; Layout.route builds it, LandmarkWorld.routeFills writes it): a
 			-- Width-wide causeway from the landing to the left shore at Theta (degrees on the ring, Layout.basinRing's angle), a switchback of
 			-- legs rising Rise each at slope Slope (rise/run, 22 deg) with Pad-long landings, parked Margin off the cliff, topping out on the rim
@@ -708,10 +718,12 @@ end
 
 -- Shen's lake trial in world numbers (Basin.ShenLake). Arena is world-axis aligned (the basin front is 4 degrees off +X), so its X
 -- side is Depth and its Z side Width. Toward = the colossal temple's front (to the passage exit), as LandmarkWorld.templeFrame.
-function Layout.shenLake(lm: any): any
+-- `old` = the ring as it was, also with AsuraWideLake (the ground of the approach is shaped by it).
+function Layout.shenLake(lm: any, old: boolean?): any
 	local S = lm.Basin.ShenLake
+	local W = if Layout.WideLake and not old then S.Wide else nil
 	local _, water = Layout.basinLevels(lm)
-	local c = basinSpot(lm, { Across = S.Across, Along = S.Along, Lift = 0 })
+	local c = basinSpot(lm, { Across = (W or S).Across, Along = (W or S).Along, Lift = 0 })
 	local temple = Layout.templeSpot(lm, lm.Basin.ColossalTemple)
 	local exit = Layout.kitToWorld(lm, lm.Tunnel.Passage[#lm.Tunnel.Passage])
 	local tx, tz = exit.X - temple.X, exit.Z - temple.Z
@@ -723,15 +735,18 @@ function Layout.shenLake(lm: any): any
 	end
 	local still = water + S.Still
 	return {
-		Arena = { Center = { X = c.X, Y = water - S.Sink + S.Height / 2, Z = c.Z }, Size = { X = S.Depth, Y = S.Height, Z = S.Width } },
+		Arena = { Center = { X = c.X, Y = water - S.Sink + S.Height / 2, Z = c.Z }, Size = { X = if W then W.Radius * 2 else S.Depth, Y = S.Height, Z = if W then W.Radius * 2 else S.Width },
+			Radius = if W then W.Radius else nil },
 		StillTop = still,
+		Deep = if W then W.Deep else nil,
+		Meet = if W then W.Meet else nil,
 		Vortex = { X = c.X, Y = water, Z = c.Z },
 		-- Facing the stair toe: look = (-sin Yaw, -cos Yaw).
 		BossSpawn = { X = c.X, Y = still + 3, Z = c.Z,
 			Yaw = math.deg(math.atan2(-(temple.X + tx * S.Toe - c.X), -(temple.Z + tz * S.Toe - c.Z))) },
 		StairToe = onCauseway(S.Toe, 1),
 		Outside = onCauseway(S.Toe + S.Out, 4),
-		Inside = onCauseway(S.Toe + S.In, 4),
+		Inside = onCauseway(S.Toe + (W or S).In, 4),
 		Relic = { X = temple.X + tx * S.Relic.Run, Y = temple.Y + S.Relic.Rise, Z = temple.Z + tz * S.Relic.Run },
 		Toward = { X = tx, Z = tz },
 	}

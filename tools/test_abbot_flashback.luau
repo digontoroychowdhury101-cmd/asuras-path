@@ -91,10 +91,10 @@ for _, r in keyed do
 		local wx, _, wz = Kit.world(k[2], k[3], k[4])
 		local dx = math.max(math.abs(wx - a.Center.X) - a.Size.X / 2, 0)
 		local dz = math.max(math.abs(wz - a.Center.Z) - a.Size.Z / 2, 0)
-		nearest = math.min(nearest, math.sqrt(dx * dx + dz * dz))
+		nearest = math.min(nearest, if a.Radius then math.sqrt((wx - a.Center.X) ^ 2 + (wz - a.Center.Z) ^ 2) - a.Radius else math.sqrt(dx * dx + dz * dz))
 	end
 end
-check("every ghost 20+ studs outside the arena box (" .. math.floor(nearest) .. ")", nearest >= 20)
+check("every ghost 20+ studs outside the arena box (" .. math.floor(nearest) .. ")", nearest >= (if a.Radius then 15 else 20)) -- the wide ring (AsuraWideLake) comes nearer to them
 local wx, _, wz = Kit.world(0, 0, -10)
 local _, f = Kit.stage()
 check("local -Z faces the lake", (wx - o.X) * f.X + (wz - o.Z) * f.Z > 9.9)

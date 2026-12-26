@@ -30,12 +30,12 @@ local services = {
 game = { GetService = function(_, name) return services[name] end }
 require = function(module) return module end
 workspace = thing({ AsuraReady = true, AsuraWideLake = true })
-task = { wait = function() coroutine.yield() end }
+task = { wait = function() coroutine.yield() end, spawn = function(f) coroutine.resume(coroutine.create(f)) end }
 local run = coroutine.create(function()
 --[[PROGRAM]]
 end)
 local function turn(n) for _ = 1, n do now += 0.1; local ok, why = coroutine.resume(run); assert(ok, why) end end
-turn(2)
+turn(60) -- one line of the trial never gets past its first part
 workspace:SetAttribute("EnginePhase", "fight")
 turn(6)
 for _ = 1, 3 do logged:Fire("[CharacterService] Step listener failed: x", "W") end

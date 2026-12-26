@@ -97,10 +97,20 @@ local function hide()
 	for i, b in beams do b.Enabled = false; glows[i].Enabled = false end
 end
 
+local function hudOf(): Instance?
+	local gui = player:FindFirstChildOfClass("PlayerGui")
+	return gui and gui:FindFirstChild("AsuraHUD")
+end
+
+-- A scene has the picture (EncounterHandoffController puts the HUD away): the thread goes with the letters and the compass.
+local function staged(): boolean
+	local hud = hudOf()
+	return hud ~= nil and hud:IsA("ScreenGui") and not hud.Enabled
+end
+
 -- The HUD's lock-on mark is up: the player is fighting.
 local function locked(): boolean
-	local gui = player:FindFirstChildOfClass("PlayerGui")
-	local hud = gui and gui:FindFirstChild("AsuraHUD")
+	local hud = hudOf()
 	local mark = hud and hud:FindFirstChild("LockOn")
 	return mark ~= nil and mark:IsA("BillboardGui") and mark.Enabled
 end
@@ -118,6 +128,7 @@ local line: { Vector3 }, left, calm, shown, drawn = {}, 0, 0, 1, 0
 -- Every frame: the points drift and the spans breathe, so it reads as a thread in the air, not a line on the ground.
 -- Neighbours drift nearly together (a slow wave along the thread), so the line bends smoothly instead of kinking.
 RunService.Heartbeat:Connect(function()
+	if staged() then hide(); drawn, shown = 0, 0; return end
 	local t = os.clock()
 	for i = 1, math.min(drawn, #line) do
 		local free = math.clamp((i - 1) / 2, 0, 1) * DRIFT
@@ -144,6 +155,7 @@ while true do
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local lake = if player:GetAttribute("AsuraLakeKey") then Workspace:GetAttribute(LakeRules.StateAttribute) else nil
 	local _, goal = Fate.goal(Objectives.parseAltars(player:GetAttribute("AsuraBosses")), lake ~= nil and lake ~= "Dormant")
+	if staged() then continue end
 	-- hidden while the Abbot's flashback holds the camera, and through the opening (its own thread is the moment)
 	if not root or not goal or Overworld.awayAt(root.Position.X, root.Position.Y, root.Position.Z) or Workspace:FindFirstChild("AsuraAbbotFlashback") or player:GetAttribute(Opening.Beat) ~= nil then
 		hide(); lastFrom, lastGoal = nil, nil

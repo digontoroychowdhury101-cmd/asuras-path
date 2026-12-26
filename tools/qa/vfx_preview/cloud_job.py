@@ -18,7 +18,7 @@ def one(words):
     """One look, in a process of its own."""
     import preview
     index = json.loads((REPO / "textures/index.json").read_text())
-    drawn = {f"rbxassetid://{p.stem}": p for p in preview.DRAWN.glob("ECLIPSE_*.png")}
+    drawn = {f"rbxassetid://{p.stem}": p for p in preview.DRAWN.glob("*.png")}
     preview.textures = lambda: {k: preview.Image.open(f).convert("RGBA") for k, f in {**{k: REPO / "textures" / f for k, f in index.items()}, **drawn}.items()}
     preview.CHROME, preview.LIMIT = str(REPO / "chrome.sh"), 900
     sys.argv = ["preview.py", *words]
@@ -29,10 +29,18 @@ def main(version):
     out, start = Path.cwd() / "out", time.time()
     shutil.copytree(Path.cwd(), REPO, ignore=shutil.ignore_patterns("out"))
     subprocess.run(["bash", "-c", SETUP, "setup", version], check=True, cwd=REPO)
-    draws = REPO / "tools/vfx/eclipse_pictures.py"
-    if draws.exists():
-        subprocess.run([sys.executable, draws, "--out", REPO / "work/eclipse_pictures"], check=True)
-        shutil.copytree(REPO / "work/eclipse_pictures", out / "pictures")
+    def paint(draws):  # leaves its pictures for preview.py and a board.jpg to look at; one version's fault must not cost the others their drawing
+        to = REPO / "work" / draws.stem
+        r = subprocess.run([sys.executable, draws, "--out", to], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        print(f"{draws.stem}: exit {r.returncode}", r.stdout[-1500:] if r.returncode else "", flush=True)
+        for p in to.glob("*.png"): shutil.copy(p, preview_dir / p.name); shutil.copy(p, out / "pictures" / p.name)
+        if (to / "board.jpg").is_file(): shutil.copy(to / "board.jpg", out / f"pictures/{draws.stem}.jpg")
+        return r.returncode
+    preview_dir = REPO / "work/drawn_pictures"; preview_dir.mkdir(parents=True, exist_ok=True)
+    scripts = sorted((REPO / "tools/vfx").glob("*_pictures.py"))
+    if scripts: (out / "pictures").mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(2) as pool: failed = [s.stem for s, code in zip(scripts, pool.map(paint, scripts)) if code]
+    if len(scripts) == 1 and failed: sys.exit("its pictures could not be drawn")
     print(f"{os.cpu_count()} cores, luau and Chrome ready after {time.time() - start:.0f} s", flush=True)
 
     def draw(look):

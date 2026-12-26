@@ -9,6 +9,7 @@ HEADER = r'''--!strict
 local Combat=require("../src/simulation/CombatRules")
 local World=require("../src/shared/WorldDefinitions")
 local Rules=require("../src/shared/BossEncounterRules")
+local Scenes=table.clone(require("../src/shared/AnselmScenes")); Scenes.on=function() return false end -- its own asks Studio
 local LakeRules=require("../src/shared/ShenLakeRules")
 local Types=require("../src/shared/BossTypes")
 local AttackCatalog=require("../src/shared/BossAttackCatalog")
@@ -334,10 +335,12 @@ check(source.Model:GetAttribute("AsuraAnimationSet")=="DisciplinedMaster" and ag
 now=60.95
 PhaseCoordinator.Update(agent,World.Bosses.GrandmasterShen,source,now)
 check(source.Model:GetAttribute("AsuraAnimationSet")=="DemonicChimera" and agent.RevealAt==nil and agent.Mode=="Cinematic","the new body appears at the reveal, still under the cinematic")
-check(agent.Profile==World.Bosses.GrandmasterShen.Phases[1].AI,"the moveset waits for the end of the transition")
+-- a round ring gives him a copy with longer sight, so the whole of a profile is compared, sight and hearing aside
+local function profile(of:any):boolean for k,v in of do if k~="SightRange" and k~="HearingRange" and agent.Profile[k]~=v then return false end end return true end
+check(profile(World.Bosses.GrandmasterShen.Phases[1].AI) and not profile(World.Bosses.GrandmasterShen.Phases[2].AI),"the moveset waits for the end of the transition")
 now=62.4
 PhaseCoordinator.Update(agent,World.Bosses.GrandmasterShen,source,now)
-check(source.Fighter.Weapon=="Guandao" and agent.Phase==2 and agent.Profile==World.Bosses.GrandmasterShen.Phases[2].AI,"completed transformation adopts the second phase's moveset")
+check(source.Fighter.Weapon=="Guandao" and agent.Phase==2 and profile(World.Bosses.GrandmasterShen.Phases[2].AI),"completed transformation adopts the second phase's moveset")
 check(source.Model:GetAttribute("AsuraAnimationSet")=="DemonicChimera","completed transformation selects phase animation set")
 check(not source.Fighter.KOProtected and agent.Mode=="Combat","final phase reopens combat and allows defeat")
 source.Fighter=Combat.new(-1,"Jian",0)
@@ -426,6 +429,10 @@ end)()
 local gate=World.FogGates[World.Bosses.GrandmasterShen.FogGate]
 local G=GateCoordinator
 local function put(id:number,p:any,dz:number?) actors[id].Root.Position=vec(p.X,p.Y,p.Z+(dz or 0)) end
+-- Anselm's wide ring closes well inside it and he only comes nearer until somebody is close: there the walk leads up to him.
+local inside:any=if gate.Meet then vec(gate.Trigger.Center.X,gate.Inside.Y,gate.Trigger.Center.Z) else gate.Inside
+if gate.Meet then actor(-99,inside.X+10,inside.Y,inside.Z) end
+local function meet() if gate.Meet then G.Update() end end
 check(gate.Summons==true,"Shen's gate is the summoned lake")
 G.Setup({1,2});G.Update()
 put(1,gate.Inside);put(2,gate.Inside,-10);G.Update()
@@ -442,7 +449,7 @@ local submerged=vec(gate.Inside.X,gate.Inside.Y-12,gate.Inside.Z)
 put(1,submerged);G.Update()
 check(G.Sessions[1].Fight==nil,"entering below the waterline cannot start combat")
 put(1,gate.Outside);G.Update()
-put(1,gate.Inside);put(2,gate.Inside,-10);G.Update()
+put(1,inside);put(2,inside,-10);G.Update();meet()
 check(G.Sealed[gate.Id] and G.Sessions[1].Fight==gate.Id and G.Sessions[2].Fight==gate.Id,"the stilled lake seals as they walk in, allies included")
 check(G.Lake.State=="Fight","the trial enters its fight")
 check(actors[1].Model:GetAttribute("AsuraEncounter")=="GrandmasterShen","encounter identity replicates to participant")
@@ -458,12 +465,12 @@ check(actors[2].Model:GetAttribute("AsuraBosses")~="GrandmasterShen" and actors[
 G.End(gate.Id,true)
 check(G.Awards[2]==1 and G.Drops()==1,"duplicate defeat event cannot repeat loot")
 G.Setup({1});put(1,G.RelicPosition);check(G.TakeRelic(1),"the relic lies there again after a win");put(1,gate.Outside)
-now+=LakeRules.SummonSeconds;G.Update();put(1,gate.Inside);G.Update();G.End(gate.Id,true)
+now+=LakeRules.SummonSeconds;G.Update();put(1,inside);G.Update();meet();G.End(gate.Id,true)
 check(G.Awards[1]==1 and actors[1].Model:GetAttribute("AsuraBosses")=="GrandmasterShen","the relic holder's victory mirrors boss flag immediately")
 G.Setup({1});put(1,G.RelicPosition);check(G.TakeRelic(1),"relic is available after the encounter");put(1,gate.Outside)
-now+=LakeRules.SummonSeconds;G.Update();put(1,gate.Inside);G.Update()
+now+=LakeRules.SummonSeconds;G.Update();put(1,inside);G.Update();meet()
 actors[1].Fighter.State="KO";G.Update()
-G.Update();check(actors[1].Root.Position.X==gate.Inside.X and actors[1].Root.Position.Z==gate.Inside.Z,"a fallen player lies where he fell, not at the gate")
+G.Update();check(actors[1].Root.Position.X==inside.X and actors[1].Root.Position.Z==inside.Z,"a fallen player lies where he fell, not at the gate")
 check(not G.Sealed[gate.Id] and G.Drops()==0 and G.Lake.State=="Stilled" and G.Present(gate.Boss),"party wipe reopens a stilled lake with Shen waiting")
 G.Sessions[1]=nil;G.Update()
 check(G.Lake.State=="Dormant" and not G.Present(gate.Boss) and not G.Walkable(),"the last summoner leaving resets a waiting lake")

@@ -27,12 +27,12 @@ function Dispatch.event(self: any, event: any)
 	if not self:Near(point) then return end
 	local direction = if source and source.Root and target and target.Root then target.Root.Position - source.Root.Position else Vector3.zAxis
 	local kind = event.Kind
-	if kind == "DeflectSpark" then Combat.parry(self.Context, point, direction)
+	if kind == "DeflectSpark" then Combat.parry(self.Context, point, direction, target and target.Model)
 	elseif kind == "Deathblow" then Combat.deathblow(self.Context, point, direction, moveOf(source))
 	elseif kind == "Hit" or kind == "CounterHit" or kind == "Armored" then
-		Combat.hit(self.Context, point, kind == "CounterHit", kind == "Armored", direction, moveOf(source))
+		Combat.hit(self.Context, point, kind == "CounterHit", kind == "Armored", direction, moveOf(source), source and source.Model)
 	elseif kind == "Block" or kind == "GuardBreak" or kind == "StanceBreak" then
-		Combat.hit(self.Context, point, kind ~= "Block", true, direction)
+		Combat.hit(self.Context, point, kind ~= "Block", true, direction, nil, source and source.Model)
 	elseif kind == "Dash" and source then Ghost.dodge(self.Context, source.Model) end
 end
 function Dispatch.cue(self: any, cue: any)

@@ -1,0 +1,117 @@
+# Combat chat, 26 Dec 2026: Anselm's mind in his first form, and that it lets go at the change. Blows, times, win rates and what stays out until it is named
+# are in tools/test_anselm_*.luau; here only what stood still in the running game while every test was green, and what only the engine moves.
+chat = "combat"
+
+[[line]]
+id = "he walks between his blows"
+green = "in the calm of his first form he goes at 1 to 6 studs a second in seven of ten looks, over ten looks or more"
+side = "Server"
+when = "fight"
+needs = ["AsuraAnselmStrings"]
+setup = '''
+local C = { Calm = 0, Goes = 0, Off = 0, Last = nil, At = 0 }
+E.Calm = C
+'''
+luau = '''
+local foe, me = E.foe, E.me
+if not foe or not me or E.boss:GetAttribute("AsuraBossPhase") == 2 then return nil end
+local C, now, at = E.Calm, os.clock(), foe.Root.Position
+if foe.Fighter.State == "Idle" and E.boss:GetAttribute("AsuraGlaiveCarry") and not foe.Root.Anchored then
+	if C.Last and now - C.At < 0.4 and now - C.At > 0.02 then
+		local v = (at - C.Last) * Vector3.new(1, 0, 1) / (now - C.At)
+		C.Calm += 1
+		if v.Magnitude >= 1 and v.Magnitude <= 6 then C.Goes += 1 end
+		local to, look = (me.Root.Position - at) * Vector3.new(1, 0, 1), foe.Root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		if to.Magnitude > 1 and look.Unit:Dot(to.Unit) < 0.6 then C.Off += 1 end
+	end
+	C.Last, C.At = at, now
+else C.Last = nil end
+if C.Calm < 10 then return nil end
+return C.Goes >= C.Calm * 0.7, string.format("%d of %d looks", C.Goes, C.Calm)
+'''
+
+[[line]]
+id = "he never turns his back"
+green = "in that calm his chest is within 53 degrees of the player in nineteen of twenty looks"
+side = "Server"
+when = "fight"
+needs = ["AsuraAnselmStrings"]
+luau = '''
+local C = E.Calm
+if not C or C.Calm < 20 then return nil end
+return C.Off <= C.Calm * 0.05, string.format("%d of %d looks away", C.Off, C.Calm)
+'''
+
+[[line]]
+id = "his ways of holding the glaive"
+green = "two or more of shoulder, staff and beads are seen in the first form, and the trailing one never"
+side = "Server"
+when = "fight"
+needs = ["AsuraAnselmStrings"]
+setup = 'local seen, n, bad = {}, 0, false'
+luau = '''
+local carry = E.boss and E.boss:GetAttribute("AsuraGlaiveCarry")
+if carry and not seen[carry] then seen[carry] = true; n += 1 end
+if carry == "Trailing" and not string.find(tostring(workspace:GetAttribute("AsuraAnselmNew")), "Trailing") then bad = true end
+local list = {}
+for name in seen do table.insert(list, name) end
+return n >= 2 and not bad, table.concat(list, " ")
+'''
+
+[[line]]
+id = "nothing unseen is thrown"
+green = "his three-cut attack and the split lake come only when AsuraAnselmNew names them"
+side = "Server"
+when = "fight"
+always = true
+needs = ["AsuraAnselmStrings"]
+luau = '''
+local tell, named = E.boss and E.boss:GetAttribute("AsuraTelegraph"), tostring(workspace:GetAttribute("AsuraAnselmNew"))
+if not tell then return nil end
+tell = string.split(tell, "|")[2] -- class|move|moment
+return not (tell == "UnbrokenGlaive" and not string.find(named, "Unbroken") or tell == "SplitLake" and not string.find(named, "Split")), tostring(tell)
+'''
+
+[[line]]
+id = "he stays in the ring"
+green = "he never stands nearer than eight studs to its edge, in either form"
+side = "Server"
+when = ["fight", "second"]
+always = true
+needs = ["AsuraAnselmStrings", "AsuraWideLake"]
+setup = 'local arena = require(E.Shared.WorldDefinitions).Bosses.GrandmasterShen.Arena'
+luau = '''
+if not E.foe or not arena.Radius then return nil end
+local at = E.foe.Root.Position
+local off = Vector3.new(at.X - arena.Center.X, 0, at.Z - arena.Center.Z).Magnitude
+return off <= arena.Radius - 8, string.format("%.0f of %.0f studs from the middle", off, arena.Radius)
+'''
+
+[[line]]
+id = "the change lets go of him"
+green = "three seconds into the second form nothing of the first is left: no carry, no stalk, no covered way, and today's stance"
+side = "Server"
+when = "second"
+always = true
+needs = ["AsuraAnselmStrings"]
+setup = 'local row = require(E.Shared.WorldDefinitions).Bosses.GrandmasterShen.Phases[2].Stats'
+luau = '''
+if not E.foe or os.clock() - E.Since < 3 or string.find(tostring(workspace:GetAttribute("AsuraAnselmNew")), "Second") then return nil end
+local f, carry, gait = E.foe.Fighter, E.boss:GetAttribute("AsuraGlaiveCarry"), E.boss:GetAttribute("AsuraBossGait")
+return not carry and not gait and f.Covers == nil and f.ParryCost == nil and math.abs(f.PostureCapacity - row.PostureCapacity) < 0.5, string.format("carry %s, stalk %s, stance %.0f", tostring(carry), tostring(gait), f.PostureCapacity)
+'''
+
+[[line]]
+id = "blows a minute"
+green = "only a number: how many of his blows began in the first form"
+side = "Server"
+when = "fight"
+tell = true
+needs = ["AsuraAnselmStrings"]
+setup = 'local last, n, from = nil, 0, os.clock()'
+luau = '''
+local tell = E.boss and E.boss:GetAttribute("AsuraTelegraph")
+if tell and tell ~= last then n += 1 end
+last = tell
+return true, string.format("%d in %.0f s", n, os.clock() - from)
+'''

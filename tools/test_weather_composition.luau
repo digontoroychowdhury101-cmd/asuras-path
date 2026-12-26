@@ -728,18 +728,20 @@ local lightsByKind = { AsuraArenaLight = {}, AsuraArenaFill = {} }
 local firePits = 0
 local fakeTagged = { AddTag = function(_, light, tag) table.insert(lightsByKind[tag], light) end }
 local arenaModules = { WorldDefinitions = World, Overworld = { shenLake = function() return lake end },
-	ArenaLightPlan = Plan, EnvironmentProfiles = Profiles, PbrAssets = { place = function() firePits += 1 end } }
+	ArenaLightPlan = Plan, EnvironmentProfiles = Profiles, PbrAssets = { place = function() firePits += 1 end },
+	LakeLook = { Attribute = "AsuraLakeLook", on = function() return false end } }
 local arenaEnv = {
 	game = { GetService = function(_, name)
 		if name == "CollectionService" then return fakeTagged end
 		return { AsurasPath = { Shared = {
-			WorldDefinitions = "WorldDefinitions", Overworld = "Overworld", ArenaLightPlan = "ArenaLightPlan", EnvironmentProfiles = "EnvironmentProfiles" } } }
+			WorldDefinitions = "WorldDefinitions", Overworld = "Overworld", ArenaLightPlan = "ArenaLightPlan", EnvironmentProfiles = "EnvironmentProfiles", LakeLook = "LakeLook" } } }
 	end },
 	script = { Parent = { PbrAssets = "PbrAssets" } },
 	workspace = newInstance("Workspace"),
 	require = function(name) return arenaModules[name] end,
 	Instance = { new = newInstance },
 }
+arenaEnv.workspace.GetAttributeChangedSignal = function() return { Connect = function() end } end
 local ArenaLighting = load("src/server/Services/ArenaLighting.luau", arenaEnv)
 local ok, built = pcall(ArenaLighting.Build)
 check("ArenaLighting.Build runs under fakes (" .. tostring(built) .. ")", ok)
@@ -783,21 +785,25 @@ check("a boss score lowers the ambience while it plays and fades out over 0.7 s 
 	and has("src/client/Controllers/BossMusic.luau", "TweenInfo.new(0.7), { Volume = 0 }") and not has("src/client/Controllers/BossMusic.luau", "score.Track:Stop()"))
 check("EnvironmentController keeps the keyed arena/boss path after the weather branch", string.find(envSource, "Profiles.get(key)", 1, true) ~= nil
 	and string.find(envSource, "self.Weather:Profile(if boss ~= \"\" and alive then", 1, true) ~= nil)
+local newLook, lakeLit = false, false
+local lakeLook = { on = function() return newLook end, Faces = setmetatable({}, { __index = function(_, face) return "view:" .. face end }),
+	key = function(fighting, phase) return if not fighting then "Lake:Walk" elseif phase >= 2 then "Lake:Unbound#1" else "Lake:Fight#1" end }
+local lakeLight = { step = function(key) lakeLit = key ~= nil end, clear = function() lakeLit = false end, edge = function() end, room = function(_, _, values) return values end }
 do
 	local lighting, sky = newInstance("Lighting"), newInstance("Sky")
 	lighting.GlobalShadows, sky.SkyboxBk, sky.Parent = true, "OriginalSky", lighting
 	lighting.ClockTime = 12
 	local player = newInstance("Player")
 	local asura = { Shared = { EnvironmentProfiles = "profiles", PresentationAssets = "assets",
-		WorldDefinitions = "world", LandmarkLayout = "layout" } }
+		WorldDefinitions = "world", LandmarkLayout = "layout", LakeLook = "look" } }
 	local services = { Lighting = lighting, Players = { LocalPlayer = player }, CollectionService = CollectionService,
 		ReplicatedStorage = { WaitForChild = function() return asura end },
 		TweenService = { Create = function() return { Play = function() end, Cancel = function() end } end } }
 	local modulesForEnvironment = { profiles = Profiles, assets = {}, world = World, layout = modules.LandmarkLayout,
-		ash = { new = function() return { Update = function() end, Destroy = function() end } end } }
+		ash = { new = function() return { Update = function() end, Destroy = function() end } end }, look = lakeLook, light = lakeLight }
 	local Environment = load("src/client/Controllers/EnvironmentController.luau", {
 		game = { GetService = function(_, name) return services[name] end },
-		script = { Parent = { ArenaAsh = "ash" } }, require = function(name) return modulesForEnvironment[name] end,
+		script = { Parent = { ArenaAsh = "ash", LakeLight = "light" } }, require = function(name) return modulesForEnvironment[name] end,
 		TweenInfo = { new = function() return {} end },
 	})
 	local actor = { Root = { Position = roblox.Vector3.new(shen.Spawn.X, shen.Spawn.Y, shen.Spawn.Z) } }
@@ -811,9 +817,19 @@ do
 	player:SetAttribute("AsuraEncounter", shen.Id)
 	env:Update(0.2)
 	check("Shen combat keeps the Hollow sky and shadow settings", env.Key == "Combat:Forest" and sky.SkyboxBk == caveSky and not lighting.GlobalShadows)
+	newLook = true
+	env:Update(0.2)
+	check("the lake's new look takes the light, the six views and the shadows, while the game runs", env.Key == "Lake:Fight#1"
+		and sky.SkyboxBk == "view:Bk" and lighting.GlobalShadows and lakeLit)
+	newLook = false
+	env:Update(0.2)
+	check("and gives them back", env.Key == "Combat:Forest" and sky.SkyboxBk == caveSky and not lighting.GlobalShadows and not lakeLit)
+	newLook = true
+	env:Update(0.2)
 	weather.Cavern = 0
 	env:Update(0.2)
-	check("leaving the Hollow restores its sky and shadows even on the same combat profile", env.Key == "Combat:Forest" and sky.SkyboxBk == "OriginalSky" and lighting.GlobalShadows)
+	check("leaving the Hollow restores its sky and shadows even on the same combat profile", env.Key == "Combat:Forest" and sky.SkyboxBk == "OriginalSky" and lighting.GlobalShadows and not lakeLit)
+	newLook = false
 	env:Destroy()
 end
 -- Review 2b: a jump of the composed clock (a night fight lighting its arena at 14:24) walks round the dial over a ramp
@@ -823,13 +839,13 @@ do
 	lighting.ClockTime = 2
 	local services = { Lighting = lighting, Players = { LocalPlayer = newInstance("Player") }, CollectionService = CollectionService,
 		ReplicatedStorage = { WaitForChild = function() return { Shared = { EnvironmentProfiles = "profiles", PresentationAssets = "assets",
-			WorldDefinitions = "world", LandmarkLayout = "layout" } } end },
+			WorldDefinitions = "world", LandmarkLayout = "layout", LakeLook = "look" } } end },
 		TweenService = { Create = function() return { Play = function() end, Cancel = function() end } end } }
 	local modulesForEnvironment = { profiles = Profiles, assets = {}, world = World, layout = modules.LandmarkLayout,
-		ash = { new = function() return { Update = function() end, Destroy = function() end } end } }
+		ash = { new = function() return { Update = function() end, Destroy = function() end } end }, look = lakeLook, light = lakeLight }
 	local Environment = load("src/client/Controllers/EnvironmentController.luau", {
 		game = { GetService = function(_, name) return services[name] end },
-		script = { Parent = { ArenaAsh = "ash" } }, require = function(name) return modulesForEnvironment[name] end,
+		script = { Parent = { ArenaAsh = "ash", LakeLight = "light" } }, require = function(name) return modulesForEnvironment[name] end,
 		TweenInfo = { new = function() return {} end },
 	})
 	local actor = { Root = { Position = roblox.Vector3.new(shen.Spawn.X, shen.Spawn.Y, shen.Spawn.Z) } }

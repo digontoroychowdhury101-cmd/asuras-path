@@ -60,6 +60,7 @@ type Session = {
 	Unpaid: { [string]: boolean }, -- felled with under a tenth of the damage: the road is open, the reward still to be earned (settled)
 	Minibosses: { [string]: boolean },
 	Discoveries: { [string]: boolean },
+	Wake: { Missed: boolean }?, -- the showing of Anselm's awakening they were last sent; Missed: it broke off by itself on their screen (awaken)
 	Region: string?,
 	Fight: string?,
 	Stain: BasePart?,
@@ -85,6 +86,8 @@ type Fight = {
 	BossEntity: number,
 	Participants: { [number]: boolean },
 	StartedAt: number,
+	Stalking: boolean?, -- the gate is closed, the boss only comes nearer yet (FogGate.Meet)
+	Struck: boolean?, -- and somebody in there has already struck at him
 	Credited: { [number]: boolean }?, -- M2-03: set on victory; a participant not credited earns no boss reward
 }
 
@@ -1201,6 +1204,7 @@ local function setLake(state: LakeRules.State)
 	Workspace:SetAttribute(LakeRules.PhaseAttribute, state .. ":" .. tostring(Workspace:GetServerTimeNow()))
 	local gate = lakeGate()
 	if gate then BossArenas.still(gate.Boss, LakeRules.walkable(state)) end
+	if state == "Summoning" and Scenes.on("Wake") then BossArenas.sink(true) end -- gone after four of its nine seconds, before the scene shows the lake
 	for prompt in relicPrompts do
 		showRelic(prompt, LakeRules.offered(state))
 	end
@@ -1218,6 +1222,21 @@ local function grantBeads(s: Session): boolean
 		return ok, err
 	end, nil, true) -- kept: learning it twice changes nothing
 	return true
+end
+
+-- Anselm comes up out of the lake: shown to whoever lifted the relic, once, on their own screen (AnselmScenes.Wake). Only they are held; he waits in his place.
+local function awaken(s: Session, him: number, gate: FogGate)
+	local wake = Scenes.Wake
+	if not Scenes.on("Wake") or s.Fight or fights[gate.Id] or s.Discoveries[wake.Id] then return end
+	local key = wake.Id .. s.UserId
+	local showing = { Missed = false } -- its own, so that an earlier one that broke off is not counted by a later one
+	s.Wake = showing
+	EncounterHandoff.begin(key, "Intro", { s.UserId }, nil, wake.Length)
+	Characters.CueTo(s.Player, "BossWakes", him, { boss = gate.Boss, scene = wake.Id, shot = wake.Length, participants = { s.UserId } })
+	task.delay(wake.Length + 1, function()
+		if s.Wake == showing then EncounterHandoff.forget(key) end
+		if sessions[s.UserId] == s and not showing.Missed then WorldService.ReadFind(s.UserId, wake.Id) end -- saved once it has run its time or was skipped by hand; one that broke off comes again
+	end)
 end
 
 -- The relic in the colossal temple's upper hall (LandmarkWorld.shenRelic, tagged ShenLakeRules.RelicTag): taking it wakes Shen.
@@ -1238,9 +1257,17 @@ local function takeRelic(userId: number, prompt: ProximityPrompt): (boolean, str
 	local learned = grantBeads(s)
 	lake.Summoners[userId] = true
 	s.Player:SetAttribute("AsuraLakeKey", true) -- their tracker and thread lead to the lake; everyone else's still lead to the relic
-	if lake.State == "Dormant" then
-		setLake(LakeRules.step(lake.State, "Relic", 0))
-		task.spawn(AI.PreviewBoss, gate.Boss)
+	local first = lake.State == "Dormant"
+	if first then setLake(LakeRules.step(lake.State, "Relic", 0)) end
+	if first or Scenes.on("Wake") then
+		task.spawn(function()
+			local him = AI.PreviewBoss(gate.Boss) -- the one who waits already, or a new one
+			if not him and Scenes.on("Wake") then -- he is on his way for somebody else
+				task.wait(2)
+				him = AI.PreviewBoss(gate.Boss)
+			end
+			if him then awaken(s, him, gate) end
+		end)
 	end
 	return true, if learned then "SutraLearned" else "RelicTaken"
 end
@@ -1368,6 +1395,22 @@ local function endFight(gateId: string, victory: boolean, wipe: boolean?)
 	end
 end
 
+-- The fight itself: he rises for them, his health and his music with him.
+local function engage(fight: Fight, list: { number }): number?
+	local entity = AI.SpawnBoss(fight.BossId, list)
+	if not entity then return nil end
+	fight.BossEntity, fight.Stalking = entity, nil
+	for _, userId in list do
+		local s = sessions[userId]
+		if s then s.Player:SetAttribute("AsuraEncounter", fight.BossId) end
+	end
+	return entity
+end
+local function announceSeal(fight: Fight, list: { number })
+	local gate = fight.Gate
+	Characters.Cue("FogGateSealed", fight.BossEntity, { gate = gate.Id, boss = fight.BossId, title = World.Bosses[fight.BossId].Title, participants = list })
+end
+
 local function startFight(gate: FogGate, entrants: { number })
 	local boss = World.Bosses[gate.Boss]
 	local participants: { [number]: boolean } = {}
@@ -1380,7 +1423,7 @@ local function startFight(gate: FogGate, entrants: { number })
 		local position = entityPosition(userId)
 		local e = Characters.GetEntity(userId)
 		if not participants[userId] and e and e.Fighter.State ~= "KO" and not e.Respawning and not Characters.IsInDuel(userId)
-			and position and (inBounds(if gate.Summons then gate.Trigger else boss.Arena, position) or (gate.Muster ~= nil and inBounds(gate.Muster, position)))
+			and position and (inBounds(gate.Field or (if gate.Summons then gate.Trigger else boss.Arena), position) or (gate.Muster ~= nil and inBounds(gate.Muster, position)))
 			and (not settled(s, boss.Id) or victorOf(s, gate)) and not s.Fight and admits(s, gate)
 			and not (gate.Away and FarGate.moving(userId)) then
 			participants[userId] = true
@@ -1426,23 +1469,26 @@ local function startFight(gate: FogGate, entrants: { number })
 			end
 		end
 	end
-	local entity = AI.SpawnBoss(boss.Id, list)
-	if not entity then
+	local fight: Fight = { Gate = gate, BossId = boss.Id, BossEntity = 0, Participants = participants, StartedAt = Characters.Now() }
+	if gate.Meet then
+		-- He only comes nearer yet: `updateGates` lets the fight itself begin. AI.StalkBoss, once there is one, walks him.
+		local waiting = AI.PreviewBoss(boss.Id)
+		if not waiting then return end
+		fight.BossEntity, fight.Stalking = waiting, true
+	elseif not engage(fight, list) then
 		return
 	end
-	fights[gate.Id] = { Gate = gate, BossId = boss.Id, BossEntity = entity, Participants = participants, StartedAt = Characters.Now() }
+	fights[gate.Id] = fight
 	for userId in participants do
 		local s = sessions[userId]
-		if s then
-			s.Fight = gate.Id
-			s.Player:SetAttribute("AsuraEncounter", boss.Id)
-		end
+		if s then s.Fight = gate.Id end
 	end
 	setGate(gate.Id, true)
 	if gate.Summons then
 		setLake(LakeRules.step(lake.State, "Enter", 0))
 	end
-	Characters.Cue("FogGateSealed", entity, { gate = gate.Id, boss = boss.Id, title = boss.Title, participants = list })
+	if not fight.Stalking then announceSeal(fight, list)
+	elseif (AI :: any).StalkBoss then (AI :: any).StalkBoss(boss.Id, list) end
 end
 
 -- R-04: a victor's press with a friend ready in the forecourt or the fight box. The friend is taken in with them at the seal
@@ -1568,6 +1614,7 @@ end
 -- gateId -> userId -> seen outside the arena since last inside it. The trigger lies inside the arena, so only a
 -- player who walked in (armed) seals it; one already inside (fight reset, teleport) walking out never does.
 local armed: { [string]: { [number]: boolean } } = {}
+local cameIn: { [number]: Vector3 } = {} -- FogGate.Meet: where each walker came into the field
 
 local function updateGates()
 	tickLake()
@@ -1580,21 +1627,30 @@ local function updateGates()
 		local function trespass(p: Vector3): boolean
 			return inBounds(boss.Arena, p) or (gate.Grounds ~= nil and inBounds(gate.Grounds, p) and not (gate.Muster ~= nil and inBounds(gate.Muster, p)))
 		end
+		-- Along the edge, past him: nobody reaches the far side of the wide ring without meeting him.
+		local function wandered(userId: number, p: Vector3): boolean
+			local from = cameIn[userId]
+			return gate.Meet ~= nil and gate.Field ~= nil and from ~= nil and inBounds(gate.Field, p) and Vector3.new(p.X - from.X, 0, p.Z - from.Z).Magnitude >= gate.Meet.Wander
+		end
 		local fight = fights[gateId]
 		local gateArmed = armed[gateId] or {}
 		armed[gateId] = gateArmed
 		local wasArmed: { [number]: boolean } = table.clone(gateArmed)
 		-- Disarm only past a 2-stud margin: the trigger stops 1 stud short of the arena edge (z -8191 vs -8190), and a
 		-- walker sampled in that strip was disarmed before ever reaching the trigger, so walking in never started the fight.
-		local reach = { Center = gate.Trigger.Center, Size = { X = gate.Trigger.Size.X + 4, Y = gate.Trigger.Size.Y + 4, Z = gate.Trigger.Size.Z + 4 } }
+		local reach = { Center = gate.Trigger.Center, Size = { X = gate.Trigger.Size.X + 4, Y = gate.Trigger.Size.Y + 4, Z = gate.Trigger.Size.Z + 4 }, Radius = if gate.Trigger.Radius then gate.Trigger.Radius + 2 else nil }
 		for userId in gateArmed do
-			if not sessions[userId] then gateArmed[userId] = nil end
+			if not sessions[userId] then gateArmed[userId], cameIn[userId] = nil, nil end
 		end
 		for userId in sessions do
 			local e = Characters.GetEntity(userId)
 			if e then
 				local p = e.Root.Position
-				if not inBounds(boss.Arena, p) then
+				if gate.Field then
+					-- The wide ring: a walk of 60 studs inside it leads to the trigger, so only standing within that disarms, and only by a fight.
+					if fight then gateArmed[userId] = nil elseif not inBounds(reach, p) then gateArmed[userId] = true end
+					if not gateArmed[userId] or not cameIn[userId] or not inBounds(gate.Field, p) then cameIn[userId] = p end
+				elseif not inBounds(boss.Arena, p) then
 					gateArmed[userId] = true
 				elseif not inBounds(reach, p) then
 					gateArmed[userId] = nil
@@ -1607,7 +1663,7 @@ local function updateGates()
 			for userId, s in sessions do
 				local e = Characters.GetEntity(userId)
 				if e and e.Fighter.State ~= "KO" and not e.Respawning and (not settled(s, boss.Id) or victorOf(s, gate)) and not s.Fight and not Characters.IsInDuel(userId)
-					and wasArmed[userId] and inBounds(gate.Trigger, e.Root.Position) and admits(s, gate) then
+					and wasArmed[userId] and (inBounds(gate.Trigger, e.Root.Position) or wandered(userId, e.Root.Position)) and admits(s, gate) then
 					table.insert(entrants, userId)
 				end
 			end
@@ -1685,6 +1741,16 @@ local function updateGates()
 			AI.SetBossTargets(fight.BossId, remaining)
 			if BossRules.lifecycle(living, false, AI.IsBossPresent(fight.BossId)) == "Reset" then
 				endFight(gateId, false, living == 0)
+			elseif fight.Stalking and gate.Meet then
+				local him = Characters.GetEntity(fight.BossEntity)
+				local met = him ~= nil and (Characters.Now() - fight.StartedAt >= gate.Meet.Seconds or fight.Struck or him.Fighter.ActiveHP < him.Fighter.MaxHP)
+				for _, userId in remaining do
+					local e = Characters.GetEntity(userId)
+					met = met or (him ~= nil and e ~= nil and Vector3.new(e.Root.Position.X - him.Root.Position.X, 0, e.Root.Position.Z - him.Root.Position.Z).Magnitude <= gate.Meet.Near)
+				end
+				if met then
+					if engage(fight, remaining) then announceSeal(fight, remaining) else endFight(gateId, false) end
+				end
 			end
 		end
 		if gate.Away then tendFar(gate, boss.Spawn.Y - 3, fights[gateId] ~= nil) end
@@ -1795,6 +1861,11 @@ local function onPartyKill(event: any, _point: Vector3?)
 end
 
 local function onEvent(event: any, _point: Vector3?)
+	if event.Kind == "Evade" then -- while a boss only comes nearer nothing hurts him yet: a blow that finds him is an Evade of his, and brings the fight on
+		for _, fight in fights do
+			if fight.Stalking and event.Source == fight.BossEntity and fight.Participants[event.Target] then fight.Struck = true end
+		end
+	end
 	if event.Kind ~= "KO" then
 		return
 	end
@@ -1933,7 +2004,9 @@ local function hooks(): Characters.Hooks
 			local record = souls(userId)
 			return record ~= nil and record.inventory.weapons[weapon] == true and Weapons.Weapons[weapon] ~= nil
 		end,
-		Skip = function(userId: number): (boolean, string)
+		Skip = function(userId: number, missed: string?): (boolean, string)
+			local s = sessions[userId]
+			if s and s.Wake and missed == "Missed" then s.Wake.Missed = true end
 			return EncounterHandoff.skip(userId)
 		end,
 		Rest = function(userId: number): (boolean, string)

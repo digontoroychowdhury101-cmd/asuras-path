@@ -57,7 +57,7 @@ def main(commit, out, more):
         faults = local_files.check(listed)
         if faults:
             raise SystemExit("\n".join(faults))
-        more = [*(f"{MAIN / r['path']}={r['place']}" for r in listed), *(m for m in more if m != "LOCAL")]
+        more = [*(f"{MAIN / r['path']}={r['place']}" for r in listed if r["place"]), *(m for m in more if m != "LOCAL")]
     with tempfile.TemporaryDirectory(prefix="engine_copy_") as d:
         tree = Path(d)
         packed = subprocess.run(["git", "-C", str(MAIN), "archive", commit, "src", "tools", "assets", "docs", "default.project.json"], capture_output=True, check=True).stdout

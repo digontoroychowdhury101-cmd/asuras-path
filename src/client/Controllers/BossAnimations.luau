@@ -172,6 +172,13 @@ local function writeRate(model: Model)
 	end
 end
 
+-- Whoever sets a clip's picture by hand (AnselmScene) holds it first: it no longer runs by itself, or a long frame would let it run out.
+function Animations.hold(model: Model)
+	local entry = playing[model]
+	if entry then entry.Rate = 0 end
+	writeRate(model)
+end
+
 local function stopGait(gait: Gait, fade: number?)
 	if gait.Track then fadeTrack(gait.Track, fade or 0.2) end
 	gait.Track, gait.Action, gait.Id = nil, nil, nil
@@ -625,6 +632,17 @@ function Animations.action(model: Model, transform: boolean, move: string?, kind
 end
 
 -- Drops tracks of actors that have left the world (defeat, reset); called with the boss cues.
+Animations.warm = prewarm -- before a clip is needed at once
+
+-- Whoever has moved a foe on this client alone (AnselmScene) hands him back: his steps end and he stands in his idle.
+function Animations.settle(model: Model)
+	local gait = gaits[model]
+	if gait then stopGait(gait) end
+	gaits[model] = nil
+	local entry = playing[model]
+	if not entry or not string.find(entry.Key, "_Idle", 1, true) then play(model, "Idle") end
+end
+
 function Animations.prune()
 	for model, entry in playing do
 		if not model.Parent then

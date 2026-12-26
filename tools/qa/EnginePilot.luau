@@ -47,6 +47,8 @@ while true do
 			ruler:PivotTo(CFrame.new(at.X, top, at.Z))
 		end
 	end
+	local hold = workspace:GetAttribute("AnselmHold") -- a share of his life at which a picture wants him
+	if foe and hold then foe.Fighter.ActiveHP = foe.Fighter.MaxHP * hold end
 	-- his first form goes on for the whole take (24 Dec: he was beaten 30 s in and the later films showed an empty lake)
 	if foe and not workspace:GetAttribute("AnselmTurn") and foe.Fighter.ActiveHP < foe.Fighter.MaxHP * 0.6 then foe.Fighter.ActiveHP = foe.Fighter.MaxHP end
 	if not (me and foe) or mode ~= "Fight" then continue end
@@ -66,7 +68,7 @@ while true do
 		if not plan.Done and now >= plan.At then
 			plan.Done = true
 			local side = Vector3.new(-to.Z, 0, to.X)
-			if plan.Dodge then Characters.PushIntent(me.Id, "Dash", nil, side.X, side.Z) else Characters.PushIntent(me.Id, "Deflect", nil, to.X, to.Z) end
+			if plan.Dodge then Characters.PushIntent(me.Id, "Dash", nil, side.X, side.Z) elseif not workspace:GetAttribute("OwnHand") then Characters.PushIntent(me.Id, "Deflect", nil, to.X, to.Z) end -- OwnHand: a line presses the guard on the player's machine
 		end
 		if now > plan.Over then plan = nil end
 	elseif gap < 7.5 and now >= nextStrike then

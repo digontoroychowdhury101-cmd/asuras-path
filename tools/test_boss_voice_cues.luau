@@ -83,6 +83,9 @@ check("BossKneel, BossTaunt and BossDefeated map", VoiceCues.beat("BossKneel", {
 	and VoiceCues.beat("BossDefeated", {}) == "Defeat")
 check("a wipe is the boss's victory", VoiceCues.beat("BossReset", { wipe = true }) == "Victory")
 check("a reset without a wipe says nothing", VoiceCues.beat("BossReset", { wipe = false }) == nil and VoiceCues.beat("BossReset", {}) == nil)
+VoiceCues.said("GrandmasterShen", "Intro")
+check("a line a scene has said is left out once, for that boss and that beat alone", VoiceCues.beat("BossIntro", { boss = "AzureWyrm" }) == "Intro" and VoiceCues.beat("BossPhase", { boss = "GrandmasterShen" }) == "Phase"
+	and VoiceCues.beat("BossIntro", { boss = "GrandmasterShen" }) == nil and VoiceCues.beat("BossIntro", { boss = "GrandmasterShen" }) == "Intro")
 check("a swing says nothing", VoiceCues.beat("BossSwing", {}) == nil)
 
 -- hits: one sound per HitGap per body, pinned to the player's hurt gap; twins by look, others by phase

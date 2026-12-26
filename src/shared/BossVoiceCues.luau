@@ -83,9 +83,19 @@ end
 -- The beat a boss cue plays, or nil. A reset is a victory only when every participant fell (Combat's wipe flag); the Twins'
 -- BossEnrage (a fall and an oath) is split by the caller, which knows which body is which.
 local Beats = { BossIntro = "Intro", BossPhase = "Phase", BossEnrage = "Phase", BossKneel = "Kneel", BossTaunt = "Taunt", BossDefeated = "Defeat" }
+local told: { [string]: string } = {}
+-- A scene has said this line already (AnselmScene: "Six."): the boss's next cue for that beat is silent, the one after it speaks again. No beat: forget it, the lake sleeps again and that fight never came.
+function VoiceCues.said(boss: string, beat: string?)
+	told[boss] = beat
+end
 function VoiceCues.beat(kind: string, data: { [string]: any }): string?
 	if kind == "BossReset" then return if data.wipe == true then "Victory" else nil end
-	return Beats[kind]
+	local beat = Beats[kind]
+	if beat and data.boss and told[data.boss] == beat then
+		told[data.boss] = nil
+		return nil
+	end
+	return beat
 end
 
 local lastPick: { [Cue]: number } = {}

@@ -11,7 +11,7 @@ local HandoffRules = require(Shared.BossHandoff)
 local Characters = require(script.Parent.CharacterService)
 
 local Service = {}
-type Open = { Window: HandoffRules.Window, Participants: { [number]: boolean }, Skipped: { [number]: boolean }, Members: { number } }
+type Open = { Window: HandoffRules.Window, Participants: { [number]: boolean }, Skipped: { [number]: boolean }, Members: { number }, Free: boolean? }
 local open: { [string]: Open } = {}
 local holdBoss: ((bossId: string, untilTime: number) -> ())? = nil
 
@@ -40,6 +40,12 @@ function Service.begin(bossId: string, kind: string, participants: { number }, m
 	return window
 end
 
+-- The boss is let go before the players are (Anselm walks while the lens goes home): a late skip no longer holds him.
+function Service.letGo(bossId: string)
+	local entry = open[bossId]
+	if entry then entry.Members, entry.Free = {}, true end
+end
+
 function Service.window(bossId: string): HandoffRules.Window?
 	local entry = open[bossId]
 	return if entry then entry.Window else nil
@@ -51,9 +57,10 @@ function Service.defer(bossId: string, impact: number): number
 	return if entry then HandoffRules.defer(impact, entry.Window) else impact
 end
 
+-- The one still running: a player may have an awakening behind them and an entry before them.
 local function find(userId: number): (string?, Open?)
 	for bossId, entry in open do
-		if entry.Participants[userId] then return bossId, entry end
+		if entry.Participants[userId] and Characters.Now() < entry.Window.Ends then return bossId, entry end
 	end
 	return nil, nil
 end
@@ -65,7 +72,7 @@ local function skipped(bossId: string, entry: Open, now: number)
 	end
 	entry.Window = HandoffRules.skip(entry.Window, now)
 	for _, id in entry.Members do Characters.Cinematic(id, HandoffRules.Blend) end
-	if holdBoss then (holdBoss :: any)(bossId, entry.Window.Ends) end
+	if holdBoss and not entry.Free then (holdBoss :: any)(bossId, entry.Window.Ends) end
 end
 
 function Service.skip(userId: number): (boolean, string)
@@ -94,7 +101,7 @@ function Service.forget(bossId: string)
 	local entry = open[bossId]
 	if not entry then return end
 	local everyone: { [number]: boolean } = table.clone(entry.Participants)
-	for id in everyone do Service.release(id) end
+	if Characters.Now() < entry.Window.Ends then for id in everyone do Service.release(id) end end -- a window long over must not release another
 	open[bossId] = nil
 end
 

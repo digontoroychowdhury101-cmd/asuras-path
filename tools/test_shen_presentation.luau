@@ -28,7 +28,8 @@ end
 
 local camera = Instance.new("Folder")
 local moved, binned, tweened = 0, {} :: { any }, {} :: { any }
-local fakeWorkspace = { CurrentCamera = camera, GetAttribute = function() return nil end, GetServerTimeNow = function() return clock end,
+local switches: { [string]: any } = {}
+local fakeWorkspace = { CurrentCamera = camera, GetAttribute = function(_, name) return switches[name] end, GetServerTimeNow = function() return clock end,
 	BulkMoveTo = function(_, parts, frames) moved += 1; for i, p in parts do p.CFrame = frames[i] end end }
 local played: { any } = {}
 local Audio = { id = function() return "" end, play = function(key, parent, volume, _looped, pitch)
@@ -38,6 +39,15 @@ local Audio = { id = function() return "" end, play = function(key, parent, volu
 end }
 local Comfort = { reduced = function() return false end, flash = function(x) return x end }
 local Data = luau.load(fs.readFile("src/shared/ShenPresentationData.luau"), { debugName = "data", environment = { Color3 = roblox.Color3, table = table, math = math } })()
+-- his new swings, off until a test names him; and the lake, which notes what is asked of it
+local Swings = { Named = false }
+function Swings.on(whose) return Swings.Named and whose ~= nil end
+function Swings.new(carrier) return { Carrier = carrier, add = function() end, step = function() return true end } end
+local Lake = { Thrown = {}, IsA = function(_, class) return class == "ModuleScript" end }
+function Lake.ready() Lake.Fetched = true; return true end
+function Lake.on() return false end
+function Lake.named(switch) return switch == "AsuraNewSwingLooks" and Swings.Text == true end
+function Lake.thrown(_, facing, arc, radius, begins, turn) table.insert(Lake.Thrown, { Facing = facing, Arc = arc, Radius = radius, Begins = begins, Turn = turn }) end
 local services = {
 	RunService = { Heartbeat = Heartbeat },
 	ContentProvider = { PreloadAsync = function() end },
@@ -49,7 +59,7 @@ local services = {
 	end },
 }
 local Presentation = Scene.load("src/client/Controllers/ShenPresentation.luau", {
-	game = { GetService = function(_, name) return services[name] end }, workspace = fakeWorkspace, script = { Parent = { SpatialAudio = Audio, BladeSmear = { on = function() return false end } } },
+	game = { GetService = function(_, name) return services[name] end }, workspace = fakeWorkspace, script = { Parent = { SpatialAudio = Audio, BladeSmear = Swings, GroundWarning = Lake, FindFirstChild = function(self, name) return self[name] end, HuntLight = { on = function() return false end, clear = function() end, blow = function() end } } },
 	UserSettings = function() error("no settings in the fake") end, Random = { new = function() return { NextUnitVector = function() return V3.new(0, 1, 0) end, NextNumber = function(_, a) return a end } end },
 	NumberSequence = { new = function(...) return { ... } end }, NumberSequenceKeypoint = { new = function(...) return { ... } end }, ColorSequence = { new = function(...) return { ... } end },
 	TweenInfo = { new = function(...) return { ... } end }, task = { spawn = function() end }, Part = nil,
@@ -162,6 +172,13 @@ camera:FindFirstChild("ShenFx"):ClearAllChildren()
 moved = 0
 local start = clock
 check("the wave replaces the generic ring", Presentation.cue(cue("BossHazard", { move = "BloodWave", start = start, speed = 38, radius = 90, x = 0, y = 0.3, z = 0 }), source) == true)
+do -- every switch is off: his second form keeps today's wave, colour for colour (creator, 26 Dec: his first form goes in first)
+	local pale, dark = 0, 0
+	for _, p in camera:FindFirstChild("ShenFx"):GetChildren() do
+		if p.Color == roblox.Color3.fromRGB(255, 186, 170) then pale += 1 elseif p.Color == roblox.Color3.fromRGB(96, 8, 16) then dark += 1 end
+	end
+	check("today's wave keeps today's colours", pale == Data.Tiers.Mid.WaveSegments and pale + dark == fxCount(), pale .. " " .. dark .. " of " .. fxCount())
+end
 check("its segments are bounded by the tier", fxCount() == Data.Tiers.Mid.WaveSegments * Data.Tiers.Mid.WaveLayers)
 run(start + 1)
 check("it moves every frame in bulk", moved > 20)
@@ -232,5 +249,69 @@ do -- his robe eases off on a machine that stays slow, never for a hitch
 	check("five seconds at 30 are", after(30, 5) > 4)
 	check("half of the time slow is still a slow machine only if it stays so", after(60, 3, after(30, 3)) < 1)
 end
+do -- the blade's own pictures are still on their way when the fight opens: the water's are asked for all the same
+	Swings.Text, Lake.Fetched = true, nil
+	Presentation.cue(cue("Telegraph", { move = "UnbrokenGlaive", kind = "PerilousCut", impact = clock + 0.5, pulse = 1, arc = 160, radius = 11 }), { Model = (actor()) })
+	check("the switch by name fetches the water ahead", (Lake :: any).Fetched == true)
+	Swings.Text, Lake.Fetched = nil, nil
+	run(clock + 0.8)
+end
+-- Combat's new attacks: each cut is heard and leaves its trail; with his new swings the lake is torn up behind the blade, and nothing of today's fan is drawn
+for _, named in { false, true } do
+	Swings.Named = named
+	local him, edge = actor()
+	local from = { Model = him }
+	local folder = camera:FindFirstChild("ShenFx")
+	if folder then folder:ClearAllChildren() end
+	table.clear(played); table.clear(Lake.Thrown)
+	local function heard(key) local n = 0; for _, s in played do if s.Key == key then n += 1 end end; return n end
+	local first = clock + 0.8
+	for n, at in { 0, 0.55, 1.37 } do
+		Presentation.cue(cue("Telegraph", { move = "UnbrokenGlaive", kind = "PerilousCut", impact = first + at, pulse = n, arc = if n == 1 then 160 elseif n == 2 then 120 else 60, radius = 11, ends = if n == 3 then "Down" else nil }), from)
+	end
+	run(first - 0.05)
+	edge:FindFirstChild("BladeTip").CFrame = CF.new(3, 0, 0) -- it runs to his right
+	run(first + 0.02)
+	check("the first cut leaves a trail", named or trails(edge) ~= nil)
+	run(first + 1.6)
+	check("three cuts, three swings", heard("GithubWhooshHeavy") == 3, heard("GithubWhooshHeavy"))
+	check("the lake is torn up by each only with his new swings", #Lake.Thrown == (if named then 3 else 0), #Lake.Thrown)
+	if named then
+		check("as wide and as far as the cut strikes, the way the blade ran", Lake.Thrown[1].Arc == 160 and Lake.Thrown[1].Radius == 11 and Lake.Thrown[1].Turn == 1 and math.abs(Lake.Thrown[1].Begins - first) < 1e-6)
+		Presentation.cue(cue("Telegraph", { move = "HesitantMoon", impact = clock + 0.3, radius = 14, arc = 140 }), from)
+		run(clock + 0.5)
+		local bars = 0
+		for _, p in camera:FindFirstChild("ShenFx"):GetChildren() do if p.Material == Scene.Enum.Material.Neon and p.Name ~= "ShenSmear" then bars += 1 end end
+		check("no bar of light is left of today's fan", #Lake.Thrown == 4 and bars == 0, bars)
+	end
+	table.clear(played); table.clear(Lake.Thrown)
+	local lands = clock + 1.3
+	Presentation.cue(cue("Telegraph", { move = "SplitLake", kind = "PerilousCut", impact = lands, arc = 40, radius = 12, pulse = 1 }), from)
+	run(lands)
+	local lanes = {}
+	for n = 1, 9 do table.insert(lanes, { lane = true, t = lands + (if n <= 3 then 0.45 else 0.8) }) end
+	Presentation.cue(cue("Telegraph", { move = "SplitLake", kind = "Pattern", stray = true, pulse = 2, impact = lands + 0.45, parts = lanes }), from)
+	run(lands + 0.4)
+	Presentation.sync(him, "Hitstun") -- struck in his recovery: the furrows run on, and so must their sound
+	check("the split lake falls once, and the furrows are not heard before they burst", heard("Blunt") == 1 and #Lake.Thrown == (if named then 1 else 0))
+	run(lands + 1)
+	check("then twice, though he staggers: the middle, and the two outer ones together", heard("Blunt") == 3 and #Lake.Thrown == (if named then 1 else 0), heard("Blunt"))
+	Presentation.cue(cue("Telegraph", { move = "SplitLake", kind = "Pattern", stray = true, pulse = 2, impact = clock + 0.45, parts = { { lane = true, t = clock + 0.45 } } }), from)
+	Presentation.cue(cue("BossHazardCancel", { move = "SplitLake" }), from)
+	run(clock + 0.6)
+	check("not once more when the server takes them back", heard("Blunt") == 3, heard("Blunt"))
+	table.clear(played); table.clear(Lake.Thrown)
+	Presentation.cue(cue("Telegraph", { move = "UnbrokenGlaive", kind = "PerilousCut", impact = clock + 0.45, back = true, arc = 90, radius = 8, ends = "Butt", pulse = 3 }), from)
+	run(clock + 0.5)
+	check("the butt end draws no edge and no water", not trails(edge) and #Lake.Thrown == 0 and heard("GithubWhooshHeavy") == 1)
+	table.clear(played)
+	Presentation.cue(cue("Telegraph", { move = "Pursuit", kind = "Leap", impact = clock + 0.7, radius = 18 }), from)
+	run(clock + 0.8)
+	check("his leap is heard and seen only with his new swings", heard("Blunt") == (if named then 1 else 0) and #Lake.Thrown == (if named then 1 else 0))
+	if named then check("water stands up all round where he comes down", Lake.Thrown[1].Arc == 360 and Lake.Thrown[1].Radius == 18) end
+	him.Parent = nil
+	run(clock + 0.1)
+end
+Swings.Named = false
 print(string.format("shen presentation: %d passed, %d failed (engine fakes; Studio look and sound separate)", passed, failed))
 if failed > 0 then error("shen presentation regression failed") end

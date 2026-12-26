@@ -10,11 +10,15 @@ local Overworld = require(Shared:WaitForChild("Overworld") :: ModuleScript) :: a
 local Assets = require(Shared:WaitForChild("PresentationAssets") :: ModuleScript) :: any
 local Effects = require(Shared.EffectsPreference)
 local AnimationRules = require(Shared.BossAnimationRules)
+local Scenes = require(Shared:WaitForChild("AnselmScenes") :: ModuleScript) :: any
+local Layout = require(Shared:WaitForChild("LandmarkLayout") :: ModuleScript) :: any
+local Voices = require(Shared:WaitForChild("BossVoiceCues") :: ModuleScript) :: any
 local BossAnimations = require(script.Parent.BossAnimations)
 local CameraController = require(script.Parent.CameraController)
 local OverworldAmbience = require(script.Parent.OverworldAmbience)
 local Audio = require(script.Parent.SpatialAudio)
 
+local me: any = Players.LocalPlayer
 local Controller = {}
 Controller.__index = Controller
 
@@ -71,6 +75,7 @@ function Controller.new(camera: CameraController.CameraController): any
 		CrackSounds = nil :: Folder?,
 		ReleasePreview = nil :: (() -> ())?, Connection = nil :: RBXScriptConnection?,
 		Pending = {} :: { [thread]: boolean } }, Controller)
+	if Layout.WideLake then Audio.preload({ "Cairn_RipHeave", "Cairn_RockGrow", "BasinWaterfall" }) end -- or the first stone is late
 	local function sync()
 		if not self.Connection then return end
 		local phase = Workspace:GetAttribute(Rules.PhaseAttribute)
@@ -82,6 +87,12 @@ function Controller.new(camera: CameraController.CameraController): any
 	for key in STILL do if MAP[key] == nil then MAP[key] = (Workspace.Terrain :: any)[key] end end
 	self.Watch = task.spawn(function()
 		while true do task.wait(1); self:Surface() end
+	end)
+	self.Woke = me:GetAttributeChangedSignal(Scenes.Woke):Connect(function()
+		local risen = me:GetAttribute(Scenes.Woke) ~= nil
+		if risen == self.Risen then return end
+		self.Risen = risen
+		if self.State ~= "Dormant" then self:Apply(self.State, self.Since, true) end
 	end)
 	self.Connection = Workspace:GetAttributeChangedSignal(Rules.PhaseAttribute):Connect(sync)
 	sync()
@@ -127,14 +138,23 @@ function Controller.StillSurface(self: any, on: boolean)
 	self:Surface()
 end
 
-function Controller.Apply(self: any, state: string, since: number)
-	if state == self.State and since == self.Since then return end
+function Controller.Apply(self: any, state: string, since: number, again: boolean?)
+	if state == self.State and since == self.Since and not again then return end
 	local previous = self.State
 	self.State, self.Since = state, since
-	self:StillSurface(Rules.walkable(state))
+	if state == "Dormant" and previous ~= "Dormant" then
+		me:SetAttribute(Scenes.Woke, nil)
+		Voices.said(Scenes.Boss, nil)
+	end
+	local scene = self.Risen -- this player sees him come up out of a smooth, empty lake (AnselmScene): no blow, no storm. Everybody else keeps both
+	self:StillSurface(Rules.walkable(state) or (scene and state == "Summoning"))
 	self:Cancel()
 	self:ClearCrack()
-	if state == "Summoning" then
+	-- the server begins to sink the ruins in the same moment (WorldService.setLake, BossArenas.still); whoever comes later hears nothing of it
+	if state == (if Scenes.on("Wake") then "Summoning" else "Stilled") and previous ~= state and previous ~= "Fight" and Workspace:GetServerTimeNow() - since < 1 then self:Sinking() end
+	if scene and (state == "Summoning" or state == "Stilled") then
+		self:ClearStorm()
+	elseif state == "Summoning" then
 		self:ClearStorm()
 		local now = Workspace:GetServerTimeNow()
 		local crackAt = since + Rules.CrackAt
@@ -187,7 +207,28 @@ end
 
 function Controller.ClearCrack(self: any)
 	if self.ReleasePreview then self.ReleasePreview(); self.ReleasePreview = nil end
-	if self.CrackSounds then self.CrackSounds:Destroy(); self.CrackSounds = nil end
+	if self.CrackSounds then
+		for _, s in self.CrackSounds:GetChildren() do self:DestroySound(s) end
+		self.CrackSounds:Destroy(); self.CrackSounds = nil
+	end
+end
+
+-- What stands in the wide ring goes down for four seconds (BossArenas.SinkSeconds): the stone tears loose, grinds under, and the water closes
+-- over it, low and slow. The water's file is a very quiet one, so 4 is a murmur; the grind's first 0.12 s are silence. Mixed and measured: -20 LUFS.
+function Controller.Sinking(self: any)
+	if not Layout.WideLake or not self:Near() then return end
+	local sounds = Instance.new("Folder")
+	sounds.Name, sounds.Parent = "ShenLakeSinking", SoundService
+	self.CrackSounds = sounds
+	local tear, grind = sound(Assets.Audio.Cairn_RipHeave, sounds, 1.35, 0.5, false), sound(Assets.Audio.Cairn_RockGrow, sounds, 1.55, 0.35, false)
+	local water = sound(Assets.Audio.BasinWaterfall, sounds, 0, 0.6, true)
+	grind.TimePosition = 0.12
+	for _, s in { tear, grind, water } do s:Play() end
+	self:Fade(water, 4, 1)
+	self:Later(2.8, function()
+		for _, s in { tear, grind, water } do self:Fade(s, 0, 1.6) end
+	end)
+	self:Later(4.5, function() self:ClearCrack() end)
 end
 
 function Controller.Crack(self: any)
@@ -299,6 +340,7 @@ end
 function Controller.Destroy(self: any)
 	if not self.Connection then return end
 	self.Connection:Disconnect()
+	self.Woke:Disconnect()
 	self.Connection = nil
 	task.cancel(self.Watch)
 	self:Cancel()

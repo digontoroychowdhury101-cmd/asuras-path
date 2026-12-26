@@ -24,6 +24,10 @@ Data.Sfx = table.freeze({
 	BloodWave_Release = { sfx("ShenBowedMetal", "NovaVoid", "Root", 0, 0.72, 0.8, 190, 3, "ring") },
 	GuandaoSkyfall_Rise = { sfx("ShenAirTear", "GithubWind", "Root", -1.1, 0.55, 1.0, 170, 3) },
 	GuandaoSkyfall_Land = { sfx("ShenLandImpact", "Blunt", "Root", 0, 0.95, 0.72, 200, 3, "ring"), sfx("ShenBowedMetal", "NovaVoid", "Root", 0.02, 0.4, 0.7, 170, 1, "ring") },
+	UnbrokenGlaive = { sfx("ShenLowSweep", "GithubWhooshHeavy", "BladeTip", -0.16, 0.7, 1.0, 130, 3), sfx("ShenBronzeContact", "GithubSwordHeavy", "BladeTip", 0.02, 0.4, 0.9, 110, 1, "ring") },
+	SplitLake = { sfx("ShenAirTear", "Wind", "Root", -0.9, 0.45, 0.9, 170, 2), sfx("ShenLowSweep", "GithubWhooshHeavy", "BladeTip", -0.16, 0.8, 0.72, 150, 3), sfx("ShenLandImpact", "Blunt", "BladeTip", 0, 0.95, 0.66, 200, 3, "ring") },
+	SplitLake_Burst = { sfx("ShenLandImpact", "Blunt", "Root", 0, 0.8, 0.8, 200, 3, "ring") },
+	Pursuit = { sfx("ShenAirTear", "Wind", "Root", -0.6, 0.45, 1.1, 150, 2), sfx("ShenLandImpact", "Blunt", "Root", 0, 0.85, 0.8, 180, 3, "ring") },
 	CrimsonEmbrace = { sfx("ShenBreathIntake", "Wind", "ChestCore", -0.95, 0.5, 0.7, 90, 2), sfx("ShenGrowlExhale", "GithubMonsterGrowl", "BeadHand", -0.1, 0.5, 1.1, 120, 3) },
 	Melee_P1 = { sfx("ShenSteelAir", "GithubWhooshLight", "BladeTip", -0.12, 0.5, 1.0, 100, 2) },
 	Melee_P2 = { sfx("ShenSteelAir", "GithubWhooshHeavy", "BladeTip", -0.12, 0.55, 0.82, 110, 2) },
@@ -49,6 +53,7 @@ Data.Trails = table.freeze({
 	Cut = { Open = -0.14, Close = 0.2, Width = 0.17, Fade = 0.45 },
 	BloodWave = { Open = -0.3, Close = 0.2, Width = 0.34, Fade = 0.3 },
 	GuandaoSkyfall = { Open = -0.3, Close = 0.08, Width = 0.34, Fade = 0.3 },
+	Falling = { Open = -0.22, Close = 0.1, Width = 0.24, Fade = 0.4 }, -- straight down with everything he has
 	Melee = { Open = -0.1, Close = 0.14, Width = 0.15, Fade = 0.45 },
 } :: { [string]: { Open: number, Close: number, Width: number, Fade: number } })
 

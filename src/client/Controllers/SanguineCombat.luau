@@ -26,8 +26,9 @@ function Combat.slash(ctx: any, root: BasePart, move: any)
 		previous = point
 	end
 end
-function Combat.parry(ctx: any, position: Vector3, direction: Vector3)
-	if Hits.on() then return Hits.parry(ctx, position, direction) end
+function Combat.parry(ctx: any, position: Vector3, direction: Vector3, foe: Model?)
+	Smear.clash(position)
+	if Hits.parries(foe) then return Hits.parry(ctx, position, direction) end
 	local group = ctx:Group("SanguineCrimsonCobaltParry", 0.65)
 	if not group then return end
 	local flat = Vector3.new(direction.X, 0, direction.Z)
@@ -39,9 +40,10 @@ function Combat.parry(ctx: any, position: Vector3, direction: Vector3)
 	G.ring(ctx, group, CFrame.new(position) * CFrame.Angles(math.pi / 2, 0, 0), 2.3, GOLD, 0.28)
 	ctx:Emit(group, position, GOLD, 20)
 end
--- `move`: the striker's move, if known; only the new look tells a cut from a thrust or a blunt blow.
-function Combat.hit(ctx: any, position: Vector3, heavy: boolean, blocked: boolean?, direction: Vector3?, move: any?)
-	if Hits.on() then return Hits.hit(ctx, position, direction or Vector3.zAxis, heavy, blocked == true, move) end
+-- `move`: the striker's move, if known; only the new look tells a cut from a thrust or a blunt blow. `from`: the striker.
+function Combat.hit(ctx: any, position: Vector3, heavy: boolean, blocked: boolean?, direction: Vector3?, move: any?, from: Model?)
+	if blocked then Smear.clash(position) end
+	if Hits.strikes(from) then return Hits.hit(ctx, position, direction or Vector3.zAxis, heavy, blocked == true, move) end
 	local group = ctx:Group(if blocked then "SanguineMetalContact" else "SanguineHitSpark", 0.55)
 	if not group then return end
 	local color = if blocked or heavy then GOLD elseif Surfaces.bloodless() then EMBER else RED

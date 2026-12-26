@@ -36,7 +36,7 @@ function methods:Stop()self.Played=false end
 local Instance={new=instance}
 local registry={}
 local require=function(name)return assert(registry[name],tostring(name))end
-local script={Parent={SpatialAudio='SpatialAudio',ArenaAsh='ArenaAsh',CombatSurfaces='CombatSurfaces',PlaybackScale='PlaybackScale',BladeSmear='BladeSmear'}}
+local script={Parent={SpatialAudio='SpatialAudio',ArenaAsh='ArenaAsh',CombatSurfaces='CombatSurfaces',PlaybackScale='PlaybackScale',BladeSmear='BladeSmear',SpellFx='SpellFx',LakeLight='LakeLight'}}
 local task={defer=function(fn,...)fn(...)end,delay=function()end,spawn=function(fn,...)fn(...)end}
 local vecmt={}
 local function vec(x,y,z)return setmetatable({X=x,Y=y,Z=z or 0},vecmt)end
@@ -66,7 +66,7 @@ local Lighting=instance('Lighting')
 for _,n in {'CB_Atmosphere','CB_ColorCorrection','CB_SunRays','CB_Bloom'}do local p=instance('Effect',n);p.Parent=Lighting end
 local player=instance('Player')
 local brazier=instance('PointLight')
-local Shared={StrikeTrajectories='StrikeTrajectories',PresentationAssets='PresentationAssets',EnvironmentProfiles='EnvironmentProfiles',WorldDefinitions='WorldDefinitions',LandmarkLayout='LandmarkLayout',EffectsPreference='EffectsPreference',EffectEasing='EffectEasing'}
+local Shared={StrikeTrajectories='StrikeTrajectories',PresentationAssets='PresentationAssets',EnvironmentProfiles='EnvironmentProfiles',WorldDefinitions='WorldDefinitions',LandmarkLayout='LandmarkLayout',EffectsPreference='EffectsPreference',EffectEasing='EffectEasing',LakeLook='LakeLook'}
 local AsurasPath={Shared=Shared,Simulation={StrikeGeometry='StrikeGeometry'}}
 local services={ContentProvider={PreloadAsync=function()end},CollectionService={GetTagged=function()return {brazier}end},ReplicatedStorage={AsurasPath=AsurasPath,WaitForChild=function()return AsurasPath end},SoundService=SoundService,Lighting=Lighting,Players={LocalPlayer=player},TweenService=TweenService,
  Debris={AddItem=function()end},ServerStorage=instance('ServerStorage')}
@@ -76,8 +76,12 @@ local workspace=instance('Workspace');function workspace:Raycast()return nil end
 services.Workspace=workspace
 -- WeaponTrails only loads here; StrikeGeometry's real rules are covered by test_omni_combat.
 registry.StrikeGeometry={SlashArc=40,decode=function()return nil end}
+registry.SpellFx={TEX={Streak='rbxassetid://72864526467906'},arrived=function()return false end}
 registry.StrikeTrajectories={forMove=function()return nil end}
 registry.WorldDefinitions={regionAt=function(x,y,z)return if z< -600 then 'DesecratedMonastery' else 'Sanctuary'end,Bosses={Shen={Region='AshColosseum'}}}
+-- Anselm's lake with its switch off; test_lake_look covers the real two.
+registry.LakeLook={on=function()return false end}
+registry.LakeLight={step=function()end,edge=function()end,clear=function()end}
 -- MODULES_INSERT
 local assets=registry.PresentationAssets
 -- Exercise missing-upload fallback behavior independently of the real published registry.

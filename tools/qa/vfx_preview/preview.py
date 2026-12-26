@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 MAIN = Path(subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT, capture_output=True, text=True).stdout.strip()).parent
 CHROME = next((p for p in ("C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe") if os.path.exists(p)), None)  # cloud_job.py names its own
-DRAWN = ROOT / "work/eclipse_pictures"
+DRAWN = ROOT / "work/drawn_pictures"
 LIMIT = 300  # seconds for Chrome; cloud_job.py, without a graphics card, gives more
 
 
@@ -50,7 +50,7 @@ def textures():
         for row in json.loads(ledger.read_text(encoding="utf8")).values():
             if isinstance(row, dict) and str(row.get("file", "")).endswith(".png") and row.get("assetId") and os.path.exists(row["file"]):
                 out["rbxassetid://" + str(row["assetId"])] = Image.open(row["file"]).convert("RGBA")
-    for p in DRAWN.glob("ECLIPSE_*.png"): out[f"rbxassetid://{p.stem}"] = Image.open(p).convert("RGBA")  # drawn by tools/vfx/eclipse_pictures.py, not uploaded
+    for p in DRAWN.glob("*.png"): out[f"rbxassetid://{p.stem}"] = Image.open(p).convert("RGBA")  # drawn by tools/vfx/*_pictures.py, not uploaded
     versions = sorted(Path(os.environ["LOCALAPPDATA"], "Roblox/Versions").glob("*/content/textures/particles"))
     for p in versions[-1].glob("*_main.dds") if versions else []:
         out[f"rbxasset://textures/particles/{p.name}"] = Image.open(p).convert("RGBA")
@@ -80,6 +80,10 @@ def luau(job, src, cam="player"):
 
 
 COURT = dict(amb=[.30, .27, .36], sun=[.46, .36, .34], dir=[.5, .5, .4], fog=[.20, .17, .24], sky=[.24, .20, .30], ground=[.30, .28, .33])
+# Anselm's lake under the temple: still water of two colours, w.Workspace's PreviewWater goes from the first to the second
+LAKE = dict(amb=[.17, .21, .22], sun=[.20, .25, .31], dir=[-.25, .42, -.9], fog=[.022, .036, .04], sky=[.018, .030, .034], ground=[.1, .1, .1], night=[.004, .005, .006], water=[[.035, .075, .08], [.36, .022, .034]])
+PALE = dict(amb=[.50, .56, .50], sun=[.4, .4, .34], dir=[.3, .8, .2], fog=[.03, .06, .045], sky=[.03, .055, .04], ground=[.3, .3, .3], night=[.03, .055, .04], water=[[.05, .125, .10], [.36, .022, .034]])  # the same lake as it is today, by day (film 1121)
+NEWLAKE = {**LAKE, "amb": [.20, .235, .22], "fog": [.020, .040, .032], "sky": [.016, .032, .024], "water": [[.050, .105, .080], [.34, .028, .014]]}  # in the light the lake has with its wide ring (film of 26 Dec): green black, then deep red
 DUSK = dict(amb=[.34, .36, .44], sun=[.5, .42, .34], dir=[.5, .7, .35], fog=[.30, .32, .38], sky=[.33, .36, .43], ground=[.42, .41, .40])
 DAY = dict(amb=[.55, .57, .6], sun=[.62, .58, .5], dir=[.4, .85, .3], fog=[.68, .74, .8], sky=[.62, .72, .84], ground=[.62, .58, .5])
 NIGHT = dict(amb=[.10, .12, .18], sun=[.12, .14, .2], dir=[-.3, .8, .3], fog=[.05, .06, .09], sky=[.04, .05, .08], ground=[.36, .36, .38])
@@ -91,6 +95,10 @@ def pose(cam):
     return CAMS.get(cam) or [[float(v) for v in p.split(",")] for p in cam.split(":")]
 
 
+def room(key):  # a picture of our own that waits for its upload is drawn at full size
+    return (1024, 1024) if key.startswith("rbxassetid://") and not key[13:].isdigit() else (256, 512)
+
+
 def draw(frames, tex, env, cam, w, h):
     # A strip with no picture is a solid plank in the game. Undrawn here, it hid the swing ribbon's planks until a Studio film (24 Dec).
     tex = {**tex, "plain": Image.new("RGBA", (4, 4), "white")}
@@ -99,7 +107,7 @@ def draw(frames, tex, env, cam, w, h):
     used = {t for f in frames for k in ("beams", "ems", "trails", "gui") for t in [o["tex"] for o in f[k]] if t}
     data, missing = {}, sorted(used - set(tex))
     for key in used & set(tex):
-        im = tex[key].copy(); im.thumbnail((1024, 1024) if "ECLIPSE_" in key else (256, 512)); b = io.BytesIO(); im.save(b, "PNG")
+        im = tex[key].copy(); im.thumbnail(room(key)); b = io.BytesIO(); im.save(b, "PNG")
         data[key] = "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
     if missing: print("NO LOCAL COPY (not drawn):", missing)
     eye, look = pose(cam)
@@ -144,25 +152,33 @@ def light(images):
 def main():
     a = argparse.ArgumentParser(); a.add_argument("job"); a.add_argument("--src", default=str(ROOT)); a.add_argument("--out", default=".")
     a.add_argument("--name"); a.add_argument("--cam", default="player"); a.add_argument("--env", default="dusk"); a.add_argument("--times"); a.add_argument("--set", action="append", default=[])
-    a.add_argument("--size", default="960x540"); a.add_argument("--no-clip", action="store_true"); o = a.parse_args()
+    a.add_argument("--size", default="960x540"); a.add_argument("--no-clip", action="store_true")
+    a.add_argument("--stills", action="store_true", help="draw only --times, large, and no film: quick, but flashes are not counted"); o = a.parse_args()
     job = Path(o.job).read_text(encoding="utf8")
     job = "\n".join(f"local {k} = {v}" for k, v in (s.split("=", 1) for s in o.set)) + "\n" + job
     text = luau(job, Path(o.src), o.cam)
     frames = [json.loads(l[6:]) for l in text.splitlines() if l.startswith("FRAME ")]
     print("\n".join(l for l in text.splitlines() if not l.startswith("FRAME ")))
     w, h = map(int, o.size.split("x"))
-    images = draw(frames, textures(), {"dusk": DUSK, "day": DAY, "night": NIGHT, "grass": GRASS, "court": COURT}[o.env], o.cam, w, h)
-    n = flashes(light(images)); print(f"FLASHES {n} in the busiest second" + ("  TOO MANY, at most 3" if n > 3 else ""))
+    if o.stills:
+        keep = sorted({min(len(frames) - 1, round(float(t) * 30)) for t in o.times.split(",")})
+        for i, f in enumerate(frames): f["skip"] = i not in keep
+    images = draw(frames, textures(), {"dusk": DUSK, "day": DAY, "night": NIGHT, "grass": GRASS, "court": COURT, "lake": LAKE, "pale": PALE, "newlake": NEWLAKE}[o.env], o.cam, w, h)
+    if o.stills: print("FLASHES not counted, stills only")
+    else: n = flashes(light(images)); print(f"FLASHES {n} in the busiest second" + ("  TOO MANY, at most 3" if n > 3 else ""))
     print("BUSIEST parts %d emitters %d beams %d lights %d" % tuple(max(len(f[k]) for f in frames) for k in ("parts", "ems", "beams", "lights")))
     out = Path(o.out); out.mkdir(parents=True, exist_ok=True); name = o.name or Path(o.job).stem
     times = [float(t) for t in o.times.split(",")] if o.times else [len(images) / 30 * (i + .5) / 12 for i in range(12)]
-    cols = 4 if len(times) > 4 else len(times); tw = 480 if len(times) > 4 else 960; th = tw * h // w
+    if o.stills: times, images = [i / 30 for i in keep], dict(zip(keep, images))
+    cols = 4 if len(times) > 4 else len(times); tw = 480 if len(times) > 4 else 960
+    if o.stills: cols, tw = min(2, len(times)), w
+    th = tw * h // w
     sheet = Image.new("RGB", (cols * tw, -(-len(times) // cols) * th))
     for i, t in enumerate(times):
-        im = images[min(len(images) - 1, round(t * 30))].resize((tw, th), Image.LANCZOS); ImageDraw.Draw(im).text((6, 4), f"{t:.2f}s", fill="white")
+        im = images[round(t * 30) if o.stills else min(len(images) - 1, round(t * 30))].resize((tw, th), Image.LANCZOS); ImageDraw.Draw(im).text((6, 4), f"{t:.2f}s", fill="white")
         sheet.paste(im, (i % cols * tw, i // cols * th))
     sheet.save(out / f"{name}.jpg", quality=90)
-    if not o.no_clip:
+    if not (o.no_clip or o.stills):
         p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", "30", "-i", "-", "-pix_fmt", "yuv420p", "-crf", "20", str(out / f"{name}.mp4")], stdin=subprocess.PIPE)
         p.communicate(b"".join(im.tobytes() for im in images))
     print("WROTE", out / f"{name}.jpg")

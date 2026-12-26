@@ -13,6 +13,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Schema = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath").Shared.CostumeSchema)
 local Rigs = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath").Shared.BossRigs)
 local Pbr = require(script.Parent.PbrAssets)
+local Scenes = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath").Shared.AnselmScenes)
 local Bodies = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath").Shared.BossBodies)
 
 local Skin = {}
@@ -110,6 +111,8 @@ local function bindClone(actor: Model, template: Model): (Model?, string?, boole
 	for _, part in model:GetDescendants() do
 		if not part:IsA("BasePart") then continue end
 		if part:GetAttribute("AsuraRole") == "Glow" then part.CastShadow = false end
+		-- three beads float round the head of his sculpted second form; since the change tears his rosary (AnselmScenes) he wears none
+		if string.find(part.Name, "^Shen2_Bead%d") and Scenes.on("Change") then part.Transparency, part.CastShadow = 1, false end
 		part.Anchored, part.Massless, part.CanCollide, part.CanQuery, part.CanTouch = false, true, false, false, false
 		if not part:IsA("MeshPart") then continue end
 		local sided = DOUBLE_SIDED[template.Name]

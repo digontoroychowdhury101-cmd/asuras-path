@@ -4,6 +4,7 @@
 -- Behind Workspace attribute AsuraNewHitLooks (off): SanguineCombat, SanguineMagic, GameFeelController, BossEffects,
 -- MovementEffects, EnemyDissolve, MasteryEffects and ShenPresentation draw today's looks until it is set. Looks only: every place, moment and strength comes from the same events as before.
 -- Creator's rule: no rigid shapes. Each of these leans one way, and nothing in it is the same size or evenly spaced.
+local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference)
@@ -11,6 +12,8 @@ local Kit = require(script.Parent.SkillKit)
 local Fx = require(script.Parent.SpellFx)
 local Impacts = require(script.Parent.BossImpacts)
 local Ground = require(script.Parent.GroundWarning)
+local Surfaces = require(script.Parent.CombatSurfaces)
+local Sparks = require(script.Parent.SteelSparks)
 local Hits = {}
 
 local rgb, range, seq, TEX, UP = Color3.fromRGB, NumberRange.new, Fx.seq, Fx.TEX, Vector3.yAxis
@@ -18,13 +21,24 @@ local ALONG = Enum.ParticleOrientation.VelocityParallel
 local BONE, GOLD, EMBER = rgb(255, 240, 216), rgb(236, 176, 84), rgb(214, 96, 36)
 local CRIMSON, COBALT = rgb(196, 30, 40), rgb(92, 146, 222)
 local ASH, DUST, SOOT = rgb(36, 34, 38), rgb(118, 104, 90), rgb(70, 66, 70)
+local WARM = rgb(255, 190, 112) -- the light of steel on steel
 local HOT, DULL = rgb(255, 214, 172), rgb(142, 66, 26) -- torn light where a blow goes in: pale, and an ember's red-brown round it
 
 -- `whose`: the boss behind a blow, if one is. With his own new warnings on, his blow breaks the ground the new way too: no hoop under it.
 function Hits.on(whose: any?): boolean
 	if Workspace:GetAttribute("AsuraNewHitLooks") == true then return true end
 	local who = if whose and whose.Model then whose.Model:GetAttribute("AsuraEncounter") else nil
-	return type(who) == "string" and Ground.on(who)
+	return type(who) == "string" and Ground.on(who, whose.Model:GetAttribute("AsuraBossPhase"))
+end
+
+-- Whether a parry of this foe's blow has the new fire: with the new looks every one, and with AsuraBladesMeet (ParryClash) Anselm's in his first form.
+function Hits.parries(foe: Model?): boolean
+	return Hits.on() or (foe ~= nil and Workspace:GetAttribute("AsuraBladesMeet") == true and foe:GetAttribute("AsuraEncounter") == "GrandmasterShen" and foe:GetAttribute("AsuraBossPhase") ~= 2)
+end
+
+-- Whether a blow of this fighter lights the body it lands on: with the new looks every one, and with AsuraNewSwingLooks naming him, his.
+function Hits.strikes(from: Model?): boolean
+	return Hits.on() or (from ~= nil and type(Workspace:GetAttribute("AsuraNewSwingLooks")) == "string" and Ground.named("AsuraNewSwingLooks", from:GetAttribute("AsuraEncounter"), from:GetAttribute("AsuraBossPhase")))
 end
 
 local function between(a: number, b: number): number return a + (b - a) * math.random() end
@@ -60,6 +74,94 @@ local function gash(cast: any, h: Instance, at: Vector3, way: Vector3, bow: Vect
 			s.Beam.Width0, s.Beam.Width1 = wide * (layer[3] :: number) * 0.12, wide * (layer[3] :: number) * (1 - k * 0.8)
 			Fx.show(s, (layer[4] :: number) * (1 - k * k), 1, 0.9)
 		end)
+	end
+end
+
+-- The light of the contact itself: a torn throw of fire along `way`, heavier on one side. White only at its heart, no bigger than a fist,
+-- and for two pictures; then it is torn open from its middle, and gone in `seconds`. It turns its face to the lens, so a blow away from the
+-- camera is as clear as one across it. False without its pictures (tools/vfx/contact_pictures.py).
+Hits.Flares = { "C", "F" }
+local function flare(cast: any, h: Instance, looks: { string }, at: Vector3, way: Vector3, long: number, color: Color3, seconds: number): boolean
+	local name, ready = looks[math.random(#looks)], true
+	for n = 1, 3 do ready = Fx.arrived(`rbxassetid://FLARE_{name}_{n}`) and ready end
+	local camera = Workspace.CurrentCamera
+	if not ready or not camera then return false end
+	local look = camera.CFrame.LookVector
+	local along = way - look * way:Dot(look)
+	along = if along.Magnitude > 0.2 then along.Unit else camera.CFrame.UpVector
+	for n = 1, 3 do
+		local s = Fx.strip(h, "Flare", `rbxassetid://FLARE_{name}_{n}`, ColorSequence.new(color), { ZOffset = 0.8 - n * 0.1 })
+		s.Beam.Brightness = Comfort.flash(3.4 - n * 0.6)
+		local from, to = (n - 1) * 0.24, 0.3 + (n - 1) * 0.35
+		Fx.drive(cast, seconds, function(k)
+			local size = long * (0.9 + 0.35 * k)
+			Fx.span(s, at - along * size * 0.36, at + along * size * 0.64, size, size)
+			s.Beam.Transparency = NumberSequence.new(1 - math.clamp(math.min((k - from) * 12 + (if n == 1 then 1 else 0), (to - k) * 7), 0, 1))
+		end)
+	end
+	return true
+end
+
+-- Steel that meets steel, in three flat pictures (tools/vfx/parry_pictures.py). A torn fan along `way` for four pictures of a thirtieth, white only in
+-- the first two and no bigger than a fist, and the lake throws it back in broken gold towards the lens for as long as it burns and a breath more. `floor`: the height of
+-- the ground, if there is any; `wet`: it is water. False without the fan's picture, else also the way the fan leans.
+local MEET = { FAN_R = "rbxassetid://PARRY_FAN_R", FAN_L = "rbxassetid://PARRY_FAN_L", LAKE_1 = "rbxassetid://PARRY_LAKE_1", LAKE_2 = "rbxassetid://PARRY_LAKE_2" }
+local function meet(cast: any, at: Vector3, way: Vector3, floor: number?, wet: boolean): (boolean, Vector3)
+	local ready = {}
+	for name, id in MEET do ready[name] = Fx.arrived(id) end
+	local camera = Workspace.CurrentCamera
+	if not camera then return false, way end
+	local eye, right, up = camera.CFrame.Position, camera.CFrame.RightVector, camera.CFrame.UpVector
+	local x, y = way:Dot(right), way:Dot(up)
+	local lean = if x * x + y * y > 0.04 then math.deg(math.atan2(x, y)) else 0 -- how far the slide leans over on the screen, clockwise from upright
+	local side = if lean < 0 then "L" else "R" -- the sparks fall to the side the slide leans to
+	if not ready["FAN_" .. side] or not Comfort.mayFlash() then return false, way end
+	local size = 15 * between(0.94, 1.06)
+	-- the further it leans the deeper its lower sparks hang, and the ground would cut them off in a level line: it leans as far as its height allows
+	local most = if floor then math.clamp(((at.Y - floor) / size - 0.12) / 0.0034, 15, 90) else 90
+	lean = math.clamp(lean, -most, most)
+	-- it faces the lens and is turned by hand, counter-clockwise: laid along its flight the engine mirrors a picture. The slide runs up it; the blades
+	-- touch 30 parts of 100 up and 40 in from the side the sparks leave
+	local c, s = math.cos(math.rad(lean)), math.sin(math.rad(lean))
+	local along, across = up * c + right * s, (right * c - up * s) * (if side == "L" then -1 else 1)
+	Fx.burst(Fx.holder(cast, "Fan", at + (along * 0.2 + across * 0.1) * size), 1, { Texture = MEET["FAN_" .. side], FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+		Speed = range(0), Rotation = range(-lean), Lifetime = range(4 / 30), Size = NumberSequence.new(size / 2), Brightness = 1.4, ZOffset = 0.8 })
+	if (at - eye).Magnitude < 40 and not Comfort.reducedFlashes() then -- what lies further off sinks a little while it burns
+		local dim = Instance.new("ColorCorrectionEffect")
+		dim.Name, dim.Contrast, dim.Parent = "ParryDim", 0.12, Lighting
+		Kit.add(cast.Trove, dim)
+		Kit.after(cast.Trove, 0.1, function() Kit.tween(cast.Trove, dim, 0.25, { Contrast = 0 }) end)
+	end
+	if not (floor and wet) then return true, along end
+	local foot = Vector3.new(at.X, floor, at.Z)
+	local near = Fx.flatUnit(eye - foot, Vector3.zAxis)
+	if ready.LAKE_1 and ready.LAKE_2 then
+		local bed = Fx.holder(cast, "Lake", foot) -- a strip needs a part to hang on: in a folder it is never drawn
+		for n = 1, 2 do -- the second is later and narrower: the waves have moved
+			local s = Fx.strip(bed, "LakeLight", MEET["LAKE_" .. n], ColorSequence.new(Color3.new(1, 1, 1)), { FaceCamera = false })
+			Fx.bend(s, foot - near * 5, foot + near * 15, near, near, UP, 0)
+			s.Beam.Width0, s.Beam.Width1, s.Beam.Brightness = 16, 16, Comfort.flash(1.2)
+			Fx.drive(cast, 0.25, function(k) -- dark by then: gold that stays on the water would be read as the sign of his next blow (GroundWarning.vow)
+				local t = k * 0.25
+				local o = if n == 1 then 1 - (t - 0.05) / 0.09 else math.min((t - 0.03) / 0.07, 1 - (t - 0.1) / 0.13)
+				s.Beam.Transparency = NumberSequence.new(1 - math.clamp(o, 0, 1))
+			end)
+		end
+	end
+	return true, along
+end
+
+-- What the fan leaves: thin, uneven, few. The first throw goes on `along` it and is out before 0.2 s are over: until then it may cross him. The second is shaken off
+-- the blades and falls, on the side of the sword hand, where it is clear of his face, chest and feet when those 0.2 s are over (in film three a
+-- glowing lump hung at his face for 0.3 s, and thrown high after the fan the last sparks were a cluster in the sky that belonged to nothing).
+-- Each throw: how many, slowest and fastest, shortest and longest life, how far they stray, how big, whether it falls. No round ones: they were small lamps hanging in the air.
+local COALS = { { 12, 20, 90, 0.07, 0.19, 16, 0.26, false }, { 12, 14, 32, 0.26, 0.5, 18, 0.34, true } }
+local function coals(cast: any, at: Vector3, along: Vector3, side: Vector3)
+	for _, c in COALS do
+		Fx.burst(Fx.holder(cast, "Coals", at, if c[8] then (side + UP * 0.5).Unit else along), c[1], { Texture = TEX.Spark, Orientation = ALONG, Rotation = range(0), Squash = NumberSequence.new(0.8),
+			Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(255, 216, 150)), ColorSequenceKeypoint.new(0.45, rgb(255, 150, 58)), ColorSequenceKeypoint.new(1, rgb(150, 62, 22)) }),
+			Size = seq({ { 0, c[7], c[7] * 0.6 }, { 0.6, c[7] * 0.8, c[7] * 0.5 }, { 1, 0.05, 0.025 } }), Transparency = seq({ { 0, 0 }, { 0.75, 0.1 }, { 1, 1 } }), Brightness = 3,
+			Lifetime = range(c[4], c[5]), Speed = range(c[2], c[3]), Drag = 1.2, SpreadAngle = Vector2.new(c[6], c[6]), Acceleration = Vector3.new(0, -60, 0) })
 	end
 end
 
@@ -176,6 +278,11 @@ function Hits.hit(ctx: any, at: Vector3, direction: Vector3, heavy: boolean, blo
 	local forward, turn = flat(direction), either()
 	if move and not blocked then
 		heavy = heavy or move.Kind == "Heavy" or move.Kind == "WeaponArt" or move.Kind == "RunningAttack"
+	end
+	if not blocked then -- every blow that lands, thrusts and blunt ones too, lights him, the ground and whoever struck it
+		Fx.glow(cast, Fx.holder(cast, "Lit", at - forward * 1.3, forward), EMBER, 16, if heavy then 3 else 2.2, 0.02, if heavy then 0.2 else 0.12) -- at 6 and more his white hair and the blades were gone in the glare (film 821)
+	end
+	if move and not blocked then
 		if move.DamageType == "Pierce" then return pierced(cast, at, forward, heavy) end
 		if move.DamageType == "Blunt" then return crushed(cast, at, forward, heavy) end
 	end
@@ -197,6 +304,7 @@ function Hits.hit(ctx: any, at: Vector3, direction: Vector3, heavy: boolean, blo
 		return
 	end
 	local out = Fx.holder(cast, "Cut", at, (forward * 0.6 + way + UP * 0.25).Unit)
+	flare(cast, out, Hits.Flares, at - forward * 0.6, way, if heavy then 4.2 else 3, rgb(255, 150, 74), if heavy then 0.16 else 0.11)
 	gash(cast, out, at, way, bow, if heavy then 5.6 else 2.9, if heavy then 1.3 else 0.7, DULL, HOT, if heavy then 0.2 else 0.13)
 	husk(out, if heavy then 22 else 9, if heavy then 34 else 22, 21, if heavy then 1.7 else 1.15)
 	husk(Fx.holder(cast, "Back", at, (UP * 0.8 - way * 0.7 + forward * 0.3).Unit), if heavy then 7 else 3, 15, 36, 0.9)
@@ -235,28 +343,51 @@ function Hits.deathblow(ctx: any, at: Vector3, direction: Vector3)
 	Fx.glow(cast, h, EMBER, 17, 1.5, 0.34, 0.7) -- the dust at his feet is Player feel's (CombatFeedback, GroundFx.kick)
 end
 
--- A perfect parry: his steel thrown up and away, theirs broken off short across it, and the air split open on that side.
-function Hits.parry(ctx: any, at: Vector3, direction: Vector3)
+-- Fetches the parry's pictures ahead, so the first one of a fight already has them. True once all are there.
+function Hits.ready(): boolean
+	local all = true
+	for _, id in MEET do all = Fx.arrived(id) and all end
+	return all
+end
+
+-- A perfect parry: steel meets steel and holds. A white point no bigger than a fist for two pictures, then warm light from it and from behind the
+-- foe, so both bodies and both blades stand with a gold edge and every face can be read; sparks along the way the blades slide, and a little gold leaf
+-- that stays a moment. No arc, no bolt, no long smear: they lay level across the picture and hid the blades (film 821, 26 Dec 2026).
+-- `direction`: the whole way from who parried to whose blow it was. `slide`: how the blades slide, where that is known.
+local MEETS = 3.4 -- how far before who parries the blades cross: 3.3 to 3.9 in 49 recorded parries
+function Hits.parry(ctx: any, at: Vector3, direction: Vector3, slide: Vector3?)
 	local group = ctx:Group("ParryLook", 1)
 	if not group then return end
 	local cast = casting(group, 0.95)
-	local forward, turn = flat(direction), either()
-	local side = forward:Cross(UP) * turn
-	local thrown = (side * 0.85 + UP + forward * 0.15).Unit
-	local broken = (UP * 0.5 - side + forward * 0.2).Unit
-	local toward = (thrown:Cross(forward)).Unit
-	local h = Fx.holder(cast, "Clash", at, thrown)
-	gash(cast, h, at, thrown, toward, 10.5, 1.7, GOLD, BONE, 0.32)
-	gash(cast, h, at + forward * 0.3, broken, (toward - broken * toward:Dot(broken)).Unit, 5, 0.8, COBALT, rgb(226, 238, 255), 0.24)
-	-- the split air: broken arcs on the thrown side only, each its own reach, width and speed
-	local across = (forward:Cross(thrown)).Unit
-	tornAir(cast, h, at, thrown, across, { { -38, 52, 5.6, 0.9 }, { 30, 34, 4.2, 0.45 }, { -72, 24, 3.4, 0.6 }, { 8, 78, 7.2, 0.35 } }, { BONE, COBALT, BONE, BONE }, { GOLD, GOLD, CRIMSON, GOLD })
-	slivers(h, 30, BONE, GOLD, 62, 27, 1.25)
-	slivers(Fx.holder(cast, "Recoil", at, broken), 9, rgb(226, 238, 255), COBALT, 30, 34, 0.7)
-	crackle(cast, h, at, at + (thrown + side * 0.9).Unit * 6.4, 1.9, GOLD, 0.2)
-	crackle(cast, h, at, at + (side * 1.2 - UP * 0.5).Unit * 3.6, 1.1, CRIMSON, 0.27)
-	Fx.burst(h, 1, { Texture = TEX.Burst, Color = ColorSequence.new(BONE, GOLD), Size = seq({ { 0, 1.6 }, { 0.4, 3.4 }, { 1, 4 } }), Lifetime = range(0.16), Speed = range(0), Transparency = seq({ { 0, 0.2 }, { 0.5, 0.5 }, { 1, 1 } }), ZOffset = 1 })
-	breath(h, 6, DUST, 4.6, 22, 32, 0.32)
+	local forward = flat(direction)
+	local side = forward:Cross(UP)
+	local loose = side * either()
+	local way = slide or (loose * 0.9 + UP * 0.6 - forward * 0.15).Unit
+	local h = Fx.holder(cast, "Clash", at, way)
+	local under = Surfaces.ground(group, at)
+	local wet = under ~= nil and (under.Material == Enum.Material.Water or under.Instance:GetAttribute("AsuraStepSurface") == "Water")
+	local drawn, along = meet(cast, at, way, if under then under.Position.Y + 0.12 else nil, wet)
+	if not drawn then Sparks.core(h, at, way) end
+	-- One lamp between the blades that ends at his face, one behind him that draws his edge. Both leave his
+	-- face its own shading: in film 1257 the second stood beside him and burnt hair, face and robe white. Both are out with the fire.
+	local reach = Vector3.new(direction.X, 0, direction.Z)
+	Fx.glow(cast, h, WARM, math.clamp((reach.Magnitude - MEETS) * 1.2, 2.5, 9), 2.6, 0.02, 0.2)
+	local crossed = math.clamp((reach.Magnitude - 5) * 0.65, 0, 4) -- the closer they stand, the nearer to who parries the blades cross (Player feel, 268 cases of his five blows)
+	Fx.glow(cast, Fx.holder(cast, "Edge", at + reach + forward * (4 - crossed) + UP * 0.6), WARM, 7.5, 1.6, 0.03, 0.2)
+	if drawn then coals(cast, at, along, side); return end
+	Sparks.throw(at, way, 64, 72, 1.4, if under then under.Position.Y + 0.04 else at.Y - 20, wet)
+	if wet and under then -- the shock goes through both and out at their feet: two torn throws of water, one heavier than the other, never a ring
+		for n = -1, 1, 2 do
+			local from = Vector3.new(at.X, under.Position.Y + 0.1, at.Z) + forward * 3 * n + loose * 0.8 * n
+			Fx.burst(Fx.holder(cast, "Kick", from, (forward * n * 0.8 + UP * 1.1 + loose * 0.5).Unit), if n > 0 then 26 else 15, { Texture = TEX.Streak, Color = ColorSequence.new(rgb(214, 228, 230)), LightEmission = 0.45, LightInfluence = 0.35,
+				Orientation = Enum.ParticleOrientation.VelocityParallel, Size = seq({ { 0, 0.7, 0.35 }, { 0.5, 0.55, 0.3 }, { 1, 0.15 } }), Squash = NumberSequence.new(0.5), Transparency = seq({ { 0, 0.15 }, { 0.6, 0.4 }, { 1, 1 } }),
+				Lifetime = range(0.25, 0.6), Speed = if n > 0 then range(9, 27) else range(6, 19), Acceleration = Vector3.new(0, -58, 0), SpreadAngle = Vector2.new(30, 22) })
+		end
+	end
+	-- gold leaf shaken off the steel, slower than any spark: it turns, catches the light and is what stays a moment
+	Fx.burst(Fx.holder(cast, "Leaf", at, (way + UP * 0.5).Unit), 9, { Texture = TEX.Burst, Color = ColorSequence.new(rgb(255, 206, 122), DULL), LightEmission = 0.7, LightInfluence = 0.2,
+		Size = seq({ { 0, 0.2, 0.1 }, { 0.2, 0.65, 0.32 }, { 1, 0.25, 0.12 } }), Squash = NumberSequence.new(1.1), Transparency = seq({ { 0, 0 }, { 0.65, 0.2 }, { 1, 1 } }),
+		Lifetime = range(0.4, 0.9), Speed = range(4, 17), Drag = 4.2, SpreadAngle = Vector2.new(48, 48), RotSpeed = range(-420, 420), Acceleration = Vector3.new(0, -7, 0) })
 end
 
 -- Impact frames (decided 24 Dec 2026): for the few pictures in which a great blow lands the world is

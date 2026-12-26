@@ -116,6 +116,7 @@ def main() -> int:
             raise SystemExit('hash failed: ' + text)
         remote = json.loads(text)
         pending = [(trail, cls, src) for trail, (cls, src) in scripts().items() if remote.get('.'.join(trail)) != digest(src)]
+        pending.sort(key=lambda p: '.'.join(p[0]) in remote)  # new ones first: no script is ever there before the module it requires
         print(f'{len(pending)} scripts differ:', ', '.join(t[-1] for t, _, _ in pending))
         if '--dry-run' in sys.argv:
             return 0

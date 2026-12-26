@@ -35,8 +35,11 @@ local function Engine(side, switches, lines)
 	local function broken(line, why) line.State, line.Said = "BROKEN", why end
 	for _, line in lines do
 		line.N, line.Cost, line.Said = 0, 0, ""
-		local ok, run = pcall(line.Make, E)
-		if ok and type(run) == "function" then line.Run = run else broken(line, "its first part: " .. tostring(run)) end
+		local ok, run, till = nil, nil, os.clock() + 5
+		task.spawn(function() ok, run = pcall(line.Make, E) end)
+		while ok == nil and os.clock() < till do task.wait(0.1) end -- one that waits for something that never comes stops itself, not everybody
+		if ok == nil then broken(line, "its first part still waits after 5 s")
+		elseif ok and type(run) == "function" then line.Run = run else broken(line, "its first part: " .. tostring(run)) end
 	end
 	local function ask(line)
 		local began, thread = os.clock(), coroutine.create(line.Run)
@@ -63,8 +66,10 @@ local function Engine(side, switches, lines)
 	end
 	workspace:GetAttributeChangedSignal("EnginePhase"):Connect(function() E.Phase, E.Since = workspace:GetAttribute("EnginePhase") or "", os.clock(); write() end)
 	if side == "Server" then
-		workspace:GetAttributeChangedSignal("EngineGo"):Connect(function() -- half his life is gone: his second form
-			if workspace:GetAttribute("EngineGo") ~= "half" or not E.foe then return end
+		workspace:GetAttributeChangedSignal("EngineGo"):Connect(function()
+			if workspace:GetAttribute("EngineGo") == "beads" then workspace:SetAttribute("AnselmHold", 0.64) end -- under two thirds of his life he clicks four beads, not two
+			if workspace:GetAttribute("EngineGo") ~= "half" or not E.foe then return end -- half his life is gone: his second form
+			workspace:SetAttribute("AnselmHold", nil)
 			workspace:SetAttribute("AnselmTurn", true) -- the pilot stops healing him
 			E.foe.Fighter.ActiveHP = E.foe.Fighter.MaxHP * 0.49
 		end)

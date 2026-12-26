@@ -127,4 +127,15 @@ function UiKit.button(parent: Instance, text: string, variant: Variant, onActiva
 	return button
 end
 
+-- The words of a scene stand at its foot on a shade that rises out of nothing; grass, light and a pale robe swallowed them (films 730, 1127).
+function UiKit.shade(layer: Instance): Frame
+	local shade = Instance.new("Frame")
+	shade.Name, shade.AnchorPoint, shade.Position, shade.Size, shade.ZIndex = "OathShade", Vector2.new(0, 1), UDim2.fromScale(0, 1), UDim2.fromScale(1, 0.42), 0
+	shade.BackgroundColor3, shade.BorderSizePixel = Color3.new(0, 0, 0), 0
+	local rise = Instance.new("UIGradient")
+	rise.Rotation, rise.Transparency = 90, NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.45), NumberSequenceKeypoint.new(1, 0.2) })
+	rise.Parent, shade.Parent = shade, layer
+	return shade
+end
+
 return table.freeze(UiKit)

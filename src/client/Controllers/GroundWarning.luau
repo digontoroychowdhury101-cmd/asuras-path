@@ -51,18 +51,22 @@ LOOKS.Water = { Wet = true, Edge = rgb(196, 210, 208), Body = rgb(74, 92, 90), B
 -- shadow is the safe place (outputs/concepts/effects/ECLIPSE_AND_HEM.md).
 LOOKS.Eclipse = { Lit = true, Edge = Fx.ECLIPSE.Gold, Body = Fx.ECLIPSE.Plum, Blot = TEX.Smoke, Tone = Fx.ECLIPSE.Night, Size = 1, Fill = 0.38, Glow = Fx.ECLIPSE.Burnt,
 	Clears = 1.2 } -- seconds: the dark thins out slowly, or the floor flashes back to bright; the gold goes in FADE, for it says danger
--- Anselm's blade. Six vows, not one of them his: six embers stand round the edge of his cut, and no seventh (docs/canon/BOSS_SHEETS.md).
-local VOWS: Look = table.clone(STAIN)
-VOWS.Six = true
+-- Anselm's blade: gold light torn into his dark lake, one gold in both his forms, for on the red water of the second a red mark keeps only half its contrast.
+-- Six vows, not one of them his: six embers stand round the edge of his cut, and no seventh (docs/canon/BOSS_SHEETS.md).
+local VOWS: Look = { Lit = true, Six = true, Heat = rgb(238, 168, 66), Edge = rgb(255, 202, 104), Body = rgb(38, 34, 30), Blot = TEX.Smoke, Tone = rgb(12, 14, 17), Size = 1, Fill = 0.38 }
 -- Drust's ice in his second form: embers under dark ash, never a red floor. Before that it is Frost.
 local ICE: Look = { Heat = rgb(222, 88, 60), Edge = rgb(214, 48, 40), Body = rgb(46, 38, 42), Blot = TEX.Crack, Tone = rgb(22, 16, 20), Size = 2, Fill = 0.3, Glow = rgb(255, 62, 40) }
 
 -- The switch is true for every boss, or it names those that have it, so one can be shown and released alone: "SovereignWu,AzureWyrm".
--- `who`: the boss who asks (his model's AsuraEncounter).
-function Ground.on(who: string?): boolean
-	local set = Workspace:GetAttribute("AsuraNewWarnings")
-	return set == true or (type(set) == "string" and who ~= nil and string.find("," .. set .. ",", "," .. who .. ",", 1, true) ~= nil)
+-- `who`: the boss who asks (his model's AsuraEncounter), `form`: the form he is in (AsuraBossPhase).
+local FORMS = { GrandmasterShen = 1 } -- named by a switch, he has the new look up to this form: Anselm's second one keeps today's until its own turn
+-- A switch on Workspace is true for everybody, or names the foes that have the new look ("GrandmasterShen,WuTheUndying").
+function Ground.named(switch: string, who: string?, form: number?): boolean
+	local set = Workspace:GetAttribute(switch)
+	if set == true then return true end
+	return type(set) == "string" and who ~= nil and string.find("," .. set .. ",", "," .. who .. ",", 1, true) ~= nil and (form or 1) <= (FORMS[who] or math.huge)
 end
+function Ground.on(who: string?, form: number?): boolean return Ground.named("AsuraNewWarnings", who, form) end
 
 local function smooth(x: number): number
 	local k = math.clamp(x, 0, 1)
@@ -150,6 +154,217 @@ local function upheave(at: CFrame, radius: number, look: Look, track: (Part) -> 
 	if task then task.delay(0.7, function() root:Destroy() end) end -- absent in the offline suites
 end
 
+-- How far the floor lies under a place. Whoever stands there is no floor.
+local function drop(root: Part, w: Vector3): number
+	local hit = Surfaces.ground(root, w + Vector3.yAxis * 2)
+	local body = if hit and hit.Instance then hit.Instance:FindFirstAncestorOfClass("Model") else nil
+	if body and (body:FindFirstChildOfClass("Humanoid") or body:FindFirstChildOfClass("AnimationController")) then hit = nil end
+	return if hit and math.abs(hit.Position.Y - w.Y) < 5 then hit.Position.Y - w.Y else 0
+end
+
+-- Anselm's cut, sweep or grab: gold light broken on the lake over exactly the ground it strikes, one painted sheet for each arc
+-- (tools/vfx/vow_pictures.py). It stands at its full size from the first picture; a wave of light runs through it from him to the
+-- reach and is there as the blow lands. Drawn from strips and patches it was a gold rug with an outline (26 Dec 2026).
+local VOW_ROUND, VOW_DEEP = 2, 576 / 1024 -- studs its picture runs past the reach, 1.5 of them lit: who misjudges the edge is safe, not hit; its height over its width
+local VOW_LATE = Color3.fromRGB(255, 206, 168) -- as the blow comes the gold grows denser and redder, never whiter: bright yellow is the parry's
+local VOW_GLOW = 0.2 -- it covers the water more than it adds to it: added to the red lake gold turns orange, and orange on red is lava. Between its waves the dark water stays
+local VOW_LIKE: { [any]: number } = { [80] = 90, [120] = 130, [160] = 170, [180] = 170 } -- shapes near enough to share a picture: at their reach the sides lie less than a stud apart
+local function vowSheets(arc: number | string): { string }?
+	local shape, list, all = VOW_LIKE[arc] or arc, { "WEB_1", "WEB_2" }, true
+	for n, part in list do
+		list[n] = `rbxassetid://VOW_{shape}_{part}`
+		all = Fx.arrived(list[n]) and all
+	end
+	return if all then list else nil
+end
+local SPLIT = { "rbxassetid://VOW_SPLIT_1", "rbxassetid://VOW_SPLIT_2", "rbxassetid://VOW_SPLIT_3", "rbxassetid://VOW_SPLIT_4" } -- water thrown up, simulated: one splash at four moments
+-- Fetches them ahead, so the first blow of his fight already has them. True once all are there.
+local VOW_ARCS: { number | string } = { 40, 60, 90, 130, 140, 170, 300, 360, "FURROW" } -- the shapes that have a picture (tools/vfx/vow_pictures.py, REACH)
+function Ground.ready(): boolean
+	local all = true
+	for _, arc in VOW_ARCS do all = vowSheets(arc) ~= nil and all end
+	for _, id in SPLIT do all = Fx.arrived(id) and all end
+	return all
+end
+-- A furrow of the split lake: a strip from where `at` stands to `Long` studs before it, whose middle is pulled this many studs to the right a third and two thirds of the way along.
+type Furrow = { Long: number, First: number, Second: number, Flip: boolean }
+local FURROW, PAST = 16, 2 -- studs: how wide its picture is, twice the furrow; how far it runs past either end
+local vows: { [any]: { Root: Part, Impact: number, Goes: any? } } = setmetatable({}, { __mode = "k" }) :: any -- the last one of each fighter
+local KEEPS = 14 -- how fast the light closes on where it belongs, shares a second: it slides and never jumps
+-- `goes`: the cue of a cut before which he steps and turns (`moves`). The light then lies where he will stand (`lx`, `lz`; without them where he stands) and turns with him.
+-- He himself stops turning 0.2 s before the blow (BossAttackService.LOCKED), and so does the light.
+local function vow(entity: any, at: CFrame, radius: number, arc: number, sheets: { string }, look: Look, impact: number, track: (Part) -> (), lane: Furrow?, goes: any?)
+	local start = Workspace:GetServerTimeNow()
+	local before = vows[entity]
+	if before and before.Goes and goes and before.Impact > start + 0.1 and before.Goes.move == goes.move and before.Goes.pulse == goes.pulse then before.Goes = goes; return end -- the same cut told again: it slides there
+	if before and before.Impact < start + 0.1 then before.Root:Destroy() end -- the next blow of a move is warned as this one lands, on the same ground 0.4 s later: two lights there are one that never ends
+	local total = math.max(impact - start, 0.1)
+	local root = carrier(at)
+	root.Parent = Workspace.CurrentCamera
+	track(root)
+	local mine = { Root = root, Impact = impact, Goes = goes }
+	vows[entity] = mine
+	local everywhere, wide, floor = arc > 180, if lane then FURROW else 2 * (radius + VOW_ROUND), drop(root, at * Vector3.new(0, 0, -radius * 0.6))
+	local far = if lane then lane.Long else wide / 2 -- the picture's last row and its first, studs before him
+	local near = if lane then 0 else far - wide * (if everywhere then 1 else VOW_DEEP) -- where the blow reaches behind him it is square
+	local function sheet(n: number, picture: string, color: Color3, light: number): Beam
+		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+		for i, h in { a, b } do
+			h.CFrame = CFrame.fromMatrix(Vector3.new(0, floor + n * 0.02, if i == 1 then -far else -near), Vector3.zAxis, if lane and lane.Flip then -Vector3.xAxis else Vector3.xAxis)
+			h.Parent = root
+		end
+		local beam = strip(root, "Vow", a, b, picture, color, light, wide, wide, 0)
+		if lane then -- it bends the way the furrow does
+			for i, h in { a, b } do
+				local along = if i == 1 then Vector3.new(lane.Second, 0, far / 3) else Vector3.new(-lane.First, 0, far / 3)
+				local aside = Vector3.yAxis:Cross(along).Unit
+				h.CFrame = CFrame.fromMatrix(h.Position, along.Unit, if lane.Flip then -aside else aside)
+				if i == 1 then beam.CurveSize0 = along.Magnitude else beam.CurveSize1 = along.Magnitude end
+			end
+			beam.Segments = 24
+		end
+		return beam
+	end
+	local white = Color3.new(1, 1, 1)
+	local web, other = sheet(1, sheets[1], white, VOW_GLOW), sheet(2, sheets[2], white, VOW_GLOW) -- the same waves a moment later: the two take turns, and the water moves
+	local lamp = Instance.new("PointLight") -- it lights his legs and his blade from below
+	local under = Instance.new("Attachment")
+	under.Position, under.Parent = Vector3.new(0, floor + 1.5, if lane then -6 else -radius * 0.55), root
+	lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows, lamp.Parent = look.Heat or look.Edge, if lane then 20 else radius * 1.2, 0, false, under
+	local link: RBXScriptConnection
+	local last = start
+	local function update()
+		local now = Workspace:GetServerTimeNow()
+		local left = impact - now
+		if left <= -FADE or not root.Parent then
+			link:Disconnect()
+			root:Destroy()
+			return
+		end
+		local cue, him = mine.Goes, if entity then entity.Root else nil
+		if cue and him and him.Parent and left > 0 then
+			local stands = if cue.lx and cue.lz then Vector3.new(cue.lx, 0, cue.lz) else him.Position
+			local place = Vector3.new(stands.X, root.Position.Y, stands.Z)
+			local ahead = Fx.flatUnit(him.CFrame.LookVector, root.CFrame.LookVector) * (if cue.back then -1 else 1)
+			root.CFrame = root.CFrame:Lerp(CFrame.lookAt(place, place + ahead), 1 - math.exp(-KEEPS * math.max(now - last, 0)))
+		end
+		last = now
+		local shown = (0.6 + 0.4 * smooth((now - start) / math.min(0.25, total / 4))) * (if left < 0 then smooth(1 + left / FADE) else 1)
+		local late = Comfort.flash(smooth(1 - math.max(left, 0) / LATE))
+		local front = smooth(1 - (left - 0.1) / total)
+		local wave = math.max(0.98 - 1.1 * front, 0.02) -- where it has come to: 0 is the reach, 1 is him
+		local function burn(s: Beam, o: number, least: number)
+			o *= shown
+			s.Transparency = if everywhere then NumberSequence.new(1 - o * (least + (1 - least) * front)) else seq({ { 0, 1 - o * least }, { math.max(wave - 0.22, 0.001), 1 - o * least }, { wave, 1 - o }, { 1, 1 - o } }) -- a leap comes down everywhere at once
+		end
+		local turn = 0.5 + 0.5 * math.sin(now * 6)
+		burn(web, 0.68 + 0.22 * turn + 0.1 * late, 0.9)
+		burn(other, 0.5 - 0.18 * turn + 0.4 * late, 0.8)
+		lamp.Brightness = shown * (0.5 + 1.1 * late)
+		for _, s in { web, other } do s.Color = ColorSequence.new(white:Lerp(VOW_LATE, late)) end
+	end
+	link = RunService.Heartbeat:Connect(update)
+	update()
+end
+
+-- Torn water stands up out of the lake and falls back into it: each jet's place, how wide and tall it is, and when it begins.
+type Jet = { At: Vector3, Wide: number, Tall: number, From: number }
+local SPLITS, RISEN = { 0, 0.06, 0.15, 0.28 }, 0.46 -- seconds into its fall at which each picture begins; and when it lies flat again
+local function water(at: Vector3, jets: { Jet }, track: (Part) -> ())
+	for _, id in SPLIT do if not Fx.arrived(id) then return end end
+	local root = carrier(CFrame.new(at))
+	root.Name, root.Parent = "GroundSplit", Workspace.CurrentCamera
+	track(root)
+	local floor, pieces, ends = drop(root, at), {}, 0
+	for _, jet in jets do
+		local foot, top = Instance.new("Attachment"), Instance.new("Attachment")
+		local low = Vector3.new(jet.At.X - at.X, floor - 0.3, jet.At.Z - at.Z)
+		foot.Position, top.Position = low, low + Vector3.yAxis * jet.Tall
+		foot.Parent, top.Parent = root, root
+		local beam = strip(root, "Split", top, foot, SPLIT[1], Color3.fromRGB(214, 236, 230), 0, jet.Wide, jet.Wide, 0)
+		beam.FaceCamera, beam.Segments, beam.LightInfluence = true, 1, 0.25
+		table.insert(pieces, { Beam = beam, From = jet.From, Shown = 0 })
+		ends = math.max(ends, jet.From + RISEN)
+	end
+	local link: RBXScriptConnection
+	link = RunService.Heartbeat:Connect(function()
+		local now = Workspace:GetServerTimeNow()
+		if now > ends or not root.Parent then
+			link:Disconnect()
+			root:Destroy()
+			return
+		end
+		for _, p in pieces do
+			local age, stage = now - p.From, 0
+			for n, from in SPLITS do if age >= from then stage = n end end
+			if stage > 0 and stage ~= p.Shown then p.Shown, p.Beam.Texture = stage, SPLIT[stage] end
+			if stage > 0 then p.Beam.Transparency = NumberSequence.new(0.06 + 0.94 * smooth((age - 0.2) / (RISEN - 0.2))) end
+		end
+	end)
+end
+
+-- A furrow breaks open at `bursts`, from him outwards within a tenth of a second, no two jets alike.
+local function split(points: { Vector3 }, bursts: number, track: (Part) -> ())
+	local random, jets, each = Random.new(math.floor(bursts * 1000) % 100000), {}, if Fx.count(2) < 2 then 1 else 2
+	for i = 1, #points - 1 do
+		local way = points[i + 1] - points[i]
+		for n = 1, each do
+			local wide = random:NextNumber(7, 10)
+			table.insert(jets, { At = points[i] + way * ((n - 0.5 + random:NextNumber(-0.2, 0.2)) / each) + Vector3.yAxis:Cross(way.Unit) * random:NextNumber(-1.2, 1.2),
+				Wide = wide, Tall = wide * random:NextNumber(0.6, 0.95), From = bursts + 0.1 * (i - 1 + (n - 0.5) / each) / (#points - 1) })
+		end
+	end
+	water(points[1], jets, track)
+end
+
+-- His blade has passed over the lake: it tears the water up behind it, low, late and highest where the cut ends. `at`: his feet; `arc`: degrees, as the
+-- blow strikes; `turn`: 1 if the blade ran to the right of `facing`, -1 to the left. Knee to hip high, so whoever stands in it still sees him.
+function Ground.thrown(at: Vector3, facing: Vector3, arc: number, radius: number, begins: number, turn: number, track: (Part) -> ())
+	local random, jets = Random.new(math.floor(begins * 1000) % 100000), {}
+	local count = math.max(2, Fx.count(if arc > 90 then 5 else 3))
+	for n = 1, count do
+		local k = math.clamp((n - 0.5 + random:NextNumber(-0.4, 0.4)) / count, 0, 1)
+		local wide = random:NextNumber(3, 4.4) * (0.7 + 0.6 * k)
+		table.insert(jets, { At = at + Fx.turn(facing, -turn * (k - 0.5) * math.min(arc, 300) * 0.8) * radius * random:NextNumber(0.5, 0.85),
+			Wide = wide, Tall = wide * random:NextNumber(0.45, 0.8), From = begins + 0.1 * k })
+	end
+	water(at, jets, track)
+end
+
+-- The split lake (a Pattern of lanes, BossHazards.partsCue): lanes that go on out of one another are one crooked furrow, and light runs along it until it bursts.
+-- The strip bends as near to all of them as one can: the outside of a corner still lies in the light. False until its pictures are there.
+local function furrows(parts: { any }, y: number, track: (Part) -> ()): boolean
+	local sheets, all = vowSheets("FURROW"), {}
+	if not sheets then return false end
+	for _, part in parts do
+		local from, way, long = Vector3.new(tonumber(part.x) or 0, y, tonumber(part.z) or 0), Vector3.new(tonumber(part.dx) or 0, 0, tonumber(part.dz) or 0), tonumber(part.length) or 0
+		if not part.lane or long < 1 or way.Magnitude < 0.5 then return false end
+		local last = all[#all]
+		if last and (last.Points[#last.Points] - from).Magnitude < 1 then table.insert(last.Points, from + way.Unit * long)
+		else table.insert(all, { Points = { from, from + way.Unit * long }, Bursts = tonumber(part.t) or 0 }) end
+	end
+	for n, f in all do
+		local at = f.Points
+		split(table.clone(at), f.Bursts, track)
+		at[1] += (at[1] - at[2]).Unit * PAST
+		at[#at] += (at[#at] - at[#at - 1]).Unit * PAST
+		local stands = CFrame.lookAt(at[1], at[#at])
+		local long = (at[#at] - at[1]).Magnitude
+		local aa, ab, bb, av, bv, i = 0, 0, 0, 0, 0, 1
+		for k = 1, 23 do -- least squares: the two pulls that leave the curve nearest to the lanes
+			local t = k / 24
+			while i < #at - 1 and -stands:PointToObjectSpace(at[i + 1]).Z < t * long do i += 1 end
+			local p, q = stands:PointToObjectSpace(at[i]), stands:PointToObjectSpace(at[i + 1])
+			local v = p.X + (q.X - p.X) * (t * long + p.Z) / math.max(p.Z - q.Z, 0.01)
+			local a, b = 3 * (1 - t) ^ 2 * t, 3 * (1 - t) * t ^ 2
+			aa, ab, bb, av, bv = aa + a * a, ab + a * b, bb + b * b, av + a * v, bv + b * v
+		end
+		local whole = aa * bb - ab * ab
+		vow(f, stands, long, 0, sheets, VOWS, f.Bursts, track, { Long = long, First = (av * bb - bv * ab) / whole, Second = (bv * aa - av * ab) / whole, Flip = n % 2 == 0 })
+	end
+	return #all > 0
+end
+
 -- Lays one warning down until `impact`.
 -- `flow`: "along" tears down a charge's `reach`; "out" splits the ground from the middle; "all" breaks the whole ground
 -- within `reach` at once and holds it (a hazard already burning, no blow to come); nil works in from the edge.
@@ -173,11 +388,7 @@ local function lay(at: CFrame, pieces: { Piece }, look: Look, impact: number, fi
 		local cell = math.floor(p.X / 3) * 4096 + math.floor(p.Z / 3)
 		local y = heights[cell]
 		if not y then
-			local w = at * p
-			local hit = Surfaces.ground(root, w + Vector3.yAxis * 2)
-			local body = if hit and hit.Instance then hit.Instance:FindFirstAncestorOfClass("Model") else nil
-			if body and (body:FindFirstChildOfClass("Humanoid") or body:FindFirstChildOfClass("AnimationController")) then hit = nil end -- someone stands there
-			y = if hit and math.abs(hit.Position.Y - w.Y) < 5 then hit.Position.Y - w.Y else 0
+			y = drop(root, at * p)
 			heights[cell] = y
 		end
 		return Vector3.new(p.X, y, p.Z)
@@ -556,23 +767,31 @@ end
 function Ground.warn(cue: any, origin: Vector3, entity: any, track: (Part) -> ()): boolean
 	local d = cue.Data
 	local impact, radius = tonumber(d.impact), tonumber(d.radius)
+	if d.kind == "Pattern" and type(d.parts) == "table" and lookOf(d, entity) == VOWS then return furrows(d.parts, origin.Y, track) end
 	if not impact or not radius or d.kind == "Pattern" or d.kind == "Breath" or d.kind == "Barrage" then return false end -- of a volley only the shots strike, never the ground
 	local look = lookOf(d, entity)
 	local stood = if type(d.ox) == "number" and type(d.oz) == "number" then Vector3.new(d.ox, origin.Y, d.oz) else nil
 	local finale = d.finale == true
+	local function round(at: Vector3): boolean -- Anselm's blows all round him: the same light, its waves leaning to the watcher
+		local sheets = if look == VOWS then vowSheets(360) else nil
+		if sheets then vow(entity, CFrame.lookAt(at, at + Fx.flatUnit(Workspace.CurrentCamera.CFrame.Position - at, Vector3.zAxis)), radius, 360, sheets, look, impact, track) end
+		return sheets ~= nil
+	end
 	if stood and d.move ~= "Pounce" and (d.kind == "ShieldCharge" or d.kind == "PerilousThrust") then -- the pounce comes down on a round place
 		local flat = Vector3.new(origin.X - stood.X, 0, origin.Z - stood.Z)
 		local at = CFrame.lookAt(stood, stood + Fx.flatUnit(flat, Vector3.zAxis))
 		if Lanes and Lanes.handles(d.move) and not finale then Lanes.draw(d.move, at, Ground.capsule(flat.Magnitude, LANE), flat.Magnitude, LANE, impact, track)
 		else lay(at, Ground.capsule(flat.Magnitude, LANE), look, impact, finale, "along", flat.Magnitude, track) end
 	elseif d.kind == "Shockwave" and d.move == "Shockwave" then -- a change of form or a foe's stamp: no front runs, all of it strikes at once
-		lay(CFrame.new(stood or origin), Ground.sector(radius, 360), look, impact, finale, nil, radius, track, nil, true)
+		if not round(stood or origin) then lay(CFrame.new(stood or origin), Ground.sector(radius, 360), look, impact, finale, nil, radius, track, nil, true) end
 	elseif d.kind == "Shockwave" then -- the wave leaves from him and runs its full radius
 		lay(CFrame.new(stood or origin), Ground.sector(radius, 360), look, impact, finale, "out", radius, track)
 	elseif type(d.cx) == "number" and type(d.cz) == "number" then -- a sweep, a cut or a grab, measured from where he will stand; without it the blow lands at x, z
-		local at, yaw = Vector3.new(d.cx, origin.Y, d.cz), tonumber(d.yaw) or 0
-		lay(CFrame.lookAt(at, at + Vector3.new(math.sin(yaw), 0, math.cos(yaw))), Ground.sector(radius, tonumber(d.arc) or 360), look, impact, finale, nil, radius, track)
-	else
+		local at, yaw = Vector3.new(tonumber(d.lx) or d.cx, origin.Y, tonumber(d.lz) or d.cz), tonumber(d.yaw) or 0
+		local stands, wide = CFrame.lookAt(at, at + Vector3.new(math.sin(yaw), 0, math.cos(yaw))), tonumber(d.arc) or 360
+		local sheets = if look == VOWS then vowSheets(wide) else nil
+		if sheets then vow(entity, stands, radius, wide, sheets, look, impact, track, nil, if d.moves then d else nil) else lay(stands, Ground.sector(radius, wide), look, impact, finale, nil, radius, track) end
+	elseif not round(origin) then
 		lay(CFrame.new(origin), Ground.sector(radius, 360), look, impact, finale, if d.kind == "Leap" then "out" else nil, radius, track, d.kind == "Leap")
 	end
 	return true

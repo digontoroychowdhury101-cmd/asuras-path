@@ -366,7 +366,7 @@ local function newBossWorld(telemetry: any?): any
 	local env = {
 		script = { Parent = { FindFirstChild = function(_, name) return if name == "Telemetry" and telemetry then TELEMETRY_MODULE else nil end } },
 		require = function(m) if m == TELEMETRY_MODULE then return telemetry end; error("require(" .. tostring(m) .. ")") end,
-		World = { FogGates = { [gateId] = gate }, Bosses = World.Bosses }, fights = w.fights, sessions = w.sessions, armed = {},
+		World = { FogGates = { [gateId] = gate }, Bosses = World.Bosses }, fights = w.fights, sessions = w.sessions, armed = {}, cameIn = {},
 		lake = { State = "Idle", Summoners = {} }, LakeRules = { step = function(s) return s end }, setLake = function() end, tickLake = function() end,
 		setGate = function() end, toCFrame = function(p) return p end, Vector3 = V3, running = true, task = spawnTask,
 		EncounterHandoff = { forget = function() end, release = function() end },

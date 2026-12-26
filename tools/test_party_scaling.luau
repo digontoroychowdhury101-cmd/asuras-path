@@ -222,6 +222,7 @@ do
 		Players = { GetPlayers = function() return players end },
 		BossAttacks = { lastImpact = function() return if scriptedAttack then 99 else nil end },
 		BossAppearance = { phase = function() end },
+		BossTactics = { stance = function() return 1 end },
 		Characters = {
 			GetEntity = function(id) return bodies[id] end,
 			ForceWeapon = function() end,

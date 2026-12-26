@@ -1,0 +1,312 @@
+# Never on GitHub, and needed in the game. Written by tools/qa/local_files.py add. saved = true: the script belongs in the saved place.
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/moves/GrandmasterShen_P1_BlockHigh.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_BlockHigh"
+sha256 = "0dbcb8548b0b44d53f035044a8d3f5c48d7108bd43c3319f61d3bd02529563e0"
+git = ["1b7057b8f8e725aa65d1c8a542e06b44dcf51b92", "74593df61bebee1bd41a6ef299738d9a9b734115"]
+who = "Boss rigs"
+from = "joint table of a block"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/moves/GrandmasterShen_P1_BlockSide.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_BlockSide"
+sha256 = "ddfe96d3ff146cb448521dcf66c3883a1384ed10eb4a3e417d8d63bc062bbb01"
+git = ["0aa7873db82daf74d536baee663f432f4ce37f58", "6c59661aaa99c294bbc14ff172f0da572de1c3fc"]
+who = "Boss rigs"
+from = "joint table of a block"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/moves/GrandmasterShen_P1_Pursuit.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_Pursuit"
+sha256 = "910202491fc0983d4a4546ec8790512975502f12d77f18ce87e19891d96d1fa2"
+git = ["ca5b9eb3f129217075d2c9219a41622467d5f9c5", "f3d75b6358e941d86a98bc67426076fd8d14ca03"]
+who = "Boss rigs"
+from = "joint table of a blow posed from found moves"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/moves/GrandmasterShen_P1_RisingLake.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_RisingLake"
+sha256 = "3889870ebd67108156a699eef6a08a6ab38bca4f3cf6d0ede6ab5b7423e5bf9d"
+git = ["1b48eb6f03c19f290ccb61fbf5f9b0ef77950da3", "ffacfc7ac93f088e029fdf917a63c412fd91a029"]
+who = "Boss rigs"
+from = "joint table of a blow posed from found moves"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/moves/GrandmasterShen_P1_SplitLake.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_SplitLake"
+sha256 = "eae078fa3d0d83e0df12a0f386078c02dd2a7cad23721a5f092dedbb0b1d6c8b"
+git = ["26889516c5cb2cd70a4cd6a5b2d54d12c3fb94d2", "3baf52fd9155b57061d00a28a5c3dcb32e862bee"]
+who = "Boss rigs"
+from = "joint table of a blow posed from found moves"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/moves/GrandmasterShen_P1_TurningStaff.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_TurningStaff"
+sha256 = "17789b3fdf8a6021c8d6d73a84299d65929258ee796bd4a13a63c502aeae3383"
+git = ["0c43f074f4ade4fa6f76f07be7577319a1d2aa09", "f3ac722383876a3a840a56ff9fca21166dca3929"]
+who = "Boss rigs"
+from = "joint table of a blow posed from found moves"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/moves/GrandmasterShen_P1_TurningStaffTwice.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_TurningStaffTwice"
+sha256 = "1fc471368cf2c9487d51f255f55d0bfa8ce54e080db40f34f74d5ab6b2413d46"
+git = ["211ff2e52714321cbe6ad291a6450fb779645d12", "a835619299cc552eda4307b4a824e798afb444ef"]
+who = "Boss rigs"
+from = "joint table of a blow posed from found moves"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/moves/GrandmasterShen_P1_TurningTide.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_TurningTide"
+sha256 = "229dbd43314365872d5c328edb8b6bf53ff0bfec5f27181b6cf055fbce6d8c3e"
+git = ["775056f17b464ba948ee57cfb13051315a873341", "b9c65e1a01b3d34afa1d93d514c438191ece489f"]
+who = "Boss rigs"
+from = "joint table of a blow posed from found moves"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/moves/GrandmasterShen_P1_UnbrokenGlaive.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_UnbrokenGlaive"
+sha256 = "4339d26b6ef13977f30c25329792ec1e5399c440f85491fc79540457d5bcd4da"
+git = ["8a13d1f6e827a6848f7b59f7a4bcf3a632ccc1b3", "e5301b9604ced7811d62e324ab677cfb8b276919"]
+who = "Boss rigs"
+from = "joint table of a blow posed from found moves"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/moves/GrandmasterShen_P1_UnbrokenGlaive_Down.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_UnbrokenGlaive_Down"
+sha256 = "9a35d94f5a758327b8c92d22200351a70aed00c5b8fc5c90f9f0d85ff22026e6"
+git = ["114c8bf9e40afb8aa1014ecea8c3b1325a1db219", "38a27e516521d26af45d34af3660bf19746f3851", "840abbfc188aa4cfa1f3b28e51879794fda679cf", "90a16fb0f927cade439986638ec0d5ca8cbfa2b9"]
+who = "Boss rigs"
+from = "joint table of a blow posed from found moves"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/moves/GrandmasterShen_P1_UnbrokenGlaive_Up.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_UnbrokenGlaive_Up"
+sha256 = "49ee467247c35959f347a5dbd2334f133a52fd54bfb9bed0519dd0d1c06f6b27"
+git = ["4bed87efc6035db45574ad172dc758138c51f617", "91131da7cbbb43f58c821484ee17b3a7610284ff", "e161baa7c0c0ebcb68f2e5d7374aaa99fd6b4f08", "ed85c2427adc52b6f84c652e7811535d7128c968"]
+who = "Boss rigs"
+from = "joint table of a blow posed from found moves"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/rested/GrandmasterShen_P1_StalkLeftBeads.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_StalkLeftBeads"
+sha256 = "575d12e5c1e040d7587bcb802920681876a48038018f4e3703d323217bec7424"
+git = ["2938862a74e590338ca40df3158fa6b2f8d184da", "fae7d10bfe1d369a445cd387db77d2522318bafe"]
+who = "Boss rigs"
+from = "joint table of a walk posed from Mixamo, relaxed free hand"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/rested/GrandmasterShen_P1_StalkLeftShoulder.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_StalkLeftShoulder"
+sha256 = "e518aa26fed19a7f6fbf33a11e0fb7dd127f5e82d52dd3376b7445fcfe3af7f9"
+git = ["4f762118f0c0c8fc07f0d0049ee7e7b919f393ee", "8c215516079337389c4b95bab74e95552cb0c92e"]
+who = "Boss rigs"
+from = "joint table of a walk posed from Mixamo, relaxed free hand"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/rested/GrandmasterShen_P1_StalkLeftStaff.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_StalkLeftStaff"
+sha256 = "af99dfce5d6a97133901e911b329e6ccff69aa4a1fa7229062c799145a2f0f19"
+git = ["004cafda841d94c945bde9b0eb76226977c0a62e", "95d55ea76213659c91c564d49bc6a1759d334fce"]
+who = "Boss rigs"
+from = "joint table of a walk posed from Mixamo, relaxed free hand"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/rested/GrandmasterShen_P1_StalkRightBeads.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_StalkRightBeads"
+sha256 = "ffd541ef2120dd5ca72d67dedf10ca012a835c91cc21223f4eb5a91ce9cf0459"
+git = ["19e41741779a5404e9aaf4a73349743fde3986fd", "b5f0b212b480665709081d72c34cfd49fa9b04f5"]
+who = "Boss rigs"
+from = "joint table of a walk posed from Mixamo, relaxed free hand"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/rested/GrandmasterShen_P1_StalkRightShoulder.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_StalkRightShoulder"
+sha256 = "dcd1404583a6d5326ec632b7276b97c02dc728ca704bec4642052a9e91d4f394"
+git = ["03ce618e8afabc549e59ac27b31773a2bee5ecd8", "8822951388823416e99edf5d44d3cd3d69e7273c"]
+who = "Boss rigs"
+from = "joint table of a walk posed from Mixamo, relaxed free hand"
+saved = false
+
+[[file]]
+path = "work/boss_rigs/anselm/tables/rested/GrandmasterShen_P1_StalkRightStaff.luau"
+place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_StalkRightStaff"
+sha256 = "b3459a00108293cacd2b5069f9f212eaf1904adf7cc17cd398f1c9ccf2610633"
+git = ["376d33c013745e4532e67c06440dd9ab538e34fc", "ac14d3e2d9afa69b2db11ccf343bdb430fd2eac7"]
+who = "Boss rigs"
+from = "joint table of a walk posed from Mixamo, relaxed free hand"
+saved = false
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_Awaken.rbxmx"
+place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_Awaken"
+sha256 = "039eb287ea1655ec9b01f444d6fa2b0815c36f4b6382a500a69a2daf6c7f6d06"
+git = ["6fbac091832d1afe37cbd8e98d2c9fc4d421ef50", "e850433c9658cd0a25b672236c318fa6e213ac6b"]
+who = "Bosses"
+from = "keyed by ourselves; the raw clip needs the creator's yes"
+saved = false
+own = true
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_BlockHigh.rbxmx"
+place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_BlockHigh"
+sha256 = "c4b2595b2c3a6e2d0b71adaf22ca50fa05e257d534ff03cf73d8753d46b854f5"
+git = ["4758c685990d30075fe87503c420081711f998df", "4ee824a7c3ba7e6bdab0e1d60a4e441e1fb6a774"]
+who = "Bosses"
+from = "keyed by ourselves; the raw clip needs the creator's yes"
+saved = false
+own = true
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_BlockSide.rbxmx"
+place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_BlockSide"
+sha256 = "9f6235ca62b45c982e5423af14bf65376271f544eb1f2e9b8cc6704e44d88ec5"
+git = ["14b2e0dfe3a1671bd61bd9cd6982651ac5bc927b", "55f34d07896b1d5baf8c7869e126a4fd75a5dd97"]
+who = "Bosses"
+from = "keyed by ourselves; the raw clip needs the creator's yes"
+saved = false
+own = true
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_Idle.rbxmx"
+place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_Idle"
+sha256 = "2712d75d8194d5f0f088077c918c27ab58694dd752356878d0eeb3106c41926f"
+git = ["3e6b8b244eaace03a6132a793cc49fc48f33c27a", "88d07da3cda5190f51457885198d6cc8ba7567b7"]
+who = "Bosses"
+from = "keyed by ourselves; the raw clip needs the creator's yes"
+saved = false
+own = true
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_StalkLeftBeads.rbxmx"
+place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_StalkLeftBeads"
+sha256 = "a31b5f066db07a7adf3104c8e06824226d2d3fc9907b5f374d400851a238ca52"
+git = ["1b05e046380dda6e29c07a6454efd7992631a2ee", "68ea8bb160ce9b4b8bba5b5316788a050e2394cb"]
+who = "Bosses"
+from = "Mixamo great sword pack, posed anew"
+saved = false
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_StalkLeftShoulder.rbxmx"
+place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_StalkLeftShoulder"
+sha256 = "7a7bfe674cd2eb13f4a1d7face6cd4840e701ef41d3460ae51f8b89a31205c21"
+git = ["9a5a5f912dede1dba54541333cd55de29b38e8db", "9c2426abc3931d7382f39ee58a9501747ed41575"]
+who = "Bosses"
+from = "Mixamo great sword pack, posed anew"
+saved = false
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_StalkLeftStaff.rbxmx"
+place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_StalkLeftStaff"
+sha256 = "0d7bc5a65bf88054ad6498e42a4890b110f0241a29174119f85613310cca6202"
+git = ["053c44b7b5f89bb1a8a35333fc75bf1062590127", "7848b38bd104ebe362f6e7bedd087d89d0960b98"]
+who = "Bosses"
+from = "Mixamo great sword pack, posed anew"
+saved = false
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_StalkLeftTrailing.rbxmx"
+place = ""
+sha256 = "b913b2da63be61cae820fd2ef6af81ffa971eade0669aae7d699b082fe57ace5"
+git = ["2e8e939be791999abd68f8bc587d93e6cf516026", "7d0f5307895c89d570bd633a892646945bf350fb"]
+who = "Bosses"
+from = "Mixamo great sword pack, posed anew; withdrawn, it fails the hand check"
+saved = false
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_StalkRightBeads.rbxmx"
+place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_StalkRightBeads"
+sha256 = "04675404febf852d18655c1bc03bb64aee9af77bdc8bee3690b04c3cfde9bc91"
+git = ["8ced074d175cc25e148e35d022d9ba602f32d2bc", "9e97b48dbbf850c3406a6ec8e248b2fe92a820a3"]
+who = "Bosses"
+from = "Mixamo great sword pack, posed anew"
+saved = false
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_StalkRightShoulder.rbxmx"
+place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_StalkRightShoulder"
+sha256 = "a26de0fd10456f494bb0158c2f58c3c328d8ccadfd8b738ac910512c88d06e68"
+git = ["3408fda0356e135ddeeab1a37667549ecd839f14", "deff393862c5f7a3a71290e429b086f5393c4e0c"]
+who = "Bosses"
+from = "Mixamo great sword pack, posed anew"
+saved = false
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_StalkRightStaff.rbxmx"
+place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_StalkRightStaff"
+sha256 = "59d760040d0e42037caaca8b29933a5eda91861856332fe5ad2f35e660ee8be5"
+git = ["513532bad2af34cf7d36e70e81f3e35c2e250e43", "d2c9359b45cd5b2e71f8f077552080a9b55cdb31"]
+who = "Bosses"
+from = "Mixamo great sword pack, posed anew"
+saved = false
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_StalkRightTrailing.rbxmx"
+place = ""
+sha256 = "6f2c8ebdf3df4a9240bb74e2152dfcd2b3661517a788de7f64ae58c1c5fd1520"
+git = ["8f3c76a63068ee5befdbb2c8f616bf383415efc7", "93e6d70ab9b2c475feff3a5369ed7c4609994682"]
+who = "Bosses"
+from = "Mixamo great sword pack, posed anew; withdrawn, it fails the hand check"
+saved = false
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_StandStaff.rbxmx"
+place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_StandStaff"
+sha256 = "f9b652bc89f97921dfa2f5332e76fc0fa3a569665adb4b145a6097f59966c161"
+git = ["d9cfa49240175e99f16c51702a0e6a6186c137fe", "e449169621a818a9e8157836046ceee9142f76a5"]
+who = "Bosses"
+from = "keyed by ourselves; the raw clip needs the creator's yes"
+saved = false
+own = true
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_UnbrokenGlaive.rbxmx"
+place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_UnbrokenGlaive"
+sha256 = "33f0e04712a30843b28d15f9615456374f93573108f575aee70e821a253586ff"
+git = ["110868d94f4fc55f536a2dc26a0871ed66bbcc73", "2ff11adf9fb4c54d5d479c5703e40b0e8b9e1fdc"]
+who = "Bosses"
+from = "Mixamo great sword pack, posed anew"
+saved = false
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_UnbrokenGlaive_Down.rbxmx"
+place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_UnbrokenGlaive_Down"
+sha256 = "ac624700bf0996b91b43e6bfd3c8869888ca64fbec7b4108b173177ff116cd24"
+git = ["141b5542566ea61601d829cbc434aa050d7b1fc6", "69fab53111e2f7e09d0e53db8f136eb4fa5fdd01"]
+who = "Bosses"
+from = "Mixamo great sword pack, posed anew"
+saved = false
+
+[[file]]
+path = "work/bosses/stalk/clips/GrandmasterShen_P1_UnbrokenGlaive_Up.rbxmx"
+place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_UnbrokenGlaive_Up"
+sha256 = "9524e5aa3a0070bf8d450ef64ac677ae6a0c645d4ab71816715ba8f8f13b3331"
+git = ["974d1bfd3d174a9579a7a03e24fe74884c601476", "d06c42230fb3427253feb1439721a06934e6ae8e"]
+who = "Bosses"
+from = "Mixamo great sword pack, posed anew"
+saved = false
+
+[[file]]
+path = "work/pipeline/local_only/GrandmasterShen_P1_StalkLeftShoulder.luau"
+place = ""
+sha256 = "9aa82a341f448f0e060cfcace96efb8cbe32fe9ea4e8dcb2c298b821b3a41cff"
+git = ["076efa325845d5961f72d2be1d230bfba33e2cac", "47e0b3d1e49c613a83130fe432f811ea33278755"]
+who = "Boss rigs"
+from = "joint table of a walk posed from Mixamo; copy of dcd23114; withdrawn, tables/rested has the newer one"
+saved = false

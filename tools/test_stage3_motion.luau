@@ -910,6 +910,9 @@ do
 		check("T-HS-10 the plan's rate returns with its debt repaid at the bound", near(track.Speed, 1.5, 0.01), track.Speed)
 		for _ = 1, 30 do clock += 1 / 60; Boss.sync(model) end
 		check("T-HS-10 and settles back to the plan", near(track.Speed, 1, 0.01), track.Speed)
+		Boss.hold(model)
+		for _ = 1, 3 do clock += 1 / 60; Boss.sync(model) end
+		check("T-HS-10 a clip held for a scene stays held", track.Speed == 0, track.Speed)
 	end
 
 	-- Static guard: only the owners write track speed.

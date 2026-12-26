@@ -167,6 +167,22 @@ local function pieces(record: Record, front: boolean, lens: Vector3, player: Vec
 	end
 end
 
+-- A man-shaped body in one skin counts by his trunk, not by the box round robe, hair and a glaive held out: nil without one.
+local TRUNK = { "Head", "UpperTorso", "LowerTorso" }
+local ROBE = 0.8 -- studs his clothes stand out round the trunk: close to the lens the player's half-width shrinks to nothing, and his robe filled the picture
+local function trunkCovers(model: Model, lens: Vector3, player: Vector3, pad: number): boolean?
+	local found: boolean? = nil
+	for _, name in TRUNK do
+		local part = model:FindFirstChild(name)
+		if part and part:IsA("BasePart") then
+			local half = part.Size * 0.5
+			if Clearance.covers(part.CFrame, -half, half, lens, player, pad) then return true end
+			found = false
+		end
+	end
+	return found
+end
+
 -- Called once per camera frame with the hostile, living bodies the camera knows about; dt eases the fade (nil: at once).
 function Clearance.step(bodies: { Body }, cameraPosition: Vector3, playerPosition: Vector3, dt: number?)
 	frame += 1
@@ -192,7 +208,11 @@ function Clearance.step(bodies: { Body }, cameraPosition: Vector3, playerPositio
 		elseif front then
 			local entry = record :: Record
 			-- the player's half-width as seen at the body's depth (perspective: it shrinks toward the lens)
-			if Clearance.covers(body.Root.CFrame, entry.Lo, entry.Hi, cameraPosition, playerPosition, Clearance.Pad * toBody / toPlayer) then
+			local pad = Clearance.Pad * toBody / toPlayer
+			local hidden: boolean? = nil
+			if entry.Skinned and not body.Shape then hidden = trunkCovers(model, cameraPosition, playerPosition, math.max(pad, ROBE)) end
+			if hidden == nil then hidden = Clearance.covers(body.Root.CFrame, entry.Lo, entry.Hi, cameraPosition, playerPosition, pad) end
+			if hidden then
 				entry.Front = frame
 				if not entry.Fading then fadeIn(entry) end
 			end

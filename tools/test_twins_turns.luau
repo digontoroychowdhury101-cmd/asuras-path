@@ -105,8 +105,9 @@ end
 local service = fs.readFile("src/server/Services/BossAttackService.luau")
 local from = string.find(service, "function Service.lastImpact", 1, true)
 local to = string.find(service, "local function wyrmHits", from, true)
+local cut = string.find(service, "local function lastCut", 1, true) -- the helper it counts with
 local env = { Service = {}, Rules = Rules, released = {}, active = {} }
-luau.load(string.sub(service, from, to - 1), { debugName = "lastImpact", environment = env })()
+luau.load(string.sub(service, cut, string.find(service, "local function brace", cut, true) - 1) .. string.sub(service, from, to - 1), { debugName = "lastImpact", environment = env })()
 local function last(attack) env.active[1] = { Attack = attack, Impact = 10 }; return env.Service.lastImpact(1) end
 check("the hammer's ring counts until it has run out", math.abs(last({ Kind = "Shockwave", Radius = 65, Speed = 26 }) - 12.5) < 1e-6, last({ Kind = "Shockwave", Radius = 65, Speed = 26 }))
 check("a ring without a speed of its own runs at 36", math.abs(last({ Kind = "Shockwave", Radius = 72 }) - 12) < 1e-6)

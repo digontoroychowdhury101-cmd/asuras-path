@@ -9,6 +9,8 @@ local World = require("../src/shared/WorldDefinitions")
 local HandoffRules = require("../src/shared/BossHandoff")
 local BossRules = require("../src/shared/BossEncounterRules")
 local Combat = require("../src/simulation/CombatRules")
+local Shim = require("./roblox_shim")
+local Vector3, CFrame = Shim.Vector3, Shim.CFrame
 local passed, failed = 0, 0
 local function check(name, ok) if ok then passed += 1 else failed += 1; print("FAIL " .. name) end end
 local function near(a, b) return math.abs(a - b) < 1e-6 end
@@ -36,6 +38,7 @@ local Characters = {
 	Now = function() return now end, GetEntity = function(id) return actors[id] end,
 	Cinematic = function(id, seconds) if actors[id] then Combat.cinematic(actors[id].Fighter, now, seconds) end end,
 	Cue = function(kind, id, data) table.insert(cues, { Kind = kind, Id = id, Data = data }) end,
+	Teleport = function(id, to) actors[id].Root.Position = to.Position; actors[id].Root.Look = to.LookVector end,
 }
 local Handoff = luau.load(fs.readFile("src/server/Services/EncounterHandoff.luau"), { environment = {
 	game = { GetService = function() return { WaitForChild = function() return { Shared = { BossHandoff = HandoffRules } } end } end },
@@ -46,19 +49,20 @@ Characters.CallOff = luau.load("local Service = {}\n" .. cut(fs.readFile("src/se
 	{ environment = { pendingContacts = waiting.sword, bossContacts = waiting.boss } })()
 -- the real timetable of his named attacks
 local schedules = {}
+local mind = false -- his own mind for the first form is switched on
 local Tactics = luau.load("local Tactics = {}\n" .. cut(fs.readFile("src/server/Services/BossTactics.luau"), "function Tactics.hold(", "function Tactics.step(") .. "\nreturn Tactics",
-	{ environment = { schedules = schedules } })()
+	{ environment = { schedules = schedules, Anselm = { on = function(_, phase) return mind and phase ~= 2 end, leads = function() return false end } } })()
 Tactics.reset = function(id) schedules[id] = nil end
 local boss = World.Bosses.GrandmasterShen
 local agents = {}
 local source = fs.readFile("src/server/Services/AIService.luau")
 local AI = luau.load(table.concat({
 	cut(source, "-- Whether this player sees a scene for the first time", "-- Bosses spread their attention"),
-	cut(source, "local function updateBoss(", '	if f.State ~= "DeathblowVictim"') .. "	return false\nend",
+	cut(source, "local function playScene(", '	if f.State ~= "DeathblowVictim"') .. "	return false\nend",
 	cut(source, "function AIService.Hold(", "function AIService.SetBossTargets("),
 }, "\n") .. "\nreturn { begin = beginTransition, step = updateBoss, first = AIService.SetFirstTime }", { environment = {
-	AIService = {}, agents = agents, Characters = Characters, Handoff = Handoff, HandoffRules = HandoffRules, Scenes = Scenes, BossRules = BossRules,
-	BossTactics = Tactics,
+	AIService = {}, World = World, agents = agents, Characters = Characters, Handoff = Handoff, HandoffRules = HandoffRules, Scenes = Scenes, BossRules = BossRules,
+	BossTactics = Tactics, Vector3 = Vector3, CFrame = CFrame,
 	BossDuo = { members = function() return { -1 } end },
 	BossAppearance = { stage = function(_, index, reveal, duration) table.insert(bodies, { "stage", index, reveal, duration }) end,
 		phase = function(_, _, index) table.insert(bodies, { "phase", index, now }) end },
@@ -74,12 +78,12 @@ local function start(ids, fallen)
 	Handoff.forget(boss.Id)
 	table.clear(actors); table.clear(cues); table.clear(waves); table.clear(bodies); table.clear(asked)
 	local allowed = {}
-	for _, id in ids do allowed[id] = true; actors[id] = { Fighter = Combat.new(id, "Jian", now) } end
+	for _, id in ids do allowed[id] = true; actors[id] = { Fighter = Combat.new(id, "Jian", now), Root = { Position = Vector3.new(0, 0, 20) } } end
 	if fallen then actors[fallen].Fighter.State = "KO" end
 	local marks = { [BossRules.PhaseTimelineAttribute] = "running", AsuraTelegraph = "Perilous|Skyfall|1" }
 	for _, list in waiting do table.clear(list) end
 	for _, id in { 1, 77 } do table.insert(waiting.sword, { Defender = { Id = id } }); table.insert(waiting.boss, { Target = id }) end
-	local self = { Id = -1, Fighter = Combat.new(-1, "Guandao", now), Model = { SetAttribute = function(_, k, v) marks[k] = v end } }
+	local self = { Id = -1, Fighter = Combat.new(-1, "Guandao", now), Root = { Position = Vector3.new(0, 1.15, 0) }, Model = { SetAttribute = function(_, k, v) marks[k] = v end } }
 	self.Fighter.BurnRate, self.Fighter.BurnUntil = 5, now + 4
 	actors[-1] = self
 	local agent = { Id = -1, Allowed = allowed, Phase = 1, TransitionEnd = math.huge, Rng = { NextNumber = function(_, a) return a end } }
@@ -99,8 +103,17 @@ local function helpless(id)
 end
 local L, BODY = Scenes.Change.Length, Scenes.Change.Body
 
-do -- switched off: the numbers of today
-	place.AsuraAnselmScenes = nil
+place.AsuraAnselmScenes = "Wake"
+check("the awakening alone: it is on, his change is not", Scenes.on() and Scenes.on("Wake") and not Scenes.on("Change"))
+for file, wrong in { ["server/Services/WorldService"] = "Change", ["server/Services/AIService"] = "Wake", ["server/Services/BossSkin"] = "Wake" } do
+	local text = fs.readFile("src/" .. file .. ".luau")
+	check(file .. " asks for its own scene", string.find(text, `Scenes.on("{if wrong == "Wake" then "Change" else "Wake"}")`, 1, true) ~= nil and not string.find(text, `Scenes.on("{wrong}")`, 1, true))
+end
+place.AsuraAnselmScenes = "anything"
+check("a word that names no scene switches nothing on", not Scenes.on() and not Scenes.on("Wake"))
+for _, mode in { false, "Wake" } do -- switched off, or the awakening alone: the numbers of today
+	place.AsuraAnselmScenes = mode or nil
+	table.clear(asked)
 	local agent, _, _, t = start({ 1 })
 	local d = cues[1].Data
 	check("off: nobody is asked what he has seen", next(asked) == nil)
@@ -133,8 +146,69 @@ do -- one who has never seen it
 	run(agent, self, ends + 0.02)
 	check("new player: then he fights as the Host", agent.Applied == 2 and agent.Mode == "Combat" and agent.TransitionEnd == math.huge)
 	check("new player: and starts nothing before it can be read", near(schedules[-1].Next, ends) and near(agent.HoldUntil, ends + HandoffRules.Lead * 0.5))
+	mind = true
+	Handoff.forget(boss.Id); table.clear(seen)
+	local led, _, _, from = start({ 1 })
+	check("his own mind led the first form: today's rules begin the second one no sooner", near(led.HoldUntil, from + L + HandoffRules.Blend + HandoffRules.Lead * 0.5), led.HoldUntil - from)
+	mind = false
 	start({ 1 })
 	check("the second time: the short change", cues[1].Data.scene == nil and cues[1].Data.duration == 2.4 and #waves == 1)
+end
+do -- those who stand far off are brought near while the lens is on him alone; he keeps his place
+	table.clear(seen)
+	local C = Scenes.Change
+	local agent, self, _, t = start({ 1, 2, 3, 4 }, 4)
+	local at = { Vector3.new(60, 0, 80), Vector3.new(0, 0, -C.Reach + 1), Vector3.new(-90, 3, 0), Vector3.new(70, 0, 0) }
+	for id, p in at do actors[id].Root.Position = p end
+	run(agent, self, t + 2)
+	Handoff.skip(3)
+	run(agent, self, t + C.Near - 0.05)
+	check("before its moment nobody is moved", actors[1].Root.Position == at[1])
+	run(agent, self, t + C.Near + 0.05)
+	local to = actors[1].Root.Position
+	check("whoever stands far off is brought near, on the line between them, and looks at him", near(to.X, C.Reach * 0.6) and near(to.Z, C.Reach * 0.8) and actors[1].Root.Look.X < 0)
+	check("whoever is near enough stays", actors[2].Root.Position == at[2])
+	check("whoever has skipped stays, and so does one who lies fallen", actors[3].Root.Position == at[3] and actors[4].Root.Position == at[4])
+	check("he himself is not moved", self.Root.Position == Vector3.new(0, 1.15, 0))
+	actors[1].Root.Position = at[1]
+	run(agent, self, t + C.Walk)
+	check("it happens once", actors[1].Root.Position == at[1])
+end
+do -- three from the same side, and one who falls after it has begun
+	table.clear(seen)
+	local agent, self, _, t = start({ 1, 2, 3, 4 })
+	for id, p in { Vector3.new(40, 0, 0), Vector3.new(60, 0, 0), Vector3.new(90, 0, 2), Vector3.new(70, 0, 0) } do actors[id].Root.Position = p end
+	run(agent, self, t + Scenes.Change.Near - 0.05)
+	actors[4].Fighter.State = "KO"
+	run(agent, self, t + Scenes.Change.Near + 0.05)
+	local least, far = math.huge, 0
+	for a = 1, 3 do
+		far = math.max(far, math.abs((actors[a].Root.Position * Vector3.new(1, 0, 1)).Magnitude - Scenes.Change.Reach))
+		for b = 1, a - 1 do least = math.min(least, (actors[a].Root.Position - actors[b].Root.Position).Magnitude) end
+	end
+	check("friends from one side stand beside one another, not in one another, and equally far off", least >= 5 and far < 0.01)
+	check("who falls before that moment is left where they lie", actors[4].Root.Position == Vector3.new(70, 0, 0))
+end
+for _, late in { false, true } do -- led by his own mind he walks before the picture is back with them
+	table.clear(seen)
+	local leads = Tactics.leads
+	Tactics.leads = function() return true end
+	local agent, self, marks, t = start({ 1 })
+	local f = self.Fighter
+	run(agent, self, t + Scenes.Change.Walk - 0.05)
+	Combat.step(f, now, 1 / 60, {})
+	check("until then he is held", agent.Applied == nil and f.State == "Recovery")
+	run(agent, self, t + Scenes.Change.Walk + 0.05)
+	Combat.step(f, now, 1 / 60, {})
+	check("then his mind may lead him, and his body no longer plays the change", agent.Applied == 2 and agent.TransitionEnd == math.huge and f.State == "Idle" and marks[BossRules.PhaseTimelineAttribute] == nil)
+	if late then Handoff.skip(1) end
+	run(agent, self, t + L + (if late then 0 else 0.3))
+	Combat.step(f, now, 1 / 60, {})
+	check("nothing holds him again, not even a late skip" .. tostring(late), agent.HoldUntil < now and f.State == "Idle")
+	check("nothing hurts him until they are free", Combat.applyArea(Combat.new(99, "Jian", now), f, now, 40, 20, true, true, {}) == "Whiff")
+	run(agent, self, t + L + HandoffRules.Blend + 0.05)
+	check("then he can be hurt", Combat.applyArea(Combat.new(99, "Jian", now), f, now, 40, 20, true, true, {}) ~= "Whiff")
+	Tactics.leads = leads
 end
 do -- one newcomer among friends; both watch, one skips, then the other
 	local agent, self, marks, t = start({ 1, 2 })

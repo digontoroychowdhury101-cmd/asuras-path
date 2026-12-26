@@ -1216,5 +1216,115 @@ do
 	check("and of an ordinary foe, as ever", view.Locked == nil)
 end
 
+-- A man-shaped boss in one skin (Anselm, Hester, the Twins) counts by his trunk: in the check film of version 858 Anselm
+-- stood beside the player, not locked, and was a ghost because the box round his glaive crossed the view.
+for _, who in { { "Anselm", 1.3, 9 }, { "Hester", 1.2, 6 }, { "Voss, the Bulwark locked", 1.2, 9 }, { "the Bulwark, Voss locked", 1.7, 6 } } do
+	for _, spot in { { "beside the player, his weapon across the view", V3.new(-4.5 * who[2], 3 * who[2], 5), false }, { "between the lens and the player", V3.new(0.6, 4, 7), true } } do
+		local w = newWorld(NOW)
+		w.Scale = who[2]
+		w.rig("Hero", 1, "Player", V3.new(0, 3, 0))
+		local foe = w.rig("Foe", 2, "Enemy", spot[2])
+		foe.Boss = true
+		for _, name in { "UpperTorso", "Head", "LeftHand", "RightHand" } do foe.Model:FindFirstChild(name).Transparency = 1 end -- the skin is drawn instead
+		local function piece(name, size, at)
+			local p = w.New("Part", { Name = name, Size = size, CFrame = CF.new(at), LocalTransparencyModifier = 0 })
+			p:SetAttribute("AsuraSkinned", "true")
+			p.AsuraSkinned = "true"
+			p.Parent = foe.Model
+			return p
+		end
+		local robe = piece("Robe", V3.new(3, 6, 3) * who[2], spot[2])
+		local weapon = piece("Weapon", V3.new(who[3], 0.5, 0.5) * who[2], spot[2] + V3.new(who[3] * who[2] / 2, 0.5, 0))
+		w.View = w.Controller.new(w.State)
+		if string.find(who[1], "locked") then
+			w.rig("Other", 3, "Enemy", V3.new(0, 3, -10)).Boss = true
+			w.View:SetLock(3)
+		end
+		w.run(w.Now + 2, function() end)
+		local reach = weapon.CFrame.Position.X + who[3] * who[2] / 2
+		check(string.format("%s, %s: see-through %s (%.2f; the weapon ends at x %.1f)", who[1], spot[1], tostring(spot[3]), robe.LocalTransparencyModifier, reach),
+			robe.LocalTransparencyModifier == (if spot[3] then w.Clearance.Fade else 0) and weapon.LocalTransparencyModifier == robe.LocalTransparencyModifier)
+	end
+end
+
+-- How much of the player does he really hide, from many places? Anselm's own shape as five rounded pieces (measured on his model:
+-- head, trunk, hair, robe, legs); fifteen points on the player; the rule's answer beside the share he hides. No film needed for it.
+do
+	local FLESH = { { V3.new(-0.1, 1.9, -0.2), V3.new(-0.1, 2.3, -0.2), 0.45 }, { V3.new(-0.1, 0.2, -0.1), V3.new(-0.1, 1.2, -0.1), 0.8 }, { V3.new(-0.1, 1, 0.8), V3.new(-0.1, 1.6, 0.5), 0.6 },
+		{ V3.new(0, -0.6, 0.1), V3.new(0, -2.2, 0.5), 1.1 }, { V3.new(-0.7, -2.8, 0), V3.new(0.9, -2.8, 0), 0.4 } }
+	local PIECES = { Head = { V3.new(1.2, 1.2, 1.2), V3.new(-0.1, 2.15, -0.25) }, UpperTorso = { V3.new(2, 1.6, 1), V3.new(-0.1, 1.05, -0.1) }, LowerTorso = { V3.new(2, 0.4, 1), V3.new(-0.1, -0.05, -0.1) } }
+	local BIG = 1.3
+	local function near(p, q, a, b): number -- least distance between two straight pieces
+		local u, v, r = q - p, b - a, p - a
+		local uu, uv, vv, ur, vr = u:Dot(u), u:Dot(v), v:Dot(v), u:Dot(r), v:Dot(r)
+		local room = uu * vv - uv * uv
+		local s = if room > 1e-6 then math.clamp((uv * vr - vv * ur) / room, 0, 1) else 0
+		local k = math.clamp((uv * s + vr) / vv, 0, 1)
+		s = math.clamp((uv * k - ur) / uu, 0, 1)
+		return ((p + u * s) - (a + v * k)).Magnitude
+	end
+	local w = newWorld(NOW)
+	local C = w.Clearance
+	local function body(named: boolean)
+		local model = w.New("Model", { Name = "Anselm" })
+		local root = w.New("Part", { Name = "HumanoidRootPart", Size = V3.new(2, 2, 1) * BIG, CFrame = CF.new(0, 0, 0), Transparency = 1, LocalTransparencyModifier = 0 })
+		root.Parent = model
+		local parts = {}
+		local function add(name: string, size, at, seen: boolean)
+			local p = w.New("Part", { Name = name, Size = size * BIG, CFrame = CF.new(at * BIG), Transparency = if seen then 0 else 1, LocalTransparencyModifier = 0 })
+			if seen then p:SetAttribute("AsuraSkinned", "true"); p.AsuraSkinned = "true" end
+			p.Parent = model
+			table.insert(parts, { p, CF.new(at * BIG) })
+			return p
+		end
+		for name, piece in PIECES do add(if named then name else name .. "Unnamed", piece[1], piece[2], false) end
+		local robe = add("Robe", V3.new(3.4, 6, 3), V3.new(0, 0, 0.4), true)
+		add("Weapon", V3.new(2.6, 4.2, 5.2), V3.new(0.75, -0.2, -1.15), true)
+		model.Parent = w.Fighters
+		return { Model = model, Root = root, Locked = false, Boss = true }, parts, robe
+	end
+	local mine, mineParts, mineRobe = body(true)
+	local old, oldParts, oldRobe = body(false) -- without named trunk pieces the rule falls back to the box round everything, as before the mend
+	local count = { Places = 0, Idle = 0, OldIdle = 0, Far = 0, OldFar = 0, Most = 0, Missed = 0 }
+	for _, lean in { 0, 25 } do for _, back in { 8, 10.5, 16 } do for _, pitch in { 0, 12, 35 } do
+		local view = CF.Angles(-math.rad(pitch), 0, 0)
+		local player = V3.new(0, 3, 0)
+		local lens = player + view:VectorToWorldSpace(V3.new(1.8, 1.4, back))
+		for _, far in { 2.5, 4, 6, 9, 13 } do for bearing = 0, 345, 15 do for yaw = 0, 300, 60 do
+			local at = CF.new(V3.new(math.sin(math.rad(bearing)) * far, 3.05 * BIG, math.cos(math.rad(bearing)) * far)) * CF.Angles(0, math.rad(yaw), 0) * CF.Angles(-math.rad(lean), 0, 0)
+			local hidden, gap = 0, math.huge -- gap: from his body to the line to the player's shoulders, in studs
+			for _, y in { -2.6, -1.4, -0.2, 1, 2 } do for _, x in { -0.9, 0, 0.9 } do
+				local point = player + V3.new(x, y, 0)
+				local covered = false
+				for _, f in FLESH do
+					local off = near(lens, point, at * (f[1] * BIG), at * (f[2] * BIG)) - f[3] * BIG
+					gap = math.min(gap, off)
+					if off < 0 then covered = true end
+				end
+				if covered then hidden += 1 end
+			end end
+			local share = hidden / 15
+			for _, one in { { mine, mineParts }, { old, oldParts } } do
+				one[1].Root.CFrame = at
+				for _, p in one[2] do p[1].CFrame = at * p[2] end
+			end
+			C.clear()
+			C.step({ mine, old }, lens, player)
+			local n, o = mineRobe.LocalTransparencyModifier > 0, oldRobe.LocalTransparencyModifier > 0
+			count.Places += 1
+			if share >= 0.5 and (at.Position - lens).Magnitude < (player - lens).Magnitude - C.Margin then -- beside the player he stays solid, as ever
+				count.Most += 1
+				if not n then count.Missed += 1 end
+			elseif share == 0 then
+				if n then count.Idle += 1; if gap > 2 then count.Far += 1 end end
+				if o then count.OldIdle += 1; if gap > 2 then count.OldFar += 1 end end
+			end
+		end end end
+	end end end
+	check(string.format("Anselm from %d places: he hides half the player or more in %d, and is solid in %d of them", count.Places, count.Most, count.Missed), count.Most > 500 and count.Missed == 0)
+	check(string.format("Anselm is see-through though he hides nothing in %d places (by the box round everything %d), and in %d of them he is over 2 studs off the player's edge (%d)",
+		count.Idle, count.OldIdle, count.Far, count.OldFar), count.Idle < 0.4 * count.OldIdle and count.Far == 0 and count.OldFar > 100)
+end
+
 print(string.format("camera frame: %d passed, %d failed", passed, failed))
 if failed > 0 then error("camera frame regression failed") end

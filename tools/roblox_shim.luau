@@ -15,16 +15,20 @@ V.__index = function(v, k)
 	if k == "Unit" then local m = math.sqrt(v.X ^ 2 + v.Y ^ 2 + v.Z ^ 2); if m == 0 then return v3(0 / 0, 0 / 0, 0 / 0) end; return v3(v.X / m, v.Y / m, v.Z / m) end
 	return VM[k]
 end
-V.__add = function(a, b) return v3(a.X + b.X, a.Y + b.Y, a.Z + b.Z) end
-V.__sub = function(a, b) return v3(a.X - b.X, a.Y - b.Y, a.Z - b.Z) end
-V.__mul = function(a, b) if type(a) == "number" then return v3(b.X * a, b.Y * a, b.Z * a) elseif type(b) == "number" then return v3(a.X * b, a.Y * b, a.Z * b) end return v3(a.X * b.X, a.Y * b.Y, a.Z * b.Z) end
-V.__div = function(a, b) if type(b) == "number" then return v3(a.X / b, a.Y / b, a.Z / b) end return v3(a.X / b.X, a.Y / b.Y, a.Z / b.Z) end
+-- As strict as Roblox: a plain { X =, Y =, Z = } out of our data is not a Vector3. Let through here, it stopped a boss's mind in the game (26 Dec 2026).
+local function both(a, b, what)
+	if getmetatable(a) ~= V or getmetatable(b) ~= V then error(string.format("attempt to perform arithmetic (%s) on Vector3 and %s", what, type(if getmetatable(a) == V then b else a)), 3) end
+end
+V.__add = function(a, b) both(a, b, "add"); return v3(a.X + b.X, a.Y + b.Y, a.Z + b.Z) end
+V.__sub = function(a, b) both(a, b, "sub"); return v3(a.X - b.X, a.Y - b.Y, a.Z - b.Z) end
+V.__mul = function(a, b) if type(a) == "number" then return v3(b.X * a, b.Y * a, b.Z * a) elseif type(b) == "number" then return v3(a.X * b, a.Y * b, a.Z * b) end both(a, b, "mul"); return v3(a.X * b.X, a.Y * b.Y, a.Z * b.Z) end
+V.__div = function(a, b) if type(b) == "number" then return v3(a.X / b, a.Y / b, a.Z / b) end both(a, b, "div"); return v3(a.X / b.X, a.Y / b.Y, a.Z / b.Z) end
 V.__unm = function(a) return v3(-a.X, -a.Y, -a.Z) end
 V.__eq = function(a, b) return a.X == b.X and a.Y == b.Y and a.Z == b.Z end
 V.__tostring = function(v) return string.format("%g, %g, %g", v.X, v.Y, v.Z) end
-function VM.Dot(a, b) return a.X * b.X + a.Y * b.Y + a.Z * b.Z end
-function VM.Cross(a, b) return v3(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X) end
-function VM.Lerp(a, b, t) return v3(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t) end
+function VM.Dot(a, b) both(a, b, "Dot"); return a.X * b.X + a.Y * b.Y + a.Z * b.Z end
+function VM.Cross(a, b) both(a, b, "Cross"); return v3(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X) end
+function VM.Lerp(a, b, t) both(a, b, "Lerp"); return v3(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t) end
 function VM.Abs(a) return v3(math.abs(a.X), math.abs(a.Y), math.abs(a.Z)) end
 function VM.Min(a, b) return v3(math.min(a.X, b.X), math.min(a.Y, b.Y), math.min(a.Z, b.Z)) end
 function VM.Max(a, b) return v3(math.max(a.X, b.X), math.max(a.Y, b.Y), math.max(a.Z, b.Z)) end
@@ -226,6 +230,7 @@ Shim.Random = { new = function(seed)
 	local r = {}
 	function r:NextNumber(a, b) state = (state * 48271) % 2147483647; local u = state / 2147483647; return if a then a + (b - a) * u else u end
 	function r:NextInteger(a, b) return math.floor(self:NextNumber(a, b + 1 - 1e-9)) end
+	function r:NextUnitVector() local y, a = self:NextNumber(-1, 1), self:NextNumber(0, 2 * math.pi); local s = math.sqrt(1 - y * y); return Shim.Vector3.new(s * math.cos(a), y, s * math.sin(a)) end
 	return r
 end }
 
@@ -368,6 +373,11 @@ Inst.__index = function(o, k)
 		end
 	end
 	if k == "Position" then local c = rawget(o, "CFrame"); return c and c.P end
+	if k == "ExtentsSize" and rawget(o, "Size") then -- the box along the world's axes that the turned part fills
+		local s, r = rawget(o, "Size"), (rawget(o, "CFrame") or cf(v3(), I)).R
+		local function reach(n) return math.abs(r[n]) * s.X + math.abs(r[n + 1]) * s.Y + math.abs(r[n + 2]) * s.Z end
+		return v3(reach(1), reach(4), reach(7))
+	end
 	if k == "Orientation" then local c = rawget(o, "CFrame"); if not c then return nil end; local x, y, z = c:ToEulerAnglesYXZ(); return v3(math.deg(x), math.deg(y), math.deg(z)) end
 	if k == "WorldPosition" or k == "WorldCFrame" then
 		local parent, c = rawget(o, "_parent"), rawget(o, "CFrame") or cf(v3(), I)

@@ -251,8 +251,14 @@
           "BossEncounterRules": {
             "$path": "src/shared/BossEncounterRules.luau"
           },
+          "LakeLook": {
+            "$path": "src/shared/LakeLook.luau"
+          },
           "ShenLakeRules": {
             "$path": "src/shared/ShenLakeRules.luau"
+          },
+          "AnselmStrings": {
+            "$path": "src/shared/AnselmStrings.luau"
           },
           "BossAttackCatalog": {
             "$path": "src/shared/BossAttackCatalog.luau"
@@ -907,6 +913,12 @@
           },
           "BossAttackService": {
             "$path": "src/server/Services/BossAttackService.luau"
+          },
+          "AnselmLights": {
+            "$path": "src/server/Services/AnselmLights.luau"
+          },
+          "AnselmMind": {
+            "$path": "src/server/Services/AnselmMind.luau"
           },
           "DrustHunt": {
             "$path": "src/server/Services/DrustHunt.luau"
@@ -1571,6 +1583,15 @@
             "OverworldAmbience": {
               "$path": "src/client/Controllers/OverworldAmbience.luau"
             },
+            "LakeFigures": {
+              "$path": "src/client/Controllers/LakeFigures.luau"
+            },
+            "LakeBrothers": {
+              "$path": "src/client/Controllers/LakeBrothers.luau"
+            },
+            "LakeLight": {
+              "$path": "src/client/Controllers/LakeLight.luau"
+            },
             "EnvironmentController": {
               "$path": "src/client/Controllers/EnvironmentController.luau"
             },
@@ -1703,11 +1724,17 @@
             "TwinLanes": {
               "$path": "src/client/Controllers/TwinLanes.luau"
             },
+            "HuntLight": {
+              "$path": "src/client/Controllers/HuntLight.luau"
+            },
             "SkarnWeather": {
               "$path": "src/client/Controllers/SkarnWeather.luau"
             },
             "BladeSmear": {
               "$path": "src/client/Controllers/BladeSmear.luau"
+            },
+            "SteelSparks": {
+              "$path": "src/client/Controllers/SteelSparks.luau"
             },
             "HitLooks": {
               "$path": "src/client/Controllers/HitLooks.luau"

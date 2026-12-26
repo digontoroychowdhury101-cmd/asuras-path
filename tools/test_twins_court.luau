@@ -469,7 +469,7 @@ do
 end
 
 -- 7. WorldService's real gate functions (lakeGate .. Event wiring, then openGate) on stub players.
-local G = { relics = {} }
+local G = { relics = {}, held = {}, told = {}, found = {} }
 do
 	local source = src("src/server/Services/WorldService.luau")
 	local first = string.find(source, "local function lakeGate", 1, true)
@@ -483,16 +483,23 @@ do
 		return { UserId = id, SetAttribute = function(_, k, v) attributes[k] = v end, GetAttribute = function(_, k) return attributes[k] end }
 	end
 	local Characters = {
-		GetEntity = function(id) return actors[id] end,
+		GetEntity = function(id) return actors[id] or (if id == -99 then log.Waiting else nil) end,
 		IsInDuel = function() return false end,
 		Teleport = function(id, cf) actors[id].Root.Position = cf.Position; table.insert(log.Teleports, { Id = id, At = cf.Position }) end,
 		Cue = function() end,
+		CueTo = function(p, kind, source, data) table.insert(G.told, { Id = p.UserId, Kind = kind, Source = source, Data = data }) end,
 		Now = function() return now end,
 		RefreshProgression = function() end,
 	}
 	local AI = {
 		SpawnBoss = function(id, list) log.Spawned = { Id = id, List = table.clone(list) }; log.Present = true; return -99 end,
-		PreviewBoss = function() end,
+		PreviewBoss = function(id) -- the wide ring (AsuraWideLake): he waits in the middle until somebody is near
+			if id ~= "GrandmasterShen" then return nil end
+			local at = World.Bosses[id].Spawn
+			log.Waiting = { Root = { Position = V3.new(at.X, at.Y, at.Z) }, Fighter = { State = "Idle", ActiveHP = 1, MaxHP = 1 } }
+			log.Present = true
+			return -99
+		end,
 		DespawnBoss = function() log.Despawned += 1; log.Present = false end,
 		IsBossPresent = function() return log.Present end,
 		GetBossEntity = function() return if log.Present then -99 else nil end,
@@ -500,12 +507,14 @@ do
 	}
 	local env = {
 		World = World, Overworld = O, BossRules = BossRules, LakeRules = LakeRules, Characters = Characters, AI = AI,
-		BossArenas = { ready = function() return log.Ready end, loot = function(at) log.Loot = at end, still = function() end },
-		EncounterHandoff = { forget = function() end, release = function() end },
+		BossArenas = { ready = function() return log.Ready end, loot = function(at) log.Loot = at end, still = function() end, sink = function(on) log.Sunk = on end },
+		EncounterHandoff = { forget = function() end, release = function() end, begin = function(key, _, list, _, seconds) table.insert(G.held, { Key = key, List = list, Seconds = seconds }) end },
+		Scenes = { on = function() return G.scenes == true end, Wake = { Id = "SceneAnselmWake", Length = 25.6 } },
+		WorldService = { ReadFind = function(id, name) local k = name .. id; local seen = G.found[k]; G.found[k] = true; return if seen then "Known" else "Read" end },
 		Workspace = { SetAttribute = function() end, GetServerTimeNow = function() return now end },
 		sessions = sessions, fights = fights, relicPrompts = G.relics, connections = {}, hasTelemetry = false, Telemetry = {},
 		lake = { State = "Dormant", Since = 0, Summoners = {} }, LAKE_RELIC_DISTANCE = 14, running = true,
-		Vector3 = V3, os = { clock = function() return now end }, task = { spawn = function() end },
+		Vector3 = V3, os = { clock = function() return now end }, task = { spawn = function(f) if G.scenes then f() end end, delay = function(_, f) G.later = f end },
 		setGate = function(id, v) sealed[id] = v end,
 		toCFrame = function(p) return { Position = V3.new(p.X, p.Y, p.Z) } end,
 		inBounds = function(b, p) return World.contains(b, p.X, p.Y, p.Z) end,
@@ -531,7 +540,7 @@ do
 		log.Spawned, log.Targets, log.Loot, log.Present = nil, nil, nil, false
 		for _, id in ids do
 			actors[id] = { Id = id, Fighter = { State = "Idle" }, Respawning = false, Root = { Position = V3.new(gate.Outside.X, gate.Outside.Y, gate.Outside.Z) } }
-			sessions[id] = { UserId = id, Player = player(id), Bosses = if flagged[id] then { GrandmasterShen = true } else {}, Unpaid = {}, Fight = nil }
+			sessions[id] = { UserId = id, Player = player(id), Bosses = if flagged[id] then { GrandmasterShen = true } else {}, Unpaid = {}, Fight = nil, Discoveries = setmetatable({}, { __index = function(_, name) return G.found[name .. id] end }) }
 		end
 	end
 	function G.put(id: number, p: any, dx: number?, dz: number?) actors[id].Root.Position = V3.new(p.X + (dx or 0), p.Y, p.Z + (dz or 0)) end
@@ -870,6 +879,7 @@ do
 	check("lake: a victor alone on the water starts nothing", log.Spawned == nil and S[1].Fight == nil and G.lake.State == "Stilled")
 	G.put(9, lakeGate.Trigger.Center, -4, 0)
 	api.updateGates()
+	if lakeGate.Meet then api.updateGates() end -- the wide ring (AsuraWideLake): he comes nearer first, the blows begin a look later
 	check("lake: the friend steps on and both fight", log.Spawned and log.Spawned.Id == "GrandmasterShen" and #log.Spawned.List == 2
 		and S[1].Fight == lakeGate.Id and S[9].Fight == lakeGate.Id and G.lake.State == "Fight")
 	walkIn({ 1, 2 }, { [1] = true, [2] = true }, "Stilled")
@@ -897,6 +907,7 @@ do
 	check("lake: and only once", S[2].Player:GetAttribute("AsuraResult") == "")
 	G.put(9, lakeGate.Trigger.Center, -4, 0)
 	api.updateGates()
+	if lakeGate.Meet then api.updateGates() end -- the wide ring (AsuraWideLake): he comes nearer first, the blows begin a look later
 	check("lake: once the relic's holder steps on, both fight", log.Spawned and #log.Spawned.List == 2 and S[2].Fight == lakeGate.Id and S[9].Fight == lakeGate.Id)
 
 	-- The win is the holder's. The helper is paid once, and the courts stay shut for them.
@@ -958,6 +969,7 @@ do
 	api.updateGates()
 	G.put(2, lakeGate.Trigger.Center)
 	api.updateGates()
+	if lakeGate.Meet then api.updateGates() end
 	check("lake: and may then fight alone", log.Spawned and #log.Spawned.List == 1 and S[2].Fight == lakeGate.Id and not prompt.Enabled)
 	check("lake: by then both are led there", key(9) and key(2))
 	api.endFight(lakeGate.Id, true)
@@ -965,6 +977,32 @@ do
 	for _, path in { "ObjectiveController.luau", "FateThreadController.client.luau" } do
 		check("lake: " .. path .. " reads the lake only for a player with the key", string.find(src("src/client/Controllers/" .. path), 'if player:GetAttribute%("AsuraLakeKey"%) then [wW]orkspace:GetAttribute%(LakeRules%.StateAttribute%) else nil') ~= nil)
 	end
+	check("lake: without the switch nobody is shown the awakening", (function() for _, t in G.told do if t.Kind == "BossWakes" then return false end end return true end)())
+	-- With AnselmScenes on: each is shown it once, on lifting their own relic, and only they are held.
+	check("lake: without it what stands in the lake waits until the lake is still", G.log.Sunk == nil)
+	G.scenes = true
+	local function lift(id: number, state: string)
+		G.setup({ 2, 9 }, {})
+		G.held, G.told = {}, {}
+		G.lake.State, G.lake.Summoners = state, {}
+		G.put(2, anchor.Position); G.put(9, anchor.Position)
+		prompt.Enabled = true
+		return api.takeRelic(id, prompt)
+	end
+	check("lake: whoever wakes him sees him rise, alone", lift(9, "Dormant") and #G.told == 1 and G.told[1].Id == 9 and G.told[1].Kind == "BossWakes" and G.told[1].Source == -99
+		and G.told[1].Data.shot == 25.6 and #G.held == 1 and #G.held[1].List == 1 and G.held[1].List[1] == 9 and G.held[1].Key ~= "GrandmasterShen")
+	check("lake: and what stands in it goes down as the relic is lifted, not in the middle of the scene", G.log.Sunk == true)
+	check("lake: it counts as seen only when it has run its time", next(G.found) == nil and (G.later() or next(G.found) ~= nil))
+	check("lake: whoever comes later sees it too", lift(2, "Stilled") and #G.told == 1 and G.told[1].Id == 2)
+	S[2].Wake.Missed = true; G.later()
+	check("lake: one that broke off comes again", lift(2, "Stilled") and #G.told == 1 and not S[2].Wake.Missed)
+	local early = G.later -- it breaks off, and they see the next one before the first one's time is up
+	S[2].Wake.Missed = true; G.lake.Summoners, prompt.Enabled = {}, true; api.takeRelic(2, prompt); early()
+	check("lake: the one that broke off is never counted by the next", #G.told == 2 and not S[2].Wake.Missed and G.found.SceneAnselmWake2 == nil)
+	G.setup({ 9 }, {}); G.later()
+	check("lake: nor does it count for whoever left in the middle", G.found.SceneAnselmWake2 == nil)
+	check("lake: nobody sees it twice", lift(9, "Dormant") and #G.told == 0 and #G.held == 0)
+	G.found, G.scenes = {}, nil
 	G.relics[prompt] = nil
 	G.setup({}, {})
 	G.lake.State, G.lake.Summoners = "Dormant", {}

@@ -1,6 +1,7 @@
 --!strict
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
+local CollectionService = game:GetService("CollectionService")
 local Shared = game:GetService("ReplicatedStorage").AsurasPath
 local World = require(Shared.Shared.WorldDefinitions)
 local InputMap = require(Shared.Shared.InputMap)
@@ -29,6 +30,104 @@ Arenas.FloorColor = Color3.fromRGB(118, 110, 100) -- duel floor tone (F09 readab
 -- height (+-0.9 jitter), so a coplanar slab z-fought into dark panels. Must exceed the jitter and stay a walkable step.
 Arenas.FloorLift = 1
 local walls: { [string]: { Part } } = {}
+-- What stands in the lake where the wide ring closes (tagged by LandmarkWorld, AsuraSinkBy studs): it sinks as the lake grows still.
+Arenas.SinkTag, Arenas.SinkSeconds = "AsuraLakeSinks", 4
+local sunk = false
+-- Dry ground in the ring (LandmarkWorld.dryEarth): `share` of it is gone, 0 to 1. What stood there is read before the first change, and at
+-- 0 that very ground is written back. Sixteen steps, so the terrain is not sent to everybody twenty times a second.
+local grounds: { [Instance]: any } = {}
+local function earth(model: Instance, home: CFrame, share: number)
+	local block = model:FindFirstChild("Earth") :: BasePart?
+	local step = math.floor(share * 16 + 0.5) / 16
+	local ground = grounds[model]
+	if not block then return end
+	local terrain = workspace.Terrain
+	if not ground then
+		local half = block.Size / 2 + Vector3.new(3, 0, 3) -- a cell that the walk only touches is its too
+		local x, z = home.RightVector * half.X, home.LookVector * half.Z
+		local reach = Vector3.new(math.abs(x.X) + math.abs(z.X), half.Y, math.abs(x.Z) + math.abs(z.Z))
+		local region = Region3.new(home.Position - reach, home.Position + reach):ExpandToGrid(4)
+		ground = { Step = 0, Region = region, Half = half, Corner = region.CFrame.Position - region.Size / 2,
+			Was = terrain:ReadVoxelChannels(region, 4, { "SolidMaterial", "SolidOccupancy", "LiquidOccupancy" }) }
+		grounds[model] = ground
+	end
+	if ground.Step == step then return end
+	ground.Step = step
+	local was = ground.Was
+	if step == 0 then
+		terrain:WriteVoxelChannels(ground.Region, 4, { SolidMaterial = was.SolidMaterial, SolidOccupancy = was.SolidOccupancy, LiquidOccupancy = was.LiquidOccupancy })
+		return
+	end
+	local material, solid, liquid = {}, {}, {}
+	for x, planes in was.SolidOccupancy do
+		material[x], solid[x], liquid[x] = {}, {}, {}
+		for y, row in planes do
+			local full = 0 -- how high the open water beside it stands
+			for _, plane in was.LiquidOccupancy do full = math.max(full, table.unpack(plane[y])) end
+			material[x][y], solid[x][y], liquid[x][y] = {}, {}, {}
+			for z, occupancy in row do
+				local at = home:PointToObjectSpace(ground.Corner + Vector3.new(x - 0.5, y - 0.5, z - 0.5) * 4)
+				local ours = occupancy > 0 and math.abs(at.X) <= ground.Half.X and math.abs(at.Z) <= ground.Half.Z
+				local left = if ours then occupancy * (1 - step) else occupancy
+				solid[x][y][z] = left
+				material[x][y][z] = if left > 0 then was.SolidMaterial[x][y][z] else Enum.Material.Air
+				liquid[x][y][z] = if ours then full else was.LiquidOccupancy[x][y][z]
+			end
+		end
+	end
+	terrain:WriteVoxelChannels(ground.Region, 4, { SolidMaterial = material, SolidOccupancy = solid, LiquidOccupancy = liquid })
+end
+local function sink(on: boolean)
+	if on == sunk then return end
+	sunk = on
+	for _, model in CollectionService:GetTagged(Arenas.SinkTag) do
+		local home = model:GetAttribute("AsuraHome") or model:GetPivot()
+		model:SetAttribute("AsuraHome", home)
+		local solid: { BasePart } = {}
+		local box, size = model:GetBoundingBox()
+		box = home * model:GetPivot():ToObjectSpace(box)
+		-- Nothing rises through anybody, and nobody is walled into it: a piece waits until its place is free.
+		local function free()
+			while sunk == on and model.Parent do
+				local clear = true
+				for _, player in game:GetService("Players"):GetPlayers() do
+					local root = player.Character and player.Character.PrimaryPart
+					local at = root and box:PointToObjectSpace(root.Position)
+					if at and math.abs(at.X) < size.X / 2 + 4 and math.abs(at.Y) < size.Y / 2 + 6 and math.abs(at.Z) < size.Z / 2 + 4 then clear = false end
+				end
+				if clear then return end
+				task.wait(0.25)
+			end
+		end
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") and (p.CanCollide or p:GetAttribute("AsuraSolid")) then
+				p:SetAttribute("AsuraSolid", true)
+				p.CanCollide = false -- nobody is lifted or crushed on the way
+				table.insert(solid, p)
+			end
+		end
+		task.spawn(function()
+			if not on then free() end
+			if sunk ~= on or not model.Parent then return end
+			local from, by, began = home.Position.Y - model:GetPivot().Position.Y, model:GetAttribute("AsuraSinkBy") or 0, os.clock()
+			local to = if on then by else 0
+			repeat
+				task.wait(1 / 20)
+				if sunk ~= on or not model.Parent then return end
+				local t = math.min((os.clock() - began) / Arenas.SinkSeconds, 1)
+				local down = from + (to - from) * t * t * (3 - 2 * t)
+				model:PivotTo(home - Vector3.yAxis * down)
+				earth(model, home, down)
+			until t >= 1
+			if not on then
+				free()
+				if sunk ~= on then return end
+				for _, p in solid do p.CanCollide = true end
+			end
+		end)
+	end
+end
+Arenas.sink = sink -- before the lake is still: his awakening is seen over open water (AnselmScenes.Wake)
 -- Courts (World.CourtGates, expansion M4-01): their perimeter stays solid while unsealed, so only the server's gate admits.
 local shut: { [string]: boolean } = {}
 -- Each live non-lake arena's floor slab, by boss id (Arenas.ready).
@@ -47,17 +146,20 @@ function Arenas.still(bossId: string, on: boolean)
 	if p then
 		p.CanCollide, p.CanQuery = on, on
 		p:SetAttribute("Stilled", on)
+		sink(on)
 		if not on then return end
 		-- A wader in the arena (feet on the drowned causeway at 148, 13 Dec) would be caught under the floor as it appears: lift them onto it.
-		local top = p.Position.Y + p.Size.Y / 2
+		local radius = p:GetAttribute("Radius") -- a round floor is a disc: its height is its X
+		local top = p.Position.Y + (if radius then p.Size.X else p.Size.Y) / 2
 		for _, player in game:GetService("Players"):GetPlayers() do
 			local character = player.Character
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 			local root = humanoid and humanoid.RootPart
 			if not (character and root) then continue end
 			local feet = root.Position.Y - humanoid.HipHeight - root.Size.Y / 2
-			local rel = p.CFrame:PointToObjectSpace(root.Position)
-			if math.abs(rel.X) <= p.Size.X / 2 and math.abs(rel.Z) <= p.Size.Z / 2 and feet < top and feet > top - 15 then
+			local rel = root.Position - p.Position
+			local over = if radius then rel.X ^ 2 + rel.Z ^ 2 <= radius ^ 2 else math.abs(rel.X) <= p.Size.X / 2 and math.abs(rel.Z) <= p.Size.Z / 2
+			if over and feet < top and feet > top - 15 then
 				character:PivotTo(character:GetPivot() + Vector3.new(0, top - feet + 0.1, 0))
 			end
 		end
@@ -235,13 +337,27 @@ function Arenas.build(root: Instance)
 			local top = boss.Spawn.Y - 3
 			local still = part(folder, boss.Id .. "Stillwater", Vector3.new(s.X, 2, s.Z), Vector3.new(c.X, top - 1, c.Z), Arenas.FloorColor)
 			still.Transparency, still.CastShadow, still.CanTouch = 1, false, false
+			local radius = boss.Arena.Radius
+			if radius then
+				still.Shape, still.Size = Enum.PartType.Cylinder, Vector3.new(2, s.X, s.Z)
+				still.CFrame = CFrame.new(still.Position) * CFrame.Angles(0, 0, math.pi / 2)
+				still:SetAttribute("Radius", radius)
+			end
 			-- Glass, not Slate: Footsteps played the stone take on the lake. The attribute names the surface for steps and splashes.
 			still.Material = Enum.Material.Glass
 			still:SetAttribute("AsuraStepSurface", "Water")
 			stills[boss.Id] = still
 			Arenas.still(boss.Id, false)
 			local ring: { Part } = {}
-			for _, spec in {
+			for _, spec in if radius then Faces.round(radius + 1, 48) else {} do
+				local at = Vector3.new(c.X, top, c.Z) + Vector3.new(spec.Offset[1], spec.Offset[2], spec.Offset[3])
+				local wall = part(folder, "StormPerimeter", Vector3.new(spec.Size[1], spec.Size[2], spec.Size[3]), at, Color3.fromRGB(176, 196, 206))
+				wall.CFrame, wall.CastShadow = CFrame.new(at) * CFrame.Angles(0, math.rad(spec.Yaw), 0), false
+				wall:SetAttribute("Unseen", true) -- torn mist shows it where somebody comes near (LakeLight.edge)
+				wall:AddTag("AsuraCameraFade") -- the player's lens passes through (CameraClearance)
+				table.insert(ring, wall)
+			end
+			for _, spec in if radius then {} else {
 				{ Vector3.new(2, 100, s.Z), Vector3.new(-s.X / 2, 48, 0) },
 				{ Vector3.new(2, 100, s.Z), Vector3.new(s.X / 2, 48, 0) },
 				{ Vector3.new(s.X, 100, 2), Vector3.new(0, 48, -s.Z / 2) },

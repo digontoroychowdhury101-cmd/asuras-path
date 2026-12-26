@@ -129,6 +129,7 @@ end, function(o, v)
 	rawset(o, "CFrame", if p and rawget(p, "CFrame") then p.CFrame:Inverse() * v else v)
 end)
 local workspace = S.new("Workspace"); workspace.Name = "Workspace"
+workspace:SetAttribute("AsuraDrawnPictures", true) -- pictures not uploaded yet are drawn here from their files (SpellFx.arrived)
 local terrain = S.new("Terrain"); terrain.Name = "Terrain"; terrain.Parent = workspace
 local camera = S.new("Camera"); camera.Name = "Camera"; camera.CFrame = CF.lookAt(V3.new(__CAM[1], __CAM[2], __CAM[3]), V3.new(__CAM[4], __CAM[5], __CAM[6])); camera.Parent = workspace
 camera.FieldOfView, camera.ViewportSize = 70, S.Vector2.new(1280, 720)
@@ -250,7 +251,7 @@ local function draw()
 			if tr < 0.995 then
 				local mesh = o:FindFirstChildOfClass("SpecialMesh")
 				local round = mesh and name(rawget(mesh, "MeshType"), "") == "Sphere"
-				table.insert(parts, string.format('{"p":[%s],"r":[%s],"s":[%s],"c":[%s],"t":%s,"m":%q,"h":%q}', vec(o.CFrame.P), rot(o.CFrame), vec(if round then o.Size * mesh.Scale else o.Size), col(o.Color), n(tr),
+				table.insert(parts, string.format('{"p":[%s],"r":[%s],"s":[%s],"c":[%s],"t":%s,"m":%q,"h":%q}', vec(o.CFrame.P), rot(o.CFrame), vec(if round then o.Size * (rawget(mesh, "Scale") or 1) else o.Size), col(o.Color), n(tr),
 					name(o.Material, "Plastic"), if c == "WedgePart" then "Wedge" elseif round then "Ball" elseif mesh then "Rock" else name(rawget(o, "Shape"), "Block")))
 			end
 		elseif c == "Beam" and rawget(o, "Attachment0") and rawget(o, "Attachment1") and rawget(o, "Enabled") ~= false then
@@ -266,8 +267,9 @@ local function draw()
 				vec(cf.P + up - along * size.Z / 2), vec(cf.P + up + along * size.Z / 2), vec(along), vec(along), vec(across), vec(across), n(size.X), n(size.X), rawget(o, "Texture") or "",
 				cseq(env.ColorSequence.new(rawget(o, "Color3") or C3.new(1, 1, 1))), nseq(env.NumberSequence.new(rawget(o, "Transparency") or 0), 0)))
 		elseif c == "Trail" and rawget(o, "Attachment0") and rawget(o, "Attachment1") then
-			table.insert(trails, string.format('{"id":%d,"a":[%s],"b":[%s],"on":%s,"life":%s,"tex":%q,"c":%s,"t":%s,"ws":%s,"le":%s,"br":%s,"fc":%s}', idOf(o), vec(o.Attachment0.WorldPosition), vec(o.Attachment1.WorldPosition),
-				tostring(rawget(o, "Enabled") ~= false), n(rawget(o, "Lifetime") or 2), rawget(o, "Texture") or "", cseq(rawget(o, "Color")), nseq(rawget(o, "Transparency"), 0), nseq(rawget(o, "WidthScale"), 1), n(rawget(o, "LightEmission") or 0), n(rawget(o, "Brightness") or 1), tostring(rawget(o, "FaceCamera") == true)))
+			table.insert(trails, string.format('{"id":%d,"a":[%s],"b":[%s],"on":%s,"life":%s,"tex":%q,"c":%s,"t":%s,"ws":%s,"le":%s,"br":%s,"fc":%s,"tl":%s}', idOf(o), vec(o.Attachment0.WorldPosition), vec(o.Attachment1.WorldPosition),
+				tostring(rawget(o, "Enabled") ~= false), n(rawget(o, "Lifetime") or 2), rawget(o, "Texture") or "", cseq(rawget(o, "Color")), nseq(rawget(o, "Transparency"), 0), nseq(rawget(o, "WidthScale"), 1), n(rawget(o, "LightEmission") or 0), n(rawget(o, "Brightness") or 1), tostring(rawget(o, "FaceCamera") == true),
+				n(if name(rawget(o, "TextureMode"), "Stretch") == "Static" then rawget(o, "TextureLength") or 1 else 0))) -- 0: stretched from end to end
 		elseif c == "ParticleEmitter" then
 			local host = o.Parent
 			local at = if host.ClassName == "Attachment" then host.WorldCFrame else rawget(host, "CFrame") or CF.identity
@@ -275,11 +277,11 @@ local function draw()
 			local count = 0
 			for _, e in emits do if e[1] == o then count += e[2] end end
 			local sp = rawget(o, "SpreadAngle") or S.Vector2.zero
-			table.insert(ems, string.format('{"id":%d,"p":[%s],"r":[%s],"s":[%s],"n":%d,"rate":%s,"life":[%s],"sp":[%s],"sa":[%s,%s],"ac":[%s],"dr":%s,"rot":[%s],"rs":[%s],"size":%s,"t":%s,"c":%s,"tex":%q,"le":%s,"li":%s,"br":%s,"or":%q,"dir":%q,"sh":%q,"st":%q,"io":%q,"lock":%s,"z":%s,"sq":%s,"fb":%q,"fr":[%s],"fm":%q}',
+			table.insert(ems, string.format('{"id":%d,"p":[%s],"r":[%s],"s":[%s],"n":%d,"rate":%s,"life":[%s],"sp":[%s],"sa":[%s,%s],"ac":[%s],"dr":%s,"rot":[%s],"rs":[%s],"size":%s,"t":%s,"c":%s,"tex":%q,"le":%s,"li":%s,"br":%s,"or":%q,"dir":%q,"sh":%q,"st":%q,"io":%q,"lock":%s,"z":%s,"sq":%s,"fb":%q,"fr":[%s],"fm":%q,"pa":%s}',
 				idOf(o), vec(at.P), rot(at), vec(size), count, n(if rawget(o, "Enabled") == false then 0 else rawget(o, "Rate") or 20), range(rawget(o, "Lifetime"), "5,10"), range(rawget(o, "Speed"), "5,5"), n(sp.X), n(sp.Y),
 				vec(rawget(o, "Acceleration") or V3.zero), n(rawget(o, "Drag") or 0), range(rawget(o, "Rotation"), "0,0"), range(rawget(o, "RotSpeed"), "0,0"), nseq(rawget(o, "Size"), 1), nseq(rawget(o, "Transparency"), 0), cseq(rawget(o, "Color")),
 				rawget(o, "Texture") or "", n(rawget(o, "LightEmission") or 0), n(rawget(o, "LightInfluence") or 0), n(rawget(o, "Brightness") or 1), name(rawget(o, "Orientation"), "FacingCamera"), name(rawget(o, "EmissionDirection"), "Top"), name(rawget(o, "Shape"), "Box"), name(rawget(o, "ShapeStyle"), "Volume"),
-				name(rawget(o, "ShapeInOut"), "Outward"), tostring(rawget(o, "LockedToPart") == true), n(rawget(o, "ZOffset") or 0), nseq(rawget(o, "Squash"), 0), name(rawget(o, "FlipbookLayout"), "None"), range(rawget(o, "FlipbookFramerate"), "1,1"), name(rawget(o, "FlipbookMode"), "Loop")))
+				name(rawget(o, "ShapeInOut"), "Outward"), tostring(rawget(o, "LockedToPart") == true), n(rawget(o, "ZOffset") or 0), nseq(rawget(o, "Squash"), 0), name(rawget(o, "FlipbookLayout"), "None"), range(rawget(o, "FlipbookFramerate"), "1,1"), name(rawget(o, "FlipbookMode"), "Loop"), n(rawget(o, "ShapePartial") or 1)))
 		elseif (c == "PointLight" or c == "SpotLight") and rawget(o, "Enabled") ~= false then
 			local host = o.Parent
 			local at = if host.ClassName == "Attachment" then host.WorldPosition else host.CFrame.P
@@ -301,7 +303,8 @@ local function draw()
 		end
 	end
 	table.clear(emits)
-	print(string.format('FRAME {"t":%s,"dim":%s,"parts":[%s],"beams":[%s],"trails":[%s],"ems":[%s],"lights":[%s],"gui":[%s],"shapes":[%s]}', n(now), n(workspace:GetAttribute("PreviewDim") or 0), table.concat(parts, ","), table.concat(beams, ","), table.concat(trails, ","), table.concat(ems, ","), table.concat(lights, ","), table.concat(gui, ","), table.concat(shapes, ",")))
+	local lens = workspace.CurrentCamera.CFrame -- a scene may move it
+	print(string.format('FRAME {"t":%s,"eye":[%s],"look":[%s],"fov":%s,"dim":%s,"water":%s,"parts":[%s],"beams":[%s],"trails":[%s],"ems":[%s],"lights":[%s],"gui":[%s],"shapes":[%s]}', n(now), vec(lens.Position), vec(lens.Position + lens.LookVector), n(workspace.CurrentCamera.FieldOfView), n(workspace:GetAttribute("PreviewDim") or 0), n(workspace:GetAttribute("PreviewWater") or 0), table.concat(parts, ","), table.concat(beams, ","), table.concat(trails, ","), table.concat(ems, ","), table.concat(lights, ","), table.concat(gui, ","), table.concat(shapes, ",")))
 end
 
 local Seq = { Color = function(x) return env.ColorSequence.new(x) end, Number = function(points)

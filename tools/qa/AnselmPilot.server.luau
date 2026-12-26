@@ -2,7 +2,7 @@
 -- Studio-only pilot for tools/qa/anselm_take.py: plays the player's side of Anselm's fight so a film shows it being fought well.
 -- Injected as a Script during Play (the live modules), never saved. Changes no rule; it keeps the player alive for the film.
 -- Workspace attribute AnselmPilot: Fight answers each warning 0.25 s after it shows (deflect or dash, as the banner asks) and strikes
--- while he is open; Stand does nothing. AnselmTally: what landed. AnselmRuler: true hangs a banded stick beside the player
+-- while he is open; Stand does nothing; Turn wounds him 8 s later, so that he takes his second form while a film already runs. AnselmTally: what landed. AnselmRuler: true hangs a banded stick beside the player
 -- (0.5-stud bands; the red band starts at StillTop) so a still shows how high the lake is drawn.
 if not game:GetService("RunService"):IsStudio() then return end
 local RS = game:GetService("ReplicatedStorage")
@@ -11,10 +11,10 @@ local Characters = require(game:GetService("ServerScriptService"):FindFirstChild
 local Rules = require(RS.AsurasPath.Shared.BossEncounterRules)
 local top = require(RS.AsurasPath.Shared.Overworld).shenLake().StillTop
 local REACTION = 0.25
-local tally, seen, plan, nextStrike = {}, nil, nil, 0
+local tally, seen, plan, nextStrike, asked = {}, nil, nil, 0, 0
 
 Characters.Subscribe(function(event) tally[event.Kind] = (tally[event.Kind] or 0) + 1 end)
-workspace:GetAttributeChangedSignal("AnselmPilot"):Connect(function() tally, seen, plan = {}, nil, nil end)
+workspace:GetAttributeChangedSignal("AnselmPilot"):Connect(function() tally, seen, plan, asked = {}, nil, nil, os.clock() end)
 
 local ruler = Instance.new("Model")
 ruler.Name = "AnselmRuler"
@@ -48,7 +48,9 @@ while true do
 		end
 	end
 	-- his first form goes on for the whole take (24 Dec: he was beaten 30 s in and the later films showed an empty lake)
-	if foe and foe.Fighter.ActiveHP < foe.Fighter.MaxHP * 0.6 then foe.Fighter.ActiveHP = foe.Fighter.MaxHP end
+	if foe and mode == "Turn" and os.clock() - asked > 8 and (foe.Model:GetAttribute("AsuraBossPhase") or 1) < 2 then
+		foe.Fighter.ActiveHP = math.min(foe.Fighter.ActiveHP, foe.Fighter.MaxHP * 0.45)
+	elseif foe and foe.Fighter.ActiveHP < foe.Fighter.MaxHP * 0.6 then foe.Fighter.ActiveHP = foe.Fighter.MaxHP end
 	if not (me and foe) or mode ~= "Fight" then continue end
 	local now, s = Characters.Now(), foe.Fighter
 	local flat = Vector3.new(foe.Root.Position.X - me.Root.Position.X, 0, foe.Root.Position.Z - me.Root.Position.Z)

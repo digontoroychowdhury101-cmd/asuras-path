@@ -13,6 +13,7 @@ local SfxCues = require(Shared.Shared.SfxCues)
 local Audio = require(script.Parent.SpatialAudio)
 local ActorPose = require(script.Parent.ActorPose)
 local Assets = require(Shared.Shared.PresentationAssets)
+local Scenes = require(Shared.Shared.AnselmScenes)
 
 local Step = SfxCues.Step
 local Footsteps = {}
@@ -49,10 +50,68 @@ local function defaultRunning(root: BasePart, mute: boolean)
 	end
 end
 
+-- The new step on water (off until Workspace.AsuraNewHitLooks): a short torn wake from this footprint back towards the last one, of broken
+-- glints that lie across the watcher's view as on real water seen from low down. Never a ring: two a step, round every foot, they made
+-- targets of both fighters (creator, 25 Dec 2026).
+type Patch = { Pad: BasePart, Glints: ParticleEmitter, Drops: ParticleEmitter? }
+local patches: { [number]: Patch } = {} -- one for each size and place: what an emitter is told also changes what it has already thrown
+local before: { [Model]: Vector3 } = setmetatable({}, { __mode = "k" }) :: any
+local function patch(scale: number, n: number): Patch
+	local key = scale * 10 + n
+	local p = patches[key]
+	if p and p.Pad.Parent then return p end
+	local share = 1.25 - n * 0.3
+	local pad = Instance.new("Part")
+	pad.Name, pad.Anchored, pad.Transparency, pad.CanCollide, pad.CanQuery, pad.CanTouch, pad.CastShadow = "LakeStep", true, 1, false, false, false, false
+	pad.Size = Vector3.new(2.6, 0.05, 1.5) * scale * share
+	local function emitter(): ParticleEmitter
+		local e = Instance.new("ParticleEmitter")
+		e.Texture, e.Rate, e.LockedToPart, e.Orientation, e.Rotation = "rbxassetid://101037897911108", 0, false, Enum.ParticleOrientation.VelocityParallel, NumberRange.new(-90) -- turned, its top leads (measured in Studio); Size is half its width
+		e.Color, e.LightEmission, e.LightInfluence = ColorSequence.new(Color3.fromRGB(206, 220, 226)), 0.45, 0.45
+		e.Parent = pad
+		return e
+	end
+	local g = emitter()
+	g.EmissionDirection, g.Speed, g.SpreadAngle, g.Drag = Enum.NormalId.Right, NumberRange.new(-1.6, 1.6), Vector2.new(9, 0), 2
+	g.Lifetime = NumberRange.new(0.25, 0.95)
+	g.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15 * scale), NumberSequenceKeypoint.new(0.3, 0.48 * scale * share, 0.22 * scale * share), NumberSequenceKeypoint.new(1, 0.3 * scale * share) })
+	g.Squash = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.52), NumberSequenceKeypoint.new(1, 1.14, 0.2) })
+	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.85), NumberSequenceKeypoint.new(0.15, 0.2, 0.2), NumberSequenceKeypoint.new(0.5, 0.5, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	local d = nil
+	if n == 1 then
+		d = emitter()
+		d.EmissionDirection, d.SpreadAngle, d.Acceleration, d.Lifetime = Enum.NormalId.Top, Vector2.new(38, 38), Vector3.yAxis * -46, NumberRange.new(0.14, 0.34)
+		d.Size, d.Speed, d.Transparency, d.Squash = NumberSequence.new(0.1 * scale, 0.03), NumberRange.new(4 * scale, 9 * scale), NumberSequence.new(0.15, 0.8), NumberSequence.new(0.52)
+	end
+	pad.Parent = Workspace.Terrain
+	p = { Pad = pad, Glints = g, Drops = d }
+	patches[key] = p
+	return p
+end
+local function wake(model: Model, at: Vector3, scale: number)
+	local last = before[model]
+	before[model] = at
+	local back = if last then last - at else Vector3.zero
+	if back.Magnitude > 5 * scale then back = Vector3.zero end -- he has jumped or was moved
+	local camera = Workspace.CurrentCamera
+	local look = if camera then camera.CFrame.LookVector * Vector3.new(1, 0, 1) else Vector3.zAxis
+	look = if look.Magnitude > 0.05 then look.Unit else Vector3.zAxis
+	local size = math.clamp(math.round(scale * 2) / 2, 1, 2)
+	for n = 1, 3 do -- denser at the foot, thin where he came from
+		local p = patch(size, n)
+		local spot = at + back * (n - 1) * 0.55 + look * size * rng:NextNumber(-0.3, 0.3) + look:Cross(Vector3.yAxis) * size * rng:NextNumber(-0.7, 0.7)
+		p.Pad.CFrame = CFrame.lookAt(spot, spot + look) + Vector3.yAxis * 0.06
+		p.Glints:Emit(12 - n * 3)
+		if p.Drops then p.Drops:Emit(4) end
+	end
+end
+
 -- A step on the stilled lake opens soft rings on the water. One emitter serves every step: rings stay where they were born.
 local rings: ParticleEmitter? = nil
-local function ripple(floor: RaycastResult?)
+local function ripple(floor: RaycastResult?, model: Model)
 	if not floor or floor.Instance:GetAttribute("AsuraStepSurface") ~= "Water" then return end
+	if Workspace:GetAttribute("AsuraNewHitLooks") == true then return wake(model, floor.Position, model:GetScale()) end
+	if Scenes.on() then return end -- no rings on his lake, in any form (the creator); torn water is the effects' work
 	local e = rings
 	if not e or not e.Parent then
 		local spot = Instance.new("Attachment")
@@ -76,7 +135,7 @@ function Footsteps.plant(model: Model, root: BasePart, _side: string, at: Vector
 	if camera and (camera.CFrame.Position - at).Magnitude > Step.RollOffMax then return end
 	ray.FilterDescendantsInstances = { model }
 	local hit = Workspace:Raycast(at + Vector3.yAxis, Vector3.yAxis * -4, ray)
-	ripple(hit)
+	ripple(hit, model)
 	local key = if hit then SfxCues.stepKey(SfxCues.surfaceOf(hit.Instance:GetAttribute("AsuraStepSurface"), hit.Material.Name)) else nil
 	defaultRunning(root, key ~= nil)
 	if not key then return end
@@ -133,7 +192,7 @@ function Footsteps.footfall(model: Model, side: any)
 	if distance > cue.RollOffMax then return end
 	local scale = model:GetScale()
 	ray.FilterDescendantsInstances = { model }
-	ripple(Workspace:Raycast(at + Vector3.yAxis, Vector3.yAxis * -4, ray))
+	ripple(Workspace:Raycast(at + Vector3.yAxis, Vector3.yAxis * -4, ray), model)
 	local volume, pitch = SfxCues.bossStepMix(cue, scale)
 	local sound = Audio.at(cue.Key, at, volume)
 	if sound then

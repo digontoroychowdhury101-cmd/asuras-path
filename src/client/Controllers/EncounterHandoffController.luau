@@ -19,7 +19,7 @@ local AnselmScene = require(script.Parent:WaitForChild("AnselmScene") :: ModuleS
 
 local Controller = {}
 Controller.__index = Controller
-local SHOTS = { BossIntro = true, BossPhase = true, BossEnrage = true }
+local SHOTS = { BossIntro = true, BossPhase = true, BossEnrage = true, BossWakes = true } -- BossWakes: Anselm comes out of the lake, for one player
 local ENDS = { BossReset = true, BossDefeated = true }
 
 function Controller.new(state: any, camera: any, input: any, ui: any, send: (string) -> ()): any
@@ -56,7 +56,8 @@ function Controller.OnCue(self: any, cue: any)
 		if pair and self.Camera.BossShotState then self.Camera.BossShotState.With, self.Camera.BossShotState.Oath = pair, data.oath ~= nil end
 		if self.Scene then self.Scene:finish(true) end
 		local staged = if data.arrival then SkarnScene elseif data.scene then AnselmScene else nil
-		self.Scene = if staged then staged.begin(cue, self.State, self.Layer, self.Ui) else nil
+		self.Scene = if staged then staged.begin(cue, self.State, self.Layer, self.Ui, function(look: Vector3) self.Camera:Face(look) end, self.Camera.Shoulder) else nil
+		self.Boss = data.boss
 		self.Changes = data.scene ~= nil
 		if staged and not self.Scene then -- his body or his clip is not here: no eleven seconds of nothing
 			self.Camera:EndBossShot()
@@ -76,28 +77,17 @@ function Controller.OnCue(self: any, cue: any)
 		self.Pill.Visible = true
 		self.Ui.Gui.Enabled = false
 		if cue.Data.oath then self:Words(self.Layer) end
-	elseif self.Active and (ENDS[cue.Kind] or (cue.Kind == "BossParticipantLeft" and cue.Source == self.State.LocalId)) then
+	elseif self.Active and (ENDS[cue.Kind] and (not self.Scene or data.boss == nil or data.boss == self.Boss) or (cue.Kind == "BossParticipantLeft" and cue.Source == self.State.LocalId)) then
 		self:Finish(true)
 	end
 	if self.Twins then self.Twins:cue(cue) end
-end
-
--- The oath's words stand at the foot of its scene on a shade that rises out of nothing; grass and light alone swallowed them (film 730).
-local function shadeOn(layer: Instance): Frame
-	local shade = Instance.new("Frame")
-	shade.Name, shade.AnchorPoint, shade.Position, shade.Size, shade.ZIndex = "OathShade", Vector2.new(0, 1), UDim2.fromScale(0, 1), UDim2.fromScale(1, 0.42), 0
-	shade.BackgroundColor3, shade.BorderSizePixel = Color3.new(0, 0, 0), 0
-	local rise = Instance.new("UIGradient")
-	rise.Rotation, rise.Transparency = 90, NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.45), NumberSequenceKeypoint.new(1, 0.2) })
-	rise.Parent, shade.Parent = shade, layer
-	return shade
 end
 
 -- An oath's words (ShowBanner) are drawn over their scene: the HUD they live in is off while it runs.
 function Controller.Words(self: any, gui: Instance)
 	for _, word in { self.Ui.Banner, self.Ui.BannerSub } do word.Parent = gui end
 	local scene = gui == self.Layer
-	if scene and not self.Shade then self.Shade = shadeOn(gui) end
+	if scene and not self.Shade then self.Shade = UiKit.shade(gui) end
 	if self.Shade then self.Shade.Visible = scene end
 end
 
@@ -111,9 +101,10 @@ function Controller.Waits(self: any)
 	if self.Ui.ShowToast then self.Ui:ShowToast(if self.Changes then "He waits until your companions are ready." else "He stirs when your companions are ready.") end
 end
 
-function Controller.Skip(self: any)
+-- missed: the scene broke off by itself (no body of his here, or the fight began); the server shows it another time.
+function Controller.Skip(self: any, missed: boolean?)
 	if not self.Active then return end
-	self.Send("Skip")
+	self.Send("Skip", if missed then "Missed" else nil)
 	if self.Scene and self.Company then self:Waits() end
 	self:Finish(true)
 	if self.Twins then self.Twins:ready() end
@@ -141,7 +132,7 @@ function Controller.Update(self: any)
 		if self.Ui.FormOwed then self.Ui:ShowForm(self.Ui.FormOwed) end
 		return
 	end
-	if self.Scene and self.Camera.BossShotState and not self.Scene:update(function() self.Ui:ReleaseScore() end) then self:Skip(); return end
+	if self.Scene and self.Camera.BossShotState and not self.Scene:update(function() self.Ui:ReleaseScore() end) then self:Skip(true); return end
 	local own = self.State:Own()
 	local dead = own and own.Snapshot and own.Snapshot.State == "KO"
 	if dead or self.Camera.BossShotState == nil then

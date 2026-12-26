@@ -9,6 +9,8 @@ local Assets = require(Shared.Shared.PresentationAssets)
 local World = require(Shared.Shared.WorldDefinitions)
 local Layout = require(Shared.Shared.LandmarkLayout) :: any
 local Ash = require(script.Parent.ArenaAsh)
+local LakeLook = require(Shared.Shared.LakeLook) :: any
+local LakeLight = require(script.Parent.LakeLight) :: any
 local Controller = {}
 Controller.__index = Controller
 -- The sun moves in whole steps, never by tween. A ClockTime change re-renders the shadow maps, and the composed clock had
@@ -99,20 +101,24 @@ end
 -- engine culls it from view (mac-97). The sky still lights PBR stone: pure black left the temple a dark mass, so all six faces take one
 -- flat dark-teal image with soft mottling (win-83, uploaded 2026-11-23, decal 111215040387593), the colour of the vault's glow.
 local CAVE_SKY = "rbxassetid://83866687618973"
-local function setCave(self: any, cave: boolean)
-	if cave == (self.Cave == true) then return end
-	self.Cave = cave
+-- `lake`: the vault in its new look (LakeLook). Its lamps can only cast shadows with the global ones on; its profiles have no sun to block.
+local function setCave(self: any, cave: boolean, lake: boolean)
+	if cave == (self.Cave == true) and lake == (self.Lake == true) then return end
+	if cave and not self.Cave then self.Shadows = Lighting.GlobalShadows end
+	self.Cave, self.Lake = cave, lake
 	if cave then
-		self.Shadows = Lighting.GlobalShadows
 		Lighting.GlobalShadows = false
+		if lake then Lighting.GlobalShadows = true end
 		local sky = Lighting:FindFirstChildOfClass("Sky")
 		if sky then
 			sky.CelestialBodiesShown, sky.StarCount = false, 0
-			for _, suffix in {"Bk","Dn","Ft","Lf","Rt","Up"} do (sky :: any)["Skybox"..suffix] = CAVE_SKY end
+			for _, suffix in {"Bk","Dn","Ft","Lf","Rt","Up"} do (sky :: any)["Skybox"..suffix] = if lake and LakeLook.Faces then LakeLook.Faces[suffix] else CAVE_SKY end
 		end
 	else
 		Lighting.GlobalShadows = if self.Shadows == nil then true else self.Shadows
 	end
+	local air = Lighting:FindFirstChild("CB_Atmosphere") :: any
+	if air and not lake then air.StartDistance = 0 end -- only the lake's profiles name it, so no other one would set it back
 end
 function Controller.Update(self: any, dt: number)
 	local actor = self.State:Own()
@@ -124,10 +130,12 @@ function Controller.Update(self: any, dt: number)
 	local own = self.State:Own()
 	if not own or not own.Root then return end
 	local boss = Players.LocalPlayer:GetAttribute("AsuraEncounter") or ""
+	local foe: BasePart? = nil
 	if boss ~= self.Boss then self.Boss, self.Phase = boss, 1 end
 	for _, e in self.State.Entities do
 		if boss ~= "" and e.Model:GetAttribute("AsuraEncounter") == boss then
 			self.Phase = math.max(self.Phase, tonumber(e.Model:GetAttribute("AsuraBossPhase")) or 1)
+			foe = e.Root
 		end
 	end
 	local p = own.Root.Position
@@ -155,7 +163,11 @@ function Controller.Update(self: any, dt: number)
 	local composed = if self.Weather and not far then self.Weather:Profile(if boss ~= "" and alive then { Phase = self.Phase, Arena = arena } else nil) else nil
 	local cave = (if self.Weather then self.Weather.Cavern or 0 else 0) >= 0.5
 	local leavingCave = self.Cave == true and not cave
-	setCave(self, cave)
+	local lake = cave and LakeLook.on()
+	if lake then composed, key = nil, LakeLook.key(boss ~= "", self.Phase) end
+	setCave(self, cave, lake)
+	LakeLight.step(if lake then key else nil, own.Root, foe)
+	LakeLight.edge(own.Root)
 	if composed then
 		local entering = self.Key ~= "Weather"
 		self.Key = "Weather"
@@ -198,6 +210,7 @@ function Controller.Update(self: any, dt: number)
 	for name, values in Profiles.get(key) do
 		local target = if name == "Lighting" then Lighting else Lighting:FindFirstChild(name)
 		if target then
+			if lake then values = LakeLight.room(name, target, values) end
 			local tween = TweenService:Create(target, TweenInfo.new(2.4, Enum.EasingStyle.Sine), values)
 			table.insert(self.Tweens, tween); tween:Play()
 		end
@@ -207,6 +220,8 @@ end
 function Controller.Destroy(self: any)
 	self.Disconnect()
 	self.Ash:Destroy()
+	LakeLight.clear()
+	LakeLight.edge(nil)
 	for _, tween in self.Tweens do tween:Cancel() end
 end
 return Controller

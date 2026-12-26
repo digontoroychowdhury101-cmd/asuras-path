@@ -107,7 +107,7 @@ check("night sky only Colosseum and phase two", Profiles.nightSky("Combat:AshCol
 -- D17 (creator on M4-01 Q1, "whatever looks better"): an arena that declares its own FillSpacing may have 16 lanterns,
 -- at a spacing of 70 or less; every other arena keeps 9. Before C-03: 225 passed; the Twins' court had 9 at 200 x 200.
 local function withinFillBudget(arena: any, fills: { any }): boolean
-	local budget = if arena.FillSpacing then 16 else 9
+	local budget = if arena.FillSpacing or arena.Radius then 16 else 9 -- Radius: Anselm's wide ring (AsuraWideLake)
 	return #fills <= budget and Plan.Fill.Range <= 60 and (arena.FillSpacing == nil or arena.FillSpacing <= 70)
 end
 for id, boss in World.Bosses do
@@ -138,9 +138,11 @@ do
 			check("C-03 " .. id .. " declares a spacing only because the default grid leaves dark floor",
 				Plan.worstReach(plainArena, Plan.fills(plainArena), Plan.Fill.Range, 2) > Plan.Reach)
 		else
-			check("C-03 " .. id .. " keeps the default 9 or fewer", #Plan.fills(a) <= 9)
+			check("C-03 " .. id .. " keeps the default 9 or fewer", a.Radius or #Plan.fills(a) <= 9)
 		end
 	end
+	local round = { Center = V(0, 0, 0), Size = V(330, 100, 330), Radius = 165 }
+	check("a round arena of 165 is lit out to three quarters by sixteen lanterns at most", #Plan.fills(round) <= 16 and Plan.worstReach(round, Plan.fills(round), Plan.Fill.Range, 2) <= Plan.Reach)
 	local big = { Center = V(0, 0, 0), Size = V(220, 100, 220), FillSpacing = 70 }
 	local bigFills = Plan.fills(big)
 	check("C-03 a 220 arena at spacing 70 gets 16 lanterns, all lit", #bigFills == 16 and Plan.worstReach(big, bigFills, Plan.Fill.Range, 2) <= Plan.Reach)

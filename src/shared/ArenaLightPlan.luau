@@ -12,8 +12,9 @@ Plan.Fill = table.freeze({ Height = 18, Range = 60, Brightness = 0.9, MaxSpacing
 -- A floor point counts as lit when it lies inside this share of a light's range; Roblox point
 -- light falloff makes the last stretch of the range too dim to separate actors from the floor.
 Plan.Reach = 0.85
+Plan.Round = 0.75
 
-type Arena = { Center: { X: number, Y: number, Z: number }, Size: { X: number, Y: number, Z: number }, FillSpacing: number?, OpenSky: boolean? }
+type Arena = { Center: { X: number, Y: number, Z: number }, Size: { X: number, Y: number, Z: number }, FillSpacing: number?, OpenSky: boolean?, Radius: number? }
 
 function Plan.braziers(arena: Arena): { Vector3 }
 	local c, s, inset = arena.Center, arena.Size, Plan.Brazier.Inset
@@ -36,6 +37,15 @@ end
 function Plan.fills(arena: Arena): { Vector3 }
 	local result: { Vector3 } = {}
 	if arena.OpenSky then return result end
+	if arena.Radius then -- round: two uneven rings, lit as far out as Plan.Round of it; the edge beyond is nobody's place for long
+		for _, ring in { { 4, 0.27 }, { 10, 0.62 } } do
+			for i = 1, ring[1] do
+				local a = i * 2 * math.pi / ring[1]
+				table.insert(result, Vector3.new(arena.Center.X + math.cos(a) * arena.Radius * ring[2], Plan.FloorY + Plan.Fill.Height, arena.Center.Z + math.sin(a) * arena.Radius * ring[2]))
+			end
+		end
+		return result
+	end
 	local spacing = arena.FillSpacing or Plan.Fill.MaxSpacing
 	for _, x in axis(arena.Center.X, arena.Size.X, spacing) do
 		for _, z in axis(arena.Center.Z, arena.Size.Z, spacing) do
@@ -55,6 +65,7 @@ function Plan.worstReach(arena: Arena, lights: { Vector3 }, range: number, step:
 		local z = c.Z - s.Z / 2
 		while z <= c.Z + s.Z / 2 + 1e-6 do
 			local point = Vector3.new(x, Plan.FloorY + 3, z) -- chest height of a standing fighter
+			if arena.Radius and (x - c.X) ^ 2 + (z - c.Z) ^ 2 > (arena.Radius * Plan.Round) ^ 2 then z += step; continue end
 			local nearest = math.huge
 			for _, light in lights do
 				nearest = math.min(nearest, (light - point).Magnitude)

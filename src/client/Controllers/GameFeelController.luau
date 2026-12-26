@@ -387,7 +387,7 @@ function Controller.OnEvent(self: GameFeel, event: any)
   local chain=Names.chain("Deflect",actorOf(target)) -- the deflecting guard's weapon
   if not namedEffect(chain,context) then
    self.Vfx:burst(point,direction+Vector3.yAxis*0.5,Color3.fromRGB(255,173,65),math.random(25,40),55)
-   if not Hits.on() then self.Vfx:ring(point,direction,Color3.fromRGB(255,200,105),4) end
+   if not Hits.parries(target and target.Model) then self.Vfx:ring(point,direction,Color3.fromRGB(255,200,105),4) end
   end
   if not named(self,chain,0.85,point) then
    if not playSlice(self,"Deflect",0.85,point) then Audio.at("Clash",point,0.85) end

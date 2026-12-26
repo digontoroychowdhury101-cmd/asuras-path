@@ -127,6 +127,25 @@ function Rules.cutHit(fx: number, fz: number, dx: number, dz: number, radius: nu
 	if d < 2 then return true end
 	return (fx * dx + fz * dz) / d >= math.cos(math.rad(arc) * 0.5)
 end
+-- Where they are when he chooses how a movement of several cuts ends (a row's Ends): over him, behind him, going away from him, or still before
+-- him. Places alone, never a key. fx, fz: his look; dx, dz, up: from him to them; gone: studs they have come further off since his last cut but one.
+Rules.Aloft, Rules.Gone = 4, 4
+function Rules.place(fx: number, fz: number, dx: number, dz: number, up: number, gone: number, reach: number): string
+	if up >= Rules.Aloft then return "Air" end
+	local d = math.sqrt(dx * dx + dz * dz)
+	if d > 0.1 and (fx * dx + fz * dz) / d < math.cos(math.rad(100)) then return "Behind" end
+	return if gone >= Rules.Gone or d > reach then "Back" else "Front"
+end
+-- One of the endings for that place, by luck, but never the same one a third time running. past: the ways his movements ended, the last one last.
+function Rules.ending(ends: { any }, place: string, past: { string }, luck: number): any
+	local list = {}
+	for _, one in ends do if one.When[place] then table.insert(list, one) end end
+	local n = #past
+	if #list > 1 and n > 1 and past[n] == past[n - 1] then
+		for i, one in list do if one.Id == past[n] then table.remove(list, i); break end end
+	end
+	return list[1 + math.floor(math.min(luck, 0.999999) * #list)]
+end
 -- The next move, in no fixed order: r in [0, 1), never the same move twice running when there is another.
 function Rules.pickMove(moves: { any }, last: string?, r: number): number
 	local total = 0

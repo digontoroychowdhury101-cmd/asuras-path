@@ -202,6 +202,8 @@ export type Fighter = {
 	-- Its poise against being knocked out of what it does, while a warned spell is firm (BossAttackService); the larger of the two counts.
 	-- Never a shield for its stance: posture is still weighed by PoiseArmor alone.
 	Firm: number?,
+	Covers: { [string]: boolean }?, -- the cuts its guard stands in the way of; any other goes past it (AnselmMind); nil: all of them
+	ParryCost: number?, -- the share of a perilous blow's usual cost that a parry takes from its stance (AnselmMind: a blow of several cuts); nil: all of it
 	BleedCap: number?, -- the most one bleed proc may take, in health; nil: its share of the whole life, whatever that is
 	StepScale: number?, -- its next dash is only this share of one (FoeTactics Room: a step away, not a flight)
 	-- A hand shown behind a raised guard (FoeTactics): it turns that weight of blow aside like a timed deflect. Reaching for a
@@ -1388,7 +1390,12 @@ local function stunnedSince(target: Fighter, held: HeldContact?): boolean
 	return held ~= nil and (s == "Hitstun" or s == "GuardBroken" or s == "StanceBroken" or s == "DeathblowVictim")
 end
 
-function Rules.applyArea(source: Fighter, target: Fighter, now: number, damage: number, posture: number, unblockable: boolean, facing: boolean, events: { Event }?, held: HeldContact?): HitOutcome
+-- `cut`: one cut of a movement of several. Light: it staggers no longer than a light blow, so whoever it struck can still answer the next one.
+-- Began: when the movement began; a dodge of it is paid back once, however many of its cuts are dodged.
+-- What more a boss's blow may bring with it. Light: it staggers no longer than a light cut. Began: when his attack began; a dodge is paid once for all of it. Unpaid:
+-- neither a dodge nor a parry of it is paid. Costs: the stance a parry of it takes from him. Met: told how they met it, once that is settled (CharacterService).
+export type Cut = { Light: boolean?, Began: number, Unpaid: boolean?, Costs: number?, Met: ((string) -> ())? }
+function Rules.applyArea(source: Fighter, target: Fighter, now: number, damage: number, posture: number, unblockable: boolean, facing: boolean, events: { Event }?, held: HeldContact?, cut: Cut?): HitOutcome
 	if target.State == "KO" or target.Id == source.Id then
 		return "Ignored"
 	end
@@ -1397,17 +1404,18 @@ function Rules.applyArea(source: Fighter, target: Fighter, now: number, damage: 
 	if untouchable(target, now, held) then
 		-- Paid only for a real attack (a burn tick or a zero-damage probe is not one), and not again for the
 		-- same source inside CleanEvade.SourceGap, so a lingering hazard cannot be farmed.
-		local repeated = target.EvadePaidBy == source.Id and now - target.EvadePaidAt < Settings.Backdash.CleanEvade.SourceGap
-		evade(target, source.Id, now, events, damage > 0 and posture > 0 and not repeated)
+		local repeated = target.EvadePaidBy == source.Id and (now - target.EvadePaidAt < Settings.Backdash.CleanEvade.SourceGap or cut ~= nil and target.EvadePaidAt >= cut.Began)
+		evade(target, source.Id, now, events, damage > 0 and posture > 0 and not repeated and not (cut and cut.Unpaid))
 		return "Whiff"
 	end
 	if not unblockable and facing and Rules.isDeflectTimed(target, at) then
 		Rules.addPosture(target, posture * Settings.Posture.DeflectSelfScale, now, events, source.Id, true)
-		deflectQi(target)
+		if not (cut and cut.Unpaid) then deflectQi(target) end
 		target.DeflectChain = 0
 		target.LastDeflectPress = -NEVER
 		local reflect = weaponOf(target).PostureReflect or 0
 		if reflect > 0 then Rules.addPosture(source,posture*reflect,now,events,target.Id) end
+		if cut and cut.Costs then Rules.addPosture(source, cut.Costs, now, events, target.Id) end
 	emit(target, events, "DeflectSpark", target.Id, source.Id, 0)
 		return "Deflected"
 	end
@@ -1451,13 +1459,13 @@ function Rules.applyArea(source: Fighter, target: Fighter, now: number, damage: 
 	if posture > 0 and math.max(target.PoiseArmor, target.Firm or 0) < Settings.Poise.HeavyThreshold then
 		clearMove(target)
 		target.Sprinting = false
-		enter(target, "Hitstun", now, Settings.Stun.HitstunHeavy)
+		enter(target, "Hitstun", now, if cut and cut.Light then Settings.Stun.HitstunLight else Settings.Stun.HitstunHeavy)
 	end
 	return "Hit"
 end
 
 -- Boss perilous contracts use the same damage, posture and event pipeline as all combat.
-function Rules.applyBossAttack(source: Fighter, target: Fighter, now: number, damage: number, posture: number, kind: string, facing: boolean, events: { Event }?, held: HeldContact?): HitOutcome
+function Rules.applyBossAttack(source: Fighter, target: Fighter, now: number, damage: number, posture: number, kind: string, facing: boolean, events: { Event }?, held: HeldContact?, cut: Cut?): HitOutcome
 	local at = if held then held.At else now
 	-- Same deflect rule as every other contact (Stage 2): the press's own window, scaled by head injury and spam
 	-- decay, with half-tick tolerance, never wider than the baseline window. A success resets the spam chain.
@@ -1466,15 +1474,16 @@ function Rules.applyBossAttack(source: Fighter, target: Fighter, now: number, da
 		if not untouchable(target, now, held) then
 			target.DeflectChain = 0
 			target.LastDeflectPress = -NEVER
-			Rules.addPosture(source, posture * 2.5, now, events, target.Id)
+			local cost = posture * 2.5 * (source.ParryCost or 1)
+			Rules.addPosture(source, cost, now, events, target.Id)
 			Rules.addPosture(target, posture * Settings.Posture.DeflectSelfScale, now, events, source.Id, true)
 			deflectQi(target)
-			emit(target, events, "DeflectSpark", target.Id, source.Id, posture * 2.5)
+			emit(target, events, "DeflectSpark", target.Id, source.Id, cost)
 			return "Deflected"
 		end
 	end
 	local unblockable = kind ~= "Barrage" and kind ~= "ShieldCharge" and kind ~= "Hurl"
-	local result = Rules.applyArea(source, target, now, damage, posture, unblockable, facing, events, held)
+	local result = Rules.applyArea(source, target, now, damage, posture, unblockable, facing, events, held, cut)
 	if kind == "PerilousGrab" and result == "Hit" then Rules.cinematic(target, now, 1.2) end
 	return result
 end
@@ -1658,7 +1667,7 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 	-- Guard (held block, blockstun, or a mistimed deflect), as of the contact instant.
 	-- A deflect's recoil is Blockstun that does not guard: the deflector's counter lands clean.
 	local recoiling = defenderState == "Blockstun" and Rules.recoiling(defender, at)
-	local under = weight == "Light" and defender.Turning == "Heavy"
+	local under = weight == "Light" and defender.Turning == "Heavy" or defender.Covers ~= nil and not defender.Covers[move.Id]
 	local guarding = hit.Facing and not recoiling and not under and (defenderState == "Blocking" or defenderState == "Blockstun" or defenderState == "Deflecting")
 	local guardShattered = false
 	if guarding and not move.Unblockable then

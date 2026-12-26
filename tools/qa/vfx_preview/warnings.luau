@@ -7,6 +7,7 @@ return function(w)
 	local V3, C = w.V3, w.Controllers
 	w.Workspace:SetAttribute("AsuraNewWarnings", NEW ~= false)
 	if GROUND then w.Ground.Material = GROUND end
+	if WATER then w.Workspace:SetAttribute("PreviewWater", WATER) end -- --env lake: 0 the dark lake of his first form, 1 the red one
 	w.Entities[1] = w.Figure("Player", V3.new(0, 3, 0), V3.new(0, 0, -1), w.C3.fromRGB(74, 70, 78))
 	w.Entities[2] = w.Figure("Boss", V3.new(3, 4.5, -13), V3.new(-3, 0, 13).Unit, w.C3.fromRGB(110, 84, 74), 1.5)
 	local boss = w.Entities[2]
@@ -46,7 +47,7 @@ return function(w)
 		local wind = math.min(a.Windup, 1.6)
 		w.at(t, function()
 			for p, c in home do p.CFrame = c end
-			boss.Model:SetAttribute("AsuraEncounter", if whose[id] == "Baize" then "VenerableBaize" elseif whose[id] == "Shen" then "GrandmasterShen" else "Other")
+			boss.Model:SetAttribute("AsuraEncounter", if whose[id] == "Baize" then "VenerableBaize" elseif whose[id] == "Shen" or whose[id] == "Chimera" then "GrandmasterShen" else "Other")
 			boss.Model:SetAttribute("AsuraBossPhase", PHASE or 1)
 			local around = a.Kind == "PerilousCut" or a.Kind == "PerilousSweep" or a.Kind == "PerilousGrab" -- measured from where he will stand
 			local feet = V3.new(3, 0, -13) + V3.new(-3, 0, 13).Unit * (if a.Motion == "Lunge" then 9.3 else 0)

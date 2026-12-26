@@ -73,9 +73,37 @@ def one_hangs():
     assert code == 1 and "FAIL     test_b.luau" in said.getvalue() and "FAIL     test_c.luau" in said.getvalue(), "a suite that hangs hides no later one:\n" + said.getvalue()
 
 
+def nothing_skipped():
+    """Lesson L35: a suite that cannot run as it is written is red and says why, never half run and green."""
+    import lune_compat
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
+        Path(t, "roblox_shim.luau").write_bytes((HERE / "roblox_shim.luau").read_bytes())
+        def said(name, text):
+            Path(t, name).write_text(text, encoding="utf8")
+            kept = lune_compat.film_on
+            lune_compat.film_on = lambda: None
+            try:
+                with contextlib.redirect_stdout(io.StringIO()) as out: code = lune_compat.main([f"{t}/{name}"])
+            finally: lune_compat.film_on = kept
+            return code, out.getvalue()
+        for skips in ('pcall(require, "@lune/fs")', "pcall(require, '@lune/fs')", 'pcall(\n\trequire,\n\t"@lune/fs"\n)', "require('@lune/fs')"):
+            code, out = said("test_a.luau", f"local ok, fs = {skips}")
+            assert code == 1 and "skipped unseen" in out, (skips, out)
+        for runs in ('local fs = require("@lune/fs") assert(fs.readFile)', '-- pcall(require, "@lune/fs")', 'local ok, fs = pcall(function() return require("@lune/fs") end) assert(ok and fs.readFile)'):
+            code, out = said("test_a.luau", runs)
+            assert code == 0, (runs, out)
+        Path(t, "helper.luau").write_text('return pcall(require, "@lune/fs")', encoding="utf8")
+        code, out = said("test_a.luau", 'require("./helper")')
+        assert code == 1 and "skipped unseen" in out, "a helper is looked at too:\n" + out
+        Path(t, "test_b.py").write_text("", encoding="utf8")
+        code, out = said("test_b.luau", "")
+        assert code == 1 and "python3 tools/test_b.py" in out, "the Python file that starts it is named:\n" + out
+
+
 def main():
     beside_a_film()
     one_hangs()
+    nothing_skipped()
     script = (HERE / "verify_all.sh").read_text(encoding="utf8").replace("\r\n", "\n")
     steps = re.findall(r'^(?:python3|"\$LUAU(?:_COMPILE)?"|find src) .*$', script, re.M)
     steps = [s for s in steps if "ship_check.py |" not in s]     # it only lists, and its line ends in "|| true"

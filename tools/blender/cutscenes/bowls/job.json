@@ -1,0 +1,2 @@
+{"what": "Seven Bowls, shot 2: rough look at the table, six guests, Anselm", "script": "job.py", "files": ["Shen_P1_Game.glb"], "args": ["64", "60", "look"],
+ "expect": ["out/seat7.png", "out/six_front.png", "out/six_side.png", "out/host.png"], "minutes": 16, "where": "cloud"}

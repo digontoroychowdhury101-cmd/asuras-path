@@ -43,7 +43,7 @@ local Catalog = {
 		move("AbbotSweep", "PerilousSweep", 10, 24, 1, { Arc = 180, MaxRange = 10, Recovery = 0.95, DisplayName = "Abbot's Sweep" }),
 	},
 	Chimera = {
-		move("BloodWave", "Shockwave", 90, 30, 1.1, { Speed = 38, Height = 4, Element = "Blood", DisplayName = "Blood Wave" }),
+		move("BloodWave", "Shockwave", 90, 30, 1.1, { RingRange = 90, Speed = 38, Height = 4, Element = "Blood", DisplayName = "Blood Wave" }),
 		move("GuandaoSkyfall", "Leap", 28, 35, 1.5, { Motion = "Aerial", Speed = 45, Height = 4, Recovery = 1.1, DisplayName = "Guandao Skyfall" }),
 		-- His claw reaches 4.3 studs ahead (measured, 24 Dec 2026), and only ahead: 12 all round him seized players behind his back. Nothing ever
 		-- attaches to a player.

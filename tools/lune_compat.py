@@ -163,6 +163,8 @@ local __lune = { fs = __fs, luau = __luau, process = __process, task = __task, r
 def rewrite(source, folder, seen):
     """Lune requires become the emulated modules; ./helpers that use Lune are inlined (rewritten too)."""
     source = re.sub(r'require\("@lune/(\w+)"\)', lambda m: f"__lune[{m.group(1)!r}]", source)
+    if left := re.search(r"""\brequire\s*[,(]?\s*["']@lune/\w+""", re.sub(r"--.*", "", source)):   # test_shen_lake skipped half of itself this way and reported green, 12 to 26 Dec 2026
+        raise ValueError(f'{left[0]!r} is not known in this form, and what depends on it would be skipped unseen: write require("@lune/...")')
     source = re.sub(r"^--!strict", "--!nonstrict", source, flags=re.M)
     source = re.sub(r"^export type", "type", source, flags=re.M)
 
@@ -205,6 +207,8 @@ def run(test):
         test = legacy_tree() / "tools" / test.name
     out = test.parent / f"_lune_{test.stem}.generated.luau"  # beside the suite: its ./ requires resolve
     try:
+        if (starter := test.with_suffix(".py")).exists():
+            raise ValueError(f"this suite is started by {starter.name}, which puts the game's code into it: python3 tools/{starter.name}")
         out.write_text(generate(test))
         result = subprocess.run([str(LUAU), str(out)], cwd=test.parent, capture_output=True, text=True, timeout=300)
     except Exception as e:      # it hangs, or its file is gone: that is this suite's fault, the others are still told

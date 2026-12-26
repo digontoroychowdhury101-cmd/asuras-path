@@ -91,7 +91,7 @@ NEW=$(git commit-tree "$TREE" -p "$H0" -F "$T/msg") || die "commit-tree failed"
 unset GIT_INDEX_FILE
 echo "NEW=$NEW on H0=$H0"; git diff --stat "$H0" "$NEW"
 
-# a move posed from Mixamo or its joint table (LOCAL_ONLY.toml) never goes to GitHub, by name or by content
+# a move posed from Mixamo or its joint table (tools/qa/local_only.toml) never goes to GitHub, by name or by content
 PYTHONUTF8=1 python tools/qa/local_files.py commit "$NEW" "$H0" || die "a file that has to stay on this PC is in this landing"
 
 # e.

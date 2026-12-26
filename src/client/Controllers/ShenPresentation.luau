@@ -16,7 +16,7 @@ local Smear = require(script.Parent.BladeSmear)
 local Presentation = {}
 
 local LOOK = "GrandmasterShen"
-type Event = { At: number, Run: () -> () }
+type Event = { At: number, Run: () -> (), Held: boolean? }
 type Bead = { Part: BasePart, Slot: number, Target: Vector3?, Free: boolean, Dies: number }
 type Wave = { Start: number, Speed: number, Radius: number, Origin: Vector3, Parts: { BasePart }, Cframes: { CFrame }, Layers: number, Segments: number }
 type Session = { Model: Model, Phase: number, Events: { Event }, Sounds: { Sound }, Trail: Trail?, Smear: Smear.Smear?, Fading: { Smear.Smear },
@@ -76,13 +76,14 @@ local function fade(p: Part, life: number, goal: { [string]: any })
 end
 
 -- One manifest event: each layer on its onset, the first layer whose id exists (authored original, else the owned stand-in).
-local function sound(s: Session, event: string, base: number, pitchScale: number?)
+-- `held`: a stagger does not take it back, the server lets that hazard run on.
+local function sound(s: Session, event: string, base: number, pitchScale: number?, held: boolean?)
 	local layers = (Data.Sfx :: any)[event]
 	if not layers then return end
 	local density = tier()
 	for _, layer in layers do
 		if density.Grit == false and layer.Priority < 2 then continue end
-		table.insert(s.Events, { At = base + layer.Onset, Run = function()
+		table.insert(s.Events, { At = base + layer.Onset, Held = held, Run = function()
 			local parent = point(s, layer.Attach)
 			if not parent then return end
 			local key = if Audio.id(layer.Key) ~= "" then layer.Key else layer.StandIn
@@ -121,10 +122,10 @@ local function openTrail(s: Session, spec: any)
 	local tip, base = point(s, "BladeTip"), point(s, "BladeBase")
 	if not tip or not base or not tip:IsA("Attachment") or not base:IsA("Attachment") then return end -- no skin: the telegraph still warns
 	local colors = (Data.Palette :: any)[s.Phase] or Data.Palette[1]
-	if Smear.on() then
+	if Smear.on(s.Model) then
 		local carrier = bit(holder(), tip.WorldPosition, Vector3.one * 0.2, colors.EdgeA, nil, 1)
 		carrier.Name = "ShenSmear"
-		s.Smear = Smear.new(carrier, { Edge = colors.EdgeA, Body = colors.EdgeB:Lerp(colors.EdgeA, 0.4), Heavy = spec.Width > 0.16 })
+		s.Smear = Smear.new(carrier, { Edge = Color3.fromRGB(255, 206, 124), Body = Color3.fromRGB(134, 20, 22), Heavy = spec.Width > 0.16 }) -- gold over dark red
 		table.insert(s.Fading, s.Smear)
 		return
 	end
@@ -195,8 +196,8 @@ local function crescent(s: Session, aim: Vector3, radius: number)
 	local forward = if flat.Magnitude > 0.5 then flat.Unit else root.CFrame.LookVector
 	local floor = root.Position.Y - s.Model:GetScale() * 3 + 0.5
 	local ground = groundLooks()
-	if ground and Smear.on() then -- one torn sheet of the lake thrown the way he cut (off until Workspace.AsuraNewSwingLooks)
-		ground.wave(Vector3.new(root.Position.X, floor, root.Position.Z), radius, radius * 0.6 / 0.45, now(), if s.Phase == 2 then "Blood" else "Water", 5.5,
+	if ground and s.Phase == 2 and Smear.on() then -- his second form: one torn sheet of the lake thrown the way he cut (off until Workspace.AsuraNewSwingLooks is true)
+		ground.wave(Vector3.new(root.Position.X, floor, root.Position.Z), radius, radius * 0.6 / 0.45, now(), "Blood", 5.5,
 			function(p: Part) p.Parent = holder() end, { Facing = forward, Width = math.rad(125), From = radius * 0.4 })
 		return
 	end
@@ -215,6 +216,28 @@ local function crescent(s: Session, aim: Vector3, radius: number)
 			local d = bit(folder, start, Vector3.new(1.1, 0.5, 1.1), colors.Dust, Enum.Material.SmoothPlastic, 0.55)
 			fade(d, 0.5, { Position = start + direction * radius * 0.5 + Vector3.yAxis * 0.9, Size = Vector3.new(3, 1.2, 3) })
 		end
+	end
+end
+
+-- What one of his blows leaves in the air: the lake torn up behind the blade (only with his new swings), else today's fan of light (`today`, studs).
+local function wake(s: Session, impact: number, d: any, today: number?)
+	local ground, was = if d.back then nil else groundLooks(), nil :: Vector3?
+	local function tip(): Vector3? -- as he sees it: X is his right
+		local root, at = s.Model:FindFirstChild("HumanoidRootPart"), worldOf(point(s, "BladeTip"))
+		return if at and root and root:IsA("BasePart") then root.CFrame:PointToObjectSpace(at) else nil
+	end
+	if ground and s.Phase == 1 and Smear.on(s.Model) then
+		table.insert(s.Events, { At = impact - 0.07, Run = function() was = tip() end })
+		table.insert(s.Events, { At = impact, Run = function()
+			local root, is = s.Model:FindFirstChild("HumanoidRootPart"), tip()
+			if not root or not root:IsA("BasePart") then return end
+			local look = root.CFrame.LookVector
+			ground.thrown(root.Position - Vector3.yAxis * (s.Model:GetScale() * 3 - 0.5), if look.X ~= 0 or look.Z ~= 0 then Vector3.new(look.X, 0, look.Z).Unit else Vector3.zAxis,
+				tonumber(d.arc) or if d.kind == "Leap" then 360 else 130, tonumber(d.radius) or 14, impact, if was and is and is.X < was.X then -1 else 1, function(p: Part) p.Parent = holder() end)
+		end })
+	elseif today then
+		local aim = Vector3.new(tonumber(d.x) or 0, 0, tonumber(d.z) or 0)
+		table.insert(s.Events, { At = impact, Run = function() crescent(s, aim, tonumber(d.radius) or today) end })
 	end
 end
 
@@ -283,15 +306,15 @@ local function startWave(s: Session, d: any)
 	local origin = Vector3.new(tonumber(d.x) or 0, tonumber(d.y) or 0.3, tonumber(d.z) or 0)
 	local wave: Wave = { Start = start, Speed = tonumber(d.speed) or 38, Radius = tonumber(d.radius) or 90, Origin = origin, Parts = {}, Cframes = {}, Layers = density.WaveLayers, Segments = density.WaveSegments }
 	local ground = groundLooks()
-	if ground and ground.on("GrandmasterShen") then -- off until Workspace.AsuraNewWarnings
+	if ground and ground.on("GrandmasterShen", s.Phase) then -- off until Workspace.AsuraNewWarnings
 		for i = #s.Ground, 1, -1 do if not s.Ground[i].Parent then table.remove(s.Ground, i) end end
 		table.insert(s.Ground, ground.wave(origin, wave.Radius, wave.Speed, start, "Blood", 5, function(p: Part) p.Parent = holder() end))
 		return
 	end
+	local ash = workspace:GetAttribute("AsuraNoBlood") == true -- today's wave, unchanged until his second form has its turn
 	local folder = holder()
 	-- (2026-11-06) a low band on the floor at the true danger edge, not a wall: it must not hide his feet or the player's footing. The leading edge is pale so it
 	-- stays apart from his red blade and the red-lit floor; the trailing band is dark. The same on every tier and with reduced effects (only the layer count changes)
-	local ash = workspace:GetAttribute("AsuraNoBlood") == true -- one switch for all blood (CombatSurfaces.bloodless)
 	for layer = 1, wave.Layers do
 		for _ = 1, wave.Segments do
 			local color = if layer == 1 then (if ash then Color3.fromRGB(255, 204, 156) else Color3.fromRGB(255, 186, 170)) elseif ash then Color3.fromRGB(50, 40, 40) else Color3.fromRGB(96, 8, 16)
@@ -363,15 +386,21 @@ local function sessionOf(model: Model): Session
 		s = { Model = model, Phase = if type(phase) == "number" then phase else 1, Events = {}, Sounds = {}, Trail = nil, Smear = nil, Fading = {},
 			Beads = {}, Waves = {}, Ground = {}, LastThrust = 0, Thrust = 0, Moving = false }
 		sessions[model] = s
+		local ground = groundLooks() -- his pictures come ahead: his first blow must not be the one without them
+		Smear.on(model)
+		if ground and (ground.named("AsuraNewSwingLooks", "GrandmasterShen", 1) or ground.on("GrandmasterShen", 1)) then ground.ready() end
+		;(require(script.Parent.HuntLight) :: any).on()
 		if point(s, "BladeTip") ~= model:FindFirstChild("HumanoidRootPart") then model:SetAttribute("AsuraOwnSmear", true) end -- WeaponTrails leaves his cuts to this module
 		ensureBeat()
 	end
 	return s :: Session
 end
 
--- A state that stops him: everything not yet released stops.
-local function cancelMove(s: Session)
-	table.clear(s.Events)
+-- A state that stops him: everything not yet released stops, and with `all` what he had released too.
+local function cancelMove(s: Session, all: boolean?)
+	for i = #s.Events, 1, -1 do
+		if all or not s.Events[i].Held then table.remove(s.Events, i) end
+	end
 	closeTrail(s)
 	for _, voice in s.Sounds do if voice.Parent then voice:Stop(); voice:Destroy() end end
 	table.clear(s.Sounds)
@@ -384,7 +413,7 @@ end
 -- The server broke his attack off: from now on nothing he had released hurts, so none of it may look as if it did.
 local COLLAPSE = 0.2
 local function collapse(s: Session)
-	cancelMove(s)
+	cancelMove(s, true)
 	for slot, bead in s.Beads do -- they lose their flight and drop
 		fade(bead.Part, COLLAPSE, { Position = bead.Part.Position - Vector3.yAxis * 1.6, Size = Vector3.one * 0.08 })
 		s.Beads[slot] = nil
@@ -401,7 +430,7 @@ end
 function Presentation.drop(model: Model)
 	local s = sessions[model]
 	if not s then return end
-	cancelMove(s)
+	cancelMove(s, true)
 	for _, bead in s.Beads do bead.Part:Destroy() end
 	for _, smear in s.Fading do smear.Carrier:Destroy() end
 	for _, wave in s.Waves do for _, p in wave.Parts do p:Destroy() end end
@@ -413,6 +442,7 @@ function Presentation.drop(model: Model)
 end
 
 function Presentation.clear()
+	(require(script.Parent.HuntLight) :: any).clear()
 	for model in sessions do Presentation.drop(model) end
 end
 
@@ -426,18 +456,24 @@ function Presentation.sync(model: Model, state: string?)
 end
 
 -- A move's effects. Returns true when this module replaced the generic effect for the cue. `source`: the cue's entity.
-function Presentation.cue(cue: any, source: any): boolean
+function Presentation.cue(cue: any, source: any, state: any?): boolean
 	local model = source and source.Model
 	if not model or model:GetAttribute("AsuraLookKey") ~= LOOK then return false end
 	local d, kind = cue.Data, cue.Kind
 	if kind == "BossHazardCancel" then
 		local running = sessions[model]
 		if running then collapse(running) end
+		;(require(script.Parent.HuntLight) :: any).blow(now()) -- a count broken off: his lanterns catch fire again
 		return false -- BossEffects takes its own marks away
+	end
+	if d.move == "HuntingLight" and (require(script.Parent.HuntLight) :: any).on() then -- it is its own warning: the water lifts over it until it leaps
+		if kind == "HuntingLight" then (require(script.Parent.HuntLight) :: any).cue(cue, source, function(id) return state and state:Get(id) end) end
+		return true
 	end
 	local s = sessionOf(model)
 	local impact = tonumber(d.impact) or now()
 	if kind == "Telegraph" then
+		if not d.stray then (require(script.Parent.HuntLight) :: any).blow(impact) end
 		s.Moving = true
 		local move = d.move
 		if move == "FlowingJian" then
@@ -446,8 +482,7 @@ function Presentation.cue(cue: any, source: any): boolean
 			sound(s, "FlowingJian_Thrust", impact, 1 + (math.min(s.Thrust, 4) - 1) * 0.07) -- the whooshes escalate across the four thrusts
 			sound(s, "FlowingJian_Contact", impact)
 			trailWindow(s, "FlowingJian", impact)
-			local aim = Vector3.new(tonumber(d.x) or 0, 0, tonumber(d.z) or 0) -- the light runs out as far as the cut hurts, as his other cuts' does
-			table.insert(s.Events, { At = impact, Run = function() crescent(s, aim, tonumber(d.radius) or 14) end })
+			wake(s, impact, d, 14) -- the light runs out as far as the cut hurts, as his other cuts' does
 		elseif move == "PrayerBeads" then
 			sound(s, "PrayerBeads_Gather", impact)
 			sound(s, "PrayerBeads_Launch", impact)
@@ -455,11 +490,32 @@ function Presentation.cue(cue: any, source: any): boolean
 		elseif move == "AbbotSweep" then
 			sound(s, "AbbotSweep", impact)
 			trailWindow(s, "AbbotSweep", impact)
+			wake(s, impact, d)
 		elseif move == "HesitantMoon" or move == "WheelOfHeaven" or move == "RendingArc" or move == "PhantomDrift" then -- each has its own cut sound (SfxCues.bossSwing)
 			sound(s, "FlowingJian_Contact", impact)
 			trailWindow(s, "Cut", impact)
-			local aim = Vector3.new(tonumber(d.x) or 0, 0, tonumber(d.z) or 0)
-			table.insert(s.Events, { At = impact, Run = function() crescent(s, aim, tonumber(d.radius) or 16) end })
+			wake(s, impact, d, 16)
+		elseif move == "UnbrokenGlaive" then -- told cut by cut, each deeper than the one before; the butt end leaves no edge behind it
+			sound(s, "UnbrokenGlaive", impact, 1.12 - 0.09 * math.clamp(tonumber(d.pulse) or 1, 1, 4))
+			if not d.back then trailWindow(s, if d.ends == "Down" or d.ends == "Bound" then "Falling" else "Cut", impact) end
+			wake(s, impact, d)
+		elseif move == "SplitLake" and d.stray then -- the furrows: heard as they burst, the middle one first
+			local heard = {}
+			for _, part in d.parts or {} do
+				local bursts = tonumber(part.t)
+				if bursts and not heard[bursts] then
+					heard[bursts] = true
+					sound(s, "SplitLake_Burst", bursts, if bursts > impact + 0.1 then 0.86 else 1, true)
+				end
+			end
+		elseif move == "SplitLake" then
+			sound(s, "SplitLake", impact)
+			trailWindow(s, "Falling", impact)
+			wake(s, impact, d)
+		elseif move == "Pursuit" and Smear.on(s.Model) then -- today his leap has neither
+			sound(s, "Pursuit", impact)
+			trailWindow(s, "Falling", impact)
+			wake(s, impact, d)
 		elseif move == "BloodWave" then
 			sound(s, "BloodWave_Windup", impact)
 			sound(s, "BloodWave_Release", impact)
@@ -528,7 +584,7 @@ function Presentation.cue(cue: any, source: any): boolean
 	elseif kind == "BossPhase" then
 		local start = tonumber(cue.Time) or now()
 		local reveal = tonumber(d.reveal) or 0.9
-		cancelMove(s)
+		cancelMove(s, true)
 		s.Moving = true
 		sound(s, "Transition_Falter", start)
 		if d.scene then return true end -- the long change: no intake, no roar and no burst of the old form; the lake and the beads are the picture. LakeTurn.cue (Effects) must stand above this line

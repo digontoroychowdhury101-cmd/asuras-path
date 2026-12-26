@@ -21,7 +21,8 @@ type GapCloser = { Range: number, Delay: number, Cooldown: number, Motion: Motio
 export type Vec3 = { X: number, Y: number, Z: number }
 export type Placement = { X: number, Y: number, Z: number, Yaw: number }
 -- Entrance: a boss arena's open face (ArenaFaces); unset means +Z (north).
-export type Bounds = { Center: Vec3, Size: Vec3, Entrance: ("+Z" | "-Z" | "+X" | "-X")? }
+-- Radius: a round place (Anselm's wide ring); Size is then the square round it.
+export type Bounds = { Center: Vec3, Size: Vec3, Radius: number?, Entrance: ("+Z" | "-Z" | "+X" | "-X")? }
 export type RegionId = "Sanctuary" | "DesecratedMonastery" | "BambooPass" | "AshColosseum" | "SanctuaryDepths" | "CelestialPagoda" | "SkyCitadel" | "Forest" | "GoldenRavine" | "AridBasin" | "Snowfields" | "MountainAscent"
 export type WeaponType = "Unarmed" | "Jian" | "Dao" | "Guandao" | "Catalyst" | "PrayerOfTheDefiled" | "CalamityBoneCleaver" | "HeavenPiercingGuandao"
 
@@ -194,6 +195,11 @@ export type FogGate = {
 	Size: Vec3,
 	-- Crossing into this volume (inside the arena) starts the encounter.
 	Trigger: Bounds,
+	-- A trigger smaller than the arena: everybody inside Field is taken along when somebody reaches it (Anselm's wide ring), or has
+	-- come Meet.Wander studs through Field. The gate closes then; the boss strikes, and shows his health, only once somebody is
+	-- Near studs from him, has struck him, or Seconds have gone by.
+	Field: Bounds?,
+	Meet: { Near: number, Seconds: number, Wander: number }?,
 	-- Where trapped fighters are returned when they leave the arena, and where outsiders are ejected to.
 	Inside: Placement,
 	Outside: Placement,
@@ -1000,6 +1006,7 @@ end
 function World.contains(bounds: Bounds, x: number, y: number, z: number): boolean
 	local c, s = bounds.Center, bounds.Size
 	return math.abs(x - c.X) <= s.X * 0.5 and math.abs(y - c.Y) <= s.Y * 0.5 and math.abs(z - c.Z) <= s.Z * 0.5
+		and (not bounds.Radius or (x - c.X) ^ 2 + (z - c.Z) ^ 2 <= bounds.Radius ^ 2)
 end
 
 World.awayAt = Overworld.awayAt :: any -- the far court whose place holds a point (nil with AsuraFarArenas off)

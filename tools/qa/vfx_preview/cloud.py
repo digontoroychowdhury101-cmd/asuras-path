@@ -41,7 +41,10 @@ def pack(looks, d, minutes):
     """The job folder: this worktree's layout with only what preview.py reads."""
     def put(src, to):
         (d / to).parent.mkdir(parents=True, exist_ok=True); shutil.copy(src, d / to)
-    if any("eclipse" in job.name for _, job, _, _ in looks): put(ROOT / "tools/vfx/eclipse_pictures.py", "tools/vfx/eclipse_pictures.py")  # draws its pictures there
+    for f in (ROOT / "tools/vfx").glob("*_pictures.py"):  # eclipse_pictures.py goes with eclipse.luau, and draws there
+        if any(f.name.startswith(job.stem + "_") or f.name.removesuffix("_pictures.py") in job.name for _, job, _, _ in looks):
+            put(f, f"tools/vfx/{f.name}")
+            for g in (ROOT / "work/drawn_pictures").glob("*.jpg"): put(g, f"work/drawn_pictures/{g.name}")  # the photographs they read are not in the repository
     for f in ("preview.py", "preview.html", "preview.luau", "cloud_job.py"): put(HERE / f, f"tools/qa/vfx_preview/{f}")
     put(ROOT / "tools/roblox_shim.luau", "tools/roblox_shim.luau")
     version = re.search(r"^LUAU_VERSION=(\S+)", (ROOT / "tools/toolchain.env").read_text(), re.M)[1]  # the number only: no .env file goes up
@@ -49,6 +52,7 @@ def pack(looks, d, minutes):
     for i, src in enumerate(trees):
         for folder in FOLDERS:
             for f in (src / folder).glob("*.luau"): put(f, f"trees/{i}/{folder}/{f.name}")
+        if src != ROOT and (src / "pictures.py").is_file(): put(src / "pictures.py", f"tools/vfx/{src.name}_pictures.py")  # a version's own pictures, names of its own
     lines = []
     for i, (name, job, src, words) in enumerate(looks):
         put(job, f"looks/{i}.luau")
@@ -56,7 +60,7 @@ def pack(looks, d, minutes):
     index = {}
     (d / "textures").mkdir()
     for i, (key, im) in enumerate(preview.textures().items()):
-        im.thumbnail((256, 512))  # the size draw() makes of it anyway
+        im.thumbnail(preview.room(key))  # the size draw() makes of it anyway
         index[key] = f"{i}.png"; im.save(d / "textures" / index[key])
     bj.write_json(d / "textures/index.json", index)
     bj.write_json(d / "looks.json", lines)

@@ -1,6 +1,6 @@
 --!nonstrict
--- The blade smear's shape: its line lies on the blade's tip, three samples of a cut bend like the circle they lie on, a
--- thrust sweeps no sheet, and nothing is left after its life. The real BladeSmear on Lune's datatypes. How it looks is
+-- The blade smear's shape: its tip's side runs where the blade's tip ran, it never covers more than a third of a circle, its back end
+-- is eaten first, it is gone 0.12 s after the blade stops and within two pictures of a clash, and nothing hangs before the camera. The real BladeSmear on Lune's datatypes. How it looks is
 -- for tools/qa/vfx_preview/swings.luau and Studio.
 local roblox = require("@lune/roblox")
 local Scene = require("./rig_scene")
@@ -9,7 +9,7 @@ local passed, failed = 0, 0
 local function check(name: string, ok: any, note: any?) if ok then passed += 1 else failed += 1; print("FAIL " .. name .. " " .. tostring(note or "")) end end
 
 local attributes = {}
-local services = { Workspace = { GetAttribute = function(_, k) return attributes[k] end }, ContentProvider = {} }
+local services = { Workspace = { GetAttribute = function(_, k) return attributes[k] end } }
 local made = {}
 local function item(class)
 	local o = { ClassName = class, Emitted = 0, Emit = function(self, n) self.Emitted += n end }
@@ -19,65 +19,110 @@ local function item(class)
 	table.insert(made, o)
 	return o
 end
-local Smear = Scene.load("src/client/Controllers/BladeSmear.luau", { game = { GetService = function(_, n) return services[n] end }, Instance = { new = item },
+local pictures, asked = false, {}
+local Smear = Scene.load("src/client/Controllers/BladeSmear.luau", { script = { Parent = { SpellFx = "SpellFx" } }, require = function() return { TEX = { Streak = "streak" }, arrived = function(id) asked[id] = true; return pictures end, named = function(switch, who, form) return switch == "AsuraNewSwingLooks" and who == "GrandmasterShen" and form ~= 2 end } end, game = { GetService = function(_, n) return services[n] end }, Instance = { new = item },
 	Vector3 = V3, CFrame = CF, Vector2 = roblox.Vector2, NumberRange = roblox.NumberRange, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, Color3 = roblox.Color3, Enum = roblox.Enum, NumberSequence = { new = function(a, b) return { a, b or a } end }, ColorSequence = { new = function(c) return c end } })
 local look = { Edge = roblox.Color3.new(1, 1, 1), Body = roblox.Color3.new(1, 1, 1) }
 
+check("the streak is fetched as the game starts, all switches off, and none of the new pictures", asked.streak and next(asked, "streak") == nil and next(asked) == "streak")
 check("today's look is the default", Smear.on() == false)
 attributes.AsuraNewSwingLooks = true
+check("without its pictures today's trail stays", Smear.on() == false)
+pictures = true
 check("the switch turns it on", Smear.on() == true)
+local function fighter(who, form) return { GetAttribute = function(_, k) return if k == "AsuraEncounter" then who elseif k == "AsuraBossPhase" then form else nil end } end
+attributes.AsuraNewSwingLooks = "GrandmasterShen"
+check("naming him it is his in his first form, and nobody else's", Smear.on(fighter("GrandmasterShen", 1)) and not Smear.on(fighter("GrandmasterShen", 2)) and not Smear.on(fighter("Other", 1)) and not Smear.on(fighter()) and not Smear.on())
+attributes.AsuraNewSwingLooks = true
 
--- A flat quarter circle of radius 5 in three samples, a blade of 3 pointing at the middle.
-local function sweep(options)
+-- A blade of 3.5 pointing at the middle runs `degrees` round a circle of radius 5, a place every 45 degrees.
+local function sweep(options, degrees: number?)
 	local s = Smear.new({}, options or look)
-	for i = 0, 2 do
-		local a = math.rad(i * 45)
-		s:add(V3.new(math.cos(a) * 5, 3, math.sin(a) * 5), V3.new(math.cos(a) * 2, 3, math.sin(a) * 2))
+	for a = 0, degrees or 90, 45 do
+		local r = math.rad(a)
+		s:add(V3.new(math.cos(r) * 5, 3, math.sin(r) * 5), V3.new(math.cos(r) * 1.5, 3, math.sin(r) * 1.5))
 	end
 	return s
 end
+local function body(s) return s.Strips[1] end
+local function flat(p) return V3.new(p.X, 0, p.Z) end
+local function shown(s) local n = 0; for _, strip in s.Strips do if strip.Beam.Enabled then n += 1 end end; return n end
+
 local s = sweep()
-check("it lives while it is fresh", s:step(1 / 60) == true)
-local worst, off = 0, 0
-for i = 2, 3 do
-	local beam = s.Places[i].LineBeam
-	local a, b = beam.Attachment0.WorldCFrame, beam.Attachment1.WorldCFrame
+check("it lives while it is fresh", s:step(1 / 60) == true and shown(s) == #s.Strips, shown(s))
+local worst, head = 0, 0
+do -- the strip's middle line, less half its width, is the side of the tip
+	local strip = body(s)
+	local a, b, w = strip.A.WorldCFrame, strip.B.WorldCFrame, strip.Beam.Width1
 	local p0, p3 = a.Position, b.Position
-	local p1, p2 = p0 + a.RightVector * beam.CurveSize0, p3 - b.RightVector * beam.CurveSize1
-	for n = 0, 10 do
+	local p1, p2 = p0 + a.RightVector * strip.Beam.CurveSize0, p3 - b.RightVector * strip.Beam.CurveSize1
+	for n = 3, 10 do
 		local t = n / 10
 		local at = p0 * (1 - t) ^ 3 + p1 * (3 * t * (1 - t) ^ 2) + p2 * (3 * t * t * (1 - t)) + p3 * t ^ 3
-		worst = math.max(worst, math.abs(V3.new(at.X, 0, at.Z).Magnitude - 5))
+		local side = a.UpVector:Lerp(b.UpVector, t).Unit
+		local over = flat(at - side * w / 2).Magnitude - 5
+		worst = math.max(worst, over)
+		if n == 10 then head = math.abs(over) end
 	end
-	off = math.max(off, (p3 - s.Places[i].Tip).Magnitude)
 end
-check("the line stands on the tip's own places", off < 1e-4, off)
-check("between them it bends with the cut", worst < 0.25, worst) -- a straight piece is 0.38 off
-local mid = s.Places[2]
-check("the sheet lies in the plane of the cut", math.abs(mid.Sheet.WorldCFrame.UpVector.Y) < 1e-3 and math.abs(mid.Sheet.WorldCFrame.RightVector.Y) < 1e-3)
-check("and reaches inward from the tip", V3.new(mid.Sheet.WorldPosition.X, 0, mid.Sheet.WorldPosition.Z).Magnitude < 5 - mid.Width * 0.4 and mid.Width > 1, mid.Width)
-check("both ends are drawn to a point", s.Places[1].Width < 0.01 and s.Places[3].Width < 0.01)
-check("a heavy cut is broader", (function() local h = sweep({ Edge = look.Edge, Body = look.Body, Heavy = true }); h:step(1 / 60); return h.Places[2].Width > mid.Width end)())
-check("it holds still when its fighter's clip does", (function() local w = mid.Width; s:step(0); return mid.Width == w end)())
-check("nothing is left after its life", s:step(1) == false and mid.Width == 0 and s.Places[3].SheetBeam.Transparency[1] == 1)
+check("no part of it lies further out than the tip ran", worst < 0.45, worst)
+check("and at its head it is where the tip is; its back end drifts in towards the hilt", head < 0.45, head)
+do -- a short blade cuts past its own tip, as far as it hits; from behind nobody saw a dagger's cut
+	local d = Smear.new({}, look)
+	d:add(V3.new(1.8, 0, 0), V3.zero); d:add(V3.new(0, 0, 1.8), V3.zero)
+	check("a dagger's stroke reaches past its point", math.abs(d.Places[1].Tip.Magnitude - 2.92) < 0.01, d.Places[1].Tip.Magnitude)
+end
+check("a heavy cut is broader", (function() local h = sweep({ Edge = look.Edge, Body = look.Body, Heavy = true }); h:step(1 / 60); return body(h).Beam.Width1 > body(s).Beam.Width1 end)())
 
-local thrust = Smear.new({}, look)
-for i = 0, 3 do thrust:add(V3.new(0, 3, -2 - i), V3.new(0, 3, 0)) end
-thrust:step(1 / 60)
-check("a thrust is a needle with no sheet", thrust.Places[2].Width < 1e-3 and thrust.Places[2].Thin > 0.1, thrust.Places[2].Thin)
+local whole = sweep(nil, 315)
+whole:step(1 / 60)
+for _, strip in whole.Strips do
+	local a, b = flat(strip.A.WorldCFrame.RightVector).Unit, flat(strip.B.WorldCFrame.RightVector).Unit
+	check("a full circle is never drawn as one", math.deg(math.acos(math.clamp(a:Dot(b), -1, 1))) < 125, a:Dot(b))
+	check("and what is drawn lies behind the blade", (strip.B.WorldCFrame.Position - whole.Places[#whole.Places].Tip).Magnitude < 4)
+end
+
+local before = body(s).A.WorldCFrame.Position
+s:step(0.06)
+check("the back end runs after the blade", (body(s).A.WorldCFrame.Position - body(s).B.WorldCFrame.Position).Magnitude < (before - body(s).B.WorldCFrame.Position).Magnitude - 0.5)
+check("and it is torn further", body(s).Stage > 1, body(s).Stage)
+check("nothing is left 0.12 s after the blade stops", s:step(0.06) == false and shown(s) == 0)
+
+local met, far = sweep(), sweep()
+met:step(1 / 60); far:step(1 / 60)
+for _, p in far.Places do p.Tip += V3.new(60, 0, 0) end
+Smear.clash(V3.new(0, 3, 5))
+met:add(V3.new(-5, 3, -1), V3.new(-2, 3, 0)) -- the blade runs on behind the parry
+check("a clash ends it within two pictures", met:step(2 / 60) == false)
+check("and leaves a stroke elsewhere alone", far:step(2 / 60) == true)
+
+services.Workspace.CurrentCamera = { CFrame = CF.new(0, 3, 6) }
+local near = sweep(nil, 180)
+near:step(1 / 60)
+local wide = 0
+for _, strip in near.Strips do
+	for _, at in { strip.A, strip.B } do
+		if strip.Beam.Enabled and (at.WorldCFrame.Position - V3.new(0, 3, 6)).Magnitude < 3.5 then wide += 1 end
+	end
+end
+check("nothing hangs before the camera", wide == 0, wide)
+services.Workspace.CurrentCamera = nil
+
 local function pierced(heavy) -- a thrust's air: how much, and which way it goes
 	local w = Smear.new({}, { Edge = look.Edge, Body = look.Body, Heavy = heavy })
 	w:pierce(V3.new(0, 3, -7), V3.new(0, 3, -2))
 	local n = 0
 	for _, e in w.Torn do n += e.Emitted end
-	return n, w.Shed.WorldCFrame
+	w:step(1 / 60)
+	return n, w.Shed.WorldCFrame, w
 end
-local light, at = pierced(false)
-check("a thrust drives air off its point, a heavy one more", light > 0 and pierced(true) > light, light)
+local loose, at, stab = pierced(true)
+check("a heavy thrust tears air loose", loose > 0, loose)
 check("and it goes on along the blade", at.LookVector.Z < -0.999 and at.Position.Z < -5, at)
+check("its strips lie along the blade and close on the point", shown(stab) > 0 and body(stab).B.WorldCFrame.Position.Z < -6 and math.abs(body(stab).B.WorldCFrame.RightVector.Z) > 0.99)
 local still = Smear.new({}, look)
 for _ = 1, 5 do still:add(V3.new(1, 0, 0), V3.new(0, 0, 0)) end
-check("a blade that does not move leaves one place and no strip", #still.Places == 1 and still:step(1 / 60) == true)
+check("a blade that does not move leaves one place and no strip", #still.Places == 1 and still:step(1 / 60) == true and shown(still) == 0)
 
 print(string.format("blade smear: %d passed, %d failed", passed, failed))
 if failed > 0 then error("blade smear failed") end

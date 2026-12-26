@@ -89,6 +89,7 @@ export type Entity = {
 	MoveCap: number?, -- a boss body's fastest ground speed, studs per second (SetMotionLimits)
 	TurnLimit: number?, -- a boss body's fastest turn, degrees per second (SetMotionLimits)
 	NeutralTurnLimit: number?, -- the same, outside its attacks only: they keep the shared windup turn (SetMotionLimits)
+	Steered: boolean?, -- only Face turns this body, whatever way it walks (Steer)
 	MotionRamp: number?, -- seconds a boss body takes to reach its full walk speed and turn rate from a stand (SetMotionLimits)
 	MoveSince: number?, -- when it last started walking from a stand, and when its turn last began and last stepped (MotionRamp)
 	StopRamp: number?, -- seconds a boss body takes to brake from its full walk speed to a stand at its goal (SetMotionLimits)
@@ -223,7 +224,7 @@ local terminal: (e: any, seq: number, status: string, reason: string) -> () -- i
 -- contact gets (graceFor), so a deflect or dash pressed in time but still in flight counts. At, State, Facing,
 -- Invulnerable and Slipped are stamped when the contact is first seen; Until is set only while it is held.
 type BossContact = { Source: number, Target: number, Damage: number, Posture: number, Kind: string, Above: boolean?, Escaped: ((Vector3) -> boolean)?,
-	At: number?, State: string?, Facing: boolean?, Invulnerable: boolean?, Slipped: boolean?, Until: number? }
+	Cut: Combat.Cut?, At: number?, State: string?, Facing: boolean?, Invulnerable: boolean?, Slipped: boolean?, Until: number? }
 local bossContacts: { BossContact } = {}
 local resolveBossContacts: () -> ()
 local simTime = 0
@@ -1276,7 +1277,7 @@ local function immediate(e: Entity, packet: any): (boolean, string)
 		end
 		return callHook("Travel", e.Id, packet.variant or "")
 	elseif action == "Skip" then
-		return callHook("Skip", e.Id) -- ends this player's boss cutscene lock (EncounterHandoff)
+		return callHook("Skip", e.Id, packet.variant) -- ends this player's boss cutscene lock (EncounterHandoff)
 	end
 	return false, "UnknownAction"
 end
@@ -1801,7 +1802,7 @@ local function applyLocomotion(e: Entity)
 	if e.Kind == "Enemy" then
 		-- A body with a turn limit is never turned by the Humanoid: only Face turns it, at its limit.
 		local limited = turnLimit(e) ~= nil
-		if limited then free = false end
+		if limited or e.Steered then free = false end
 		if e.Humanoid.AutoRotate ~= free then
 			e.Humanoid.AutoRotate = free
 		end
@@ -2227,6 +2228,14 @@ function Service.SetMotionLimits(id: number, moveCap: number?, turnRate: number?
 	end
 end
 
+-- A foe whose own mind turns it: the Humanoid no longer swings the body into the way it walks, so it can go round somebody with its eyes on them.
+function Service.Steer(id: number, on: boolean)
+	local e = entities[id]
+	if e and e.Kind == "Enemy" then
+		e.Steered = if on then true else nil
+	end
+end
+
 function Service.SetPace(id: number, pace: number)
 	local e = entities[id]
 	if e and e.Kind == "Enemy" then
@@ -2502,8 +2511,8 @@ end
 -- whichever way the player looks; nobody can face the sky. `escaped`: whether a spot is shelter from this blow. Half the player's delay later, no more
 -- than a late roll is given, whoever has reached shelter is not struck: on their own screen they were there in time.
 function Service.ApplyBossAttack(sourceId: number, targetId: number, damage: number, posture: number, kind: string, above: boolean?,
-	escaped: ((Vector3) -> boolean)?): string
-	table.insert(bossContacts, { Source = sourceId, Target = targetId, Damage = damage, Posture = posture, Kind = kind, Above = above, Escaped = escaped })
+	escaped: ((Vector3) -> boolean)?, cut: Combat.Cut?): string -- `cut`: Combat.applyArea
+	table.insert(bossContacts, { Source = sourceId, Target = targetId, Damage = damage, Posture = posture, Kind = kind, Above = above, Escaped = escaped, Cut = cut })
 	return "Queued"
 end
 
@@ -2524,7 +2533,7 @@ local function resolveBossContact(c: BossContact): string
 	if c.Slipped then return "Whiff" end
 	local before = #frameEvents
 	local result = Combat.applyBossAttack(source.Fighter, target.Fighter, simTime, c.Damage, c.Posture, kind,
-		c.Facing == true, frameEvents, { At = c.At :: number, State = c.State :: any, Invulnerable = c.Invulnerable == true })
+		c.Facing == true, frameEvents, { At = c.At :: number, State = c.State :: any, Invulnerable = c.Invulnerable == true }, c.Cut)
 	for index = before + 1, #frameEvents do eventPoints[frameEvents[index]] = target.Root.Position end
 	if kind == "PerilousGrab" and result == "Hit" then
 		target.Root.AssemblyLinearVelocity = Vector3.new(0, 24, 0)
@@ -2561,7 +2570,8 @@ function resolveBossContacts()
 		if hold then
 			table.insert(bossContacts, c)
 		else
-			resolveBossContact(c)
+			local result = resolveBossContact(c)
+			if c.Cut and c.Cut.Met then c.Cut.Met(result) end
 		end
 	end
 end

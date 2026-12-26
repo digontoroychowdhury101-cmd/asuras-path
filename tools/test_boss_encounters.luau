@@ -164,7 +164,7 @@ if okFs then
 	check(string.find(body or "", 'if settled(s, gate.Boss) then return false, "BossFelled" end\n\tif fights[gate.Id] then return false, "ArenaOccupied" end', 1, true) ~= nil, "participant rule unchanged from baseline")
 	-- Trap: a player already inside the arena (reset/teleport) walking out across the trigger never seals; only one seen outside first does.
 	local gates = string.match(world, "local function updateGates.-\nend\n") or ""
-	check(string.find(gates, "and wasArmed[userId] and inBounds(gate.Trigger", 1, true) ~= nil, "trigger requires an outside-first entrant")
+	check(string.find(gates, "and wasArmed[userId] and (inBounds(gate.Trigger", 1, true) ~= nil, "trigger requires an outside-first entrant")
 	check(string.find(gates, "if not inBounds(boss.Arena, p) then\n\t\t\t\t\tgateArmed[userId] = true", 1, true) ~= nil, "outside the arena arms the trigger")
 	check(string.find(gates, "elseif not inBounds(reach, p) then\n\t\t\t\t\tgateArmed[userId] = nil", 1, true) ~= nil, "inside the arena clear of the trigger disarms")
 	-- Engine gate.Trigger.Size is a plain {X,Y,Z} table: run the real `reach` line with a Vector3 that has no arithmetic.

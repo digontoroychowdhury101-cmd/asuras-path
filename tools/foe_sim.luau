@@ -42,7 +42,7 @@ local function brain(source, env)
 
 local function updatePartyScale() end
 local function updateBoss(agent, boss, self, now)
-	if not BossTactics then return false end
+	if not BossTactics.step then return false end
 ]] .. between(source, "	local busy = BossTactics.step(agent.Id", "	local special = boss.Phases[agent.Phase].Special") .. [[
 	return false
 end
@@ -160,7 +160,8 @@ function Sim.fight(opts)
 			end
 			return nil
 		end },
-		BossTactics = if opts.Named then { step = opts.Named } else nil,
+		BossTactics = { step = opts.Named, leads = function() return false end },
+		workspace = { GetAttribute = function() return nil end }, -- every switch off
 	}
 	local mind = brain(opts.Source, env)
 

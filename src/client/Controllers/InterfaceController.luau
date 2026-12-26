@@ -1367,7 +1367,7 @@ function Controller.OnCue(self: Interface, cue: Cue)
 	end
 	local sourceEntity = self.State:Get(cue.Source)
 	if isBossCue or (sourceEntity and sourceEntity.Model:GetAttribute("AsuraEncounter") == self.BossId and self.BossId ~= nil) then
-		if not ShenPresentation.cue(cue, sourceEntity) then BossEffects.cue(cue, self.State); BossImpacts.cue(cue, self.State) end -- his authored effect replaces the generic one for that cue
+		if not ShenPresentation.cue(cue, sourceEntity, self.State) then BossEffects.cue(cue, self.State); BossImpacts.cue(cue, self.State) end -- his authored effect replaces the generic one for that cue
 		-- Skarn's StormVanish deals no damage, so it sends no Telegraph: its depart cue starts his authored clip (w29q, 11 Dec
 		-- 2026: the rise ran on the gait's Hover and the arrival on Land, and DescendingThunder's tail held the take-off edge).
 		-- His Orbit's lap sends no Telegraph either: its start cue defers the clip onto the lap's end, so the dive Telegraph that
@@ -1417,9 +1417,13 @@ function Controller.OnCue(self: Interface, cue: Cue)
 			self.BossTitle.Text = Forge.tracked(string.match(boss.Title, "^([^:]+)") or boss.Name) -- each member is named on its own row
 		end
 		self.BossPhase.Text = tostring(data.name or "")
-		self.BossFrame.Visible = true
+		if cue.Kind == "BossIntro" then self.BossQuiet = data.quiet == true end -- he only walks yet: his bar comes with BossRoused
+		self.BossFrame.Visible = not self.BossQuiet
 		if data.arrival then self.ScoreHeld = true end -- Skarn's arrival: his score waits for the roar (EncounterHandoffController)
 		if not self.ScoreHeld then BossMusic.set(self.BossScore, self.BossId :: string, 1) end
+	elseif cue.Kind == "BossRoused" then
+		self.BossQuiet = false
+		if cue.Source == self.BossEntity then self.BossFrame.Visible = true end
 	elseif cue.Kind == "BossPhase" or cue.Kind == "BossEnrage" then
 		if data.scene then self.FormOwed = data else self:ShowForm(data) end
 		if data.survivor and #self.Duo.Rows == 0 then self.BossTitle.Text = Forge.tracked(tostring(data.survivor)) end
@@ -1643,7 +1647,7 @@ function Controller.Update(self: Interface, dt: number)
 	local layers = Visibility.of(self)
 	setVisible(self.Vitals, layers.Vitals)
 	setVisible(self.Loadout, layers.Vitals)
-	setVisible(self.BossFrame, self.BossEntity ~= nil and layers.Boss)
+	setVisible(self.BossFrame, self.BossEntity ~= nil and not self.BossQuiet and layers.Boss)
 	if self.LowElixirs then
 		local color = lerpColor(EMBER, BLOOD, 0.5 + Effects.flash(0.5) * math.sin(self.Clock * 5))
 		if self.ElixirText.TextColor3 ~= color then self.ElixirText.TextColor3 = color end

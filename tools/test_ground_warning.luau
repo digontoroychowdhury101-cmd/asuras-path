@@ -29,7 +29,10 @@ local services = { RunService = { Heartbeat = { Connect = function(_, fn) local 
 	ReplicatedStorage = { AsurasPath = { Shared = { EffectsPreference = { reduced = function() return false end, flash = function(x) return x end, MinRecut = 0.35, MinRamp = 0.35 }, BossAttackCatalog = Catalog,
 		BossBodies = require("../src/shared/BossBodies"), WorldDefinitions = { Bosses = {} } } } } }
 env.game = { GetService = function(_, n) return services[n] end }
-env.script.Parent.SpellFx = { ECLIPSE = setmetatable({}, { __index = function() return env.Color3.fromRGB(255, 186, 92) end }), arrived = function() return true end, HOT = {}, burst = function() return { Emit = function() end } end, TEX = { Spark = "p", Smoke = "s", Crack = "c", Band = "b", Streak = "k", Glow = "g", Bolt = { "1", "2", "3" } }, seq = function(p) return p end, count = function(n) return n end,
+local painted = false -- whether the painted sheets of Anselm's cut are there
+local asked = {}
+env.script.Parent.SpellFx = { ECLIPSE = setmetatable({}, { __index = function() return env.Color3.fromRGB(255, 186, 92) end }), arrived = function(id) asked[id] = true; return painted or not string.find(id, "VOW_") end, HOT = {}, burst = function() return { Emit = function() end } end, TEX = { Spark = "p", Smoke = "s", Crack = "c", Band = "b", Streak = "k", Glow = "g", Bolt = { "1", "2", "3" } }, seq = function(p) return p end, count = function(n) return n end,
+	turn = function(v, degrees) return CF.Angles(0, math.rad(degrees), 0):VectorToWorldSpace(v) end,
 	flatUnit = function(v, fallback) local d = V3.new(v.X, 0, v.Z); return if d.Magnitude > 1e-3 then d.Unit else fallback end,
 	mark = function(host, texture) local m = { Host = host, Texture = texture }; table.insert(marks, m); return m end }
 env.script.Parent.CombatSurfaces = { ground = function() return nil end }
@@ -40,7 +43,30 @@ attributes.AsuraNewWarnings = true
 check("the switch turns the new ones on", Ground.on() == true)
 attributes.AsuraNewWarnings = "SovereignWu,AzureWyrm"
 check("or it turns them on for the bosses it names, and for no other", Ground.on("SovereignWu") and Ground.on("AzureWyrm") and not Ground.on("GrandmasterShen") and not Ground.on("Sovereign") and not Ground.on())
+attributes.AsuraNewWarnings = "GrandmasterShen"
+check("named, Anselm has them in his first form only, and another boss in every form", Ground.on("GrandmasterShen") and Ground.on("GrandmasterShen", 1) and not Ground.on("GrandmasterShen", 2) and not Ground.on("SovereignWu", 2))
+attributes.AsuraNewWarnings = "SovereignWu"
+check("Hester named has them in her second form too", Ground.on("SovereignWu", 2))
 attributes.AsuraNewWarnings = true
+
+do -- what the painter makes is what is fetched ahead, picture for picture
+	table.clear(asked)
+	Ground.ready()
+	local reach = string.match(fs.readFile("tools/vfx/vow_pictures.py"), "\nREACH = (%b{})")
+	local missing, n = {}, 0
+	for arc in string.gmatch(reach .. "FURROW:", "(%w+):") do
+		n += 1
+		for _, part in { "WEB_1", "WEB_2" } do if not asked[`rbxassetid://VOW_{arc}_{part}`] then table.insert(missing, arc .. "_" .. part) end end
+	end
+	local all = 0
+	for _ in asked do all += 1 end
+	local far = {} -- a shape that takes its neighbour's picture: its sides lie less than a stud from the picture's
+	for _, blow in { { 80, 90, 10 }, { 120, 130, 11 }, { 160, 170, 11 }, { 180, 170, 10 } } do
+		if math.rad(math.abs(blow[1] - blow[2]) / 2) * blow[3] >= 1 or not string.find(fs.readFile("src/client/Controllers/GroundWarning.luau"), `[{blow[1]}] = {blow[2]}`, 1, true) then table.insert(far, blow[1]) end
+	end
+	check("shapes that share a picture differ by less than a stud", #far == 0, table.concat(far, " "))
+	check("every shape's pictures are fetched before the first blow, and none that nobody paints", n >= 9 and #missing == 0 and all == 2 * n + 4, table.concat(missing, " ") .. " " .. all)
+end
 
 -- Is a point (carrier space) inside the outline? Counts crossings of the pieces, each sampled along its own curve.
 local function inside(pieces, x: number, z: number): boolean
@@ -174,6 +200,207 @@ do
 	env.script.Parent.SpellFx.burst = plain
 end
 
+-- With its painted sheets his cut is two strips and a lamp. They cover exactly the ground it strikes, from the first picture until just after the blow;
+-- a shape nobody painted keeps the strips, and every arc he cuts, sweeps or grabs with has been painted.
+do
+	painted = true
+	local anselm = { GetAttribute = function(_, key) return if key == "AsuraEncounter" then "GrandmasterShen" else nil end, GetScale = function() return 1 end }
+	now = 0
+	table.clear(made)
+	Ground.warn({ Data = { move = "HesitantMoon", kind = "PerilousCut", radius = 14, impact = 1.3, ox = 0, oz = 0, x = 0, z = 0, cx = 0, cz = 0, yaw = 0, arc = 140 } }, V3.new(0, 0, 0), { Root = root, Model = anselm }, track)
+	local sheets, lamps = {}, 0
+	for _, o in made do
+		if o.ClassName == "Beam" then table.insert(sheets, o) elseif o.ClassName == "PointLight" then lamps += 1 end
+	end
+	check("two sheets and one lamp", #sheets == 2 and lamps == 1, #sheets)
+	local wrong = 0
+	for _, b in sheets do
+		local far, near = b.Attachment0.CFrame.Position, b.Attachment1.CFrame.Position
+		if math.abs(b.Width0 - 2 * 16) > 0.01 or math.abs(-far.Z - 16) > 0.01 or near.Z < 1.5 or near.Z > 2.5 then wrong += 1 end
+	end
+	check("they lie from him to the reach, and as wide", wrong == 0, wrong)
+	step(1.4)
+	check("it still stands as the blow lands", not sheets[1].Parent.Dead)
+	step(1.7)
+	check("and is gone just after", sheets[1].Parent.Dead == true)
+	-- His leap strikes all round the place: the square picture, as far every way as it reaches, from the first moment.
+	table.clear(made)
+	Ground.warn({ Data = { move = "GuandaoSkyfall", kind = "Leap", radius = 28, impact = now + 1.5, x = 0, z = 0 } }, V3.new(0, 0, 0), { Root = root, Model = anselm }, track)
+	local laid, short = 0, 0
+	for _, o in made do
+		if o.ClassName ~= "Beam" then continue end
+		laid += 1
+		local from, to = o.Attachment0.CFrame.Position, o.Attachment1.CFrame.Position
+		if math.abs(o.Width0 - 60) > 0.01 or math.abs(from.Z + 30) > 0.01 or math.abs(to.Z - 30) > 0.01 then short += 1 end
+	end
+	check("his leap is two square sheets", laid == 2 and short == 0, laid)
+	step(now + 1.6); step(now + 0.4)
+	-- Rending Arc strikes again 0.42 s after its first cut, warned as that one lands: the first light is out before the second stands. Two foes keep their own.
+	local him, twin = { Root = root, Model = anselm }, { Root = root, Model = anselm }
+	local function lit(who: any, wind: number): any
+		table.clear(made)
+		Ground.warn({ Data = { move = "RendingArc", kind = "PerilousCut", radius = 14, impact = now + wind, ox = 0, oz = 0, x = 0, z = 0, cx = 0, cz = 0, yaw = 0, arc = 160 } }, V3.new(0, 0, 0), who, track)
+		for _, o in made do if o.ClassName == "Beam" then return o.Parent end end
+		return nil
+	end
+	local first, beside = lit(him, 0.9), lit(twin, 1.8)
+	step(now + 0.88)
+	check("the first cut's light stands until it lands", not first.Dead)
+	step(now + 0.03)
+	local second = lit(him, 0.41)
+	check("the next cut puts it out", first.Dead == true and not second.Dead)
+	check("and leaves another foe's alone", not beside.Dead)
+	step(now + 0.2)
+	local over = lit(him, 1.2)
+	check("a blow still to come keeps its light", not second.Dead and not over.Dead)
+	step(now + 2.5); step(now + 0.4)
+	-- Before a cut that `moves` he steps 4 studs and comes round 60 degrees. The light goes with him: at the blow it lies where he stands and strikes, and it never jumps on the way.
+	local function walked(more: any): (number, number, number, number) -- studs and degrees off at the blow, the longest slide in one picture, and how far off it was laid
+		table.clear(made)
+		local body = { Position = V3.new(0, 4.5, 0), CFrame = CF.new(0, 4.5, 0), Parent = {} }
+		local told, d = now, { move = "FlowingJian", kind = "PerilousCut", radius = 17, impact = now + 0.6, ox = 0, oz = 0, x = 0, z = 0, cx = 0, cz = 0, yaw = math.pi, arc = 130, moves = true }
+		for k, v in more do d[k] = v end
+		Ground.warn({ Data = d }, V3.new(0, 0, 0), { Root = body, Model = anselm }, track)
+		local light
+		for _, o in made do if o.ClassName == "Beam" then light = o.Parent; break end end
+		local ends = V3.new(4 * math.sin(math.rad(60)), 0, -4 * math.cos(math.rad(60)))
+		local far, was, laid = 0, light.CFrame.Position, (V3.new(light.CFrame.Position.X, 0, light.CFrame.Position.Z) - ends).Magnitude
+		for i = 1, 36 do
+			local k = i / 36
+			body.Position = V3.new(ends.X * k, 4.5, ends.Z * k)
+			body.CFrame = CF.new(body.Position) * CF.Angles(0, -math.rad(60) * math.min(k * 1.5, 1), 0) -- he stands still in his turn for the last 0.2 s
+			step(told + 0.6 * k - 0.0001)
+			far, was = math.max(far, (light.CFrame.Position - was).Magnitude), light.CFrame.Position
+		end
+		local look, true_ = light.CFrame.LookVector * (if d.back then -1 else 1), body.CFrame.LookVector
+		local off = (V3.new(was.X, 0, was.Z) - ends).Magnitude
+		step(told + 1); step(told + 1.3)
+		return off, math.deg(math.acos(math.clamp(look:Dot(true_), -1, 1))), far, laid
+	end
+	local off, turned, slid = walked({})
+	check("the light goes with him and lies under his blow", off < 0.6 and turned < 5, `{off} studs, {turned} degrees`)
+	check("it slides there and never jumps", slid < 0.3, slid)
+	local lx, lz = 4 * math.sin(math.rad(60)), -4 * math.cos(math.rad(60))
+	off, turned, slid, laid = walked({ lx = lx, lz = lz })
+	check("told where he will stand it lies there from the first picture", laid < 0.01 and off < 0.01 and turned < 5, `{laid}, {off} studs, {turned} degrees`)
+	off, turned = walked({ lx = lx, lz = lz, back = true })
+	check("a cut behind him is lit behind him", turned < 5, turned)
+	off = walked({ moves = false })
+	check("where he does not step the light stays where it was laid", math.abs(off - 4) < 0.01, off)
+	-- The same cut told again with another place: the light slides over, no second one is laid.
+	table.clear(made)
+	local body = { Position = V3.new(0, 4.5, 0), CFrame = CF.new(0, 4.5, 0), Parent = {} }
+	local who = { Root = body, Model = anselm }
+	local d = { move = "FlowingJian", kind = "PerilousCut", radius = 17, impact = now + 1, ox = 0, oz = 0, x = 0, z = 0, cx = 0, cz = 0, lx = 0, lz = 0, yaw = math.pi, arc = 130, moves = true, pulse = 2 }
+	Ground.warn({ Data = d }, V3.new(0, 0, 0), who, track)
+	local again = table.clone(d)
+	again.lx = 5
+	Ground.warn({ Data = again }, V3.new(0, 0, 0), who, track)
+	local lights = 0
+	for _, o in made do if o.ClassName == "Beam" then lights += 1 end end
+	for _ = 1, 40 do step(now + 1 / 60) end
+	check("told again it slides over and is not laid twice", lights == 2 and math.abs(made[1].CFrame.Position.X - 5) < 0.05, `{lights} sheets, at {made[1].CFrame.Position.X}`)
+	step(now + 1); step(now + 0.4)
+	-- He splits the lake: nine lanes (Combat's, 8 studs wide) are three crooked furrows, two strips each. The light lies over all that is struck, reaches 5.5 studs from its middle, and goes as its own furrow bursts.
+	local parts, told, from = {}, now, V3.new(4, 0, -26)
+	for _, f in { { 0, 0.45, { { 12, 0 }, { 26, 2.5 }, { 43, -2 }, { 60, 1.5 } } }, { -36, 0.8, { { 12, 0 }, { 24, -2.5 }, { 38, 1.5 }, { 50, -1 } } }, { 36, 0.8, { { 12, 0 }, { 22, 2 }, { 40, -2 }, { 54, 2 } } } } do
+		local turn = math.rad(f[1])
+		local out, side = V3.new(math.sin(turn), 0, math.cos(turn)), V3.new(math.cos(turn), 0, -math.sin(turn))
+		for i = 1, 3 do
+			local a, b = from + out * f[3][i][1] + side * f[3][i][2], from + out * f[3][i + 1][1] + side * f[3][i + 1][2]
+			table.insert(parts, { x = a.X, z = a.Z, dx = (b - a).Unit.X, dz = (b - a).Unit.Z, length = (b - a).Magnitude, width = 4, r = 4, lane = true, t = told + f[2] })
+		end
+	end
+	table.clear(made)
+	local split = Ground.warn({ Data = { move = "SplitLake", kind = "Pattern", pulse = 2, stray = true, radius = 60, impact = told + 0.45, x = 0, y = 0, z = 0, parts = parts } }, V3.new(0, 0, 0), { Root = root, Model = anselm }, track)
+	local curves, strips = {}, {}
+	for _, o in made do
+		if o.ClassName ~= "Beam" or o.Name == "Split" then continue end
+		table.insert(strips, o)
+		local at, a, b, line = o.Parent.CFrame, o.Attachment0.CFrame, o.Attachment1.CFrame, {}
+		local p0, p3 = at * a.Position, at * b.Position
+		local p1, p2 = at * (a.Position + a.RightVector * o.CurveSize0), at * (b.Position - b.RightVector * o.CurveSize1)
+		for i = 0, 120 do
+			local t = i / 120
+			table.insert(line, p0 * (1 - t) ^ 3 + p1 * (3 * t * (1 - t) ^ 2) + p2 * (3 * t * t * (1 - t)) + p3 * t ^ 3)
+		end
+		table.insert(curves, line)
+	end
+	check("the split lake is three furrows of two strips", split == true and #strips == 6, #strips)
+	local farthest = 0
+	for n, part in parts do
+		for i = 0, 8 do
+			local p, near = V3.new(part.x + part.dx * part.length * i / 8, 0, part.z + part.dz * part.length * i / 8), math.huge
+			for k = 2 * math.ceil(n / 3) - 1, 2 * math.ceil(n / 3) do
+				local best = math.huge
+				for _, q in curves[k] or {} do best = math.min(best, (V3.new(q.X, 0, q.Z) - p).Magnitude) end
+				near = if near == math.huge then best else math.max(near, best)
+			end
+			farthest = math.max(farthest, near)
+		end
+	end
+	check("no struck place lies outside the light: every strip follows its lanes within 1.5 studs", farthest < 1.5, farthest)
+	-- As a furrow bursts the lake breaks open along it: water stands up out of its lanes and nowhere else, never before its own moment, and lies flat again within 0.6 s.
+	local water, off = {}, 0
+	for _, o in made do
+		if o.ClassName ~= "Beam" or o.Name ~= "Split" then continue end
+		local root, near = o.Parent, math.huge
+		local foot = root.CFrame * o.Attachment1.Position
+		for _, part in parts do
+			local rel, way = V3.new(foot.X - part.x, 0, foot.Z - part.z), V3.new(part.dx, 0, part.dz)
+			near = math.min(near, (rel - way * math.clamp(rel:Dot(way), 0, part.length)).Magnitude)
+		end
+		off = math.max(off, near)
+		if not table.find(water, root) then table.insert(water, root) end
+	end
+	local function up(root) local n = 0; for _, o in made do if o.Name == "Split" and o.Parent == root and not root.Dead and type(o.Transparency.Value) == "number" and o.Transparency.Value < 0.9 then n += 1 end end; return n end
+	check("three furrows break open, each along its own lanes", #water == 3 and off < 2, `{#water} {off}`)
+	step(told + 0.44)
+	check("no water stands before its burst", up(water[1]) + up(water[2]) + up(water[3]) == 0)
+	step(told + 0.5)
+	check("the middle one stands until it bursts", not strips[1].Parent.Dead)
+	step(told + 0.6)
+	check("then the lake stands open there, and the outer two wait", up(water[1]) >= 3 and up(water[2]) + up(water[3]) == 0, up(water[1]))
+	step(told + 0.78)
+	check("then it is gone, and the outer two still stand", strips[1].Parent.Dead == true and not strips[3].Parent.Dead and not strips[5].Parent.Dead)
+	step(told + 0.95)
+	check("the outer two break open too", up(water[2]) >= 3 and up(water[3]) >= 3)
+	step(told + 1.2)
+	check("and they go after theirs", strips[3].Parent.Dead == true and strips[5].Parent.Dead == true)
+	step(told + 1.4)
+	check("half a second later the lake lies flat", water[1].Dead == true and water[2].Dead == true and water[3].Dead == true)
+	for _, turn in { 1, -1 } do -- a cut tears the lake up behind the blade: only where it struck, low enough to see who stands there, and from the side the blade came from
+		local before, begins, jets, far, wide, tall = #made, told + 2 - turn / 2, {}, 0, 0, 0
+		step(begins - 0.1)
+		Ground.thrown(V3.new(0, 0, 0), V3.new(0, 0, -1), 160, 11, begins, turn, track)
+		for n = before + 1, #made do
+			local o = made[n]
+			if o.ClassName ~= "Beam" or o.Name ~= "Split" then continue end
+			local foot = o.Parent.CFrame * o.Attachment1.Position
+			table.insert(jets, { Beam = o, X = foot.X })
+			far, wide = math.max(far, V3.new(foot.X, 0, foot.Z).Magnitude), math.max(wide, math.abs(math.deg(math.atan2(foot.X, -foot.Z))))
+			tall = math.max(tall, o.Attachment0.Position.Y - o.Attachment1.Position.Y)
+		end
+		check("five jets inside the blow, none taller than a player", #jets == 5 and far <= 11 and wide <= 80 and tall <= 5, `{#jets} {far} {wide} {tall}`)
+		check("the first on the side the blade came from", jets[1].X * turn < 0 and jets[5].X * turn > 0)
+		check("no water before the blade", up(jets[1].Beam.Parent) == 0)
+		step(begins + 0.12)
+		check("then all of it stands", up(jets[1].Beam.Parent) == 5)
+		step(begins + 0.65)
+		check("and lies flat again half a second later", jets[1].Beam.Parent.Dead == true)
+	end
+	local file = fs.readFile("tools/vfx/vow_pictures.py")
+	local missing, like = {}, {}
+	for arc, other in string.gmatch(string.match(fs.readFile("src/client/Controllers/GroundWarning.luau"), "VOW_LIKE.- = (%b{})") :: string, "%[(%d+)%] = (%d+)") do like[tonumber(arc)] = tonumber(other) end
+	for _, form in { Catalog.Shen } do -- his second form keeps today's look for now (FORMS)
+		for name, attack in form do
+			if type(attack) == "table" and attack.Arc and not string.find(file, (like[attack.Arc] or attack.Arc) .. ": ", 1, true) then table.insert(missing, name .. " " .. attack.Arc) end
+		end
+	end
+	check("every arc of his first form has been painted", #missing == 0, table.concat(missing, ", "))
+	painted = false
+end
+
 -- A lane stands within two tenths of a second, and its lip holds just as strong with reduced flashes: the old neon fill did both.
 do
 	local comfort = services.ReplicatedStorage.AsurasPath.Shared.EffectsPreference
@@ -290,7 +517,6 @@ env.script.Parent.CombatSurfaces.ground = function(_, at)
 	return { Position = V3.new(at.X, at.X * 0.3 + 2, at.Z), Normal = V3.new(-0.3, 1, 0).Unit, Material = roblox.Enum.Material.Grass, Instance = nil }
 end
 env.script.Parent.SpellFx.burst = function(host) return { Emit = function(_, n) table.insert(flown, { Y = host.CFrame.Position.Y + (if host.ClassName == "Part" then 0 else 0.15), X = host.CFrame.Position.X, N = n }) end } end
-env.script.Parent.SpellFx.turn = function(v, degrees) return CF.Angles(0, math.rad(degrees), 0):VectorToWorldSpace(v) end
 env.script.Parent.SpellFx.count = function(n) return n end
 local stones = {}
 env.script.Parent.SpellFx.boulder = function(parent, size) local p = item("Part"); p.Parent, p.Size, p.Transparency, p.FindFirstChildOfClass = parent, size, 0, function() return nil end; table.insert(stones, p); return p end

@@ -3,15 +3,16 @@
                                                 commit COMMIT [BASE]       none of them, by name or content, is in what COMMIT adds to BASE (the main line)
                                                 put STUDIO_ID              Edit only: the listed scripts with saved = true into the place, then the check below
                                                 place STUDIO_ID            the place holds exactly those scripts
-                                                add FILE PLACE WHO FROM    a new row, or the new sha256 of an old one
-The list lies beside the engine run's lines, not in git: LIST below. PLACE is Service/Folder/Name. Exit 1 and one line for each fault.
+                                                add FILE PLACE WHO FROM [own]   a new row, or the new sha256 of an old one
+PLACE "": withdrawn; it stays refused and goes into no copy. own: keyed by ourselves, so its joint table (.luau) may be public and only the raw clip may not.
+The list is local_only.toml beside this script: names, places and checksums, nothing of the files. "commit" needs none of the files. PLACE is Service/Folder/Name. Exit 1 and one line for each fault.
 A clip (.rbxmx) serves test copies alone: players see a move only as an uploaded animation, so the place holds its id and never the file."""
 import hashlib, json, re, subprocess, sys, tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MAIN = Path("C:/Users/disha/AsurasPath")
-LIST = MAIN / "outputs/orchestration/evidence/pipeline/LOCAL_ONLY.toml"
+LIST = Path(__file__).with_name("local_only.toml")
 TABLES = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/"
 sha = lambda data: hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
 
@@ -21,9 +22,12 @@ def rows(path=LIST):
 
 
 def check(listed):
-    bad = []
+    places = [r["place"] for r in listed if r["place"]]
+    bad = [f"{one}: two files for one place; withdraw the older one" for one in sorted({p for p in places if places.count(p) > 1})]
     for r in listed:
         p = MAIN / r["path"]
+        if not r["place"]:
+            continue  # withdrawn
         if not p.is_file():
             bad.append(f"{r['path']} is not on this PC")
         elif sha(p.read_bytes()) != r["sha256"]:
@@ -37,10 +41,16 @@ def blob(data):
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
+def blobs(data):
+    """git's ids of a file, with either kind of line end."""
+    data = data.replace(b"\r\n", b"\n")
+    return {blob(data), blob(data.replace(b"\n", b"\r\n"))}
+
+
 def added(listed, files, known):
     """files: (path, git's id) of everything a commit brings; known: git's ids of the listed files. By id, so no file has to be opened."""
-    names = {Path(r["path"]).stem for r in listed}
-    return [f"{path} may not go to GitHub (LOCAL_ONLY.toml)" for path, one in files if Path(path).stem in names or one in known]
+    names = {Path(r["path"]).name if r.get("own") else Path(r["path"]).stem for r in listed}
+    return [f"{path} may not go to GitHub (local_only.toml)" for path, one in files if {Path(path).name, Path(path).stem} & names or one in known]
 
 
 def commit(listed, new, base):
@@ -49,11 +59,7 @@ def commit(listed, new, base):
     said = git("log", "-m", "--first-parent", "--diff-filter=AMR", "--no-renames", "--raw", "--no-abbrev", "--format=", f"{base}..{new}").decode()
     said += git("log", "--diff-filter=AMR", "--no-renames", "--raw", "--no-abbrev", "--format=", f"{base}..{new}").decode()
     files = sorted({(m[2], m[1]) for m in re.finditer(r"^:\d+ \d+ [0-9a-f]+ ([0-9a-f]+) \w\t(.+)$", said, re.M)})
-    known = set()
-    for r in listed:
-        data = (MAIN / r["path"]).read_bytes().replace(b"\r\n", b"\n")
-        known |= {blob(data), blob(data.replace(b"\n", b"\r\n"))}
-    return added(listed, files, known)
+    return added(listed, files, {one for r in listed for one in r["git"]})
 
 
 def wrong(listed, there):
@@ -98,16 +104,17 @@ def put(listed, sid):
     return place(listed, sid)
 
 
-def add(path, where, who, source):
+def add(path, where, who, source, *own):
     p = Path(path).resolve()
     inside = p.relative_to(MAIN).as_posix()
     if subprocess.run(["git", "-C", str(MAIN), "check-ignore", "-q", inside]).returncode:
         raise SystemExit(f"{inside} is not in a folder that git ignores")
     kept = {r["path"]: r for r in (rows() if LIST.exists() else [])}
-    kept[inside] = {"saved": False, **kept.get(inside, {}), "path": inside, "place": where, "sha256": sha(p.read_bytes()), "who": who, "from": source}
+    ids = sorted({*kept.get(inside, {}).get("git", []), *blobs(p.read_bytes())})  # an older text of it stays refused
+    kept[inside] = {"saved": False, **kept.get(inside, {}), "git": ids, "path": inside, "place": where, "sha256": sha(p.read_bytes()), "who": who, "from": source, **({"own": True} if own else {})}
     text = "# Never on GitHub, and needed in the game. Written by tools/qa/local_files.py add. saved = true: the script belongs in the saved place.\n"
     for _, r in sorted(kept.items()):
-        text += "\n[[file]]\n" + "".join(f"{k} = {json.dumps(r[k], ensure_ascii=False)}\n" for k in ("path", "place", "sha256", "who", "from", "saved"))
+        text += "\n[[file]]\n" + "".join(f"{k} = {json.dumps(r[k], ensure_ascii=False)}\n" for k in ("path", "place", "sha256", "git", "who", "from", "saved", "own") if k in r)
     LIST.write_text(text, encoding="utf-8", newline="\n")
     return []
 
@@ -119,20 +126,28 @@ def selftest():
     assert len(added([one], [("src/Walk.luau", "1"), ("src/Hidden.luau", "2"), ("src/Good.luau", "3")], {"2"})) == 2
     assert not wrong([one], {one["place"]: "a\nb"}) and len(wrong([one], {})) == 1 and len(wrong([one], {one["place"]: "a"})) == 1
     assert not wrong([dict(one, saved=False)], {}) and len(check([one])) == 1
-    print("local_files: selftest passed")
+    assert check([one, one])[0].startswith(one["place"] + ": two files")
+    own = {"path": "work/x/Bow.rbxmx", "own": True}  # its table may be public, the raw clip may not
+    assert [f.split()[0] for f in added([own], [("src/Bow.luau", "1"), ("assets/Bow.rbxmx", "2")], set())] == ["assets/Bow.rbxmx"]
+    assert not check([dict(one, place="")]) and len(added([dict(one, place="")], [("src/Walk.luau", "1")], set())) == 1  # withdrawn
+    listed = rows()
+    names, ids = [f"x/{Path(r['path']).name}" for r in listed], {one for r in listed for one in r["git"]}
+    assert listed and len(added(listed, [(n, "1") for n in names], ids)) == len(names)
+    assert len(added(listed, [("x/Harmless.luau", one) for one in ids], ids)) == len(ids) >= len(listed)  # renamed, the same text
+    print(f"local_files: selftest passed, {len(listed)} on the list")
 
 
 if __name__ == "__main__":
     what, more = (sys.argv[1:2] or [""])[0], sys.argv[2:]
     if what == "selftest":
         sys.exit(selftest())
-    if what == "add" and len(more) == 4:
+    if what == "add" and (len(more) == 4 or more[4:] == ["own"]):
         sys.exit(bool(add(*more)))
     if what not in ("check", "commit", "put", "place") or len(more) < (what != "check"):
         sys.exit(__doc__)
     listed = rows()  # no list: that is a fault, not an empty one
-    faults = check(listed)
-    if what == "commit" and not any("not on this PC" in f for f in faults):
+    faults = [] if what == "commit" else check(listed)
+    if what == "commit":
         faults = commit(listed, more[0], (more + ["origin/ux/onboarding-overhaul"])[1])
     elif what in ("put", "place") and not faults:
         faults = {"put": put, "place": place}[what](listed, more[0])

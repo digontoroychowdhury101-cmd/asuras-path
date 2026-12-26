@@ -46,6 +46,10 @@ local TEMPLATES: { { Name: string, Meshes: number, Bones: number, OwnsWeapon: bo
 	{ Name = "AsuraBoss_SovereignWu_P2", Meshes = 15, Bones = 47, OwnsWeapon = true }, -- rig 71798617834221; the re-cut rig 80222861200875 (8 Dec) replaces it when 24b rebuilds the template
 	{ Name = "AsuraBoss_AzureWyrm_P1", Meshes = 16, Bones = 108, OwnsWeapon = false }, -- rig 72410109820175 (24 Dec; was 105400497517891 with 46; tools/qa/skarn_swap.py)
 }
+-- Switches that belong in the saved place, by Workspace attribute: any other saved Asura attribute stops the save. None yet.
+local SWITCHES: { [string]: any } = {}
+-- Client modules asked for by name: without them every fight's effects stop loading, with all switches off too (26 Dec 2026).
+local CLIENT = { "SteelSparks", "HuntLight" }
 local MIN_BOSS_ANIMATIONS = 168 -- assets/animations/general_zhao/AsuraBossAnimations.model.json
 
 local ok, problems = 0, 0
@@ -137,6 +141,22 @@ end
 local qaRoots: { Instance } = { game:GetService("ServerScriptService"), game:GetService("ReplicatedStorage"), workspace }
 local scripts = game:GetService("StarterPlayer"):FindFirstChildOfClass("StarterPlayerScripts")
 if scripts then table.insert(qaRoots, scripts) end
+for name, value in workspace:GetAttributes() do
+	if string.sub(name, 1, 5) == "Asura" and SWITCHES[name] ~= value then stray("workspace@" .. name, "= " .. tostring(value) .. " (a switch that is not on this check's list)") end
+end
+for name, value in SWITCHES do
+	if workspace:GetAttribute(name) ~= value then missing("workspace@" .. name, "should be " .. tostring(value)) else pass() end
+end
+for _, name in CLIENT do
+	if scripts and scripts:FindFirstChild(name, true) then pass() else missing("StarterPlayerScripts." .. name, "(client module; sync again)") end
+end
+-- Whatever a client script requires beside itself has to be there.
+for _, one in if scripts then scripts:GetDescendants() else {} do
+	if not one:IsA("LuaSourceContainer") then continue end
+	for name in string.gmatch((one :: any).Source, "require%(script%.Parent%.([%w_]+)%)") do
+		if not (one.Parent :: Instance):FindFirstChild(name) then missing(one:GetFullName(), "requires " .. name .. ", which is not beside it") end
+	end
+end
 local strays = 0
 for _, root in qaRoots do
 	for _, child in root:GetChildren() do

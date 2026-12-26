@@ -1,0 +1,100 @@
+# Player feel, 26 Dec 2026: the parry of Anselm's first form, and when he goes see-through. Only what the running game alone can show; that every blow can be
+# met, from every distance and camera, is tools/qa/parry_blow.py.
+# The pilot parries on the server, which this machine cannot foresee, so its parries never show a meeting. The first line presses the guard itself, through the
+# game's own input, 0.055 s before each swing lands. The pilot must leave those to it: no "Deflect" of its own while workspace.OwnHand is set.
+chat = "player-feel"
+
+[[line]]
+id = "the pilot leaves the parries to this hand"
+green = "OwnHand is set and the server counted a parry"
+side = "Server"
+when = "fight"
+needs = ["AsuraBladesMeet", "AsuraAnselmStrings"]
+setup = '''
+workspace:SetAttribute("OwnHand", true)
+local parried = 0
+E.Characters.Subscribe(function(event) if event.Kind == "DeflectSpark" then parried += 1 end end)
+'''
+luau = 'return parried > 0, parried .. " parries counted"'
+
+[[line]]
+id = "the blades meet and the fire burns there"
+green = "at least three parries in his first form showed the meeting, each fire within half a stud of his real blade"
+side = "Client"
+when = "fight"
+always = true
+needs = ["AsuraBladesMeet", "AsuraAnselmStrings"]
+setup = '''
+local C = game:GetService("Players").LocalPlayer.PlayerScripts:FindFirstChild("ParryClash", true).Parent
+local Input, Hits = require(C.InputController), require(C.HitLooks)
+local hand, told, moment, fires, worst = nil, nil, nil, 0, 0
+local step, parry = Input.Step, Hits.parry
+Input.Step = function(self, dt) hand = self; return step(self, dt) end
+Hits.parry = function(ctx, at, ...)
+	parry(ctx, at, ...)
+	workspace:SetAttribute("ParryFireAt", workspace:GetServerTimeNow()) -- for the two stills
+	task.spawn(function()
+		game:GetService("RunService").PostSimulation:Wait() -- his blade stands where this picture draws it
+		local base, tip = E.boss and E.boss:FindFirstChild("BladeBase", true), E.boss and E.boss:FindFirstChild("BladeTip", true)
+		if not base or not tip then worst = 99; return end
+		local a, b = base.WorldPosition, tip.WorldPosition
+		local off = (at - a:Lerp(b, math.clamp((at - a):Dot(b - a) / (b - a):Dot(b - a), 0, 1))).Magnitude
+		fires += 1; worst = math.max(worst, off)
+	end)
+end
+game:GetService("RunService").Heartbeat:Connect(function()
+	local word = E.boss and E.boss:GetAttribute("AsuraTelegraph")
+	if word ~= told then
+		told = word
+		local class, id, at = string.match(word or "", "^(%a+)|([^|]*)|([%d%.]+)$")
+		moment = if class and class ~= "Perilous" and string.find(id, "^Guandao_") and id ~= "Guandao_Art" then tonumber(at) else nil
+	end
+	if hand and moment and E.Phase == "fight" and workspace:GetServerTimeNow() >= moment - 0.055 then
+		moment = nil
+		hand:Press("Guard")
+		task.delay(0.16, function() hand:Release("Guard") end)
+	end
+end)
+'''
+luau = '''
+if fires < 3 then return nil, fires .. " met so far" end
+return worst <= 0.5, string.format("%d met, fire at most %.2f studs from his blade", fires, worst)
+'''
+
+[[line]]
+id = "no meeting in form two"
+green = "three seconds into his second form his blade is never held by a parry"
+side = "Client"
+when = "second"
+always = true
+needs = ["AsuraBladesMeet", "AsuraAnselmStrings"]
+setup = 'local Clash = require(game:GetService("Players").LocalPlayer.PlayerScripts:FindFirstChild("ParryClash", true))'
+luau = '''
+if not E.boss or os.clock() - E.Since < 3 then return nil end
+return not Clash.meets(E.boss), "form two"
+'''
+
+[[line]]
+id = "he is solid while he hides nobody"
+green = "he is never see-through for longer than 0.4 s while his trunk is over 4 studs from the line between camera and player"
+side = "Client"
+when = "fight"
+always = true
+setup = '''
+local drawn, skin, since = {}, nil, nil
+'''
+luau = '''
+local root = E.player and E.player.Character and E.player.Character:FindFirstChild("HumanoidRootPart")
+local trunk = E.boss and E.boss:FindFirstChild("UpperTorso")
+if not root or not trunk then return nil end
+if skin ~= trunk then
+	skin = trunk; table.clear(drawn)
+	for _, p in E.boss:GetDescendants() do if p:IsA("BasePart") and p.Transparency < 1 then table.insert(drawn, p) end end
+end
+local lens, most = workspace.CurrentCamera.CFrame.Position, 0
+local way = root.Position - lens
+local off = (trunk.Position - (lens + way * math.clamp((trunk.Position - lens):Dot(way) / way:Dot(way), 0, 1))).Magnitude
+for _, p in drawn do most = math.max(most, p.LocalTransparencyModifier) end
+if most > 0 and off > 4 then since = since or os.clock() else since = nil end
+return since == nil or os.clock() - since < 0.4, string.format("see-through %.2f, trunk %.1f studs off the line", most, off)
+'''

@@ -135,7 +135,7 @@ local sakura = SakuraHud.new(state, ui, pause, controls, worldMap)
 local combatHud = CombatHud.new(state, camera, input, ui)
 local threatMarks = ThreatMarks.new(state)
 local tutorial = Tutorial.new(state, camera, movement, input, ui) -- sets ui.OnTraining (Respite: replay training)
-local handoff = Handoff.new(state, camera, input, ui, function(action: string) send(action) end) -- boss cutscene lock + skip
+local handoff = Handoff.new(state, camera, input, ui, function(action: string, variant: string?) send(action, variant) end) -- boss cutscene lock + skip
 local creatures = CreatureMotion.new(state) -- procedural gait/wings/tail for creature bosses
 -- Batch 25: touch/desktop HUD placement, safe-area insets, 44-pt touch targets, controller route to Respite.
 local landscape = LandscapeBudget.new()

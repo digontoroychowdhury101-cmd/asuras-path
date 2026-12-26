@@ -46,6 +46,11 @@ function Motion.clamp(id: number, point: Vector3): Vector3
 	local boss = if type(bossId) == "string" then World.Bosses[bossId] else nil
 	if not boss then return point end
 	local c, s = boss.Arena.Center, boss.Arena.Size
+	if boss.Arena.Radius then
+		local off = Vector3.new(point.X - c.X, 0, point.Z - c.Z)
+		local far = off.Magnitude
+		return if far > boss.Arena.Radius - 12 then point - off * (1 - (boss.Arena.Radius - 12) / far) else point
+	end
 	return Vector3.new(math.clamp(point.X, c.X - s.X / 2 + 12, c.X + s.X / 2 - 12), point.Y,
 		math.clamp(point.Z, c.Z - s.Z / 2 + 12, c.Z + s.Z / 2 - 12))
 end
@@ -249,6 +254,12 @@ end
 function Motion.plant(id: number, look: Vector3)
 	local flight = flights[id]
 	if flight then flight.Planted = Vector3.new(look.X, 0, look.Z) end
+end
+-- The body of the flight under way looks along `look` from now on. False when he is in none.
+function Motion.look(id: number, look: Vector3): boolean
+	local flight = flights[id]
+	if flight then flight.Face, flight.Planted = look, nil end
+	return flight ~= nil
 end
 -- The body of the flight just begun comes round to its heading over a time that grows with the angle (180 degrees in 0.9 s), not in
 -- its first frame. Skarn's ground moves and climbs (23 Dec 2026): he snapped up to 180 degrees on planted paws. `seconds` gives it another time.

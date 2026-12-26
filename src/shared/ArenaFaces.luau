@@ -59,6 +59,17 @@ function Faces.closed(size: Dims): { Piece }
 	}
 end
 
+-- A round arena's wall: `count` flat pieces, each turned by Yaw degrees, standing as far out as `closed` does. Whoever is stopped by one
+-- is still inside `radius`.
+function Faces.round(radius: number, count: number): { Piece & { Yaw: number } }
+	local list, wide = {}, 2 * (radius + 1) * math.tan(math.pi / count) + 0.2
+	for i = 1, count do
+		local a = (i - 0.5) * 2 * math.pi / count
+		table.insert(list, { Size = { 2, Faces.WallHeight, wide }, Offset = { math.cos(a) * radius, 48, math.sin(a) * radius }, Yaw = -math.deg(a) })
+	end
+	return list
+end
+
 -- The approach slab outside the opening: 30 wide, 40 deep, its top level with the floor's.
 function Faces.approach(size: Dims, entrance: Face?): Piece
 	local nx, nz = Faces.normal(entrance)

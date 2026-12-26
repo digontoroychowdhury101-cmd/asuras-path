@@ -319,6 +319,7 @@ function Overworld.shenLake(): any
 	local Layout: any = if hasScript then require(script.Parent.LandmarkLayout) else require("./LandmarkLayout")
 	local k = Layout.shenLake(Layout.Landmarks.Bellwood)
 	local vx = k.Vortex
+	local field = { Center = v(vx.X, k.StillTop + 11, vx.Z), Size = v(k.Arena.Size.X, 24, k.Arena.Size.Z), Radius = k.Arena.Radius }
 	shenLakeCache = {
 		Region = "Forest",
 		Boss = "GrandmasterShen",
@@ -334,7 +335,10 @@ function Overworld.shenLake(): any
 			Summons = true,
 			Placement = at(vx.X, vx.Y, vx.Z, k.BossSpawn.Yaw),
 			Size = v(1, 1, 1),
-			Trigger = { Center = v(vx.X, k.StillTop + 11, vx.Z), Size = v(k.Arena.Size.X, 24, k.Arena.Size.Z) },
+			-- The wide ring closes once somebody is well inside it (Trigger) and takes along whoever stands on the water (Field).
+			Trigger = if k.Deep then { Center = field.Center, Size = v((k.Arena.Radius - k.Deep) * 2, 24, (k.Arena.Radius - k.Deep) * 2), Radius = k.Arena.Radius - k.Deep } else field,
+			Field = if k.Deep then field else nil,
+			Meet = k.Meet,
 			Inside = k.Inside,
 			Outside = k.Outside,
 		},
@@ -1176,6 +1180,7 @@ Overworld.Blockout = {
 local function contains(bounds: any, x: number, y: number, z: number): boolean
 	local c, s = bounds.Center, bounds.Size
 	return math.abs(x - c.X) <= s.X * 0.5 and math.abs(y - c.Y) <= s.Y * 0.5 and math.abs(z - c.Z) <= s.Z * 0.5
+		and (not bounds.Radius or (x - c.X) ^ 2 + (z - c.Z) ^ 2 <= bounds.Radius ^ 2)
 end
 Overworld.contains = contains
 

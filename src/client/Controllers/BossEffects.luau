@@ -497,7 +497,7 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 	-- and rated; the rings wait for AsuraNewWarnings.
 	local filled = if cue.Kind == "Telegraph" then (d.kind == "ShieldCharge" or d.kind == "PerilousThrust") and type(d.ox) == "number" and type(d.oz) == "number"
 		else cue.Kind == "BossHazard" and (d.kind == "Gravity" or d.kind == "Ritual" or (d.kind == "Leap" and d.element == "Frost"))
-	if ground and not ground.on(if entity and entity.Model then entity.Model:GetAttribute("AsuraEncounter") else nil) and not (filled and workspace:GetAttribute("AsuraTornFills") == true) then ground = nil end
+	if ground and not ground.on(if entity and entity.Model then entity.Model:GetAttribute("AsuraEncounter") else nil, if entity and entity.Model then entity.Model:GetAttribute("AsuraBossPhase") else nil) and not (filled and workspace:GetAttribute("AsuraTornFills") == true) then ground = nil end
 	if ground and cue.Kind == "Telegraph" and ground.warn(cue, origin, entity, own) then return end
 	if cue.Kind == "Telegraph" and d.kind and not shaped then
 		-- Count down to the server's impact instant. Timing (impact - send time) from arrival closes late by the
