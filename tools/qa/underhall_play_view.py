@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
 """Titan Underhall shell: a real Play-session client view for screenshots (local QA only).
 
-Commands (STUDIO is optional and matches a Studio name; the default is AsurasPath):
+Commands (STUDIO_ID from list_roblox_studios, never a name; the saved Development place needs --development at the end):
 
     python3 tools/qa/underhall_play_view.py rows
         Offline. Reads shell_layout.json and foot_offsets.json, then reports how many shell rows
         it yields and checks each row has a foot offset. Touches no Studio.
 
-    python3 tools/qa/underhall_play_view.py inject [STUDIO]
+    python3 tools/qa/underhall_play_view.py inject STUDIO_ID
         Builds the server source with the rows generated from shell_layout.json (the layout grows,
         so nothing is hard-coded), then inserts UnderhallPlayView.server.luau as a Script in
         ServerScriptService and UnderhallPlayView.client.luau as a LocalScript in PlayerScripts.
         Run it after Play has started. Re-run after every Play or layout change.
 
-    python3 tools/qa/underhall_play_view.py status [STUDIO]
+    python3 tools/qa/underhall_play_view.py status STUDIO_ID
         Prints UnderhallStatus, UnderhallReady and the last live shot.
 
-    python3 tools/qa/underhall_play_view.py shot NAME [STUDIO]
+    python3 tools/qa/underhall_play_view.py shot NAME STUDIO_ID
         Selects a camera preset and waits (up to 60 s) until the client reports it on screen.
         NAME is one of: nave, oculus, haunch, dais. Then call screen_capture.
 
-    python3 tools/qa/underhall_play_view.py release [STUDIO]
+    python3 tools/qa/underhall_play_view.py release STUDIO_ID
         Returns the camera to the player.
 
 Flow: inject, then Play runs the title. The client clicks Begin Journey with a real mouse click
@@ -45,7 +45,7 @@ ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(HERE))
 import studio_mcp  # noqa: E402
-from human_playtest import INSERT, call  # noqa: E402
+from human_playtest import INSERT, call, chosen  # noqa: E402
 
 LAYOUT = ROOT / 'outputs/boss-integration-2026-12-03/titan-underhall/shell_layout.json'
 FEET = ROOT / 'work/titan_underhall_upload/foot_offsets.json'
@@ -100,11 +100,7 @@ def server_source() -> str:
 
 def session(want: str):
     client = studio_mcp.Client()
-    studios = json.loads(client.call('list_roblox_studios', {})[1])['studios']
-    match = [s for s in studios if want in (s.get('name') or '')] or studios
-    if not match:
-        raise SystemExit('No Studio is open.')
-    return client, match[0]['id']
+    return client, chosen(client, [want, *[a for a in sys.argv if a == '--development']])
 
 
 def server_eval(client, sid: str, body: str) -> str:
@@ -172,15 +168,15 @@ def main(argv: list[str]) -> int:
     if cmd == 'rows':
         return cmd_rows()
     if cmd == 'inject':
-        return cmd_inject(rest[0] if rest else 'AsurasPath')
+        return cmd_inject(rest[0] if rest else '')
     if cmd == 'status':
-        return cmd_status(rest[0] if rest else 'AsurasPath')
+        return cmd_status(rest[0] if rest else '')
     if cmd == 'shot':
         if not rest:
-            raise SystemExit(f'usage: shot NAME [STUDIO]; NAME is one of: {", ".join(SHOTS)}')
-        return cmd_shot(rest[0], rest[1] if len(rest) > 1 else 'AsurasPath')
+            raise SystemExit(f'usage: shot NAME STUDIO_ID; NAME is one of: {", ".join(SHOTS)}')
+        return cmd_shot(rest[0], rest[1] if len(rest) > 1 else '')
     if cmd == 'release':
-        return cmd_release(rest[0] if rest else 'AsurasPath')
+        return cmd_release(rest[0] if rest else '')
     raise SystemExit(__doc__)
 
 

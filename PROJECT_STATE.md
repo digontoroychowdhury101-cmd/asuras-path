@@ -1,3 +1,4 @@
+The Hermit's robber rumour gives its buyer the full waiting time, and test scripts go only into the Studio whose id is given. Next: one short Play and one save with these and the save mends.
 Saving and rewards: a player who comes back at once keeps what they play, a boss win outlasts a failing store, an unpaid win gives no remembrance and can be earned again. Next: the short Play and the save, then test scripts by Studio id and the robber rumour.
 Landed: a Colab job whose results came home counts as done and names the helper files left behind; tools only, no save needed. Version 858 holds the code of f96ff9bb. Next: Anselm's ring after its walk-in, his strings once joined.
 Landed run 1033: a parry in time counts after a server hiccup, Anselm and Hester throw facing you, a leaver holds nobody at a boss door, boss music returns at once. Off: three dagger cuts, Anselm's long change, gift card. Next: save, then job tool alone.

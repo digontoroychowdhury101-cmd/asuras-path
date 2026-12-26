@@ -474,6 +474,18 @@ do
 	check("the next crew comes when the interval ends", #ev == 1 and ev[1].Kind == "Pick")
 end
 
+do -- a sold camp that everybody leaves stands until its buyer's waiting time is over, and no longer
+	local sched = Crews.newScheduler(Crews.Regions, scripted({ 0 }, { 1 }), 0)
+	sched:step(400, ctxFor(1, FAR, YES))
+	local crew = sched:live("AridBasin")
+	sched:step(410, ctxFor(1, function() return 0 end, YES))
+	crew.Buyers[7], crew.PickedAt = true, 420
+	sched:step(430, ctxFor(1, FAR, YES))
+	check("a sold camp stands one second before its buyer's time is over", #sched:step(420 + Crews.WaitMax - 1, ctxFor(1, FAR, YES)) == 0 and sched:live("AridBasin") == crew)
+	local ev = sched:step(420 + Crews.WaitMax, ctxFor(1, FAR, YES))
+	check("then it is taken down", #ev >= 1 and ev[1].Kind == "Despawn")
+end
+
 do -- a picked crew nobody visits is called off
 	local sched = Crews.newScheduler(Crews.Regions, scripted({ 0 }, { 1 }), 0)
 	sched:step(400, ctxFor(1, FAR, YES))
@@ -944,9 +956,29 @@ do
 	tick(380 + Crews.Interval.Min)
 	check("the live handler sells the next rumour at the interval boundary", actions.rumour(players[3], "Hermit", YES))
 	local nextSite = region.Sites[2]
+	-- Whoever buys has the full waiting time from the moment of buying, however late that is.
+	local nextLine = Crews.rumourText(region, nextSite)
+	actors[5].Fighter.State, duels[6] = "Idle", nil
+	local late = 380 + Crews.Interval.Min + Crews.WaitMax - 10
+	tick(late)
+	check("the rumour is still sold ten seconds before the wait ends", actions.rumour(players[5], "Hermit", YES) and store:Get(5).qiEssence == 0)
+	tick(late + Crews.WaitMax - 1)
+	bought, reason = actions.rumour(players[5], "Hermit", YES)
+	check("the crew bought ten seconds before its end still waits for its buyer", not bought and reason == nextLine, reason)
 	actors[1].Root.Position = Vector3.new(nextSite.X, nextSite.Y + 5, nextSite.Z)
-	tick(741)
+	local up = late + Crews.WaitMax - 0.5
+	tick(up)
 	local nextCamp = assert(map:GetChildren()[1], "second camp did not spawn")
+	check("a rumour about a camp that stands, with somebody near it, is sold", actions.rumour(players[6], "Hermit", YES) and store:Get(6).qiEssence == 0)
+	actors[1].Root.Position = Vector3.new(0, 0, 0)
+	tick(up + 1)
+	bought, reason = actions.rumour(players[1], "Hermit", YES)
+	check("a camp that is already being cleared away is not sold", not bought and reason == Crews.Lines.Gone and store:Get(1).qiEssence == 80, reason)
+	tick(up + 1 + Crews.Grace)
+	check("the camp waits for the one who bought it when the others leave", nextCamp.Parent == map)
+	actors[1].Root.Position = Vector3.new(nextSite.X, nextSite.Y + 5, nextSite.Z)
+	tick(up + 2 + Crews.Grace)
+	nextCamp = assert(map:GetChildren()[1], "no camp when somebody comes back")
 	openRumour(4)
 	local retired = false
 	afterUpdate = function()

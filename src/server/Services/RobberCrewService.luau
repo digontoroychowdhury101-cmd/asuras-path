@@ -237,7 +237,7 @@ local function quote(run: Run, player: Player): (Dialogue.RumourQuote?, string?)
 		end
 		if crew.State == "Raised" then
 			local camp = run.Camps[crew.Id]
-			if not camp or camp.Map ~= map or camp.Model.Parent ~= map then
+			if not camp or camp.Map ~= map or camp.Model.Parent ~= map or crew.EmptySince then -- empty: it is already being cleared away
 				return false, Crews.Lines.Gone
 			end
 		end
@@ -258,6 +258,7 @@ local function quote(run: Run, player: Player): (Dialogue.RumourQuote?, string?)
 			local stillAvailable, reason = valid()
 			if not stillAvailable then return false, reason end
 			crew.Buyers[player.UserId] = true
+			crew.PickedAt = run.Clock() -- the buyer has the full waiting time; each player buys a crew once, so it ends
 			return true, line
 		end,
 		Refund = function(profile)

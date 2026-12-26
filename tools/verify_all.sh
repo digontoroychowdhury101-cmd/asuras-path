@@ -175,6 +175,7 @@ python3 tools/test_ancient_giant_spec.py
 python3 tools/test_bellwood_tree_delta.py
 python3 tools/test_registry_readback.py
 python3 tools/test_ship_check.py
+python3 tools/test_qa_inject.py # a test script goes only into the Studio whose id is given (26 Dec)
 python3 tools/test_upload_approved.py
 python3 tools/test_listener_template.py
 python3 tools/test_animation_rigidity.py # every exported clip: joints turn, they never slide or stretch (CLAUDE.md, animation rules)

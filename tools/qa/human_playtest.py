@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Load the human-playtest station panel into a running Studio Play session (local QA only).
 
-    python3 tools/qa/human_playtest.py [STUDIO]
+    python3 tools/qa/human_playtest.py STUDIO_ID [--development]
 
 Press Play in Studio first (one player). This inserts tools/qa/HumanPlaytest.server.luau into
 ServerScriptService and HumanPlaytest.client.luau into the player's PlayerScripts. Nothing is saved
@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import studio_mcp  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
+DEVELOPMENT = '118614906972571'
 INSERT = '''local holder = %s
 local old = holder:FindFirstChild("%s")
 if old then old:Destroy() end
@@ -39,14 +40,21 @@ def call(client: studio_mcp.Client, sid: str, model: str, code: str) -> str:
     return text
 
 
-def main() -> int:
-    want = sys.argv[1] if len(sys.argv) > 1 else 'AsurasPath'
-    client = studio_mcp.Client()
+def chosen(client: studio_mcp.Client, args: list[str]) -> str:
+    """The Studio a test script goes into: the one whose id is given, never one that a name fits. The saved Development place needs --development."""
     studios = json.loads(client.call('list_roblox_studios', {})[1])['studios']
-    match = [s for s in studios if want in (s.get('name') or '')] or studios
+    ids = [a for a in args if not a.startswith('--')]
+    match = [s for s in studios if [s.get('id')] == ids]
     if not match:
-        raise SystemExit('No Studio is open. Open places/AsurasPath.rbxlx in Studio and press Play.')
-    sid = match[0]['id']
+        raise SystemExit('Give the id of the Studio, not a name. Open now: ' + (', '.join(f"{s.get('id')} ({s.get('name')})" for s in studios) or 'none'))
+    if str(match[0].get('placeId')) == DEVELOPMENT and '--development' not in args:
+        raise SystemExit('That is the saved Development place. If the script is really meant for its Play, add --development.')
+    return match[0]['id']
+
+
+def main() -> int:
+    client = studio_mcp.Client()
+    sid = chosen(client, sys.argv[1:])
     state = client.call('get_studio_state', {'studio_id': sid})[1]
     if 'Server' not in state or 'Client' not in state:
         raise SystemExit('Studio is not in Play. Press Play (one player), wait for the world, then run this again.')

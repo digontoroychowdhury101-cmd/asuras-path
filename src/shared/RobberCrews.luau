@@ -29,7 +29,7 @@ export type Crew = {
 	Region: string,
 	Site: Site,
 	State: string, -- "Waiting" (picked, camp not raised), "Raised", "Cleared"
-	PickedAt: number,
+	PickedAt: number, -- or last sold: the waiting time counts from here
 	RaisedAt: number?,
 	ClearedAt: number?,
 	EmptySince: number?,
@@ -432,7 +432,7 @@ function Scheduler.step(self: Scheduler, now: number, ctx: Context): { Event }
 						state.Crew = nil
 						table.insert(events, { Kind = "Clear", Region = id, Crew = crew })
 					end
-				elseif gone then
+				elseif gone and (next(crew.Buyers) == nil or now - crew.PickedAt >= Crews.WaitMax) then -- a sold camp waits for its buyer
 					state.Crew = nil
 					table.insert(events, { Kind = "Despawn", Region = id, Crew = crew })
 				end

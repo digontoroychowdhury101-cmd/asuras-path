@@ -137,6 +137,8 @@ class Refused(SystemExit):
 
 
 class Take:
+    development = True  # this one films in the Development place itself; a take on a test copy says False
+
     def __init__(self, out: str | None = None) -> None:
         self.out = Path(out or os.environ.get("ASURA_FILM_OUT") or HERE.parents[1] / "work/films" / time.strftime("%m%d-%H%M"))
         self.playing = False
@@ -243,7 +245,7 @@ class Take:
             raise Refused("textures are not loading, the world would film as clay: " + got[:300])
 
     def inject(self, path: str | Path) -> None:
-        done = subprocess.run([sys.executable, str(HERE / "qa_inject.py"), str(path), "Development"], capture_output=True, text=True)
+        done = subprocess.run([sys.executable, str(HERE / "qa_inject.py"), str(path), self.sid, *["--development"] * self.development], capture_output=True, text=True)
         if done.returncode:
             raise Refused(f"{path} would not start: " + (done.stdout + done.stderr)[-300:])
         self.note("inject", Path(path).name)
