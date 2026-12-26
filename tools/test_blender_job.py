@@ -200,29 +200,12 @@ class Worker(unittest.TestCase):
         self.assertEqual((r["code"], r["off"]), (75, True))
         self.assertEqual([c[4] for c in fake.calls if c[0] == "new"], ["T4", "L4"])
 
-    def test_a_refused_l4_puts_the_t4_first_for_an_hour(self):
-        def job(home):
-            mark, runs = home / "l4_refused", iter(range(1, 99))
-
-            def order(**more):
-                fake.calls.clear()
-                work(home, next(runs), **more)
-                return " ".join(c[4] for c in fake.calls if c[0] == "new")
-            fake.fail = {"new": (1, "[colab] Allocation refused (precondition failed).")}
-            self.assertEqual((order(minutes=30), mark.exists()), ("L4 T4", False))      # perhaps only one machine too many
-            fake.fail = {"new": lambda f, a: (1, "HTTP 503") if a[4] == "G4" else None, "status": (0, "Hardware: L4 |"), "exec": (1, "x")}
-            self.assertEqual((order(minutes=30, gpu="G4"), mark.exists()), ("G4 L4", False))
-            fake.fail = {"new": (1, "HTTP 503")}
-            self.assertEqual((order(minutes=30), mark.exists()), ("L4 T4", True))
-            self.assertEqual(order(minutes=30), "T4 L4")
-            with other(home, 100, slot="cloud.lock"), mock.patch.object(bj, "SLOTS", 2):       # the second slot knows it too
-                self.assertEqual(order(minutes=30), "T4 L4")
-            self.assertEqual([order(minutes=30, gpu=g) for g in ("L4", "T4", "G4")], ["L4 T4", "T4 L4", "G4 T4 L4"])
-            os.utime(mark, (time.time() - 3601,) * 2)
-            self.assertEqual(order(minutes=30), "L4 T4")
-            self.assertEqual(order(minutes=5), "T4 L4")
-        fake = FakeColab()
-        self.go(fake, job=job)
+    def test_the_t4_is_asked_for_first_unless_the_job_names_another(self):
+        def order(**more):
+            fake = FakeColab(new=(1, "HTTP 503"))
+            self.go(fake, job=lambda home: work(home, minutes=30, **more))
+            return " ".join(c[4] for c in fake.calls if c[0] == "new")
+        self.assertEqual([order(), *(order(gpu=g) for g in ("L4", "T4", "G4"))], ["T4 L4", "L4 T4", "T4 L4", "G4 T4 L4"])
 
     def test_start_that_timed_out_but_came_on_is_stopped(self):
         def new(f, args):
@@ -251,14 +234,24 @@ class Worker(unittest.TestCase):
     def test_a_job_without_blender_gets_a_machine_without_a_card(self):
         fake = FakeColab(exec=(1, "x"), status=(0, "[x] | Hardware: CPU | Shape: STANDARD"))
         r = self.go(fake, job=lambda home: work(home, blender="none", where="cloud"))
-        self.assertEqual((r["gpu"], r["off"], [c for c in fake.calls if c[0] == "new"]), ("CPU", True, [("new", "-s", name(1))]))
+        self.assertEqual((r["gpu"], r["off"], [c for c in fake.calls if c[0] == "new"]), ("CPU", True, [("new", "-s", name(1))]))     # the ordinary one, unless it says big
+        fake = FakeColab(exec=(1, "x"), status=(0, "[x] | Hardware: CPU | Shape: STANDARD"))
+        r = self.go(fake, job=lambda home: work(home, blender="none", where="cloud", big=True))
+        self.assertEqual((r["gpu"], r["off"], [c for c in fake.calls if c[0] == "new"]), ("CPU", True, [("new", "-s", name(1), "--high-mem")]))     # the big one: more cores
+        fake = FakeColab(exec=(1, "x"), status=(0, "[x] | Hardware: CPU | Shape: STANDARD"), new=lambda f, a: (1, "HTTP 503") if "--high-mem" in a else None)
+        r = self.go(fake, job=lambda home: work(home, blender="none", where="cloud", big=True))      # none free: the ordinary one does it
+        self.assertEqual((r["gpu"], r["off"], fake.on, [c[3:] for c in fake.calls if c[0] == "new"]), ("CPU", True, [], [("--high-mem",), ()]))
         fake = FakeColab(new=lambda f, a: f.on.append("?") or (1, "timed out"), sessions=lambda f, a: (0, line("?").replace("T4", "CPU")) if f.on else None)
         self.assertEqual((self.go(fake, job=lambda home: work(home, blender="none", where="cloud"))["code"], fake.on), (75, []))     # nameless, still ours
 
-    def test_a_job_without_blender_takes_the_cards_machine_when_the_queue_says_so(self):
-        fake = FakeColab(exec=(1, "x"))
-        r = self.go(fake, job=lambda home: work(home, card=True, blender="none", where="cloud", minutes=20))
-        self.assertEqual((r["gpu"], r["off"], fake.on, [c for c in fake.calls if c[0] == "new"]), ("T4", True, [], [("new", "-s", name(1), "--gpu", "T4")]))    # the cheap card
+    def test_in_the_cards_turn_a_job_without_blender_asks_for_the_card_last(self):
+        job = lambda home: work(home, card=True, blender="none", where="cloud", minutes=20, big=True)
+        fake = FakeColab(exec=(1, "x"), status=(0, "[x] | Hardware: CPU | Shape: STANDARD"))
+        r = self.go(fake, job=job)
+        self.assertEqual((r["gpu"], r["off"], fake.on, [c[3:] for c in fake.calls if c[0] == "new"]), ("CPU", True, [], [("--high-mem",)]))
+        fake = FakeColab(exec=(1, "x"), new=lambda f, a: None if "--gpu" in a else (1, "HTTP 503"))
+        r = self.go(fake, job=job)
+        self.assertEqual((r["gpu"], r["off"], fake.on, [c[3:] for c in fake.calls if c[0] == "new"]), ("T4", True, [], [("--high-mem",), (), ("--gpu", "T4")]))    # 26 Dec 2026: a T4 took 17 minutes and 0.41 units, the big one 8 and 0.06
 
     def test_wrong_card_is_given_back(self):
         fake = FakeColab(status=(0, "[x] | Hardware: A100 |"))

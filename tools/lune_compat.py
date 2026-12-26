@@ -12,6 +12,7 @@ suite that needs engine behaviour the shim lacks is reported as SHIM GAP, never 
     python3 tools/lune_compat.py --all
 """
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 import os
 import re
@@ -203,16 +204,30 @@ def run(test):
     if test.stem in LEGACY:
         test = legacy_tree() / "tools" / test.name
     out = test.parent / f"_lune_{test.stem}.generated.luau"  # beside the suite: its ./ requires resolve
-    out.write_text(generate(test))
     try:
+        out.write_text(generate(test))
         result = subprocess.run([str(LUAU), str(out)], cwd=test.parent, capture_output=True, text=True, timeout=300)
+    except Exception as e:      # it hangs, or its file is gone: that is this suite's fault, the others are still told
+        result = subprocess.CompletedProcess([], 1, "", f"{type(e).__name__}: {e}\n")
     finally:
         if not os.environ.get("LUNE_COMPAT_KEEP"):
             out.unlink(missing_ok=True)
     return result
 
 
+def film_on():
+    """The Studio lock that is held on this PC, or nothing: a suite beside a film spoils it (17 times until 26 Dec 2026). A ticket of the job line's PC lane may go on."""
+    if os.environ.get("ASURA_TICKET") and os.environ.get("ASURA_LANE") != "cloud":
+        return None
+    git = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT, capture_output=True, text=True)
+    work = Path(git.stdout.strip()).parent / "work"     # of the main checkout; no git (a copy on Colab): no film there either
+    return next((d for d in (work / "studio.lock", work / "vesperhold-claude/studio.lock", work / "orch_v/queue/FILM_BLOCK") if git.returncode == 0 and d.exists()), None)
+
+
 def main(argv):
+    if lock := film_on():
+        print(f"NOT RUN  a film or another job holds Studio on this PC ({lock}): send it to Colab (tools/qa/vfx_preview/cloud_tests.py), or wait")
+        return 75
     tests = sorted((ROOT / "tools").glob("test_*.luau")) if argv == ["--all"] else [Path(a).resolve() for a in argv]
     if argv == ["--all"]:  # only suites that need Lune; a test named on the command line always runs (never skipped silently)
         tests = [t for t in tests if "@lune/" in t.read_text()]
@@ -220,8 +235,12 @@ def main(argv):
         print("FAIL     no test to run")
         return 1
     failed = 0
-    for test in tests:
-        result = run(test)
+    # Each suite is a process of its own that writes nothing but its own generated file. What they share is made here, once, before any starts.
+    snapshot()
+    if LEGACY & {t.stem for t in tests}:
+        legacy_tree()
+    pool = ThreadPoolExecutor(int(os.environ.get("LUNE_COMPAT_JOBS") or 1))   # verify_cloud.py asks for one per core; this PC keeps to one
+    for test, result in zip(tests, pool.map(run, tests)):      # told in the usual order, however they end
         tail = (result.stdout.strip().splitlines() or [""])[-1]
         if os.environ.get("LUNE_COMPAT_VERBOSE"):
             print(result.stdout)

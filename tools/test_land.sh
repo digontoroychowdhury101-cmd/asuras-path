@@ -14,6 +14,7 @@ git init -q --bare origin.git && git -C origin.git symbolic-ref HEAD refs/heads/
 mkdir seed && cd seed && git init -q -b main && git config user.name t && git config user.email t@t && git config core.autocrlf false
 mkdir -p places src; printf 'old state\n' > PROJECT_STATE.md; printf 'a1\n' > a.txt; printf 'b1\n' > b.txt; printf 'c1\n' > c.txt
 printf 'place\n' > places/AsurasPath.rbxlx; printf 'x\n' > src/x.luau
+mkdir -p tools/qa && cp "$(dirname "$LAND")/qa/local_files.py" tools/qa/
 git add -A && git commit -qm seed && git remote add origin ../origin.git && git push -q origin main; cd ..
 mk work; mk other
 printf 'land a change\n' > msg.txt
@@ -77,5 +78,13 @@ T0=$(git -C origin.git rev-parse main); L0=$(git -C work rev-parse main)
 land work --dry-run --msg-file "$S/msg.txt" --state "S10" --verified "verify_all SUCCESS (test)" src/x.luau; rc=$?; cat out.txt
 check "dry-run: exit 0, nothing pushed, ref unchanged" '[ $rc -eq 0 ] && grep -q "DRY RUN" out.txt && [ "$(git -C origin.git rev-parse main)" = "$T0" ] && [ "$(git -C work rev-parse main)" = "$L0" ]'
 check "dry-run: nothing staged" 'git -C work diff --cached --quiet'
+
+# 7. a file that has to stay on this PC (LOCAL_ONLY.toml): refused by its name, and by its content under another name. This PC only.
+K=/c/Users/disha/AsurasPath; ONE=$(sed -n 's/^path = "\(.*\)"$/\1/p' $K/outputs/orchestration/evidence/pipeline/LOCAL_ONLY.toml | head -1)
+T0=$(git -C origin.git rev-parse main); printf 'other text\n' > "work/$(basename "$ONE")"; cp "$K/$ONE" work/harmless.txt
+land work --msg-file "$S/msg.txt" --state "S11" "$(basename "$ONE")"; rc=$?
+check "stays here, by name: refused, origin untouched" '[ $rc -ne 0 ] && grep -q "has to stay on this PC" out.txt && [ "$(git -C origin.git rev-parse main)" = "$T0" ]'
+land work --msg-file "$S/msg.txt" --state "S12" harmless.txt; rc=$?
+check "stays here, by content: refused, origin untouched" '[ $rc -ne 0 ] && grep -q "has to stay on this PC" out.txt && [ "$(git -C origin.git rev-parse main)" = "$T0" ]'
 
 [ $FAIL = 0 ] && echo "ALL LAND CHECKS PASSED" || { echo "LAND CHECKS FAILED"; exit 1; }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ship_check against planted gaps: each of the four checks must catch its own, and stay quiet on the sound one beside it."""
+"""ship_check against planted gaps: each of the five checks must catch its own, and stay quiet on the sound one beside it."""
 import json
 import sys
 import tempfile
@@ -48,6 +48,9 @@ with tempfile.TemporaryDirectory() as tmp:
         (clips / "Dated.rbxmx").write_text(body)
         (clips / "published.json").write_text(json.dumps({"Dated": {"id": "rbxassetid://7", "keyframes": 1}}))
         assert "clip Dated: the file changed after its live id was recorded" in set(S.clip_gaps())
+        # a checker on a branch is told once; one that is here already and a script that checks nothing are not
+        S.git = lambda *a: "tools/here_check.py\n" if a[0] == "ls-files" else "@refs/heads/x/one\ntools/qa/grip_gate.py\ntools/here_check.py\ntools/draw.py\ntools/gatepost.py\n@refs/heads/x/two\ntools/qa/grip_gate.py\n"
+        assert list(S.branch_gaps()) == ["branch tools/qa/grip_gate.py: only on x/one"]
     finally:
         S.ROOT, S.git = real
-print("test_ship_check: 5 passed, 0 failed")
+print("test_ship_check: 6 passed, 0 failed")

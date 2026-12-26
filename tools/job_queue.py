@@ -22,10 +22,12 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import hashlib
 import json
 import msvcrt
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -40,6 +42,9 @@ Q = Path(os.environ.get("ASURA_QUEUE") or MAIN / "work" / "orch_v" / "queue")
 LOCKROOT = Path(os.environ.get("ASURA_LOCKROOT") or MAIN / "work")
 T, LOGS = Q / "tickets", Q / "logs"
 BLOCK = Q / "FILM_BLOCK"
+TAKES = Q / "FILMS_OK"    # while it exists only these films may be booked: one start of --what per line
+LEARN = Q / "LEARN_FROM"    # holds a time like the ones in the tickets: a job that failed after it must be explained before its chat books again
+NO_FRONT = re.compile(rb"PREFLIGHT FAILED: (Studio would not come to the front|somebody is using the PC)")
 BUSY = re.compile(rb"PREFLIGHT FAILED: (the PC is busy|only [\d.]+ GB of memory free)")  # what qa/film_preflight.py prints
 # The old marker folders are still taken while a PC job runs, so the old lane scripts and "is heavy.lock free" stay true.
 HEAVY = [LOCKROOT / "vesperhold-claude" / "heavy.lock"]
@@ -274,7 +279,7 @@ def execute(n: int, lane: str) -> None:
         began = log.tell()
         log.write(f"--- ticket {n} on {lane}, try {t['tries']}, {stamp()}: {t['command']}\n".encode())
         log.flush()
-        env = {**os.environ, "ASURA_LANE": lane, "ASURA_TICKET": str(n), "PYTHONUTF8": "1",
+        env = {**os.environ, "PATH": f"{MAIN / 'work/bin/py3shim'}{os.pathsep}{os.environ['PATH']}", "ASURA_LANE": lane, "ASURA_TICKET": str(n), "PYTHONUTF8": "1",
                "ASURA_CARD": "1" if t.get("took") == "cloud" else ""}     # blender_job.py: this job has the card's machine
         start = time.time()
         child = None if t["hold"] else subprocess.Popen([bash(), "-c", t["command"]], cwd=t["cwd"], env=env, stdin=subprocess.DEVNULL,
@@ -307,6 +312,8 @@ def execute(n: int, lane: str) -> None:
         update(n, ("running",), state="ready", note=f"Colab was unavailable at {stamp()[11:16]}, back in line")
     elif code and t["kind"] == "film" and BUSY.search((LOGS / f"{n:04d}.log").read_bytes()[began:]):
         update(n, ("running",), state="ready", tries=t["tries"] - 1, note=f"the PC was too busy at {stamp()[11:16]}, back in line")
+    elif code and t["kind"] == "film" and t["tries"] < 3 and NO_FRONT.search((LOGS / f"{n:04d}.log").read_bytes()[began:]):
+        update(n, ("running",), state="ready", not_before=time.time() + PAUSE, note=f"Studio did not come to the front at {stamp()[11:16]}, back in line")
     else:
         update(n, ("running", state), state=state, exit=code, note=note, ended=stamp())
     clear_folders(t)
@@ -468,6 +475,72 @@ def cardless(command: str) -> bool:
         return False    # blender_job.py itself says what is wrong with the job
 
 
+def take_script(command: str, cwd: Path) -> Path | None:
+    """The script a film runs in Studio, or nothing (a hold, or a picture job for blender_job.py)."""
+    found = [cwd / re.sub(r"^/([a-z])/", r"\1:/", w) for w in re.findall(r"[^\s'\"]+\.(?:py|sh)(?=['\"\s]|$)", command)]
+    return next((p for p in found if p.is_file()), None) if found and found[0].name != "blender_job.py" else None
+
+
+def dry_mark(script: Path) -> tuple[Path, str]:
+    return script.with_name(script.name + ".dry_ok"), hashlib.sha256(script.read_bytes()).hexdigest()
+
+
+def dry(o: argparse.Namespace, ap: argparse.ArgumentParser) -> int:
+    """Runs a take's script against its stand-in. A pass is remembered for exactly this script: change it and it runs dry again."""
+    script, words = Path(o.script), o.command[1:] if o.command[:1] == ["--"] else o.command
+    if not script.is_file() or not words:
+        ap.error("dry SCRIPT -- COMMAND: the take's script, then the command that runs it against its stand-in")
+    code = subprocess.run([bash(), "-c", words[0] if len(words) == 1 else shlex.join(words)]).returncode
+    mark, digest = dry_mark(script)
+    if code == 0:
+        mark.write_text(digest, encoding="utf-8")
+    print(f"dry run {'passed: ' + mark.name if code == 0 else f'failed, exit {code}'}")
+    return code
+
+
+def trouble(command: str, cwd: Path, where: str) -> str:
+    """What a look before the booking finds: a script that is not there or cannot run, a job folder with something missing."""
+    try:
+        words = shlex.split(command)
+        words += shlex.split(words[words.index("-c") + 1]) if "-c" in words[:3] else []
+    except (ValueError, IndexError):
+        return ""
+    at = lambda w: cwd / re.sub(r"^/([a-z])/", r"\1:/", w)
+    scripts = [at(w) for w in words if w.endswith(".py") and not re.search(r"[$*]", w) and ("cd" not in words or at(w) == Path(w))]
+    tool = next((i for i, w in enumerate(words) if w.endswith("blender_job.py")), None)
+    if tool is not None and words[tool + 1:tool + 2] == ["run"] and "cd" not in words:
+        sys.path.insert(0, str(HERE.parent))
+        import blender_job
+        try:
+            d = at(words[tool + 2])
+            scripts += [d / n for n in blender_job.load_job(d)["send"] if n.endswith(".py")]
+        except (SystemExit, IndexError) as e:
+            return str(e)
+    for p in scripts:
+        if not p.is_file():
+            return f"{p} is not there"
+        try:
+            compile(p.read_bytes(), str(p), "exec")
+        except (SyntaxError, ValueError) as e:
+            return f"{p} cannot run: {e}"
+    sys.path.insert(0, str(HERE.parent))
+    import twice_named
+    for p in scripts:
+        for line in twice_named.twice(p.read_text(encoding="utf-8-sig")):
+            return f"{p}: one name for two things: {line}"
+    # shortcut: only names nobody defined; a wrong argument or a wrong field still needs the script's own dry run
+    seen = subprocess.run([sys.executable, "-m", "pyflakes", *map(str, scripts)], capture_output=True, text=True).stdout if scripts else ""
+    return next((line for line in seen.splitlines() if "undefined name '" in line), "")
+
+
+def unstarted(sha: str) -> list[str]:
+    """Tests of this commit that nothing starts: the question verify_all.sh asks first, and stops at (ticket 1321)."""
+    git = lambda *a: subprocess.run(["git", *a], capture_output=True, text=True, encoding="utf-8").stdout
+    names = git("show", f"{sha}:tools/verify_all.sh")
+    files = [line.split(":", 1)[1] for line in git("grep", "-L", "@lune/", sha, "--", ":(top,glob)tools/test_*.luau").splitlines()]
+    return [f for f in files if Path(f).stem not in names]
+
+
 def add(o: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
     words = o.command[1:] if o.command[:1] == ["--"] else o.command
     # one word is a shell line as typed; several are quoted back into one
@@ -478,6 +551,8 @@ def add(o: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
             ap.error(f"no such commit: {o.commit}")
         if o.where == "either":
             ap.error("a test run is for --where pc or --where cloud: they are two different commands")
+        if lost := unstarted(sha.stdout.strip()):
+            ap.error(f"nothing starts {', '.join(lost)}: no @lune/ in it and no line in tools/verify_all.sh, so the run would stop at once. Give it a line there")
         if o.where == "cloud":
             sys.path.insert(0, str(HERE.parent))
             import verify_cloud
@@ -490,8 +565,22 @@ def add(o: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
         ap.error("give a command after --, or --commit for a verify, or --hold")
     if not o.minutes or o.minutes <= 0 or not o.what:
         ap.error("--minutes and --what are needed")
+    if LEARN.exists():
+        since = LEARN.read_text(encoding="utf-8").strip()
+        if bad := [t["n"] for t in tickets() if t["state"] == "failed" and t["chat"] == o.chat and (t.get("ended") or "") > since and not t.get("why")]:
+            ap.error(f"ticket {bad[0]} failed and nobody wrote why. First: job_queue.py why {bad[0]} \"L07 or NEW: the cause; what stops it next time\"  (lessons: outputs/orchestration/LESSONS.md)")
+    if o.kind == "film" and TAKES.exists():
+        names = [s.strip() for s in TAKES.read_text(encoding="utf-8").splitlines() if s.strip() and not s.startswith("#")]
+        if not o.what.startswith(tuple(names)):
+            ap.error("this film is not on the list of takes. --what must begin with one of: " + "; ".join(names))
+    if o.kind == "film" and o.where == "pc" and (script := take_script(command, Path.cwd())):
+        mark, digest = dry_mark(script)
+        if not mark.is_file() or mark.read_text(encoding="utf-8") != digest:
+            ap.error(f"{script.name} has not run dry as it stands now. First: job_queue.py dry {script.as_posix()} -- COMMAND that runs it once, first line to last, against its stand-in")
     if o.where == "cloud" and not fits({"minutes": o.minutes}, "cloud"):
         ap.error(f"the cloud lane takes jobs of at most {CLOUD_MINUTES} minutes: use --where pc, or split the job")
+    if o.after is None and (why := trouble(command, Path.cwd(), o.where)):
+        ap.error("this job would fail at once: " + why)
     with mutex():
         n = max((int(p.stem) for p in T.glob("[0-9]*.json") if p.stem.isdigit()), default=0) + 1
         save({"n": n, "chat": o.chat, "kind": o.kind, "what": o.what, "where": o.where, "priority": o.priority or DEFAULT[o.kind],
@@ -539,6 +628,12 @@ def main() -> int:
             s.add_argument("--minutes", type=float, default=600)
         if name == "_exec":
             s.add_argument("--lane", required=True)
+    s = sub.add_parser("why", help="the cause of a failed job, so that it is not made again")
+    s.add_argument("n", type=int)
+    s.add_argument("text")
+    s = sub.add_parser("dry", help="run a take's script against its stand-in; no film is booked before that passed")
+    s.add_argument("script")
+    s.add_argument("command", nargs=argparse.REMAINDER)
     sub.add_parser("list").add_argument("--all", action="store_true")
     sub.add_parser("run").add_argument("--lane", choices=("pc", "cloud"), default="pc")
     o = ap.parse_args()
@@ -552,6 +647,8 @@ def main() -> int:
         return 0
     if o.do == "wait":
         return wait(o.n, o.until, o.minutes)
+    if o.do == "dry":
+        return dry(o, ap)
     if o.do == "add":
         add(o, ap)
     elif o.do == "cancel":
@@ -560,6 +657,10 @@ def main() -> int:
     elif o.do == "done":
         t = update(o.n, ("running",), state="done", ended=stamp())
         print(line(t) if t else f"ticket {o.n} is not running")
+    elif o.do == "why":
+        t = update(o.n, ("failed",), why=o.text.strip()) if len(o.text.strip()) >= 20 else None
+        print(f"ticket {o.n}: noted" if t else f"ticket {o.n} has not failed, or the text is too short")
+        return 0 if t else 1
     elif o.do == "show":
         print(json.dumps(load(o.n), indent=1))
     for lane in lanes():

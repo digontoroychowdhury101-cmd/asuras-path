@@ -162,15 +162,11 @@ check("silhouettes stay within the landmark height (+20%)", (function()
 	end
 	return true
 end)())
--- Builder is Roblox-only: assert by source (when @lune/fs exists) that it emits "<Id>_Far" from Silhouette, Persistent and tagged.
+-- Builder is Roblox-only: assert by source that it emits "<Id>_Far" from Silhouette, Persistent and tagged.
 do
-	local okFs, fs = pcall(require, "@lune/fs")
-	if okFs then
-		local src = fs.readFile("src/server/Services/OverworldService.luau")
-		check("builder creates a Persistent tagged _Far model from Silhouette", src:find('id .. "_Far"', 1, true) ~= nil and src:find("def.Silhouette", 1, true) ~= nil and src:find('LANDMARK_TAG .. "Far"', 1, true) ~= nil and src:find("far.ModelStreamingMode = Enum.ModelStreamingMode.Persistent", 1, true) ~= nil)
-	else
-		print("  SKIP builder _Far source check: @lune/fs unavailable in this runner")
-	end
+	local fs = require("@lune/fs")
+	local src = fs.readFile("src/server/Services/OverworldService.luau")
+	check("builder creates a Persistent tagged _Far model from Silhouette", src:find('id .. "_Far"', 1, true) ~= nil and src:find("def.Silhouette", 1, true) ~= nil and src:find('LANDMARK_TAG .. "Far"', 1, true) ~= nil and src:find("far.ModelStreamingMode = Enum.ModelStreamingMode.Persistent", 1, true) ~= nil)
 end
 
 print(string.format("overworld blockout: %d passed, %d failed", passed, failed))

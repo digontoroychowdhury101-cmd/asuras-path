@@ -44,6 +44,8 @@ MUTATIONS = [
 
 def run(suite):
     out = subprocess.run([sys.executable, "tools/lune_compat.py", "tools/%s.luau" % suite], capture_output=True, text=True, cwd=str(ROOT))
+    if out.returncode == 75:    # refused beside a film: nothing ran, so nothing was caught
+        raise SystemExit(out.stdout)
     text = out.stdout + out.stderr
     failing = [line.strip()[:120] for line in text.splitlines() if line.startswith("FAIL  ")]
     summary = next((line for line in text.splitlines() if " passed, " in line), "no summary: suite errored")

@@ -63,6 +63,13 @@ echo "=========================================================="
 echo " Running Full Verification Suite for Asura's Path"
 echo "=========================================================="
 
+# From here a red step no longer ends the run: each one is noted, and the end lists them all (26 Dec 2026: 20 runs hid later red steps behind the first).
+# tools/test_verify_all.py lets every step fail at once and asks for each of them in that list. A step must stay a plain line of its own:
+# behind "||", "&&", "!" or "if", bash does not count it as failed.
+set +e
+RED=()
+trap 'RED+=("exit $?: $BASH_COMMAND")' ERR
+
 echo "[1/14] Testing Asura Stage 1..."
 "$LUAU" tools/test_asura_stage1.luau
 
@@ -175,10 +182,14 @@ python3 tools/test_ancient_giant_spec.py
 python3 tools/test_bellwood_tree_delta.py
 python3 tools/test_registry_readback.py
 python3 tools/test_ship_check.py
+python3 tools/twice_named.py --selftest
+python3 tools/qa/local_files.py selftest
+python3 tools/test_obsidian_sync.py
 python3 tools/test_qa_inject.py # a test script goes only into the Studio whose id is given (26 Dec)
 python3 tools/test_upload_approved.py
 python3 tools/test_listener_template.py
 python3 tools/test_animation_rigidity.py # every exported clip: joints turn, they never slide or stretch (CLAUDE.md, animation rules)
+python3 tools/test_verify_all.py # this script itself: no red step gets lost, and a green run says so
 python3 tools/test_blender_job.py # the runner that takes a Blender job to this PC or to Colab
 
 echo "[13/14] Syntax-compiling every source script..."
@@ -190,6 +201,11 @@ python3 tools/build.py --output "$BUILD_OUTPUT"
 
 echo "=========================================================="
 python3 tools/ship_check.py | grep -vE "^known" || true   # finished work that never reached the game: read the NEW lines
+if [ ${#RED[@]} != 0 ]; then
+    echo " ${#RED[@]} RED STEPS, all of them:"
+    printf ' RED: %s\n' "${RED[@]}"
+    exit 1
+fi
 echo " SUCCESS: All local checks passed; place built at $BUILD_OUTPUT"
 echo " (saved outputs/AsurasPath.rbxlx left unchanged)"
 echo "=========================================================="

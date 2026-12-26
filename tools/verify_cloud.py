@@ -64,7 +64,7 @@ curl -fsSL --retry 3 "https://github.com/rojo-rbx/rojo/releases/download/v${ROJO
 curl -fsSL --retry 3 "https://github.com/luau-lang/luau/releases/download/${LUAU_VERSION}/luau-ubuntu.zip" -o /tmp/luau.zip
 python3 -m zipfile -e /tmp/rojo.zip work/bin/rojo; python3 -m zipfile -e /tmp/luau.zip work/bin/luau; chmod +x work/bin/rojo/* work/bin/luau/*""", cwd=repo)
     run("wait for Blender", f"[ {blender.wait()} = 0 ]")
-    env = {**os.environ, "BLENDER": f"/content/{name}/blender", "PYTHONUTF8": "1", "ASURA_SESSION": "colab", **{f"GIT_{who}_{what}": "tests@colab" for who in ("AUTHOR", "COMMITTER") for what in ("NAME", "EMAIL")},
+    env = {**os.environ, "BLENDER": f"/content/{name}/blender", "PYTHONUTF8": "1", "LUNE_COMPAT_JOBS": str(os.cpu_count()), "ASURA_SESSION": "colab", **{f"GIT_{who}_{what}": "tests@colab" for who in ("AUTHOR", "COMMITTER") for what in ("NAME", "EMAIL")},
             "ASURA_BUILD_OUTPUT": "work/verify.rbxlx", "PATH": f"{repo}/work/bin/rojo:{repo}/work/bin/luau:{os.environ['PATH']}"}
     t, steps, last = time.time(), [], ""
     with open(job / "out" / "verify.log", "w", encoding="utf-8") as log:
@@ -130,7 +130,7 @@ def main(commit: str, tag: str) -> int:
             t.addfile(tarfile.TarInfo(f.relative_to(root).as_posix()))
     shutil.copy(HERE, d / "verify_cloud.py")
     bj.write_json(d / "job.json", {"what": f"All tests of {sha[:9]} on Colab, no graphics card", "script": "verify_cloud.py", "args": ["_there", base, ref, tree], "files": ["commit.bundle", "local.tar"],
-                                   "expect": ["out/verify.log", "out/result.json"], "minutes": MINUTES, "where": "cloud", "blender": "none"})
+                                   "expect": ["out/verify.log", "out/result.json"], "minutes": MINUTES, "where": "cloud", "blender": "none", "big": True})
     print(f"testing {git('log', '-1', '--oneline', sha)}\ngoes up: {(d / 'commit.bundle').stat().st_size / 1024:.0f} KB of changes against {base[:9]}, {(d / 'local.tar').stat().st_size / 1024:.0f} KB of lists", flush=True)
     code = bj.run_job(d, "cloud")
     if not (d / "out" / "result.json").exists():

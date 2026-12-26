@@ -17,6 +17,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -136,8 +137,34 @@ class Refused(SystemExit):
         super().__init__(1)
 
 
+# A boss's mind that fails on every step is only a WARNING in the game: 1163 read "0 errors" over 2,978 of them (26 Dec 2026).
+HEAR = """local log, heard = game:GetService("LogService"), {}
+_G.TakeHeard = heard
+local function hear(text, kind)
+	if kind ~= Enum.MessageType.MessageError and kind ~= Enum.MessageType.MessageWarning then return end
+	local key = (if kind == Enum.MessageType.MessageError then "error " else "warning ") .. string.gsub(string.sub(text, 1, 300), "%s+", " ")
+	heard[key] = (heard[key] or 0) + 1
+end
+for _, m in log:GetLogHistory() do hear(m.message, m.messageType) end
+log.MessageOut:Connect(hear)
+return "listening" """
+HEARD = "if not _G.TakeHeard then (function() " + HEAR.replace('return "listening"', "") + """ end)() end
+local out = {}
+for key, n in _G.TakeHeard do table.insert(out, n .. "\\t" .. key) end
+table.sort(out)
+return "heard\\n" .. table.concat(out, "\\n")"""
+SCRIPT_FAULT = re.compile(r"^error \S.*?:\d+: |^warning (\[[A-Z][^\]]*\]|OverworldTerrain:|Title field).*(fail|error|attempt to|could not|refused|never )|^warning Infinite yield", re.I)
+
+
+def script_faults(text: str) -> list[str]:
+    """Out of what a side has heard: only the faults of scripts, with how often each came. A picture that would not load is not one."""
+    rows = [line.split("\t", 1) for line in text.strip('"').replace("\\n", "\n").replace("\\t", "\t").split("\n") if "\t" in line]
+    return [f"{n} times: {fault}" for n, fault in rows if SCRIPT_FAULT.search(fault)]
+
+
 class Take:
     development = True  # this one films in the Development place itself; a take on a test copy says False
+    planned = None  # a take that breaks something on purpose: a pattern for the faults it expects
 
     def __init__(self, out: str | None = None) -> None:
         self.out = Path(out or os.environ.get("ASURA_FILM_OUT") or HERE.parents[1] / "work/films" / time.strftime("%m%d-%H%M"))
@@ -176,10 +203,28 @@ class Take:
             raise
         return self
 
-    def __exit__(self, *_) -> None:
+    def __exit__(self, *broke) -> None:
         if self.playing:
+            faults = self.faults()
             self.tool("start_stop_play", is_start=False)
+            self.playing = False
             self.note("play stopped")
+            if faults and broke and broke[0] is None:  # a take that broke already says so itself
+                raise Refused("VOID: a script of the game failed while this ran, so nothing seen here counts. " + " | ".join(faults)[:900])
+
+    def faults(self) -> list[str]:
+        """The game's own scripts that failed or warned of a caught failure since the Play began, on both sides."""
+        found = []
+        for side in ("Server", "Client"):
+            try:
+                text = self.luau(HEARD, side)
+            except Exception as e:  # noqa: BLE001  (the Play must still be stopped)
+                text = repr(e)
+            if not text.strip('"').startswith("heard"):
+                self.note("FAULTS NOT READ", f"{side}: {text[:200]}")
+            found += [f"{side}, {f}" for f in script_faults(text) if not (self.planned and re.search(self.planned, f))]
+        self.note("script faults", found or "none")
+        return found
 
     def ready(self) -> None:
         """A quiet PC with room, and the one Development window in Edit and in front."""
@@ -218,6 +263,8 @@ class Take:
         title = subprocess.run([sys.executable, str(HERE / "pass_title.py"), self.sid, "300"], capture_output=True, text=True)
         if title.returncode:
             raise Refused("the title screen would not pass: " + (title.stdout + title.stderr)[-300:])
+        for side in ("Server", "Client"):
+            self.note(f"{side} faults", self.luau(HEAR, side))
         self.until("terrain", lambda: (lambda s: s if s.endswith("done") else "")(self.luau(TERRAIN, "Server")), 420)
         time.sleep(60)  # textures stream in after the ground
         self.until("title", lambda: (lambda s: s if "gone" in s else "")(self.luau(TITLE)), 60)
@@ -322,6 +369,11 @@ def strings(value) -> list[str]:
     items = value.values() if isinstance(value, dict) else value if isinstance(value, list) else []
     return [s for item in items for s in strings(item)]
 
+
+# tried on a good and a bad console, each time this file is loaded
+_bad = script_faults('"heard\\n2978\\twarning [CharacterService] Step listener failed: ServerScriptService.AsurasPath.Services.BossTactics:40: attempt to index nil\\n1\\terror Workspace.X.Y:12: boom"')
+assert len(_bad) == 2 and _bad[0].startswith("2978 times: warning [CharacterService]")
+assert not script_faults("heard\n3\terror Failed to upload TexturePack (Reason: PublishService AssetUpload failed. HTTP StatusCode: 429)\n1\twarning [Persistence] mock store in use\n1\terror ContentId: rbxassetid://1 failed due to: Asset type does not match")
 
 if __name__ == "__main__":
     assert 0 <= quiet_for() < 1e7

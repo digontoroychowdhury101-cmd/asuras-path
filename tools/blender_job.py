@@ -13,11 +13,12 @@ JOBDIR/job.json:
   {"what": "Wu strike stills", "blend": "scene.blend", "script": "job.py", "files": ["Strike.json"],
    "expect": ["out/f_0001.png"], "minutes": 5, "where": "either"}
 Optional: "args" [..] (after -- for the script), "blender" "5.3.0", "memory_gb" 3 (free memory the PC must have),
-"gpu" "L4", "T4" or "G4" is asked for first. Without it: L4, or T4 when minutes is 5 or less or an L4 was refused in the last hour.
+"gpu" "L4", "T4" or "G4" is asked for first. Without it: T4.
 L4 and T4 are the fallback for each other and for G4,
 "bring" ["*.png", "arena/*"]: only results with such a name come back; the rest stays on the machine and is gone with it. Without it: all.
 "addons" true (use this PC's own Blender settings; never for the cloud).
 "blender" "none" runs the script with plain Python on a Colab machine without a graphics card (tools/verify_cloud.py uses it).
+"big" true: such a job asks for the machine with 8 cores first. Only for work that uses them: one refusal holds everybody's next request up for a minute and a half.
 Only the files named there are used, on both machines. The script runs with the job folder as its working folder and writes to
 out/. Cycles is already set to the machine's own graphics card. Results land in JOBDIR/out, with run.json saying where they were made.
 Exit codes: 0 all expected files exist, 1 the job failed, 75 this place is unavailable (the queue then tries the other one).
@@ -102,7 +103,7 @@ def load_job(d: Path) -> dict:
     wrong = [f'"{k}" is missing' for k in ("what", "script", "expect", "minutes") if not job.get(k)]
     if wrong:
         raise SystemExit("job.json: " + "; ".join(wrong))
-    job = {"files": [], "args": [], "dirs": [], "fill": [], "bring": [], "blender": "5.3.0", "memory_gb": 3, "gpu": "", "where": "either", "blend": None, "addons": False, **job}
+    job = {"files": [], "args": [], "dirs": [], "fill": [], "bring": [], "blender": "5.3.0", "memory_gb": 3, "gpu": "", "where": "either", "blend": None, "addons": False, "big": False, **job}
     for k in ("script", "blend"):
         job[k] = job[k] and str(job[k]).replace("\\", "/")
     for k in ("files", "expect"):
@@ -626,7 +627,8 @@ class Colab:
     def wants(self, card: str) -> None:
         """The card asked for, as long as no address is known for it: a new nameless machine with that card is ours. "" when that is settled.
         On disk, since a restart can kill this process between the request and the answer.
-        shortcut: a machine the creator opens with that card during an unclear request looks the same; colab gives nothing to tell them apart."""
+        shortcut: a machine the creator opens with that card during an unclear request looks the same; colab gives nothing to tell them apart.
+        shortcut: a machine that shows up only after the next request was answered counts as not ours; the next job then refuses to start and names it."""
         (self.run / "asked.txt").write_text(card)
 
     def live(self) -> dict[str, list[str] | None]:
@@ -758,15 +760,13 @@ def cloud_worker(run: Path) -> None:
             raise RuntimeError(f"stopped: over {limit / 60:.0f} minutes, booked for {job['minutes']:g}")
     before = after = on_since = None
     tried = False
-    no_l4 = home / "l4_refused"         # touched at each refusal, read by both slots
 
     def cards() -> dict:
-        if cpu:
-            return {"CPU": None}
-        # the creator's default is the L4; a short job is over before one is refused (3 minutes on 23 Dec)
-        t4_first = job["minutes"] <= 5 or job["blender"] == "none" or no_l4.exists() and time.time() - no_l4.stat().st_mtime < 3600
-        usual = ["T4", "L4"] if t4_first else ["L4", "T4"]
-        return dict.fromkeys([job["gpu"] or usual[0], *usual])
+        if job["blender"] == "none":    # all tests: 1303 s on the ordinary machine's 2 cores one after another, 362 s on the big one's 8 side by side (26 Dec 2026)
+            # in the card's turn too: a T4 has 2 cores and costs seven times as much, so there it is only the last resort
+            return {**({"CPU --high-mem": None} if job["big"] else {}), "CPU": None, **({} if cpu else {"T4": None})}
+        # 26 Dec 2026: the L4 came 4 of 23 times and every other start waits 2 minutes for each refusal; the T4 came 80 of 91 times, in 9 seconds
+        return dict.fromkeys([job["gpu"] or "T4", "T4", "L4"])
 
     def turn(any_of: list) -> Lock:
         while True:
@@ -823,8 +823,10 @@ def cloud_worker(run: Path) -> None:
             clear()
             tried = True
             on_since = time.time()
-            colab.wants(gpu)
-            rc, text = colab("new", "-s", name, *([] if gpu == "CPU" else ["--gpu", gpu]), timeout=240)
+            gpu, *big = gpu.split()
+            colab.wants(gpu)        # without the size: colab lists only the card, and a nameless machine is known by it
+            log(" ".join(["asking for", gpu, *big]))
+            rc, text = colab("new", "-s", name, *big, *([] if gpu == "CPU" else ["--gpu", gpu]), timeout=240)
             if rc == 0:
                 rc, text = colab("status", "-s", name)
                 if rc == 0 and re.search(rf"Hardware: {gpu}\b", text):
@@ -837,8 +839,6 @@ def cloud_worker(run: Path) -> None:
                 time.sleep(20)
             else:
                 colab.wants("")
-            if gpu == "L4" and "precondition" not in text:      # that one takes seconds and may only mean too many machines
-                no_l4.touch()
             if not colab.stop((MINE, UNSURE)):
                 raise RuntimeError("could not prove the machine is off")
         log(f"{result['gpu']} is on")

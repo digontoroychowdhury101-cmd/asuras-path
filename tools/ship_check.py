@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Finished work that never reached the game. Four checks, read from files only (no Studio, a few seconds):
+"""Finished work that never reached the game. Five checks, read from files only (no Studio, a few seconds):
 
   clip     a clip file with no live id, or changed after its live id was recorded
   sound    a sound key the code asks for without an id, or an id nothing plays
   reach    a boss, weapon or feature a player cannot get to (no gate, no source, or a switch left off)
   test     a test file the full run never starts
+  branch   a checking script that lies on a branch only, so the other chats make its fault again (a list to read, never red)
 
     python3 tools/ship_check.py            # every gap; exit 1 if any is not in ship_check_known.json
     python3 tools/ship_check.py --accept   # record today's gaps as known (each stays listed until it is closed)
@@ -150,6 +151,21 @@ def test_gaps():
             yield f"test {p.name}: not in the full run"
 
 
+CHECKER = re.compile(r"(^|[_/])(check|gate|audit|measure|weight|strip|striker|limits|probe)s?\.(py|luau)$")
+
+
+def branch_gaps():
+    """One line for each script, with one branch that has it. A checkout without other branches (Colab) has none."""
+    here, branch, found = set(git("ls-files", "tools").splitlines()), "", {}
+    for line in git("log", "--branches", "--source", "--not", "HEAD", "--since=21.days", "--diff-filter=A", "--format=@%S", "--name-only", "--", "tools").splitlines():
+        if line.startswith("@"):
+            branch = line[1:].removeprefix("refs/heads/")
+        elif CHECKER.search(line) and line not in here:
+            found.setdefault(line, branch)
+    for path, branch in sorted(found.items()):
+        yield f"branch {path}: only on {branch}"
+
+
 def main():
     table, src = facts(), sources()
     gaps = [*clip_gaps(), *sound_gaps(table, src), *reach_gaps(table, src), *test_gaps()]
@@ -164,7 +180,10 @@ def main():
     count = defaultdict(int)
     for g in gaps:
         count[g.split()[0]] += 1
-    print("ship check: " + ", ".join(f"{count[k]} {k}" for k in ("clip", "sound", "reach", "test")) + f"; {len(new)} new")
+    lonely = list(branch_gaps())  # not in the known list: branches differ from one checkout to the next
+    for g in lonely:
+        print("READ  " + g)
+    print("ship check: " + ", ".join(f"{count[k]} {k}" for k in ("clip", "sound", "reach", "test")) + f"; {len(new)} new; {len(lonely)} checkers on branches only")
     return 1 if new else 0
 
 

@@ -200,7 +200,8 @@ try:
     check("nor any while a job that was refused its card is about to ask again", start(both, t(1, "verify"), t(2, "render", not_before=time.time() + 60))[0] is None)
     # a job without a graphics card takes the test machine even when it is booked as a render, so it never holds up the renders
     (D / "small job").mkdir()
-    (D / "small job" / "job.json").write_text('{"script": "a.py", "blender": "none"}')
+    (D / "small job" / "job.json").write_text('{"what": "x", "script": "a.py", "expect": ["out/a.txt"], "minutes": 5, "where": "cloud", "blender": "none"}')
+    (D / "small job" / "a.py").write_text("print(1)\n")
     (D / "blender_job.py").write_text(f"""import time
 open(r"{D / 'small'}", "a").write("x\\n")
 for _ in range(40):
@@ -228,6 +229,8 @@ raise SystemExit(1)
     for name in ("tools/job_queue.py", "tools/verify_cloud.py", "work/x/uploads.json", "assets/concept-art/x.txt", "assets/x.png", "keys/id_rsa"):
         code, out = book(commit(a="src/x.luau", b=name))
         check(f"but not with {name} in it", code == 2 and "test this one on the PC" in out and name in out)
+    code, out = book(commit(a="tools/test_nobody_starts_it.luau"))
+    check("nor with a test that nothing starts", code == 2 and "nothing starts tools/test_nobody_starts_it.luau" in out)
     a = add(f"[ -e {w}/colab ] || {{ touch {w}/colab; exit 75; }}", "verify", "5", "--where", "cloud")
     check("a test that Colab had no machine for goes back in line", q("wait", str(a))[0] == 0 and ticket(a)["tries"] == 2)
     a = add("exit 75", "verify", "5", "--where", "cloud")
@@ -293,6 +296,59 @@ raise SystemExit(1)
     check("and that is said once, not every three seconds", drops.count("FILMS WAIT: only") == 1 and "need 999999" in drops)
     restart("0.1")
     check("with room again the film runs, then the rest", [q("wait", str(n))[0] for n in (film, rest)] == [0, 0] and not marker.exists())
+
+    # the list of takes: while it exists a film that is not on it is refused when it is booked, other kinds are not
+    takes = D / "q" / "FILMS_OK"
+    takes.write_text("# takes\n\nTAKE 1\n", encoding="utf-8")
+    book = lambda kind, what: q("add", "--chat", "t", "--kind", kind, "--minutes", "5", "--what", what, "--", "true")
+    refused, booked = book("film", "one more look"), book("film", "TAKE 1: the parry")
+    check("a film that is not on the list is refused, one on it and other jobs are booked",
+          refused[0] != 0 and "not on the list" in refused[1] and booked[0] == 0 and book("render", "one more look")[0] == 0)
+    takes.write_text("# nothing\n", encoding="utf-8")
+    check("an empty list refuses every film", book("film", "TAKE 1: the parry")[0] != 0)
+
+    # a failed job must be explained before its chat books again; older failures and other chats do not count
+    takes.unlink()
+    learn = D / "q" / "LEARN_FROM"
+    learn.write_text("2099-01-01 00:00:00", encoding="utf-8")
+    broken = add("exit 3")
+    q("wait", str(broken))
+    check("a failure from before the start time holds nobody up", book("render", "next")[0] == 0)
+    for n in [t for t in range(1, broken) if ticket(t)["state"] == "failed"]:
+        q("why", str(n), "NEW: broken on purpose by this test")
+    learn.write_text("2020-01-01 00:00:00", encoding="utf-8")
+    held_up, other = book("render", "next"), q("add", "--chat", "u", "--kind", "render", "--minutes", "5", "--what", "x", "--", "true")
+    check("an unexplained failure stops the next booking of that chat only", held_up[0] != 0 and f"ticket {broken} failed" in held_up[1] and other[0] == 0)
+    check("too short a reason is not taken", q("why", str(broken), "oops")[0] == 1)
+    check("with the cause written the chat books again",
+          q("why", str(broken), "NEW: exit 3 on purpose; nothing to stop")[0] == 0 and book("render", "next")[0] == 0)
+
+    # a job that would fail at once is not booked
+    (D / "good.py").write_text("print(1)\n")
+    (D / "half.py").write_text("print(1\n")
+    (D / "name.py").write_text("print(nobody_made_this)\n")
+    (D / "twice.py").write_text("b = [1]\ndef draw():\n    return b[0]\nfor b in range(3):\n    pass\nprint(draw())\n")
+    (D / "job").mkdir()
+    (D / "job" / "job.py").write_text("print(1)\n")
+    (D / "job" / "job.json").write_text(json.dumps({"what": "x", "script": "job.py", "expect": ["out/a.txt"], "minutes": 2, "files": ["gone.txt"]}))
+    look = lambda *words: q("add", "--chat", "look", "--kind", "render", "--minutes", "5", "--what", "x", "--", *words)
+    tool = str(Path(__file__).with_name("blender_job.py"))
+    for name, words, says in (("a script that is not there", ("python", str(D / "none.py")), "is not there"), ("half a script", ("python", str(D / "half.py")), "cannot run"),
+                              ("a name nobody defined", ("python", str(D / "name.py")), "undefined name"), ("one name for two things", ("python", str(D / "twice.py")), "counts with the same name"),
+                              ("a job folder without one of its files", ("python", tool, "run", str(D / "job")), "gone.txt is not a file")):
+        code, text = look(*words)
+        check(f"not booked: {name}", code != 0 and says in text)
+    (D / "job" / "gone.txt").write_text("here now")
+    check("the same jobs are booked once mended", look("python", str(D / "good.py"))[0] == 0 and look("python", tool, "run", str(D / "job"))[0] == 0)
+    # a take goes into Studio only after its script ran dry, exactly as it stands
+    take = D / "take.py"
+    take.write_text("import sys\nsys.exit(1 if 'bad' in sys.argv else 0)\n")
+    film = lambda: q("add", "--chat", "look", "--kind", "film", "--minutes", "5", "--what", "x", "--after", "1", "--", "python", str(take))
+    check("no film before a dry run", "has not run dry" in film()[1])
+    check("a failed dry run counts for nothing", q("dry", str(take), "--", "python", str(take), "bad")[0] != 0 and film()[0] != 0)
+    check("after a dry run that passed it is booked", q("dry", str(take), "--", "python", str(take), "--dry")[0] == 0 and film()[0] == 0)
+    take.write_text(take.read_text() + "# changed\n")
+    check("a changed script runs dry again", film()[0] != 0)
 finally:
     (D / "q" / "STOP").write_text("")
 print(f"job queue: {checks[0]} passed, {checks[1]} failed  ({D})")
