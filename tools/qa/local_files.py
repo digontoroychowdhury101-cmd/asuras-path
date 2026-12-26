@@ -4,6 +4,7 @@
                                                 put STUDIO_ID              Edit only: the listed scripts with saved = true into the place, then the check below
                                                 place STUDIO_ID            the place holds exactly those scripts
                                                 add FILE PLACE WHO FROM [own]   a new row, or the new sha256 of an old one
+A save (put, place) is refused only by a fault of a file with saved = true; the rest is told, it is not in the save.
 PLACE "": withdrawn; it stays refused and goes into no copy. own: keyed by ourselves, so its joint table (.luau) may be public and only the raw clip may not.
 The list is local_only.toml beside this script: names, places and checksums, nothing of the files. "commit" needs none of the files. PLACE is Service/Folder/Name. Exit 1 and one line for each fault.
 A clip (.rbxmx) serves test copies alone: players see a move only as an uploaded animation, so the place holds its id and never the file."""
@@ -35,6 +36,12 @@ def check(listed):
         if r.get("saved") and not r["path"].endswith(".luau"):
             bad.append(f"{r['path']}: only a script can be saved into the place, a clip needs its uploaded id")
     return bad
+
+
+def before_save(listed):
+    """What stops a save, and what is only told."""
+    stops = check([r for r in listed if r.get("saved")])
+    return stops, [b for b in check(listed) if b not in stops]
 
 
 def blob(data):
@@ -130,6 +137,8 @@ def selftest():
     own = {"path": "work/x/Bow.rbxmx", "own": True}  # its table may be public, the raw clip may not
     assert [f.split()[0] for f in added([own], [("src/Bow.luau", "1"), ("assets/Bow.rbxmx", "2")], set())] == ["assets/Bow.rbxmx"]
     assert not check([dict(one, place="")]) and len(added([dict(one, place="")], [("src/Walk.luau", "1")], set())) == 1  # withdrawn
+    changed = dict(one, path=str(ROOT / "tools/qa/PreSaveAssetCheck.luau"))  # there, but another text than the list says
+    assert [len(x) for x in before_save([changed])] == [1, 0] and [len(x) for x in before_save([dict(changed, saved=False)])] == [0, 1]
     listed = rows()
     names, ids = [f"x/{Path(r['path']).name}" for r in listed], {one for r in listed for one in r["git"]}
     assert listed and len(added(listed, [(n, "1") for n in names], ids)) == len(names)
@@ -146,7 +155,8 @@ if __name__ == "__main__":
     if what not in ("check", "commit", "put", "place") or len(more) < (what != "check"):
         sys.exit(__doc__)
     listed = rows()  # no list: that is a fault, not an empty one
-    faults = [] if what == "commit" else check(listed)
+    faults, told = ([], []) if what == "commit" else (check(listed), []) if what == "check" else before_save(listed)
+    print("".join(f"only told, not in this save: {t}\n" for t in told), end="")
     if what == "commit":
         faults = commit(listed, more[0], (more + ["origin/ux/onboarding-overhaul"])[1])
     elif what in ("put", "place") and not faults:

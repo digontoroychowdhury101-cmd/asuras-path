@@ -1,8 +1,11 @@
 """The Blender job runner's failure paths, with a pretend colab: python tools/test_blender_job.py (a few seconds, starts nothing real)."""
+import contextlib
+import io
 import json
 import os
 import subprocess
 import sys
+import tarfile
 import tempfile
 import threading
 import time
@@ -17,6 +20,7 @@ if os.name != "nt":      # the queue it shares locks with is Windows only
     raise SystemExit(0)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import blender_job as bj  # noqa: E402
+import job_queue  # noqa: E402
 from job_queue import Lock  # noqa: E402
 
 LINE = "[{0}] gpu-{0} | Hardware: T4 | Shape: STANDARD | Variant: GPU"
@@ -829,6 +833,199 @@ class Folder(unittest.TestCase):
         self.refused("pc", addons=True)
 
 
+class PowerCut(unittest.TestCase):
+    """What is swapped in lies on the disk before the swap, whole: a power cut on 26 Dec left two tickets full of zeros."""
+
+    def test_the_bytes_are_on_the_disk_before_the_swap(self):
+        for what, write in (("a ticket", lambda d: job_queue.save({"n": 7, "what": "x"})), ("a state file", lambda d: bj.write_json(d / "0007.json", {"n": 7, "what": "x"}))):
+            with self.subTest(what), tempfile.TemporaryDirectory() as t, mock.patch.object(job_queue, "T", Path(t)):
+                done, fsync, replace = [], os.fsync, os.replace
+
+                def synced(fd):
+                    done.append(("on the disk", os.fstat(fd).st_ino, os.fstat(fd).st_size))
+                    fsync(fd)
+
+                def swapped(a, b):
+                    done.append(("swapped", os.stat(a).st_ino, os.stat(a).st_size))
+                    replace(a, b)
+                with mock.patch.object(os, "fsync", synced), mock.patch.object(os, "replace", swapped):
+                    write(Path(t))
+                self.assertEqual([d[0] for d in done], ["on the disk", "swapped"])
+                self.assertEqual(done[0][1:], done[1][1:], "the same file, and all of it")
+                self.assertEqual(json.loads((Path(t) / "0007.json").read_text(encoding="utf-8")), {"n": 7, "what": "x"})
+
+
+class Package(unittest.TestCase):
+    """What is asked before a job for Colab is booked: is everything there, is nothing in the way, has its script run through once?"""
+
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.top, self.d = Path(t.name), Path(t.name) / "job"
+        self.d.mkdir()
+        self.enterContext(mock.patch.object(bj, "main_checkout", lambda: self.top))
+        self.enterContext(mock.patch.dict(os.environ, {"ASURA_QUEUE": str(self.top / "q")}))
+
+    def job(self, code="print(1)", tree=(), minutes=14, **more):
+        (self.d / "job.py").write_text(code)
+        with tarfile.open(self.d / "tree.tar.gz", "w:gz") as t:
+            for name, text in dict(tree).items():
+                m = tarfile.TarInfo(name)
+                m.size = len(text)
+                t.addfile(m, io.BytesIO(text.encode()))
+        (self.d / "job.json").write_text(json.dumps({"what": "t", "script": "job.py", "files": ["tree.tar.gz"], "expect": ["out/a.txt"], "minutes": minutes,
+                                                     "where": "cloud", "blender": "none", **more}))
+        return bj.load_job(self.d)
+
+    def says(self, *a, **k):
+        return bj.amiss(self.d, self.job(*a, **k))
+
+    def booked(self, minutes=14):
+        return job_queue.trouble(f"python tools/blender_job.py run '{self.d.as_posix()}'", Path.cwd(), "cloud", minutes)
+
+    def test_a_program_of_this_pc_is_in_the_way(self):          # tickets 999 and 1332
+        self.assertIn("in the way: w/work/bin/luau/luau.exe", self.says(tree={"w/work/bin/luau/luau.exe": "", "w/a.py": ""}))
+        self.assertIn("in the way", self.booked())
+        self.job(tree={"w/work/bin/luau/luau.exe": ""}, where="either", blender="5.3.0")
+        self.assertIn("in the way", self.booked(), "the ticket says cloud, whatever job.json says")
+        with mock.patch.object(sys, "argv", ["blender_job.py", "run", str(self.d), "--on", "cloud"]), self.assertRaisesRegex(SystemExit, "in the way"):
+            bj.main()
+        self.assertEqual(self.says(tree={"w/a.py": ""}), "")
+
+    def test_a_missing_script_is_named(self):                   # tickets 1200 and 1285
+        starts, tree = 'import subprocess, sys\nsubprocess.run([sys.executable, "tree/own/draw.py"])\n', {"tree/own/a.txt": ""}
+        (self.top / "stalk_combos.py").write_text("")           # it lies on this PC, so it is ours and not a library
+        self.assertIn("job.py starts tree/own/draw.py", self.says(starts, tree))
+        self.assertIn("job.py starts tree/own/draw.py", self.says('import subprocess\ndef run(*a): subprocess.run(a)\nrun("tree/own/draw.py", "x")\n', tree))
+        self.assertIn("draw.py imports stalk_combos", self.says(starts, {"tree/own/draw.py": "import json, numpy, stalk_combos"}))
+        self.assertIn("missing from the package", self.booked())
+        self.assertIn("job.py imports twice_named", self.says("import twice_named"), "a script of the repository")
+        self.assertEqual(self.says(starts, {"tree/own/draw.py": "import stalk_combos", "tree/own/stalk_combos.py": ""}), "")
+
+    def test_what_is_no_mistake(self):
+        (self.top / "ours.py").write_text("")
+        tree = {"tools/unused.py": "import ours", "a/film.py": "import ours", "b/film.py": ""}
+        for script, why in (("print(1)", "nobody starts what lacks it"), ("try:\n    import ours\nexcept ImportError:\n    pass", "it can do without"),
+                            ("import yaml, torch, faster_whisper", "libraries are Colab's or the job's own affair"), ("import film", "which of the two is meant is not known"),
+                            ('RUNNER = ["tools/blender_job.py", "tools/old.py"]', "a list of names starts nothing"), ('from os.path import exists\nif exists("tools/opt.py"): pass', "it only asks"),
+                            ('def save(p, t): open(p, "w").write(t)\nsave("tools/gen.py", "")', "a helper that only writes"),
+                            ('import subprocess, sys\nsubprocess.run([sys.executable, "repo/infer.py"])', "a folder it fetches itself"),
+                            ('import subprocess, sys\nfrom pathlib import Path\nPath("tools/gen.py").write_text("")\nsubprocess.run([sys.executable, "tools/gen.py"])', "it writes it")):
+            self.assertEqual(self.says(script, tree), "", why)
+        self.assertEqual(self.says("import ours", where="pc", blender="5.3.0"), "", "a fresh copy on the PC says so itself")
+
+    def test_a_broken_archive_is_refused(self):
+        job = self.job()
+        for name in ("tree.tar.gz", "tree.zip", "tree.tar.xz"):
+            (self.d / name).write_bytes(b"half")
+            self.assertIn(f"{name} cannot be unpacked", bj.amiss(self.d, {**job, "send": ["job.py", name]}))
+
+    def ran(self, ok=True, meanwhile=lambda: None):
+        """One run on a pretend Colab: packed as a real one, then the chat does something to its folder."""
+        def cloud(d, job, run):
+            bj.pack_run(d, job, run)
+            meanwhile()
+            return {"ok": ok, "code": int(not ok), "note": "", "seconds": 1}
+        self.n = getattr(self, "n", 0) + 1
+        with mock.patch.object(bj, "on_cloud", cloud), mock.patch.object(bj.os, "getpid", lambda: self.n), contextlib.redirect_stdout(io.StringIO()):
+            bj.run_job(self.d, "cloud")
+
+    def test_a_long_job_runs_one_item_first(self):
+        one, two = 'for s in ["a"]:\n    print(s)', 'for s in ["a", "b"]:\n    print(s)'
+        self.job(two)
+        self.assertIn("has not run through yet", self.booked())
+        self.assertIn("has not run through yet", self.booked(8), "the minutes in job.json count as well")
+        self.job(one, minutes=8)
+        self.assertEqual(self.booked(8), "", "a short job is that one item")
+        self.ran(ok=False)
+        self.job(two)
+        self.assertNotEqual(self.booked(), "", "a run that failed proves nothing")
+        self.job(one, minutes=8)
+        self.ran()
+        self.job(two)
+        self.assertEqual(self.booked(), "", "another list of items is the same code")
+        for changed in ('for s in ["a", "b"]:\n    print(s, 1 / 0)', 'for s in sorted(["a", "b"]):\n    print(s)'):
+            self.job(changed)
+            self.assertIn("has not run through yet", self.booked(), changed)
+
+    def test_what_else_is_changed_code(self):
+        starts = 'import subprocess, sys\nsubprocess.run([sys.executable, "own/draw.py"])\nsubprocess.run(["bash", "own/a.sh"])\n'
+        tree = {"own/draw.py": "print(1)", "own/a.sh": "true", "own/unused.py": "print(1)"}
+        self.job(starts, tree)
+        self.ran()
+        self.assertEqual(self.booked(), "")
+        for why, script, other in (("a script in the archive", starts, {"own/draw.py": "print(1 / 0)"}), ("a shell script", starts, {"own/a.sh": "false"}),
+                                   ("the program that is started", starts.replace('"bash"', '"sh"'), {})):
+            self.job(script, {**tree, **other})
+            self.assertIn("has not run through yet", self.booked(), why)
+        for reach in ('import os\nos.system("python3 own/draw.py out/a.png")', 'import subprocess\nsubprocess.run(["bash", "-c", "cd own && python3 draw.py x"])',
+                      'import subprocess, sys\nsubprocess.run([sys.executable, "-m", "own.draw"])', "def f():\n    import draw", "from own import draw", "import own.draw",
+                      'import subprocess\nsubprocess.run(["bash", "own/r.sh"])'):
+            self.job(reach, {**tree, "own/r.sh": "python3 own/draw.py"})
+            self.ran()
+            self.assertEqual(self.booked(), "")
+            self.job(reach, {**tree, "own/r.sh": "python3 own/draw.py", "own/draw.py": "print(1 / 0)"})
+            self.assertIn("has not run through yet", self.booked(), reach)
+        self.job('def run(names): print(names)\nrun(["a"])')
+        self.ran()
+        self.job('def run(names): print(names)\nrun(["a", "b"])')
+        self.assertEqual(self.booked(), "", "a function of its own that starts nothing gets items, whatever it is called")
+        self.job(starts, tree)
+        self.ran()
+        self.job(starts, {**tree, "own/unused.py": "print(2)"})
+        self.assertEqual(self.booked(), "", "a script nobody starts is no code of this job")
+        (self.d / "b.py").write_text("print(1)")
+        self.job(starts, tree, script="b.py")
+        self.assertIn("has not run through yet", self.booked(), "another script of the same folder")
+
+    def test_a_folder_changed_while_its_job_waits(self):
+        self.job("print('A')")
+        self.ran(meanwhile=lambda: self.job("print('B', 1 / 0)"))
+        self.assertIn("has not run through yet", self.booked(), "B never ran")
+        self.job("print('A')")
+        self.assertEqual(self.booked(), "")
+
+    def test_code_too_deep_to_read_still_runs(self):
+        self.job("x = " + " + ".join(["1"] * 3000))
+        self.ran()
+        self.assertEqual(bj.unproven(self.d, bj.load_job(self.d), 14), "")
+
+    def test_one_item_on_this_pc_in_an_empty_folder(self):
+        dry = lambda words: job_queue.dry(bj.argparse.Namespace(script=str(self.d), command=["--", words]), None)
+        python = f"'{Path(sys.executable).as_posix()}'"
+        self.job("import sys, pathlib\npathlib.Path('out/a.txt').write_text('1')\nif 'needs' in sys.argv: pathlib.Path('beside.txt').read_text()")
+        (self.d / "beside.txt").write_text("not in the package")
+        with contextlib.redirect_stdout(io.StringIO()):
+            for words, why in ((f"{python} job.py needs", "a file that lies beside the job but is not sent is missed"), (f"{python} job.py needs | cat", "a crash is not hidden behind another program"),
+                               ("true", "nothing was made")):
+                self.assertNotEqual(dry(words), 0, why)
+                self.assertIn("has not run through yet", self.booked())
+            self.assertEqual(dry(f"{python} job.py"), 0)
+        self.assertEqual(self.booked(), "")
+
+    def test_the_blender_command_is_asked_too(self):
+        (self.top / "s.py").write_text("print(1)")
+        o = dict(book=True, chat="t", what="t", memory=1, on=None, bring=[], send=[], out=[str(self.top / "o")], words=["blender", "-b", "-P", str(self.top / "s.py"), "--", str(self.top / "o" / "a.png")])
+        with mock.patch.object(bj.subprocess, "run", mock.Mock(return_value=mock.Mock(returncode=0, stdout=""))) as run:
+            with self.assertRaisesRegex(SystemExit, "has not run through yet(?!.* dry )"):
+                bj.as_blender(bj.argparse.Namespace(**o, minutes=14, where="cloud"))
+            for minutes, where in ((8, "cloud"), (14, "pc")):
+                self.assertEqual(bj.as_blender(bj.argparse.Namespace(**o, minutes=minutes, where=where)), 0)
+            self.assertEqual(sum("add" in c.args[0] for c in run.call_args_list), 2)
+
+    def test_a_job_booked_behind_another_is_asked_when_it_starts(self):
+        self.job(minutes=8)
+        for asks, minutes, says in ((True, 14, "has not run through yet"), (None, 14, "started"), (True, 8, "started")):
+            with mock.patch.object(sys, "argv", ["blender_job.py", "run", str(self.d), "--on", "cloud"]), mock.patch.object(job_queue, "load", lambda n: {"after": 3, "asks": asks, "minutes": minutes}), \
+                    mock.patch.object(bj, "run_job", mock.Mock(side_effect=SystemExit("started"))), self.assertRaisesRegex(SystemExit, says):
+                bj.main()
+
+    def test_minutes_are_a_number(self):
+        with self.assertRaisesRegex(SystemExit, '"minutes" is a number'):
+            self.job(minutes="about 10")
+        self.assertIn('"minutes" is a number', self.booked())
+
+
 @unittest.skipUnless(os.name == "nt", "PC paths")
 class DropIn(unittest.TestCase):
     """The blender command: a real command line in, the same results in the same places out."""
@@ -896,6 +1093,26 @@ print("SCRIPT DONE")
             self.assertEqual(bj.as_blender(o), 0)
         self.assertTrue((self.main / "work/x/made_a.npz").exists())
         self.assertFalse((self.tree / "work/tmp/pic.png").exists())
+
+    def test_a_good_copy_goes_only_when_the_other_is_on_the_disk(self):
+        o = bj.argparse.Namespace(book=False, chat="", what="t", minutes=1, memory=0.1, on="pc", words=self.words, bring=[],
+                                  send=[str(self.main / "models"), str(self.tree / "work/tmp")], out=[str(self.tree / "work/tmp")])
+        on_disk, looked, fsync, rmtree = set(), [], os.fsync, bj.shutil.rmtree
+
+        def synced(fd):
+            on_disk.add((os.fstat(fd).st_ino, os.fstat(fd).st_size))
+            fsync(fd)
+
+        def gone(p, *a, **k):
+            made = self.main / "work/cloud-gpu/made"
+            kept = [f for f in made.glob("*/out/**/*") if f.is_file()] if Path(p).name == "got" else [self.main / "work/x/made_a.npz", self.tree / "work/tmp/pic.png"] if Path(p).parent == made else []
+            looked.append(len(kept))
+            for f in kept:
+                self.assertIn((f.stat().st_ino, f.stat().st_size), on_disk, f"{f.name}, when {Path(p).name} goes")
+            rmtree(p, *a, **k)
+        with self.fake_blender(), mock.patch.dict(os.environ, ASURA_TICKET="1"), mock.patch.object(os, "fsync", synced), mock.patch.object(bj.shutil, "rmtree", gone):
+            self.assertEqual(bj.as_blender(o), 0)
+        self.assertGreaterEqual(min(sorted(looked)[-2:]), 2, "both ways home were looked at")
 
     def test_the_folder_holds_no_pc_path(self):
         d, _ = self.folder()

@@ -71,9 +71,9 @@ while true do
 			if plan.Dodge then Characters.PushIntent(me.Id, "Dash", nil, side.X, side.Z) elseif not workspace:GetAttribute("OwnHand") then Characters.PushIntent(me.Id, "Deflect", nil, to.X, to.Z) end -- OwnHand: a line presses the guard on the player's machine
 		end
 		if now > plan.Over then plan = nil end
-	elseif gap < 7.5 and now >= nextStrike then
+	elseif gap < 7.5 and now >= nextStrike and s.State ~= "StanceBroken" then -- never the deathblow: it takes 0.6 of his life at once, and the change begins before he can be healed (1393: form two on the pictures of form one)
 		nextStrike = now + 0.15
-		Characters.PushIntent(me.Id, if s.State == "StanceBroken" then "Heavy" else "Light", nil, to.X, to.Z)
+		Characters.PushIntent(me.Id, "Light", nil, to.X, to.Z)
 	end
 	local list = {}
 	for kind, n in tally do table.insert(list, kind .. "=" .. n) end

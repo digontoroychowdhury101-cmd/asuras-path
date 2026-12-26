@@ -11,7 +11,7 @@ from pathlib import Path
 TOOL = str(Path(__file__).with_name("job_queue.py"))
 D = Path(tempfile.mkdtemp(prefix="asura_queue_"))
 ENV = {**{k: v for k, v in os.environ.items() if k != "ASURA_TICKET"}, "ASURA_QUEUE": str(D / "q"), "ASURA_LOCKROOT": str(D / "work"), "ASURA_QUEUE_TICK": "0.5",
-       "ASURA_QUEUE_PAUSE": "2", "ASURA_QUEUE_SHOUT": "7", "ASURA_QUEUE_DROPS": str(D / "drops.txt"), "ASURA_QUEUE_DISK_GB": "0.1"}
+       "ASURA_QUEUE_PAUSE": "2", "ASURA_QUEUE_SHOUT": "7", "ASURA_QUEUE_DROPS": str(D / "drops.txt"), "ASURA_QUEUE_DISK_GB": "0.1", "ASURA_ORDERS": str(D / "orders.md")}
 HEAVY = D / "work" / "vesperhold-claude" / "heavy.lock"
 checks = [0, 0]
 
@@ -340,10 +340,59 @@ raise SystemExit(1)
         check(f"not booked: {name}", code != 0 and says in text)
     (D / "job" / "gone.txt").write_text("here now")
     check("the same jobs are booked once mended", look("python", str(D / "good.py"))[0] == 0 and look("python", tool, "run", str(D / "job"))[0] == 0)
+    # neither is a long job for Colab whose script never ran through (the refusals only: a booking that is taken would ask Google for a machine)
+    (D / "long").mkdir()
+    (D / "long" / "job.py").write_text("print(1)\n")
+    (D / "long" / "job.json").write_text(json.dumps({"what": "x", "script": "job.py", "expect": ["out/a.txt"], "minutes": 5, "where": "cloud", "blender": "none"}))
+    code, text = q("add", "--chat", "look", "--kind", "render", "--minutes", "14", "--where", "cloud", "--what", "x", "--", "python", tool, "run", str(D / "long"))
+    check("not booked: a long job for Colab whose script never ran through", code != 0 and "has not run through yet" in text)
+    # who books sees the new orders that name them, once, and no booking hangs on that file
+    orders = D / "orders.md"
+    book_as = lambda chat: q("add", "--chat", chat, "--kind", "render", "--minutes", "5", "--what", "x", "--", "true")
+    says = lambda out: out[1].split("NEW ORDERS", 1)[1].splitlines()[1:] if "NEW ORDERS" in out[1] else []
+    code, text = book_as("boss-rigs")
+    check("without an orders file a job is booked", code == 0 and "ticket" in text)
+    orders.write_text("## 25 Dec: old\n- Boss rigs: an old order\n", encoding="utf-8")
+    check("the first time everything counts as read", says(book_as("boss-rigs")) == [] and says(book_as("bosses")) == [])
+    orders.write_text("## 26 Dec: new \u2192\n- Boss rigs: the hand first\n- Combat: not for them, all bosses wait\n## FOR EVERY CHAT: rule\n- Effects: a line for one chat\nCode first.\n" + orders.read_text(encoding="utf-8"), encoding="utf-8")
+    shown = book_as("boss-rigs")
+    check("new orders are shown with their heading, others' are not",
+          shown[0] == 0 and [s[:12] for s in says(shown)] == ["## 26 Dec: n", "- Boss rigs:", "## FOR EVERY", "Code first."])
+    check("the ticket is still named first", shown[1].startswith("ticket "))
+    check("and only once", says(book_as("boss-rigs")) == [])
+    orders.write_text("## boss-rigs\n" + "".join(f"{i}. do\n" for i in range(20)) + orders.read_text(encoding="utf-8"), encoding="utf-8")
+    shown = says(q("wait", str(int(book_as("bosses")[1].split()[1])), "--minutes", "1"))
+    check("a word like bosses names nobody", shown == [])
+    shown = says(book_as("boss-rigs"))
+    check("at most eight lines, and it says how many more", len(shown) == 8 and shown[-1] == "... and 14 more lines there")
+    n = int(book_as("boss-rigs")[1].split()[1])
+    orders.write_text("Boss rigs: while you waited\n" + orders.read_text(encoding="utf-8"), encoding="utf-8")
+    check("whoever waits sees them too", any("while you waited" in s for s in says(q("wait", str(n), "--minutes", "1"))))
+    check("and again when they book, for somebody else may have waited", any("while you waited" in s for s in says(book_as("boss-rigs"))))
+    orders.write_text("## FOR EVERY CHAT: long\n" + "".join(f"{i}. rule\n" for i in range(20)) + "Boss rigs: the check is yours\n- Effects: theirs\n" + orders.read_text(encoding="utf-8")
+                      + "## boss-rigs\n- 20:40: stop now\n", encoding="utf-8")
+    shown = says(book_as("boss-rigs"))
+    check("a long part for everybody does not push out their own", len(shown) == 8 and shown[1] == "Boss rigs: the check is yours" and shown[3] == "- 20:40: stop now")
+    orders.write_text("## effects (everybody who touches one)\nLook first.\n" + orders.read_text(encoding="utf-8"), encoding="utf-8")
+    check("everybody is every chat", len(says(book_as("boss-rigs"))) == 2)
+    (D / "q" / "orders_seen" / "boss-rigs.txt").write_bytes(b"\xff\xfe half")
+    check("a half-written memory heals", says(book_as("boss-rigs")) and says(book_as("boss-rigs")) == [])
+    orders.write_text("Boss rigs: nobody reads this\n" + orders.read_text(encoding="utf-8"), encoding="utf-8")
+    p = subprocess.Popen([sys.executable, TOOL, "add", "--chat", "boss-rigs", "--kind", "render", "--minutes", "5", "--what", "x", "--", "true"], env=ENV, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    p.stdout.readline()
+    p.stdout.close()
+    check("a reader who has gone makes no booking fail", p.wait(60) == 0)
+    book_as("boss-rigs")        # what nobody saw is shown again here
+    orders.write_text("- " + "Effects: a word. " * 40 + "Boss rigs: the thumb. " + "Pipeline: a word. " * 40 + "\n" + orders.read_text(encoding="utf-8"), encoding="utf-8")
+    shown = says(book_as("boss-rigs"))
+    check("a long line is cut to where the chat is named", len(shown) == 1 and len(shown[0]) < 320 and "Boss rigs: the thumb." in shown[0])
+    orders.unlink()
+    orders.mkdir()
+    check("a broken orders file stops nobody", book_as("boss-rigs")[0] == 0 and q("wait", str(n), "--minutes", "1")[0] == 0)
     # a take goes into Studio only after its script ran dry, exactly as it stands
     take = D / "take.py"
     take.write_text("import sys\nsys.exit(1 if 'bad' in sys.argv else 0)\n")
-    film = lambda: q("add", "--chat", "look", "--kind", "film", "--minutes", "5", "--what", "x", "--after", "1", "--", "python", str(take))
+    film = lambda: q("add", "--chat", "take", "--kind", "film", "--minutes", "5", "--what", "x", "--after", "1", "--", "python", str(take))
     check("no film before a dry run", "has not run dry" in film()[1])
     check("a failed dry run counts for nothing", q("dry", str(take), "--", "python", str(take), "bad")[0] != 0 and film()[0] != 0)
     check("after a dry run that passed it is booked", q("dry", str(take), "--", "python", str(take), "--dry")[0] == 0 and film()[0] == 0)

@@ -32,6 +32,11 @@ local function Engine(side, switches, lines)
 		E.boss = E.foe and E.foe.Model
 		if E.boss and not Tags:HasTag(E.boss, "EngineBoss") then Tags:AddTag(E.boss, "EngineBoss") end
 	end
+	if side == "Client" then -- this script can start before the game's own have arrived, and a line then finds none of them (1393)
+		local from = game:GetService("StarterPlayer").StarterPlayerScripts:WaitForChild("AsurasPath", 20)
+		local own, till = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("AsurasPath", 20), os.clock() + 20
+		while from and own and #own:GetDescendants() < #from:GetDescendants() and os.clock() < till do task.wait(0.1) end
+	end
 	local function broken(line, why) line.State, line.Said = "BROKEN", why end
 	for _, line in lines do
 		line.N, line.Cost, line.Said = 0, 0, ""
@@ -68,10 +73,69 @@ local function Engine(side, switches, lines)
 	if side == "Server" then
 		workspace:GetAttributeChangedSignal("EngineGo"):Connect(function()
 			if workspace:GetAttribute("EngineGo") == "beads" then workspace:SetAttribute("AnselmHold", 0.64) end -- under two thirds of his life he clicks four beads, not two
+			if workspace:GetAttribute("EngineGo") == "fall" and E.foe then workspace:SetAttribute("AnselmHold", nil); E.foe.Fighter.ActiveHP = 1 end -- the next blow is the last
 			if workspace:GetAttribute("EngineGo") ~= "half" or not E.foe then return end -- half his life is gone: his second form
 			workspace:SetAttribute("AnselmHold", nil)
 			workspace:SetAttribute("AnselmTurn", true) -- the pilot stops healing him
 			E.foe.Fighter.ActiveHP = E.foe.Fighter.MaxHP * 0.49
+			local boss, till = E.boss, os.clock() + 60
+			while boss.Parent and boss:GetAttribute("AsuraBossPhase") ~= 2 and os.clock() < till do task.wait() end
+			workspace:SetAttribute("AnselmHold", 0.7) -- one deathblow takes 0.6 of his life: the pilot ended his second form after four seconds (1393)
+		end)
+	end
+	-- After his fight: do another boss and an ordinary foe still walk and strike? One module missing in the place, and none of them does.
+	E.Acts = {}
+	local function acts(name, id, seconds)
+		local a, from, told, far, till = { Good = false, Said = "he never came" }, nil, nil, 0, os.clock() + seconds
+		local mine = characters.GetEntity(Players:GetPlayers()[1].UserId)
+		local stood = mine.Root.Position
+		mine.Humanoid:MoveTo(stood) -- ends the pilot's last walk
+		local function place(p) return string.format("%.0f, %.0f, %.0f", p.X, p.Y, p.Z) end
+		E.Acts[name] = a
+		repeat
+			task.wait(0.1)
+			local e = id and characters.GetEntity(id)
+			if e then
+				from = from or e.Root.Position
+				far, told = math.max(far, ((e.Root.Position - from) * Vector3.new(1, 0, 1)).Magnitude), told or e.Model:GetAttribute("AsuraTelegraph")
+				a.Good, a.Said = far >= 3 and told ~= nil, string.format("walked %.1f studs, blow told: %s, now %s at %s (from %s); player at %s (from %s), moved %.1f, %.1f apart", far, tostring(told),
+					tostring(e.Model:GetAttribute("AsuraAIMode")), place(e.Root.Position), place(from), place(mine.Root.Position), place(stood), (mine.Root.Position - stood).Magnitude, (e.Root.Position - mine.Root.Position).Magnitude)
+			end
+		until a.Good or os.clock() > till
+	end
+	local function others()
+		local AI = require(game:GetService("ServerScriptService"):FindFirstChild("AIService", true))
+		local player = Players:GetPlayers()[1]
+		local me = player.UserId
+		-- Anselm waits in his lake again once his fight is broken off, and the pilot walked the player off to him: the bandit ran after them and never came to strike (1402)
+		workspace:SetAttribute("AnselmPilot", "Stand")
+		AI.DespawnBoss("GrandmasterShen")
+		local till = os.clock() + 10
+		while player:GetAttribute("AsuraEncounter") ~= nil and os.clock() < till do task.wait(0.1) end
+		-- These two are met without a gate, so WorldService takes the player for a stray and sets him outside: those moves are refused (Bosses, 24 Dec)
+		local teleport, outs = characters.Teleport, {}
+		for _, gate in require(Shared.WorldDefinitions).FogGates do table.insert(outs, gate.Outside) end
+		for _, court in require(Shared.Overworld).Courts do table.insert(outs, court.Gate and court.Gate.Outside) end
+		characters.Teleport = function(who, at)
+			for _, o in outs do if who == me and (at.Position - Vector3.new(o.X, o.Y, o.Z)).Magnitude < 5 then return end end
+			return teleport(who, at)
+		end
+		local boss = AI.SpawnBoss("SovereignWu", { me })
+		local e = boss and characters.GetEntity(boss)
+		if e then teleport(me, CFrame.lookAt((e.Root.CFrame * CFrame.new(0, 1, -16)).Position, e.Root.Position)) end
+		acts("boss", boss, 45)
+		AI.DespawnBoss("SovereignWu")
+		local stand = characters.GetEntity(me).Root.CFrame
+		local foe = AI.SpawnTrial("SaltRoadBandit", stand * CFrame.new(0, 0, -12) * CFrame.Angles(0, math.pi, 0), "Bandit") -- face to face: he sees 115 degrees, and nobody hears a player who stands still
+		acts("foe", foe, 25)
+		if foe then characters.DespawnEnemy(foe) end
+		characters.Teleport = teleport
+	end
+	if side == "Server" then
+		workspace:GetAttributeChangedSignal("EngineGo"):Connect(function()
+			if workspace:GetAttribute("EngineGo") ~= "others" then return end
+			local ok, why = pcall(others)
+			if not ok then E.Acts.broke = tostring(why) end
 		end)
 	end
 	workspace:SetAttribute("Engine" .. side, true)

@@ -27,18 +27,23 @@ Full guide: outputs/orchestration/evidence/cloud-gpu/HOW_TO.md in the main check
 from __future__ import annotations
 
 import argparse
+import ast
 import csv
 import fnmatch
 import hashlib
 import json
+import lzma
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import threading
 import time
+import zipfile
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve()
@@ -58,6 +63,7 @@ NOWINDOW = 0x08000000
 COLAB = shutil.which("colab") or str(Path.home() / ".local" / "bin" / "colab.exe")
 SECRET = re.compile(r"(^|/)\.(env|git|ssh|aws|config)|id_rsa|\.(pem|key|pfx|env)$|(credential|token|secret|password)[^/.]*(\.(json|txt|ya?ml|ini|cfg|toml|csv))?$", re.I)
 SHA256 = {"5.3.0": "dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05"}  # Linux build, from blender.org
+PROOF_MINUTES = 8           # a cloud job booked for longer needs a script that has already run through on one item
 LIBS = "libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libgl1 libegl1 libgomp1 libvulkan1"
 
 
@@ -81,13 +87,23 @@ def sha(path: Path) -> str:
 
 def write_json(path: Path, data) -> None:
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(json.dumps(data, indent=1))
+        f.flush()
+        os.fsync(f.fileno())        # else a power cut keeps the swap and loses the bytes
     for i in range(40):
         try:
             return os.replace(tmp, path)
         except PermissionError:   # Windows refuses for an instant while another process reads it
             time.sleep(0.05)
     os.replace(tmp, path)
+
+
+def copy_to_disk(a, b) -> None:
+    """A copy whose bytes are on the disk, so that the first one may go: a power cut must not cost both."""
+    shutil.copyfile(a, b)
+    with open(b, "rb+") as f:
+        os.fsync(f.fileno())
 
 
 # ---------------------------------------------------------------- the job folder
@@ -108,6 +124,8 @@ def load_job(d: Path) -> dict:
         job[k] = job[k] and str(job[k]).replace("\\", "/")
     for k in ("files", "expect"):
         job[k] = [str(n).replace("\\", "/") for n in job[k]]
+    if not re.fullmatch(r"\d+(\.\d+)?", str(job["minutes"])):
+        wrong.append('"minutes" is a number')
     if job["where"] not in ("pc", "cloud", "either"):
         wrong.append('"where" is pc, cloud or either')
     if job["blender"] == "none" and job["where"] != "cloud":
@@ -130,6 +148,172 @@ def load_job(d: Path) -> dict:
     return job
 
 
+CODE = (".py", ".sh")
+
+
+def contents(d: Path, job: dict) -> dict[str, bytes]:
+    """Every file the job will find in its empty folder, also those in the archives it brings. Only scripts are read."""
+    have = {}
+    for name in job["send"]:
+        try:
+            if re.search(r"\.(tar|tgz|tar\.(gz|bz2|xz))$", name):
+                with tarfile.open(d / name) as t:
+                    have |= {m.name.removeprefix("./"): t.extractfile(m).read() if m.isfile() and m.name.endswith(CODE) else b"" for m in t}
+            elif name.endswith(".zip"):
+                with zipfile.ZipFile(d / name) as z:
+                    have |= {n: z.read(n) if n.endswith(CODE) else b"" for n in z.namelist()}
+        except (tarfile.TarError, zipfile.BadZipFile, EOFError, OSError, RuntimeError, zlib.error, lzma.LZMAError) as e:
+            raise ValueError(f"{name} cannot be unpacked: {e}")
+        have[name] = (d / name).read_bytes() if name.endswith(CODE) else b""
+    return have
+
+
+def reached(have: dict[str, bytes], job: dict, sure: bool) -> tuple[list[str], list[tuple[str, str, str]]]:
+    """The scripts that run, from the job's own on: what it starts and what it imports. And what it starts or imports that is not there: (name, kind, by whom).
+    sure: only what is certainly started; else every script that is named anywhere."""
+    folders, scripts = {p for n in have for p in n.split("/")}, {}
+    for n in have:
+        if n.endswith(CODE):
+            scripts.setdefault(n.rsplit("/", 1)[-1], []).append(n)
+    # shortcut: of two scripts with one name neither is looked into, since which one is meant depends on the paths set at run time
+    follow = lambda file: scripts[file] if len(scripts.get(file, [])) == 1 else []
+    todo, seen, lost, made = [*(str(a) for a in job["args"] or []), job["script"]], [], [], set()
+    while todo:
+        n = todo.pop()
+        if n in seen or not n.endswith(CODE) or n not in have:
+            continue
+        seen.append(n)
+        if not sure and n.endswith(".sh"):
+            todo += [f for w in re.findall(r"[\w-]+\.(?:py|sh)\b", have[n].decode("utf-8", "replace")) for f in follow(w)]
+        try:
+            tree = ast.parse(have[n])
+        except (SyntaxError, ValueError, RecursionError):
+            continue        # the booking compiles the job's own scripts and says so
+        own = helpers(tree)[0]
+        for x in ast.walk(tree):
+            if not sure:        # also in the middle of a command line, as python -m own.draw, or imported inside a function
+                named = re.findall(r"[\w-]+\.(?:py|sh)\b", x.value) + ([x.value] if re.fullmatch(r"\w+(\.\w+)+", x.value) else []) if isinstance(x, ast.Constant) and isinstance(x.value, str) else \
+                    [a.name for a in x.names] if isinstance(x, ast.Import) else [x.module or "", *(a.name for a in x.names)] if isinstance(x, ast.ImportFrom) else []
+                todo += [f for w in named for f in (follow(w) or [f for part in w.split(".") for f in follow(part + ".py")])]
+            if not isinstance(x, ast.Call):
+                continue
+            if isinstance(x.func, ast.Attribute) and x.func.attr.startswith("write_") or isinstance(x.func, ast.Name) and x.func.id == "open":
+                made |= {str(y.value).rsplit("/", 1)[-1] for y in ast.walk(x) if isinstance(y, ast.Constant)}
+            # it starts a script: run([python, "tree/a.py"]), or a helper of its own, run("tree/a.py", ...)
+            first = x.args[0] if x.args else None
+            command = first.elts if isinstance(first, ast.List) and first.elts and re.search(r"python|executable", ast.unparse(first.elts[0]), re.I) else \
+                [first] if isinstance(x.func, ast.Name) and x.func.id in own else []
+            for w in (e.value for e in command if isinstance(e, ast.Constant) and re.fullmatch(r"[\w./-]+/[\w.-]+\.py", str(e.value))):
+                todo += follow(w.rsplit("/", 1)[-1])
+                if w.rsplit("/", 1)[-1] not in scripts and w.removeprefix("./").split("/")[0] in folders:    # into a folder it brought: others it may fetch
+                    lost.append((w, "starts", n))
+        for x in tree.body:     # an import inside a function or a try may be for another place
+            for m in [a.name for a in x.names] if isinstance(x, ast.Import) else [x.module] if isinstance(x, ast.ImportFrom) and x.module and not x.level else []:
+                top = m.split(".")[0]
+                todo += follow(top + ".py")
+                if top + ".py" not in scripts and top not in folders and top not in sys.stdlib_module_names:
+                    lost.append((top, "imports", n))
+    return seen, [x for x in dict.fromkeys(lost) if x[0].rsplit("/", 1)[-1] not in made and x[0] + ".py" not in made]
+
+
+def helpers(tree: ast.Module) -> tuple[set[str], set[str]]:
+    """The script's own functions: those that start programs, and the others."""
+    own = {x.name: re.search(r"subprocess|os\.system|Popen", ast.unparse(x)) for x in ast.walk(tree) if isinstance(x, ast.FunctionDef)}
+    return {n for n, starts in own.items() if starts}, {n for n, starts in own.items() if not starts}
+
+
+def ours(modules: list[str], d: Path) -> list[str]:
+    """Which of these modules are scripts of this project, and not libraries that Colab has or the job installs."""
+    near = [m for m in modules if any((p / f"{m}.py").is_file() for p in [d, *list(d.parents)[:3]])]
+    rest = [m for m in modules if m not in near]
+    known = subprocess.run(["git", "-C", str(HERE.parent.parent), "ls-files", "--", *(p for m in rest for p in (f"{m}.py", f"*/{m}.py"))],
+                           capture_output=True, text=True, creationflags=NOWINDOW if os.name == "nt" else 0).stdout.splitlines() if rest else []
+    return near + [m for m in rest if any(Path(k).stem == m for k in known)]
+
+
+def amiss(d: Path, job: dict, where: str = "") -> str:
+    """What is missing from the package, or in the way in it: asked before a machine is, since each such mistake cost five minutes there."""
+    where = where or job["where"]
+    if where == "pc":
+        return ""           # it runs beside the real files, and in a fresh copy that says so at once
+    try:
+        have = contents(d, job)
+    except ValueError as e:
+        return str(e)
+    # a program of this PC in a tree for Colab: useless there, and in the way where the job lays its own (tickets 999 and 1332)
+    if where == "cloud" and (exe := next((n for n in have if n.lower().endswith((".exe", ".dll"))), None)):
+        return f"in the way: {exe} is a program of this PC. Colab cannot run it, and the job lays its own there. Leave the folder {Path(exe).parent.as_posix()} out of the package"
+    lost = reached(have, job, True)[1]
+    mine = ours(sorted({name for name, kind, _ in lost if kind == "imports"}), d)
+    lost = [f"{by} {kind} {name}" for name, kind, by in lost if kind == "starts" or name in mine]
+    return f"missing from the package: {'; '.join(lost[:6])}. Add it to \"files\", or to the archive" if lost else ""
+
+
+def proof(d: Path, job: dict) -> str:
+    """The name of the code this job runs, in archives too. Another list of items is the same code, anything else is not. Arguments and data are items."""
+    class Items(ast.NodeTransformer):
+        def visit_Call(self, x):
+            name = ast.unparse(x.func)
+            self.commands |= {id(a) for a in x.args if name in self.starts or name not in self.others and re.search(r"(^|\.)(run|Popen|call|check_\w+)$", name)}
+            return self.generic_visit(x)
+
+        def generic_visit(self, x):
+            super().generic_visit(x)
+            plain = isinstance(x, (ast.List, ast.Tuple, ast.Set, ast.Dict)) and id(x) not in self.commands and all(
+                isinstance(y, (ast.Constant, ast.List, ast.Tuple, ast.Set, ast.Dict, ast.UnaryOp, ast.USub, ast.Load)) for y in ast.walk(x))
+            return ast.Constant("items") if plain else x
+    have, code = contents(d, job), hashlib.sha256()
+    for n in reached(have, job, False)[0]:
+        text, items = have[n], Items()
+        items.commands = set()
+        try:
+            tree = ast.parse(text)
+            items.starts, items.others = helpers(tree)
+            text = ast.dump(items.visit(tree)).encode()
+        except (SyntaxError, ValueError, RecursionError):
+            pass
+        code.update(n.encode() + b"\0" + text + b"\0")
+    return code.hexdigest()
+
+
+def proofs() -> Path:
+    return Path(os.environ.get("ASURA_QUEUE") or main_checkout() / "work" / "orch_v" / "queue") / "ran_through"
+
+
+def note_proof(name: str, what: str) -> None:
+    proofs().mkdir(parents=True, exist_ok=True)
+    (proofs() / name).write_text(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {what}", encoding="utf-8")
+
+
+def unproven(d: Path, job: dict, minutes: float) -> str:
+    if minutes <= PROOF_MINUTES or (proofs() / proof(d, job)).is_file():
+        return ""
+    return (f"its script has not run through yet as it stands now, and the job is booked for {minutes:g} minutes. First ONE item: book it with one item in the list "
+            f"and at most {PROOF_MINUTES} minutes, or, if it runs here: job_queue.py dry {d.as_posix()} -- COMMAND. After that any other list of items is booked at once, "
+            "if the items or their number stand in a plain list in the script, in \"args\" or in a data file. Changed code runs through again")
+
+
+def rehearse(d: Path, words: list[str]) -> int:
+    """One item on this PC, in an empty folder that holds what the package holds. It counts like a run on Colab if it made a result."""
+    job = load_job(d)
+    if why := amiss(d, job):
+        raise SystemExit(why)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        pack(d, job, Path(tmp) / "in.tar")
+        unpack(Path(tmp) / "in.tar", Path(tmp) / "job")
+        got = Path(tmp) / "job"
+        (got / "out").mkdir(exist_ok=True)
+        name, before = proof(got, job), {p: p.stat().st_mtime_ns for p in (got / "out").rglob("*")}
+        code = subprocess.run(words, cwd=got, env={**os.environ, "PYTHONUTF8": "1"}).returncode
+        made = [p for p in (got / "out").rglob("*") if p.is_file() and p.stat().st_size and before.get(p) != p.stat().st_mtime_ns]
+        if code == 0 and not any(fnmatch.fnmatch(p.relative_to(got).as_posix(), n) for p in made for n in job["expect"]):
+            print(f"it made none of the files in \"expect\": {', '.join(job['expect'][:4])}")
+            return 1
+    if code == 0:
+        note_proof(name, job["what"])
+    return code
+
+
 def wanted(name: str, bring: list[str] | None) -> bool:
     """Does this file of out/ go home? A pattern is a file's name or the end of its path."""
     return not bring or name in ("out/run.json", "out/blender.log") or any(fnmatch.fnmatch(name, "*/" + p.removeprefix("out/")) for p in bring)
@@ -139,6 +323,15 @@ def pack(d: Path, job: dict, tar: Path) -> None:
     with tarfile.open(tar, "w") as t:
         for name in job["send"]:
             t.add(d / name, arcname=Path(name).as_posix(), recursive=False)
+
+
+def pack_run(d: Path, job: dict, run: Path) -> None:
+    """The package of a real run, and the name of the code in it: a chat may change its folder while the job waits or runs."""
+    pack(d, job, run / "in.tar")
+    try:
+        (run / "proof.txt").write_text(proof(d, job))
+    except ValueError:
+        pass            # an archive this PC cannot read: the job may know how
 
 
 def unpack(tar: Path, to: Path) -> None:
@@ -260,7 +453,10 @@ def as_blender(o) -> int:
     back = make_folder(d, o.words, o.send, o.out, o.what or "a Blender command", o.minutes or 10, o.memory)
     if o.bring:
         write_json(d / "job.json", {**json.loads((d / "job.json").read_text(encoding="utf-8")), "bring": o.bring})
-    load_job(d)
+    job = load_job(d)
+    if why := amiss(d, job, o.where if o.book else o.on or "") or (o.book and o.where != "pc" and unproven(d, job, o.minutes)):
+        shutil.rmtree(d)        # so it cannot be tried with "dry"
+        raise SystemExit(re.sub(r", or, if it runs here: .*? -- COMMAND", "", why))
     if o.book:                  # the folder was only made to find mistakes now and not in an hour
         shutil.rmtree(d)
         return subprocess.run([sys.executable, str(HERE.parent / "job_queue.py"), "add", "--chat", o.chat, "--kind", "render", "--minutes", f"{o.minutes:g}", "--where", o.where,
@@ -276,7 +472,7 @@ def as_blender(o) -> int:
                 to = home / name[len(slot) + 1:]
                 to.parent.mkdir(parents=True, exist_ok=True)
                 new = to.with_name(to.name + ".new")    # never into the old file: the local backup shares its bytes (a hard link)
-                shutil.copyfile(d / name, new)
+                copy_to_disk(d / name, new)
                 if sha(new) != made[name]:
                     raise SystemExit(f"{new} was not written whole; the good copy is {d / name}")
                 os.replace(new, to)
@@ -849,7 +1045,7 @@ def cloud_worker(run: Path) -> None:
         starting.free()
         colab.python(name, fill(WATCH, ORPHAN=ORPHAN))
         t = time.time()
-        pack(d, job, run / "in.tar")
+        pack_run(d, job, run)
         (run / "in.sha").write_text(sha(run / "in.tar"))
         sends = [(HERE, "blender_job.py"), (run / "in.sha", "in.sha")]
         with open(run / "in.tar", "rb") as f:
@@ -987,7 +1183,7 @@ def on_pc(d: Path, job: dict, run: Path) -> dict:
             raise Unavailable(f"{free_gb():.1f} GB of memory is free, the job needs {job['memory_gb']:g}")
         time.sleep(5)
     t = time.time()
-    pack(d, job, run / "in.tar")
+    pack_run(d, job, run)
     unpack(run / "in.tar", run / "got")   # a fresh copy, so a file missing from job.json fails here too, not only in the cloud
     (run / "in.tar").unlink()
     r = blender_step(run / "got", str(exe), "pc")
@@ -1011,7 +1207,7 @@ def run_job(d: Path, place: str) -> int:
             made = json.loads((got / "run.json").read_text(encoding="utf-8"))
         if out.exists() and any(out.iterdir()):   # earlier results are kept, never mixed in
             shutil.move(str(out), str(d / f"out_before_{time.strftime('%m%d-%H%M%S')}"))
-        shutil.copytree(got, out, dirs_exist_ok=True)
+        shutil.copytree(got, out, dirs_exist_ok=True, copy_function=lambda a, b: (copy_to_disk(a, b), shutil.copystat(a, b)))
         shutil.rmtree(run / "got")
     sys.path.insert(0, str(HERE.parent))
     from job_queue import Lock
@@ -1038,6 +1234,8 @@ def run_job(d: Path, place: str) -> int:
                 f.write(f"{time.strftime('%Y-%m-%d %H:%M')} {alert}\n")
     writing.free()
     if r["ok"]:
+        if (run / "proof.txt").exists():
+            note_proof((run / "proof.txt").read_text(), job["what"])
         print(f"DONE on {place} in {r['seconds']:.0f} s ({made.get('device', '?')}), units spent {spent or 0}: {out}")
         if r["note"]:
             print(r["note"])
@@ -1127,13 +1325,22 @@ def main() -> int:
         return sweep()
     d = o.dir.resolve()
     job = load_job(d)
+    if why := amiss(d, job, "cloud" if o.do == "run" and lane(o.on) == "cloud" else ""):
+        raise SystemExit(why)
     if o.do == "check":
         print(f"ok: {job['what']}, {sum((d / n).stat().st_size for n in job['send']) / 2**20:.1f} MB in {len(job['send'])} files, runs on {job['where']}")
         return 0
     if o.do == "book":
         return subprocess.run([sys.executable, str(HERE.parent / "job_queue.py"), "add", "--chat", o.chat, "--kind", "render", "--minutes", str(job["minutes"]),
                                "--where", job["where"], "--what", job["what"], "--", "python", HERE.as_posix(), "run", d.as_posix()]).returncode
-    return run_job(d, lane(o.on))
+    place = lane(o.on)
+    if place == "cloud":        # booked with --after, before its folder was ready: then nobody has asked yet
+        sys.path.insert(0, str(HERE.parent))
+        from job_queue import load
+        ticket = load(int(os.environ.get("ASURA_TICKET") or 0)) or {}
+        if ticket.get("asks") and (why := unproven(d, job, max(ticket.get("minutes") or 0, float(job["minutes"])))):
+            raise SystemExit(why)
+    return run_job(d, place)
 
 
 if __name__ == "__main__":

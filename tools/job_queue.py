@@ -43,6 +43,9 @@ LOCKROOT = Path(os.environ.get("ASURA_LOCKROOT") or MAIN / "work")
 T, LOGS = Q / "tickets", Q / "logs"
 BLOCK = Q / "FILM_BLOCK"
 TAKES = Q / "FILMS_OK"    # while it exists only these films may be booked: one start of --what per line
+ORDERS = Path(os.environ.get("ASURA_ORDERS") or MAIN / "outputs" / "orchestration" / "ORDERS.md")    # always the main folder's copy
+ALSO = {"cutscenes": "Look-through"}    # a chat that the orders call by another name than its tickets do
+TO_ONE = re.compile(r"\W*(?:Boss rigs|Bosses|Characters|Cloud GPU|Combat|Cutscenes|Effects|Look-through|Orchestrator|Pipeline|Player feel|Voss)\b[^:.]{0,30}:")    # a line for one chat
 LEARN = Q / "LEARN_FROM"    # holds a time like the ones in the tickets: a job that failed after it must be explained before its chat books again
 NO_FRONT = re.compile(rb"PREFLIGHT FAILED: (Studio would not come to the front|somebody is using the PC)")
 BUSY = re.compile(rb"PREFLIGHT FAILED: (the PC is busy|only [\d.]+ GB of memory free)")  # what qa/film_preflight.py prints
@@ -147,7 +150,10 @@ def load(n: int) -> dict | None:
 
 def save(t: dict) -> None:
     tmp = T / f"{t['n']:04d}.{os.getpid()}.tmp"
-    tmp.write_text(json.dumps(t, indent=1), encoding="utf-8")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(json.dumps(t, indent=1))
+        f.flush()
+        os.fsync(f.fileno())        # else a power cut keeps the swap and loses the bytes: two tickets full of zeros, 26 Dec
     retry(lambda: os.replace(tmp, path_of(t["n"])))
 
 
@@ -486,11 +492,18 @@ def dry_mark(script: Path) -> tuple[Path, str]:
 
 
 def dry(o: argparse.Namespace, ap: argparse.ArgumentParser) -> int:
-    """Runs a take's script against its stand-in. A pass is remembered for exactly this script: change it and it runs dry again."""
+    """Runs a take's script against its stand-in, or one item of a cloud job's folder. A pass is remembered: change the script and it runs again."""
     script, words = Path(o.script), o.command[1:] if o.command[:1] == ["--"] else o.command
-    if not script.is_file() or not words:
-        ap.error("dry SCRIPT -- COMMAND: the take's script, then the command that runs it against its stand-in")
-    code = subprocess.run([bash(), "-c", words[0] if len(words) == 1 else shlex.join(words)]).returncode
+    if not script.exists() or not words:
+        ap.error("dry SCRIPT -- COMMAND: the take's script, then the command that runs it against its stand-in; for a cloud job its folder, then the command for one item")
+    line = [bash(), "-o", "pipefail", "-c", words[0] if len(words) == 1 else shlex.join(words)]
+    if script.is_dir():
+        sys.path.insert(0, str(HERE.parent))
+        import blender_job
+        code = blender_job.rehearse(script, line)
+        print("one item ran through" if code == 0 else f"the one item failed, exit {code}")
+        return code
+    code = subprocess.run(line).returncode
     mark, digest = dry_mark(script)
     if code == 0:
         mark.write_text(digest, encoding="utf-8")
@@ -498,7 +511,7 @@ def dry(o: argparse.Namespace, ap: argparse.ArgumentParser) -> int:
     return code
 
 
-def trouble(command: str, cwd: Path, where: str) -> str:
+def trouble(command: str, cwd: Path, where: str, minutes: float = 0) -> str:
     """What a look before the booking finds: a script that is not there or cannot run, a job folder with something missing."""
     try:
         words = shlex.split(command)
@@ -506,6 +519,7 @@ def trouble(command: str, cwd: Path, where: str) -> str:
     except (ValueError, IndexError):
         return ""
     at = lambda w: cwd / re.sub(r"^/([a-z])/", r"\1:/", w)
+    unproven = ""
     scripts = [at(w) for w in words if w.endswith(".py") and not re.search(r"[$*]", w) and ("cd" not in words or at(w) == Path(w))]
     tool = next((i for i, w in enumerate(words) if w.endswith("blender_job.py")), None)
     if tool is not None and words[tool + 1:tool + 2] == ["run"] and "cd" not in words:
@@ -513,7 +527,11 @@ def trouble(command: str, cwd: Path, where: str) -> str:
         import blender_job
         try:
             d = at(words[tool + 2])
-            scripts += [d / n for n in blender_job.load_job(d)["send"] if n.endswith(".py")]
+            job = blender_job.load_job(d)
+            scripts += [d / n for n in job["send"] if n.endswith(".py")]
+            if where != "pc" and (why := blender_job.amiss(d, job, where)):
+                return why
+            unproven = where != "pc" and blender_job.unproven(d, job, max(minutes, float(job["minutes"])))
         except (SystemExit, IndexError) as e:
             return str(e)
     for p in scripts:
@@ -528,9 +546,9 @@ def trouble(command: str, cwd: Path, where: str) -> str:
     for p in scripts:
         for line in twice_named.twice(p.read_text(encoding="utf-8-sig")):
             return f"{p}: one name for two things: {line}"
-    # shortcut: only names nobody defined; a wrong argument or a wrong field still needs the script's own dry run
+    # shortcut: only names nobody defined; a wrong argument or a wrong field shows when the script runs through once
     seen = subprocess.run([sys.executable, "-m", "pyflakes", *map(str, scripts)], capture_output=True, text=True).stdout if scripts else ""
-    return next((line for line in seen.splitlines() if "undefined name '" in line), "")
+    return next((line for line in seen.splitlines() if "undefined name '" in line), "") or unproven or ""
 
 
 def unstarted(sha: str) -> list[str]:
@@ -579,14 +597,53 @@ def add(o: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
             ap.error(f"{script.name} has not run dry as it stands now. First: job_queue.py dry {script.as_posix()} -- COMMAND that runs it once, first line to last, against its stand-in")
     if o.where == "cloud" and not fits({"minutes": o.minutes}, "cloud"):
         ap.error(f"the cloud lane takes jobs of at most {CLOUD_MINUTES} minutes: use --where pc, or split the job")
-    if o.after is None and (why := trouble(command, Path.cwd(), o.where)):
-        ap.error("this job would fail at once: " + why)
+    if o.after is None and (why := trouble(command, Path.cwd(), o.where, o.minutes)):
+        ap.error("this job is not booked: " + why)
     with mutex():
         n = max((int(p.stem) for p in T.glob("[0-9]*.json") if p.stem.isdigit()), default=0) + 1
         save({"n": n, "chat": o.chat, "kind": o.kind, "what": o.what, "where": o.where, "priority": o.priority or DEFAULT[o.kind],
-              "minutes": o.minutes, "after": o.after, "hold": o.hold, "command": command, "cwd": os.getcwd(), "cardless": cardless(command),
+              "minutes": o.minutes, "after": o.after, "hold": o.hold, "command": command, "cwd": os.getcwd(), "cardless": cardless(command), "asks": o.after is not None,
               "state": "ready", "tries": 0, "added": stamp(), "added_s": time.time(), "note": ""})
-    print(f"ticket {n}\noutput: {LOGS / f'{n:04d}.log'}")
+    print(f"ticket {n}\noutput: {LOGS / f'{n:04d}.log'}", flush=True)
+    news(o.chat)
+
+
+def news(chat: str, seen_now: bool = True) -> None:
+    """New lines of the orders for this chat, at most eight: messages wait unread behind a long turn, but everybody books. It never stops a booking."""
+    try:
+        lines = ORDERS.read_text(encoding="utf-8", errors="replace").splitlines()
+        seen = Q / "orders_seen" / (re.sub(r"\W", "-", chat) + ".txt")
+        old = set(seen.read_text(encoding="utf-8", errors="replace").splitlines()) if seen.exists() else set(lines)     # the first time everything counts as read
+        # by its name with a capital, since "bosses" and "combat" are also plain words
+        names = "|".join(n[0].upper() + "(?i:" + re.sub(r"[- ]", "[- ]", n[1:]) + ")" for n in (chat, ALSO.get(chat, chat)))
+        mine, everybody = re.compile(rf"\b(?:{names})\b|(?i:^#+ {re.escape(chat)}\b)"), re.compile(r"every chat|everybody|all chats|^#+ everyone\b", re.I)
+        # a long line names several chats: what is shown begins where this one is named
+        short = lambda s: s if len(s) <= 300 else (f"{s[:40]} ... " if (m := mine.search(s)) and m.start() > 60 else "") + s[m.start() if m and m.start() > 60 else 0:][:260] + " ..."
+        head, own, others = "", [], []
+        for s in lines:
+            head = s if s.startswith("#") else head
+            if s.strip() and s not in old:
+                if mine.search(s) or mine.search(head) and not TO_ONE.match(s):
+                    own.append((head, s))
+                elif everybody.search(s) or everybody.search(head) and not TO_ONE.match(s):
+                    others.append((head, s))
+        found, last = [], ""        # its own orders first, so a long part for everybody cannot push them out
+        for head, s in own + others:
+            found += [s] if head in ("", last) else [head] if s == head else [head, s]
+            last = head
+        if found:
+            more = [f"... and {len(found) - 7} more lines there"] if len(found) > 8 else []
+            text = "\n".join(["NEW ORDERS for you (outputs/orchestration/ORDERS.md):", *map(short, found[:8 - len(more)] + more)])
+            code = sys.stdout.encoding or "utf-8"
+            print(text.encode(code, "replace").decode(code), flush=True)
+        if seen_now:
+            seen.parent.mkdir(parents=True, exist_ok=True)
+            seen.write_text("\n".join(lines), encoding="utf-8")
+    except Exception as e:      # noqa: BLE001  whatever is wrong with that file, the booking stands
+        try:
+            print(f"(the orders could not be read: {type(e).__name__})", flush=True)
+        except (OSError, ValueError):       # nobody reads any more (add ... | head -1): no reason to end with an error
+            sys.stdout = open(os.devnull, "w")
 
 
 def wait(n: int, until: str, minutes: float) -> int:
@@ -631,7 +688,7 @@ def main() -> int:
     s = sub.add_parser("why", help="the cause of a failed job, so that it is not made again")
     s.add_argument("n", type=int)
     s.add_argument("text")
-    s = sub.add_parser("dry", help="run a take's script against its stand-in; no film is booked before that passed")
+    s = sub.add_parser("dry", help="run a take's script against its stand-in, or one item of a cloud job's folder; no film and no long cloud job is booked before that passed")
     s.add_argument("script")
     s.add_argument("command", nargs=argparse.REMAINDER)
     sub.add_parser("list").add_argument("--all", action="store_true")
@@ -646,7 +703,9 @@ def main() -> int:
         run(o.lane)
         return 0
     if o.do == "wait":
-        return wait(o.n, o.until, o.minutes)
+        code = wait(o.n, o.until, o.minutes)
+        news((load(o.n) or {}).get("chat") or "nobody", seen_now=False)     # it may be another chat that waits
+        return code
     if o.do == "dry":
         return dry(o, ap)
     if o.do == "add":

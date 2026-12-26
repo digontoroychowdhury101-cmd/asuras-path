@@ -48,8 +48,12 @@ local TEMPLATES: { { Name: string, Meshes: number, Bones: number, OwnsWeapon: bo
 }
 -- Switches that belong in the saved place, by Workspace attribute: any other saved Asura attribute stops the save. None yet.
 local SWITCHES: { [string]: any } = {}
--- Client modules asked for by name: without them every fight's effects stop loading, with all switches off too (26 Dec 2026).
-local CLIENT = { "SteelSparks", "HuntLight" }
+-- Modules asked for by name: without one of them no foe and no boss acts, or no fight's effects load, with all switches off too (26 Dec 2026).
+local MODULES = {
+	StarterPlayerScripts = { "SteelSparks", "HuntLight", "LakeLight", "LakeBrothers", "LakeFigures" },
+	ServerScriptService = { "AnselmMind", "AnselmLights" },
+	ReplicatedStorage = { "AnselmStrings", "LakeLook" },
+}
 local MIN_BOSS_ANIMATIONS = 168 -- assets/animations/general_zhao/AsuraBossAnimations.model.json
 
 local ok, problems = 0, 0
@@ -141,14 +145,23 @@ end
 local qaRoots: { Instance } = { game:GetService("ServerScriptService"), game:GetService("ReplicatedStorage"), workspace }
 local scripts = game:GetService("StarterPlayer"):FindFirstChildOfClass("StarterPlayerScripts")
 if scripts then table.insert(qaRoots, scripts) end
+for name, value in game:GetService("ReplicatedStorage"):GetAttributes() do
+	if string.sub(name, 1, 5) == "Asura" then stray("ReplicatedStorage@" .. name, "= " .. tostring(value) .. " (no switch belongs here)") end
+end
 for name, value in workspace:GetAttributes() do
 	if string.sub(name, 1, 5) == "Asura" and SWITCHES[name] ~= value then stray("workspace@" .. name, "= " .. tostring(value) .. " (a switch that is not on this check's list)") end
 end
+local air: any = game:GetService("Lighting"):FindFirstChild("CB_Atmosphere")
+if air and air.StartDistance ~= 0 then stray("Lighting.CB_Atmosphere", "StartDistance = " .. air.StartDistance .. " (the lake's haze was left on)") end
 for name, value in SWITCHES do
 	if workspace:GetAttribute(name) ~= value then missing("workspace@" .. name, "should be " .. tostring(value)) else pass() end
 end
-for _, name in CLIENT do
-	if scripts and scripts:FindFirstChild(name, true) then pass() else missing("StarterPlayerScripts." .. name, "(client module; sync again)") end
+for place, names in MODULES do
+	local root: Instance? = if place == "StarterPlayerScripts" then scripts else game:GetService(place :: any)
+	for _, name in names do
+		local one = root and root:FindFirstChild(name, true)
+		if one and one:IsA("ModuleScript") and one.Source ~= "" then pass() else missing(place .. "." .. name, "(module; sync again)") end
+	end
 end
 -- Whatever a client script requires beside itself has to be there.
 for _, one in if scripts then scripts:GetDescendants() else {} do

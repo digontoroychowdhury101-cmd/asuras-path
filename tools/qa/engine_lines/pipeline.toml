@@ -3,3 +3,60 @@
 chat = "pipeline"
 [switches]
 AsuraAnselmNew = "Unbroken Split Lights"
+
+[[line]]
+id = "he stays in his first form"
+green = "until the run itself asks for the change"
+side = "Server"
+when = "fight"
+always = true
+luau = '''
+if not E.boss then return nil end
+return E.boss:GetAttribute("AsuraBossPhase") ~= 2, "form " .. tostring(E.boss:GetAttribute("AsuraBossPhase"))
+'''
+
+[[line]]
+id = "another boss walks and strikes"
+green = "Hester walks 3 studs and tells a blow"
+side = "Server"
+when = "others"
+luau = '''
+local a = E.Acts.boss
+if not a then return nil, E.Acts.broke or "not his turn yet" end
+return a.Good, a.Said
+'''
+
+[[line]]
+id = "an ordinary foe walks and strikes"
+green = "a bandit walks 3 studs and tells a blow"
+side = "Server"
+when = "others"
+luau = '''
+local a = E.Acts.foe
+if not a then return nil, E.Acts.broke or "not his turn yet" end
+return a.Good, a.Said
+'''
+
+[[line]]
+id = "when the server was slow"
+green = "only told: how many steps took over 10 ms, and the six longest with their part, their moment, the PC's load, his warned blow and the last body that came into the world"
+side = "Server"
+when = ["start", "wake", "fight", "change", "second", "end", "others"]
+tell = true
+setup = '''
+local top, n, born, at = {}, 0, "nobody", 0
+workspace:FindFirstChild("Entities", true).ChildAdded:Connect(function(one) born, at = one.Name, os.clock() end)
+'''
+luau = '''
+local long = _G.EngineLong or {}
+while n < #long do
+	n += 1
+	local one = long[n]
+	table.insert(top, { one.Ms, string.format("%.1f ms %s @%d %s, %s came %.1f s before", one.Ms, one.Part, one.At, string.match(E.boss and E.boss:GetAttribute("AsuraTelegraph") or "-", "|(.-)|") or "-", born, one.Clock - at) })
+	table.sort(top, function(a, b) return a[1] > b[1] end)
+	top[7] = nil
+end
+local said = {}
+for _, one in top do table.insert(said, one[2]) end
+return true, n .. " over 10 ms" .. (if n > 0 then ": " .. table.concat(said, "; ") else "")
+'''

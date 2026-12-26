@@ -1,0 +1,54 @@
+# The short run with every switch off (engine_run.py ... --off): the game exactly as it is saved. Relic, today's Anselm, Hester, a bandit; no stills, no second form.
+chat = "off"
+also = [
+	"pipeline: he fights", "pipeline: he stays in his first form", "pipeline: server steps", "pipeline: when the server was slow", "pipeline: another boss walks and strikes", "pipeline: an ordinary foe walks and strikes",
+	"cloud-gpu: picture time in form one", "player-feel: he is solid while he hides nobody", "effects: a streak flies point first",
+]
+
+[[line]]
+id = "no switch is on"
+green = "none of the switches that wait has a value, on either side"
+side = "both"
+when = ["start", "fight", "others"]
+always = true
+luau = '''
+for _, name in { "AnselmStrings", "AnselmNew", "AnselmBody", "AnselmScenes", "AnselmWeight", "WideLake", "LakeLook", "LakeRed", "LakeTurn", "BladesMeet", "TrueMoment", "TrueBlows", "ThreeCuts", "BossGrip", "BossJoints", "BossGaze", "BossFooting", "StalkLens", "OwnFade",
+	"NewWarnings", "NewSpellLooks", "NewSkyLooks", "NewHitLooks", "NewSwingLooks", "TornFills", "TwistedThread", "ImpactFrames", "NoBlood", "DrustHunt", "Nightfall", "BloodWave", "HesterEclipse", "TwinOath", "SkarnArrival", "SkarnStorm", "FarArenas", "RedWord",
+	"CastleFront", "SpellDodge", "GiftCard", "GroundFirst", "RaisedBlade", "Road", "DrawnPictures" } do
+	if workspace:GetAttribute("Asura" .. name) then return false, "Asura" .. name .. " is " .. tostring(workspace:GetAttribute("Asura" .. name)) end
+end
+return true, "none"
+'''
+
+[[line]]
+id = "the lake is today's"
+green = "LandmarkLayout did not read the wide ring"
+side = "both"
+when = "start"
+setup = 'local Layout = require(E.Shared.LandmarkLayout)'
+luau = 'return not Layout.WideLake, "WideLake " .. tostring(Layout.WideLake)'
+
+[[line]]
+id = "today's mind leads him"
+green = "his new mind never chooses"
+side = "Server"
+when = "fight"
+always = true
+setup = 'local Tactics = require(game:GetService("ServerScriptService"):FindFirstChild("BossTactics", true))'
+luau = '''
+if not E.foe then return nil end
+return not Tactics.leads(E.foe.Id), "leads " .. tostring(Tactics.leads(E.foe.Id))
+'''
+
+[[line]]
+id = "he walks"
+green = "today's Anselm walks 3 studs"
+side = "Server"
+when = "fight"
+setup = 'local from, far = nil, 0'
+luau = '''
+if not E.foe then return nil end
+from = from or E.foe.Root.Position
+far = math.max(far, ((E.foe.Root.Position - from) * Vector3.new(1, 0, 1)).Magnitude)
+return far >= 3, string.format("%.1f studs", far)
+'''
