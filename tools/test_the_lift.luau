@@ -759,7 +759,7 @@ local function death(liftAnswer: boolean?, liftFails: boolean?, far: any)
 	local log = { recorded = nil, stain = nil, delays = {}, resets = 0, shelters = 0, returned = nil, fellAt = nil }
 	local fall = Vector3.new(40, 12, -7)
 	local session = { UserId = A, Unbanked = 120, Elixirs = 1, MaxElixirs = 4, ElixirsDirty = false, ActiveAltar = "Home", Region = "Bellwood" }
-	local store = {}
+	local store = { busy = {} }
 	function store:RecordDeath(_userId, region, x, y, z, unbanked)
 		log.recorded = { region = region, x = x, y = y, z = z, unbanked = unbanked }
 		return true, nil, unbanked

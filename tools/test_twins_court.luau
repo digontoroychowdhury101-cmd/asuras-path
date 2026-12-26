@@ -531,7 +531,7 @@ do
 		log.Spawned, log.Targets, log.Loot, log.Present = nil, nil, nil, false
 		for _, id in ids do
 			actors[id] = { Id = id, Fighter = { State = "Idle" }, Respawning = false, Root = { Position = V3.new(gate.Outside.X, gate.Outside.Y, gate.Outside.Z) } }
-			sessions[id] = { UserId = id, Player = player(id), Bosses = if flagged[id] then { GrandmasterShen = true } else {}, Fight = nil }
+			sessions[id] = { UserId = id, Player = player(id), Bosses = if flagged[id] then { GrandmasterShen = true } else {}, Unpaid = {}, Fight = nil }
 		end
 	end
 	function G.put(id: number, p: any, dx: number?, dz: number?) actors[id].Root.Position = V3.new(p.X + (dx or 0), p.Y, p.Z + (dz or 0)) end
@@ -766,6 +766,25 @@ do
 	api.updateGates()
 	check("R-04: a lone victor inside the court is put back at the gate", near(G.at(1), gate.Outside) and S[1].Fight == nil and log.Spawned == nil)
 
+	-- (1b) A win under a tenth of the damage is not paid: that one may go back, alone or with another, until it is.
+	victors({ 1 }, { [1] = true }, { [1] = true })
+	S[1].Unpaid.TwinSentinels = true
+	ok = api.traverseGate(1, gate)
+	check("unpaid: the gate takes them in alone and the Twins rise", ok and log.Spawned ~= nil and S[1].Fight == gate.Id)
+	api.endFight(gate.Id, true)
+	check("unpaid: a win of their own settles it", S[1].Bosses.TwinSentinels == true and S[1].Unpaid.TwinSentinels == nil)
+	log.Spawned = nil
+	ok, why = api.traverseGate(1, gate)
+	check("unpaid: and then the gate is shut to them again", not ok and why == "BossFelled" and log.Spawned == nil)
+	victors({ 1, 2 }, { [1] = true, [2] = true }, { [1] = true, [2] = true })
+	S[2].Unpaid.TwinSentinels = true
+	ok = api.traverseGate(2, gate)
+	check("unpaid: a paid victor may go in beside them, as beside any friend", ok and log.Spawned and #log.Spawned.List == 2 and S[1].Fight == gate.Id and S[2].Fight == gate.Id)
+	victors({ 1 }, { [1] = true }, { [1] = true })
+	S[1].Unpaid.TwinSentinels = true
+	api.updateGates(); G.put(1, gate.Trigger.Center); api.updateGates()
+	check("unpaid: walking to the trigger starts it as well", log.Spawned ~= nil and S[1].Fight == gate.Id)
+
 	-- (2) Victor with an unflagged friend: both in, the fight runs. Friend presses, victor waits in the forecourt.
 	victors({ 1, 2 }, { [1] = true, [2] = true }, { [1] = true })
 	G.put(1, gate.Outside, 6, 2)
@@ -855,6 +874,17 @@ do
 		and S[1].Fight == lakeGate.Id and S[9].Fight == lakeGate.Id and G.lake.State == "Fight")
 	walkIn({ 1, 2 }, { [1] = true, [2] = true }, "Stilled")
 	check("lake: two victors start nothing", log.Spawned == nil and G.lake.State == "Stilled")
+	-- Whoever has him on record without the reward may be the one who wakes the lake again; the road to the Twins stays open to them.
+	walkIn({}, { [9] = true }, "Stilled")
+	check("lake: a paid victor does not hold the lake awake", next(G.lake.Summoners) == nil)
+	G.setup({ 9 }, { [9] = true })
+	S[9].Unpaid.GrandmasterShen = true
+	G.lake.State, G.lake.Summoners = "Stilled", { [9] = true }
+	G.put(9, lakeGate.Outside); api.updateGates()
+	check("lake: an unpaid one does", G.lake.Summoners[9] == true)
+	G.put(9, lakeGate.Trigger.Center); api.updateGates()
+	check("lake: and fights him alone", log.Spawned and log.Spawned.Id == "GrandmasterShen" and S[9].Fight == lakeGate.Id)
+	check("lake: with the Twins' gate open to them all the while", api.admits(S[9], gate))
 	walkIn({ 1, 2 }, { [1] = true }, "Dormant")
 	check("lake: nothing starts on the sleeping lake", log.Spawned == nil)
 

@@ -159,8 +159,9 @@ if okFs then
 	end
 	check(seen >= 6, "every traverseGate refusal inspected")
 	check(string.find(world, 'traverseGate(player.UserId, gate)\n\t\t\tplayer:SetAttribute("AsuraResult", (if ok then "" else "!") .. reason)', 1, true) ~= nil, "gate prompt publishes AsuraResult")
-	-- Baseline rule (fb51a42): one sealed fight per gate (ArenaOccupied), simultaneous entrants/arena occupants join at seal, felled is per-player permanent.
-	check(string.find(body or "", 'if s.Bosses[gate.Boss] then return false, "BossFelled" end\n\tif fights[gate.Id] then return false, "ArenaOccupied" end', 1, true) ~= nil, "participant rule unchanged from baseline")
+	-- Baseline rule (fb51a42): one sealed fight per gate (ArenaOccupied), simultaneous entrants/arena occupants join at seal, felled is per-player permanent
+	-- once the win is paid (settled, 26 Dec: a win under a tenth of the damage may still be earned).
+	check(string.find(body or "", 'if settled(s, gate.Boss) then return false, "BossFelled" end\n\tif fights[gate.Id] then return false, "ArenaOccupied" end', 1, true) ~= nil, "participant rule unchanged from baseline")
 	-- Trap: a player already inside the arena (reset/teleport) walking out across the trigger never seals; only one seen outside first does.
 	local gates = string.match(world, "local function updateGates.-\nend\n") or ""
 	check(string.find(gates, "and wasArmed[userId] and inBounds(gate.Trigger", 1, true) ~= nil, "trigger requires an outside-first entrant")

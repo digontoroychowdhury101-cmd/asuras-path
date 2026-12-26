@@ -354,7 +354,7 @@ do
 		e.Player = { UserId = id, Parent = true, SetAttribute = function(_, k, v) attributes[k] = v end, GetAttribute = function(_, k) return attributes[k] end }
 		sessions[id] = { UserId = id, Player = e.Player, Elixirs = record.inventory.elixirs.charges, MaxElixirs = record.inventory.elixirs.max,
 			Potency = record.inventory.elixirs.potency, ElixirsDirty = false, Unbanked = 0, PendingMastery = {}, PendingOre = 0,
-			ActiveAltar = record.world.activeAltar, Altars = table.clone(record.world.altars), Bosses = table.clone(record.world.bosses),
+			ActiveAltar = record.world.activeAltar, Altars = table.clone(record.world.altars), Bosses = table.clone(record.world.bosses), Unpaid = table.clone(record.world.unpaidBosses),
 			Minibosses = {}, Discoveries = {}, Region = nil, Fight = nil, Stain = nil, StainDeath = 0, Leaving = false, Queue = {},
 			Processing = false, LastFlush = now, Life = 1, DeathLife = 0 }
 		return e

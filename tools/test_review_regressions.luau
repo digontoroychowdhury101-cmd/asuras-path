@@ -85,22 +85,23 @@ do
 	function player:GetAttribute(key: string): any return self.Attributes[key] end
 	function player:SetAttribute(key: string,value: any) self.Attributes[key]=value end
 	function player:Kick(message: string) error(message) end
-	local loaded, unloaded = false, false
+	local loaded, unloaded, leavesNow = false, false, false
 	local profile={inventory={Materials={},Armor={AshenPilgrim={Level=2}}},equippedLoadout={ArmorSet="AshenPilgrim"},
 		souls={inventory={spellSlots={"JadeAegis","EmberCataclysm"}}}}
 	local Persistence={Get=function() return if loaded then profile else nil end,PublicProfile=function() return profile end,
-		Load=function() loaded=true end,Unload=function() unloaded=true end}
+		Load=function() loaded=true;if leavesNow then player.Parent=nil end end,Unload=function() unloaded=true end,
+		InTurn=function(_id: any,_seconds: any,work: any) work();return true end}
 	local remote={FireClient=function(_self: any,_player: any,packet: any) table.insert(received,packet) end}
 	local shopRemote=remote
 	local Magic={Cooldowns=function() return {JadeAegis=123} end}
 	local Loot={}
 	-- LOOT_SYNC_INSERT
 	-- PROFILE_SYNC_INSERT
-	local loading: {[number]: boolean} = {}
+	local loading: {[any]: boolean} = {}
 	local shuttingDown=false
 	local Colosseum={Recover=function() return true end}
-	local Characters={RefreshRoster=function() end,RefreshProgression=function() end}
-	local LOAD_RETRY_DELAY=0
+	local Characters={Await=function() end,RefreshRoster=function() end,RefreshProgression=function() end}
+	local LOAD_RETRY_DELAY,TURN_WAIT=0,30
 	local task={wait=function() error("Unexpected recovery retry") end}
 	local function trace(message: any): string return tostring(message) end
 	local Config={Network={ShopBurst=5,ShopPerSecond=2}}
@@ -123,6 +124,8 @@ do
 	check(#received==0,"Hydration waits for a listening client")
 	onShop(player,{action="GetProfile"});check(statePacket()~=nil,"Late client handshake receives saved arsenal")
 	table.clear(received);player.Parent=nil;loaded=false;hydrate(player)
+	check(not loaded and not unloaded and #received==0,"Who left before their turn is neither loaded nor given back")
+	player.Parent=true;leavesNow=true;hydrate(player)
 	check(unloaded and #received==0,"Departed players receive no hydration messages")
 end
 print(string.format("Review regressions: %d checks passed",checks))

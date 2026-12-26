@@ -230,7 +230,7 @@ do
 	local defeatedEnd = assert(string.find(world, "\nlocal function onPlayerAdded(", defeatedAt, true))
 	local sessions = { [A] = session(A), [B] = session(B), [C] = session(C) }
 	for _, s in sessions do
-		(s :: any).Bosses = {}
+		(s :: any).Bosses, (s :: any).Unpaid = {}, {}
 	end
 	local paid: { [number]: number } = {}
 	local ledger = DamageShare.new()
@@ -256,6 +256,13 @@ do
 	check("a fighter with a fifth earns the boss Essence", paid[B] == 900)
 	check("a participant with no damage is recorded uncredited and keeps the defeat", paid[C] == 0 and sessions[C].Bosses.Wu == true)
 	check("the fight ends", fights.gate == nil)
+	check("only the one who earned nothing still has it to earn", (sessions[C] :: any).Unpaid.Wu == true and next((sessions[A] :: any).Unpaid) == nil and next((sessions[B] :: any).Unpaid) == nil)
+	-- The same three again, and now C does the work: C's mark goes, and a win without it leaves an old paid one paid.
+	ledger:clear()
+	ledger:record("Hit", C, 100, true)
+	fights.gate = { Gate = { Boss = "Wu" }, BossId = "Wu", BossEntity = -9, Participants = { [A] = true, [C] = true }, StartedAt = 0 }
+	onBossDefeated("Wu", -9)
+	check("a later win of their own settles it; who was paid before stays paid", next((sessions[C] :: any).Unpaid) == nil and paid[C] == 900 and next((sessions[A] :: any).Unpaid) == nil)
 end
 
 -- C-01: once each write lands, the earner alone gets a BossPaid cue with what it paid; an unpaid victory sends none.
@@ -263,7 +270,7 @@ do
 	local first = assert(string.find(world, "local function endFight(", 1, true))
 	local after = assert(string.find(world, "\nlocal function startFight(", first, true))
 	local sessions = { [A] = session(A), [B] = session(B), [C] = session(C) }
-	for _, s in sessions do (s :: any).Bosses = {} end
+	for _, s in sessions do (s :: any).Bosses, (s :: any).Unpaid = {}, {} end
 	local results: { [number]: any } = {
 		[A] = { true, nil, { essence = 900, materials = { SpiritIronOre = 8, CrimsonFireGem = 1 }, owed = false } },
 		[B] = { true, nil, { essence = 900, materials = { StarfallShard = 4 }, owed = true } },

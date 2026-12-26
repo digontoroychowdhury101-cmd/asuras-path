@@ -416,7 +416,7 @@ chunks.append(r'''
   setLake("Dormant")
   for _,id in ids do
    local o=World.FogGates[World.Bosses.GrandmasterShen.FogGate].Outside;local e=actor(id,o.X,o.Y,o.Z)
-   sessions[id]={UserId=id,Player=e.Model,Bosses={},Fight=nil}
+   sessions[id]={UserId=id,Player=e.Model,Bosses={},Unpaid={},Fight=nil}
   end
  end
  return {Setup=setup,Enter=traverseGate,Update=updateGates,End=endFight,Sessions=sessions,Sealed=sealed,Awards=awards,Lake=lake,

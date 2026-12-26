@@ -390,7 +390,7 @@ local function seal(w: any, roles: { [any]: string })
 	for player, role in roles do
 		local id = player.UserId
 		participants[id] = true
-		w.sessions[id] = { UserId = id, Player = player, Bosses = {}, Fight = gateId, Leaving = false, Processing = false }
+		w.sessions[id] = { UserId = id, Player = player, Bosses = {}, Unpaid = {}, Fight = gateId, Leaving = false, Processing = false }
 		w.entities[id] = if role == "gone" then nil else fighter(if role == "ko" then "KO" else "Idle", role == "respawning")
 	end
 	w.fights[gateId] = { BossId = BOSS, Gate = gate, Participants = participants, BossEntity = -9 }

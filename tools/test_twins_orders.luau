@@ -230,7 +230,7 @@ local function player(id: number, flagged: boolean, position)
 	local attributes = {}
 	local p = { UserId = id, Parent = true, SetAttribute = function(_, k, v) attributes[k] = v end, GetAttribute = function(_, k) return attributes[k] end }
 	e.Player = p
-	sessions[id] = { UserId = id, Player = p, Bosses = if flagged then { GrandmasterShen = true } else {}, Fight = nil }
+	sessions[id] = { UserId = id, Player = p, Bosses = if flagged then { GrandmasterShen = true } else {}, Unpaid = {}, Fight = nil }
 	return e
 end
 local function setup(players: { [number]: boolean })

@@ -179,7 +179,7 @@ local function trial()
 	for k, v in api do w[k] = v end
 	function w.join(id, at, felled)
 		w.entities[id] = { Root = { Position = Vector3.new(at.X, at.Y, at.Z) }, Fighter = { State = "Idle" }, Respawning = false, Humanoid = { Health = 100 } }
-		w.sessions[id] = { UserId = id, Player = { UserId = id, SetAttribute = function() end }, Bosses = { GrandmasterShen = true, VenerableBaize = felled or nil } }
+		w.sessions[id] = { UserId = id, Player = { UserId = id, SetAttribute = function() end }, Bosses = { GrandmasterShen = true, VenerableBaize = felled or nil }, Unpaid = {} }
 	end
 	function w.at(id) return w.entities[id].Root.Position end
 	function w.go(id, x, z) w.entities[id].Root.Position = Vector3.new(x, court.Floor + 4, z); w.tick() end
@@ -233,6 +233,15 @@ do -- alone: in, walk in, die, come back, win, stay, leave
 	w.go(1, mark.X, mark.Z)
 	check("the winner leaves by the same key", (w.back(1)) and not atMark(w.at(1)))
 	check("and may not go in alone again", select(2, w.press(1, gate)) == "BossFelled")
+	-- Won with under a tenth of the damage: the reward is still to be earned, so the way back is open, alone, until it is paid.
+	w.sessions[1].Unpaid.VenerableBaize = true
+	w.go(1, gate.Outside.X, gate.Outside.Z); w.entities[1].Root.Position = Vector3.new(gate.Outside.X, gate.Outside.Y, gate.Outside.Z); w.tick()
+	check("an unpaid win: he is set out again as they come near", w.preview)
+	check("an unpaid win: the key takes them in alone", (w.press(1, gate)) and atMark(w.at(1)))
+	w.tick(); w.go(1, X, Z + arena.Size.Z / 2 - 4)
+	check("an unpaid win: the fight starts", w.fights[gate.Id] ~= nil and w.sessions[1].Fight == gate.Id)
+	w.endFight(gate.Id, true)
+	check("paid now: the mark is gone and the way in is shut again", next(w.sessions[1].Unpaid) == nil and w.sessions[1].Bosses.VenerableBaize == true)
 end
 do -- together, and what can go wrong on the way
 	local w = trial()

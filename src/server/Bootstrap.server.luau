@@ -58,6 +58,7 @@ type Bucket = Protocol.Bucket
 local SHUTDOWN_BUDGET = 25
 local FLUSH_BUDGET = 8
 local LOAD_RETRY_DELAY = 2
+local TURN_WAIT = 30 -- seconds a joining player waits, at most, for their own last leave on this server to finish
 local ALTAR_GROUND_WAIT = 20 -- seconds a joining player waits, at most, for the overworld altars' ground
 
 local connections: { RBXScriptConnection } = {}
@@ -65,7 +66,7 @@ local characterConnections: { [Player]: RBXScriptConnection } = {}
 local disconnectors: { () -> () } = {}
 local shopBudgets: { [number]: Bucket } = {}
 local shopBusy: { [number]: boolean } = {}
-local loading: { [number]: boolean } = {}
+local loading: { [Player]: boolean } = {}
 local started: { [string]: boolean } = {}
 local shuttingDown = false
 local bootLoads: (() -> ())? = nil -- GROUND_FIRST: set while the server starts and records are already being read (EarlyLoad)
@@ -154,52 +155,56 @@ end
 -- while the player was away, then admits their character to the world.
 local function hydrate(player: Player)
 	local userId = player.UserId
-	if loading[userId] or shuttingDown then
+	if loading[player] or shuttingDown then
 		return
 	end
-	loading[userId] = true
-	if GROUND_FIRST then Characters.Await(userId, true) end
-	local loaded, problem = pcall(Persistence.Load, userId)
-	if not loaded then
-		loading[userId] = nil
-		if shuttingDown and problem == "Server is closing" then return end
-		warn("[Asura] Profile load refused for " .. userId .. ": " .. tostring(problem))
-		if player.Parent and not shuttingDown then
-			player:Kick("Your warrior's record could not be safely loaded. Please rejoin shortly.")
+	loading[player] = true
+	Characters.Await(userId, true) -- no body from the record of an old visit that is still being given back
+	local profile: any = nil
+	local refusal: string? = "Your warrior's record could not be safely loaded. Please rejoin shortly."
+	local mine = Persistence.InTurn(userId, TURN_WAIT, function()
+		if not player.Parent then return end -- left while waiting: nothing has been loaded for them
+		local loaded, problem = pcall(Persistence.Load, userId)
+		if not loaded then
+			if not shuttingDown then warn("[Asura] Profile load refused for " .. userId .. ": " .. tostring(problem)) end
+			return
 		end
-		return
-	end
-	if not player.Parent then
-		loading[userId] = nil
-		Persistence.Unload(userId)
-		return
-	end
-	local profile = Persistence.Get(userId)
-	if not profile or type(profile.souls) ~= "table" then
-		loading[userId] = nil
-		warn("[Asura] Profile for " .. userId .. " has no Souls record")
-		Persistence.Unload(userId)
-		player:Kick("Your warrior's record is incomplete. Please rejoin.")
-		return
-	end
-	-- Ranked inbox: a result committed elsewhere is applied exactly once before play resumes.
-	local recovered = false
-	for _ = 1, 3 do
-		local ok, result = pcall(Colosseum.Recover, userId)
-		recovered = ok and result
-		if not ok then
-			warn("[Asura] Ranked recovery failed for " .. userId .. ": " .. tostring(result))
+		if not player.Parent then
+			Persistence.Unload(userId)
+			return
 		end
-		if recovered or not player.Parent or shuttingDown then
-			break
+		local record = Persistence.Get(userId)
+		if not record or type(record.souls) ~= "table" then
+			warn("[Asura] Profile for " .. userId .. " has no Souls record")
+			Persistence.Unload(userId)
+			refusal = "Your warrior's record is incomplete. Please rejoin."
+			return
 		end
-		task.wait(LOAD_RETRY_DELAY)
-	end
-	if not recovered then
-		warn("[Asura] Ranked recovery deferred for " .. userId .. "; it retries at the next queue entry")
-	end
-	loading[userId] = nil
+		-- Ranked inbox: a result committed elsewhere is applied exactly once before play resumes.
+		local recovered = false
+		for _ = 1, 3 do
+			local ok, result = pcall(Colosseum.Recover, userId)
+			recovered = ok and result
+			if not ok then
+				warn("[Asura] Ranked recovery failed for " .. userId .. ": " .. tostring(result))
+			end
+			if recovered or not player.Parent or shuttingDown then
+				break
+			end
+			task.wait(LOAD_RETRY_DELAY)
+		end
+		if not recovered then
+			warn("[Asura] Ranked recovery deferred for " .. userId .. "; it retries at the next queue entry")
+		end
+		profile, refusal = record, nil
+	end)
+	loading[player] = nil
 	if not player.Parent or shuttingDown then
+		return
+	end
+	if refusal then
+		if not mine then warn("[Asura] The last leave of " .. userId .. " did not finish in time") end
+		player:Kick(refusal)
 		return
 	end
 	-- The overworld builds after the server is ready, so on a young server a returning warrior's altar may still be
@@ -211,14 +216,14 @@ local function hydrate(player: Player)
 		while player.Parent and not shuttingDown and not OverworldWorld.AskAltar(userId, if type(world) == "table" then world.activeAltar else nil) do
 			task.wait(0.1)
 		end
-		if player.Parent then Characters.Await(userId, false) end -- a record left early may already be loading again for the same player
 	elseif OverworldWorld and OverworldWorld.WaitSpawnGround then
 		local world = profile.souls.world
 		OverworldWorld.WaitSpawnGround(if type(world) == "table" then world.activeAltar else nil, ALTAR_GROUND_WAIT)
 	end
 	if not player.Parent or shuttingDown then
-		return
+		return -- still awaited: the same player may already be loading again
 	end
+	Characters.Await(userId, false)
 	Characters.RefreshRoster()
 	syncProfile(player)
 end
@@ -230,15 +235,20 @@ local function release(player: Player)
 		connection:Disconnect()
 		characterConnections[player] = nil
 	end
-	Colosseum.Disconnect(userId)
-	WorldService.Flush(userId, FLUSH_BUDGET)
-	local ok, problem = Persistence.Unload(userId)
-	if not ok and problem then
-		warn("[Asura] Release for " .. userId .. ": " .. tostring(problem))
+	-- All of it in one turn, joined before anything here can wait. Whatever breaks on the way, the record is given back.
+	local function giveBack()
+		local left, why = pcall(Colosseum.Disconnect, userId)
+		if not left then warn("[Asura] Colosseum leave for " .. userId .. ": " .. tostring(why)) end
+		local flushed, fault = pcall(WorldService.Flush, userId, FLUSH_BUDGET, player)
+		if not flushed then warn("[Asura] Last save for " .. userId .. ": " .. tostring(fault)) end
+		local ok, problem = Persistence.Unload(userId)
+		if not ok and problem then
+			warn("[Asura] Release for " .. userId .. ": " .. tostring(problem))
+		end
 	end
+	if not Persistence.InTurn(userId, TURN_WAIT, giveBack) then giveBack() end
 	shopBudgets[userId] = nil
 	shopBusy[userId] = nil
-	loading[userId] = nil
 end
 
 -- Death and respawn: penalties live in WorldService and timing in CharacterService; the

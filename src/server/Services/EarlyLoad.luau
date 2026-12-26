@@ -8,13 +8,15 @@
 --      finish()
 local EarlyLoad = {}
 
+local TURN_WAIT = 30 -- seconds a record waits for the one before it (PersistenceService.InTurn)
+
 function EarlyLoad.start(Players: any, Persistence: any, loaded: (userId: number, profile: any) -> ()): () -> ()
 	local asked: { [number]: any } = {} -- user id -> the Player whose record was asked for
 	local function read(player: any)
 		local userId = player.UserId
 		if asked[userId] == player then return end
 		asked[userId] = player
-		task.spawn(function()
+		task.spawn(Persistence.InTurn, userId, TURN_WAIT, function()
 			local ok, profile = pcall(Persistence.Load, userId)
 			if not ok then
 				return -- hydrate asks again, and tells the player if it is refused a second time
@@ -33,9 +35,9 @@ function EarlyLoad.start(Players: any, Persistence: any, loaded: (userId: number
 	return function()
 		joined:Disconnect()
 		for userId in asked do
-			if Players:GetPlayerByUserId(userId) == nil then
-				task.spawn(Persistence.Unload, userId)
-			end
+			task.spawn(Persistence.InTurn, userId, TURN_WAIT, function()
+				if Players:GetPlayerByUserId(userId) == nil then Persistence.Unload(userId) end
+			end)
 		end
 	end
 end

@@ -41,7 +41,8 @@ type Altar = World.Altar
 type FogGate = World.FogGate
 type Souls = ProfileStore.Souls
 
-type Commit = { Label: string, Run: (engine: any) -> (boolean, string?), OnFailure: (() -> ())? }
+-- Keep: a write that must not be lost and may be made twice; it is tried again until the store answers (processQueue)
+type Commit = { Label: string, Run: (engine: any) -> (boolean, string?), OnFailure: (() -> ())?, Keep: boolean? }
 
 type Session = {
 	UserId: number,
@@ -56,6 +57,7 @@ type Session = {
 	ActiveAltar: string,
 	Altars: { [string]: boolean },
 	Bosses: { [string]: boolean },
+	Unpaid: { [string]: boolean }, -- felled with under a tenth of the damage: the road is open, the reward still to be earned (settled)
 	Minibosses: { [string]: boolean },
 	Discoveries: { [string]: boolean },
 	Region: string?,
@@ -65,9 +67,12 @@ type Session = {
 	Leaving: boolean,
 	Queue: { Commit },
 	Processing: boolean,
+	Hurry: boolean?, -- a flush is waiting for the queue: no long pauses
 	LastFlush: number,
 	Life: number,
 	DeathLife: number,
+	Over: boolean?, -- the last flush of the visit has ended
+	Fallen: { Region: string, At: Vector3, Unbanked: number }?, -- a death whose record is not being written yet (onPlayerDeath)
 	Hearth: { From: Vector3, Last: Vector3, Begun: boolean, Since: number? }?, -- M5-02: live only, never saved
 	Faults: { [string]: string }?, -- the last fault reported for each step of the once-a-second pass (guarded)
 	FlashbackSince: number?, -- the Abbot's flashback: when the player began standing in it; live only
@@ -97,6 +102,7 @@ local FLUSH_INTERVAL = 20
 local MAX_SAFE_INTEGER = 9007199254740991
 local GATE_INTERVAL = 6 -- ticks (10 Hz)
 local BUSY_RETRIES = 3 -- ProfileStore.Transaction itself waits up to 10 s for a busy profile
+local KEEP_PAUSE = 30 -- seconds, the longest pause before a kept write is tried again
 local POTENCY_STEP = 0.04
 -- Static level geometry joins WorldGeometry; CameraProbe collides with nothing else, so client
 -- camera spherecasts cast as CameraProbe see walls and floors but never characters or effects.
@@ -177,10 +183,11 @@ end
 
 local function session(userId: number): Session?
 	local existing = sessions[userId]
-	if existing then
-		return existing
-	end
 	local player = Players:GetPlayerByUserId(userId)
+	if existing then
+		if not player or existing.Player == player then return existing end
+		if existing.Processing and not existing.Over then return nil end -- the same player has come back while their last visit is still being saved
+	end
 	local record = souls(userId)
 	if not player or not record then
 		return nil
@@ -198,6 +205,7 @@ local function session(userId: number): Session?
 		ActiveAltar = record.world.activeAltar,
 		Altars = table.clone(record.world.altars),
 		Bosses = table.clone(record.world.bosses),
+		Unpaid = table.clone((record.world :: any).unpaidBosses or {}),
 		Minibosses = table.clone(record.world.minibosses or {}),
 		Discoveries = table.clone(record.world.discoveries or {}),
 		Region = nil,
@@ -316,18 +324,31 @@ local function processQueue(s: Session)
 		while #s.Queue > 0 do
 			local commit = table.remove(s.Queue, 1) :: Commit
 			local ok, err, thrown = false, "Profile is busy", false
-			for _ = 1, BUSY_RETRIES do
-				local ran, result, problem = pcall(function()
-					return commit.Run(engine())
-				end)
-				-- A commit that throws may have written before it threw, so it is not rolled back (that could pay twice);
-				-- the thread lives on for the commits behind it.
-				ok, err = (if ran then result else false), (if ran then problem else tostring(result))
-				thrown = not ran
-				if ok or thrown or err ~= "Profile is busy" then
+			local pause = 2
+			while true do
+				for _ = 1, BUSY_RETRIES do
+					local ran, result, problem = pcall(function()
+						return commit.Run(engine())
+					end)
+					-- A commit that throws may have written before it threw, so it is not rolled back (that could pay twice);
+					-- the thread lives on for the commits behind it.
+					ok, err = (if ran then result else false), (if ran then problem else tostring(result))
+					thrown = not ran
+					if ok or thrown or err ~= "Profile is busy" then
+						break
+					end
+					task.wait(0.25)
+				end
+				-- A kept write waits at the head, so everything is still written in the order it happened. Only a store that does not
+				-- answer is asked again: what it refuses for good must not hold up the writes behind it.
+				if ok or thrown or not commit.Keep or not (err == "Profile is busy" or string.find(tostring(err), ProfileStore.NoAnswer, 1, true) == 1) then
 					break
 				end
-				task.wait(0.25)
+				if pause == 2 then warn(string.format("[WorldService] %s for %d waits for the store: %s", commit.Label, s.UserId, tostring(err))) end
+				local again = os.clock() + pause
+				repeat task.wait(0.25) until s.Hurry or os.clock() >= again
+				pause = math.min(pause * 2, KEEP_PAUSE)
+				if sessions[s.UserId] ~= s then break end -- they have left, and their last flush is over
 			end
 			if not ok then
 				if commit.OnFailure and not thrown then
@@ -340,14 +361,14 @@ local function processQueue(s: Session)
 		s.Processing = false
 		if not s.Leaving and s.Player.Parent then
 			publish(s)
-		elseif sessions[s.UserId] == s and not flushPending(s) then
+		elseif sessions[s.UserId] == s and (s.Over or not flushPending(s)) then
 			sessions[s.UserId] = nil
 		end
 	end)
 end
 
-local function enqueue(s: Session, label: string, run: (engine: any) -> (boolean, string?), onFailure: (() -> ())?)
-	table.insert(s.Queue, { Label = label, Run = run, OnFailure = onFailure })
+local function enqueue(s: Session, label: string, run: (engine: any) -> (boolean, string?), onFailure: (() -> ())?, keep: boolean?)
+	table.insert(s.Queue, { Label = label, Run = run, OnFailure = onFailure, Keep = keep })
 	processQueue(s)
 end
 
@@ -508,8 +529,9 @@ local function sweepSessions(clock: number)
 	end
 end
 
--- Blocking flush used on leave/shutdown before the profile lease is released.
-function WorldService.Flush(userId: number, timeout: number?)
+-- Blocking flush used on leave/shutdown before the profile lease is released, and before a talk (DialogueActions). `leaver`: only the
+-- leave's own flush ends their session; a talk's short one ending first would drop what is still waiting for the store.
+function WorldService.Flush(userId: number, timeout: number?, leaver: Player?)
 	local s = sessions[userId]
 	if not s then
 		return
@@ -517,11 +539,14 @@ function WorldService.Flush(userId: number, timeout: number?)
 	flush(s)
 	local deadline = os.clock() + (timeout or 8)
 	while (s.Processing or flushPending(s)) and os.clock() < deadline do
+		s.Hurry = true -- each time round: another flush of the same player may just have ended
 		task.wait(0.05)
 		if not s.Processing and flushPending(s) and os.clock() < deadline then flush(s) end
 	end
-	if s.Leaving and sessions[userId] == s then
-		sessions[userId] = nil
+	s.Hurry = nil
+	if leaver and s.Player == leaver then
+		s.Over = true -- our own PlayerRemoving may still come and add something late: nobody waits for that any more
+		if s.Leaving and sessions[userId] == s then sessions[userId] = nil end
 	end
 end
 
@@ -535,6 +560,7 @@ function WorldService.FlushAll(timeout: number?)
 		for _, s in sessions do
 			if not s.Processing and flushPending(s) then flush(s) end
 			if s.Processing or flushPending(s) then
+				s.Hurry = true
 				busy = true
 			end
 		end
@@ -809,7 +835,7 @@ recoverStain = function(s: Session): (boolean, string)
 			Characters.Cue("EssenceRecovered", s.UserId, { amount = amount })
 		end
 		return ok, err
-	end)
+	end, nil, true) -- kept: the store pays a bloodstain by its number, once
 	return true, "Recovered"
 end
 
@@ -826,8 +852,19 @@ local function onPlayerDeath(s: Session)
 	s.Unbanked = 0
 	-- The previous bloodstain is forfeit the moment a new death occurs.
 	destroyStain(s)
-	enqueue(s, "RecordDeath", function(store: any): (boolean, string?)
-		local ok, err, dropped = store:RecordDeath(s.UserId, region, lost.X, lost.Y, lost.Z, unbanked)
+	-- The last death may still wait behind a kept write: then the two are one, where they fell last. A bloodstain nobody has seen is not forfeit.
+	local waiting = s.Fallen
+	if waiting then
+		waiting.Region, waiting.At, waiting.Unbanked = region, lost, math.min(MAX_SAFE_INTEGER, waiting.Unbanked + unbanked)
+	end
+	local fallen = waiting or { Region = region, At = lost, Unbanked = unbanked }
+	s.Fallen = fallen
+	-- Not kept: a second one would find the purse empty and put nothing in the place of the first one's bloodstain.
+	local function writeDeath(store: any): (boolean, string?)
+		local till = os.clock() + 30 -- while the record is busy a next fall still joins this one
+		while store.busy[s.UserId] and os.clock() < till do task.wait(0.05) end
+		if s.Fallen == fallen then s.Fallen = nil end
+		local ok, err, dropped = store:RecordDeath(s.UserId, fallen.Region, fallen.At.X, fallen.At.Y, fallen.At.Z, fallen.Unbanked)
 		if ok then
 			local record = souls(s.UserId)
 			local stain = record and record.world.bloodstain
@@ -837,7 +874,8 @@ local function onPlayerDeath(s: Session)
 			Characters.Cue("EssenceLost", s.UserId, { amount = dropped })
 		end
 		return ok, err
-	end)
+	end
+	if not waiting then enqueue(s, "RecordDeath", writeDeath) end
 	local altar = World.Altars[s.ActiveAltar] or World.startingAltar()
 	local wake = toCFrame(altar.Spawn).Position
 	if PreStream.Ground then PreStream.Ground(s.UserId, wake) end
@@ -921,7 +959,7 @@ local function restAt(s: Session, altar: Altar): (boolean, string)
 	flush(s)
 	enqueue(s, "ActivateAltar", function(store: any): (boolean, string?)
 		return store:ActivateAltar(s.UserId, altar.Id, true, true)
-	end)
+	end, nil, true) -- kept: lighting it twice changes nothing
 	return true, "Rest"
 end
 
@@ -1099,18 +1137,24 @@ local function courtReady(gate: FogGate): boolean
 	return not gate.Court or BossArenas.ready(gate.Boss)
 end
 
+-- A win closes the way back to its boss only once it is paid. Under a tenth of the damage it opens the road onward (admits), but the reward
+-- is still to be earned: until then this player counts as someone who has yet to fell him.
+local function settled(s: Session, bossId: string): boolean
+	return s.Bosses[bossId] == true and not s.Unpaid[bossId]
+end
+
 -- Expansion R-04 (O-D11): a court's victor (the court boss's flag already set) may re-enter only while helping a friend's
 -- fight. "Helping" is the fight's own roster: a victor goes in only beside at least one player who has not yet felled
 -- the boss, may enter the court and is ready to fight. The Twins stay down for a victor alone (D11).
 -- Anselm's lake (Summons) keeps the same rule: the friend takes the relic, and the victor may stand in the fight beside them.
 local function victorOf(s: Session, gate: FogGate): boolean
-	return (gate.Court == true or gate.Summons == true) and s.Bosses[gate.Boss] == true
+	return (gate.Court == true or gate.Summons == true) and settled(s, gate.Boss)
 end
 
 local function readyToFight(userId: number, s: Session, gate: FogGate): boolean
 	local e = Characters.GetEntity(userId)
 	return e ~= nil and e.Fighter.State ~= "KO" and not e.Respawning and not s.Fight and not Characters.IsInDuel(userId)
-		and not s.Bosses[gate.Boss] and admits(s, gate)
+		and not settled(s, gate.Boss) and admits(s, gate)
 end
 
 -- Whether a friend (not a victor) is ready to fight beside `userId`, standing in the court's forecourt or its fight box.
@@ -1172,7 +1216,7 @@ local function grantBeads(s: Session): boolean
 		local ok, err = store:UnlockSpell(s.UserId, RELIC_SPELL)
 		if ok then Characters.RefreshProgression(s.UserId) end
 		return ok, err
-	end)
+	end, nil, true) -- kept: learning it twice changes nothing
 	return true
 end
 
@@ -1186,7 +1230,7 @@ local function takeRelic(userId: number, prompt: ProximityPrompt): (boolean, str
 	if not relicPrompts[prompt] or not prompt.Enabled or not prompt:IsDescendantOf(Workspace) then return false, "Unavailable" end
 	local anchor = prompt.Parent
 	if not (anchor and anchor:IsA("BasePart")) or (e.Root.Position - anchor.Position).Magnitude > LAKE_RELIC_DISTANCE + 2 then return false, "TooFar" end
-	if s.Bosses[gate.Boss] then
+	if settled(s, gate.Boss) then
 		if grantBeads(s) then return true, "BeadsTaken" end
 		return false, "BossFelled"
 	end
@@ -1223,7 +1267,7 @@ local function tickLake()
 	local gate = lakeGate()
 	for userId in lake.Summoners do
 		local s = sessions[userId]
-		if not s or (gate and s.Bosses[gate.Boss]) then lake.Summoners[userId] = nil end
+		if not s or (gate and settled(s, gate.Boss)) then lake.Summoners[userId] = nil end
 	end
 	if next(lake.Summoners) == nil then
 		local after = LakeRules.step(lake.State, "Abandoned", 0)
@@ -1285,10 +1329,15 @@ local function endFight(gateId: string, victory: boolean, wipe: boolean?)
 			if victory then
 				-- Whoever fought on the lake without the relic has helped: paid once, but it is not their win.
 				local helped = keys ~= nil and not keys[userId] and not s.Bosses[fight.BossId]
-				if helped then s.Player:SetAttribute("AsuraResult", "LakeHelped") else s.Bosses[fight.BossId] = true end
+				local credited = not fight.Credited or fight.Credited[userId] == true
+				if helped then
+					s.Player:SetAttribute("AsuraResult", "LakeHelped")
+				else
+					if credited then s.Unpaid[fight.BossId] = nil elseif not s.Bosses[fight.BossId] then s.Unpaid[fight.BossId] = true end
+					s.Bosses[fight.BossId] = true
+				end
 				publish(s)
 				flush(s)
-				local credited = not fight.Credited or fight.Credited[userId] == true
 				enqueue(s, "BossDefeat", function(store: any): (boolean, string?)
 					local ok, err, paid = store:RecordBossDefeat(userId, fight.BossId, boss.Essence, credited, helped)
 					-- Expansion C-01: once the write lands, the earner alone hears what it paid (BossHud's reward line). A victory
@@ -1298,7 +1347,7 @@ local function endFight(gateId: string, victory: boolean, wipe: boolean?)
 							paid = { essence = paid.essence, materials = materialList(paid.materials), owed = paid.owed == true } })
 					end
 					return ok, err
-				end)
+				end, nil, true) -- kept: a win already on record pays nothing again
 				if hasTelemetry then Telemetry.bossWon(s.Player, fight.BossId) end
 			end
 		end
@@ -1332,7 +1381,7 @@ local function startFight(gate: FogGate, entrants: { number })
 		local e = Characters.GetEntity(userId)
 		if not participants[userId] and e and e.Fighter.State ~= "KO" and not e.Respawning and not Characters.IsInDuel(userId)
 			and position and (inBounds(if gate.Summons then gate.Trigger else boss.Arena, position) or (gate.Muster ~= nil and inBounds(gate.Muster, position)))
-			and (not s.Bosses[boss.Id] or victorOf(s, gate)) and not s.Fight and admits(s, gate)
+			and (not settled(s, boss.Id) or victorOf(s, gate)) and not s.Fight and admits(s, gate)
 			and not (gate.Away and FarGate.moving(userId)) then
 			participants[userId] = true
 			table.insert(list, userId)
@@ -1346,7 +1395,7 @@ local function startFight(gate: FogGate, entrants: { number })
 		if not held then
 			for _, userId in list do
 				local s = sessions[userId]
-				if s and not s.Bosses[gate.Boss] and s.LakeTold ~= lake.Since then
+				if s and not settled(s, gate.Boss) and s.LakeTold ~= lake.Since then
 					s.LakeTold = lake.Since
 					s.Player:SetAttribute("AsuraResult", "!RelicFirst")
 				end
@@ -1441,12 +1490,12 @@ local function stepIn(userId: number, gate: FogGate): (boolean, string)
 	if FarGate.moving(userId) or not at then return false, "Moving" end
 	if (at - door).Magnitude > 28 then return false, "TooFar" end
 	if not admits(s, gate) or not courtReady(gate) then return false, "Unavailable" end
-	local group, victors, fresh = { userId }, {}, not s.Bosses[gate.Boss]
+	local group, victors, fresh = { userId }, {}, not settled(s, gate.Boss)
 	for otherId, other in sessions do
 		local p = entityPosition(otherId)
 		if otherId == userId or not p or not farDeps.Able(otherId) or not admits(other, gate) then continue end
 		local here = (p - door).Magnitude <= 28
-		if other.Bosses[gate.Boss] then
+		if settled(other, gate.Boss) then
 			if here then table.insert(victors, otherId) end
 		elseif here then
 			fresh = true
@@ -1484,7 +1533,7 @@ local function tendFar(gate: FogGate, floor: number, fighting: boolean)
 		if inside and p.Y < floor - FarGate.Sink and not FarGate.moving(userId) then
 			Characters.Teleport(userId, toCFrame(gate.Threshold)) -- off the edge of the ice
 		end
-		local coming = not s.Bosses[gate.Boss] and admits(s, gate)
+		local coming = not settled(s, gate.Boss) and admits(s, gate)
 		local near = coming and not inside and (p - door).Magnitude <= FarGate.Near
 		if FarGate.approach(gate.Id, userId, near, now) then PreStream.start(s.Player, nil, toCFrame(gate.Threshold).Position) end
 		if near or (coming and inside) then awaited = true end
@@ -1501,7 +1550,7 @@ local function traverseGate(userId: number, gate: FogGate): (boolean, string)
 	if s.Fight or Characters.IsInDuel(userId) then return false, "InBossFight" end
 	if gate.Away then return stepIn(userId, gate) end
 	if victorOf(s, gate) and friendWaiting(userId, gate) then return helpFriend(userId, gate) end -- R-04
-	if s.Bosses[gate.Boss] then return false, "BossFelled" end
+	if settled(s, gate.Boss) then return false, "BossFelled" end
 	if fights[gate.Id] then return false, "ArenaOccupied" end
 	if (e.Root.Position - toCFrame(gate.Placement).Position).Magnitude > 28 then return false, "TooFar" end
 	-- A court's gate stays shut to a player without its Requires boss, and to everyone until the court is ready
@@ -1557,7 +1606,7 @@ local function updateGates()
 			local entrants: { number } = {}
 			for userId, s in sessions do
 				local e = Characters.GetEntity(userId)
-				if e and e.Fighter.State ~= "KO" and not e.Respawning and (not s.Bosses[boss.Id] or victorOf(s, gate)) and not s.Fight and not Characters.IsInDuel(userId)
+				if e and e.Fighter.State ~= "KO" and not e.Respawning and (not settled(s, boss.Id) or victorOf(s, gate)) and not s.Fight and not Characters.IsInDuel(userId)
 					and wasArmed[userId] and inBounds(gate.Trigger, e.Root.Position) and admits(s, gate) then
 					table.insert(entrants, userId)
 				end
@@ -1565,7 +1614,7 @@ local function updateGates()
 			if gate.Away then
 				-- Winners may stand inside for as long as they like: only someone who has yet to fell the boss starts it again.
 				local fresh = false
-				for _, userId in entrants do fresh = fresh or not sessions[userId].Bosses[boss.Id] end
+				for _, userId in entrants do fresh = fresh or not settled(sessions[userId], boss.Id) end
 				if not fresh or FarGate.resting(gateId, os.clock()) then entrants = {} end
 			end
 			if #entrants > 0 and courtReady(gate) then

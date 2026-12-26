@@ -54,7 +54,7 @@ do
 		GetPlayerByUserId = function(_, id) return here[id] end }
 	local loads, unloads, told = {}, {}, {}
 	local Persistence = { Load = function(id) loads[id] = (loads[id] or 0) + 1; task.wait(1); if id == 4 then error("refused", 0) end; return { id = id } end,
-		Unload = function(id) table.insert(unloads, id) end }
+		Unload = function(id) table.insert(unloads, id) end, InTurn = function(_, _, work) work(); return true end }
 	local EarlyLoad = run(read("src/server/Services/EarlyLoad.luau"), "EarlyLoad", { task = task })
 	here[1] = { UserId = 1 }
 	local finish = EarlyLoad.start(Players, Persistence, function(id, profile) told[id] = profile.id end)
@@ -222,7 +222,7 @@ do
 	local function hydrate(on)
 		return run("local loading, shuttingDown = {}, false\n" .. between(boot, "local function hydrate(", "\nlocal function release(") .. "\nreturn hydrate", "hydrate", {
 			GROUND_FIRST = on, ALTAR_GROUND_WAIT = 20, LOAD_RETRY_DELAY = 1, task = task, warn = print, trace = tostring, syncProfile = function() end,
-			Persistence = { Load = function() return profile end, Get = function() return profile end, Unload = function() end }, Colosseum = { Recover = function() return true end },
+			Persistence = { Load = function() return profile end, Get = function() return profile end, Unload = function() end, InTurn = function(_, _, work) work(); return true end }, Colosseum = { Recover = function() return true end },
 			Characters = { Await = function(id, w) awaited[id] = w end, RefreshRoster = function() spawned += 1 end },
 			OverworldWorld = { AskAltar = function(_, id) asked = id; return ready end, WaitSpawnGround = function() bounded += 1; return false end } })
 	end

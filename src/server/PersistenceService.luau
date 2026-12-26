@@ -44,6 +44,25 @@ function Service.Load(id)
   else error(err,0) end
  until false
 end
+-- One record is loaded or given back by one piece of work at a time, in the order asked for. Whoever rejoins while their old leave still runs
+-- waits for it: that leave would otherwise take away the record the new visit had just been handed, and nothing after it would be saved.
+-- False: the turn did not come within `seconds`, or the server is closing, and `work` has not run.
+local lines={}
+function Service.InTurn(id,seconds,work)
+ local line=lines[id] or {}
+ lines[id]=line
+ local me={}
+ table.insert(line,me)
+ local deadline=os.clock()+seconds
+ while line[1]~=me and os.clock()<deadline and not engine.closed do task.wait(0.05) end
+ local mine=line[1]==me
+ local ok,problem=true,nil
+ if mine then ok,problem=xpcall(work,debug.traceback) end
+ table.remove(line,table.find(line,me))
+ if #line==0 then lines[id]=nil end
+ if not ok then warn("[Persistence] "..id..": "..tostring(problem)) end
+ return mine
+end
 function Service.Get(id) return engine:Get(id) end
 function Service.Transaction(id,fn) return engine:Transaction(id,fn) end
 function Service.Save(id) return engine:Save(id) end
@@ -69,12 +88,17 @@ function Service.Start()
    task.wait(Config.Backend.AutosaveSeconds)
    if engine.closed then break end
    for id in engine.profiles do task.spawn(function()
+    if lines[id] then return end -- being loaded or given back: either writes it, and a failed save here would put out whoever waits to come back
+    local player=game:GetService("Players"):GetPlayerByUserId(id) -- asked before the save: only who was here then loses their session with it
+    if not player then -- a leave that could not give it back: saving would keep it taken for ever
+     Service.InTurn(id,0,function() Service.Unload(id) end)
+     return
+    end
     local ok,err=Service.Save(id)
     if not ok then
      warn("[Persistence] Autosave "..id..": "..tostring(err))
      if not Service.Get(id) then
-      local player=game:GetService("Players"):GetPlayerByUserId(id)
-      if player then player:Kick("Your fighter session expired. Please rejoin safely.") end
+      player:Kick("Your fighter session expired. Please rejoin safely.")
      end
     end
    end) end

@@ -87,6 +87,7 @@ export type Engine = typeof(setmetatable(
 		options: Options,
 		profiles: { [number]: any },
 		busy: { [number]: boolean },
+		releasing: { [number]: boolean? },
 		loading: { [number]: boolean },
 		closed: boolean,
 		operation: number,
@@ -126,6 +127,7 @@ local function jsonBound(value: any): number
 	return bytes
 end
 Store.JsonByteUpperBound = jsonBound
+Store.NoAnswer = "The record store did not answer: " -- how a write's error begins when the store failed, not the write itself
 
 local OVER_BUDGET = "Profile byte budget exceeded; archival required"
 local function bounded(record: any): any
@@ -501,7 +503,10 @@ function Store.MigrateSouls(raw: any, startingAltar: string?): Souls
 	end
 	local migratedArsenal = Arsenal.migrate(if type(raw)=="table" then raw.inventory else nil)
 	for key,value in migratedArsenal do (souls.inventory :: any)[key]=value end
-	for bossId in souls.world.bosses do Arsenal.award(souls.inventory,bossId) end
+	for bossId in souls.world.bosses do
+		-- A win under a tenth of the damage has not earned its remembrance yet; who already holds one keeps it (Arsenal.migrate).
+		if not (souls.world :: any).unpaidBosses[bossId] then Arsenal.award(souls.inventory,bossId) end
+	end
 	assert(Store.ValidateSouls(souls))
 	return souls
 end
@@ -537,6 +542,7 @@ function Store.new(dataStore: DataStore, schema: Schema, options: Options): Engi
 		options = options,
 		profiles = {},
 		busy = {},
+		releasing = {},
 		loading = {},
 		closed = false,
 		operation = 0,
@@ -564,8 +570,9 @@ function Store.Load(self: Engine, id: number): (any, string?)
 	if self.closed then
 		return nil, "Server is closing"
 	end
-	if self.profiles[id] then
-		return self:Get(id), nil
+	local held = if self.releasing[id] then nil else self:Get(id) -- a record whose lease has run out is asked for again
+	if held then
+		return held, nil
 	end
 	if self.busy[id] then
 		return nil, "Profile is busy"
@@ -664,8 +671,10 @@ function Store.Transaction(self: Engine, id: number, mutate: (profile: any) -> .
 			end
 		until not self.busy[id]
 	end
+	-- Looked at before `busy`: a leave that comes late, while the next visit loads, must give up here and not wait for that visit's record.
 	local localRecord = self.profiles[id]
 	if not localRecord or not localRecord.session or localRecord.session.expires <= self.options.now() then
+		if release and not self.busy[id] then self.profiles[id] = nil end -- a lease that has run out needs no giving back
 		return false, "Profile session unavailable"
 	end
 	if self.busy[id] then
@@ -676,6 +685,7 @@ function Store.Transaction(self: Engine, id: number, mutate: (profile: any) -> .
 	local refused: string? = nil
 	local unchanged = false
 	self.busy[id] = true
+	self.releasing[id] = release
 	holders[id] = caller
 	local retryCompleted, ok, result = pcall(self.Retry, self, function()
 		return self.dataStore:UpdateAsync("Player_" .. id, function(old: any): any
@@ -726,15 +736,17 @@ function Store.Transaction(self: Engine, id: number, mutate: (profile: any) -> .
 	end)
 	holders[id] = nil
 	self.busy[id] = nil
+	self.releasing[id] = nil
 	if not retryCompleted then error(ok, 0) end
 	if refused then return false, refused end
 	if unchanged then return true, nil end
 	if not ok or not result then
-		-- Ownership refusal invalidates local access immediately. API errors leave only the last confirmed cache.
-		if ok then
+		-- Ownership refusal invalidates local access immediately. API errors leave only the last confirmed cache, and a release not
+		-- even that: it may have been written, so the next visit asks the store; if it was not, the lease runs out by itself.
+		if ok or release then
 			self.profiles[id] = nil
 		end
-		return false, if ok then "Profile ownership lost" else result
+		return false, if ok then "Profile ownership lost" else Store.NoAnswer .. result
 	end
 	self.profiles[id] = if release then nil else result
 	return true, nil
