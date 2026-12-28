@@ -27,15 +27,17 @@ def notes():
 put(R / "tools/obsidian_sync.py")
 shutil.copy2(Path(__file__).with_name("obsidian_sync.py"), R / "tools/obsidian_sync.py")
 for f in ("outputs/orchestration/VAULT_HOME.md", "outputs/orchestration/LESSONS.md", "outputs/orchestration/evidence/ratings/a.md", "docs/canon/b.md", "CLAUDE.md",
-          "outputs/concepts/vfx_reference/c.mp4", "outputs/orchestration/evidence/recipes/parry.md"):
+          "outputs/concepts/vfx_reference/c.mp4", "outputs/orchestration/evidence/recipes/parry.md",
+          "work/vfx_skill/new/KINDS.md", "work/vfx_skill/new/cards/h.jpg"):
     put(R / f)
 for f in ("src/x.luau", "tools/y.py", ".claude/worktrees/w/CLAUDE.md", ".claude/worktrees/w/docs/z.md", "outputs/orchestration/RESUME_HERE_2026-12-24.md", "outputs/concepts/d.json",
-          "outputs/other/e.md", "work/f.md", "outputs/concepts/voss/g.mp4"):
+          "outputs/other/e.md", "work/f.md", "work/vfx_skill/astra/i.md", "work/vfx_skill/new/pictures/j.png", "outputs/concepts/voss/g.mp4"):
     put(R / f)
 put(D / "mem/one.md")
 put(V / "03 - Work now/mine.md", "the creator's own note")
 good = {"00 - Home.md", "01 - Lessons/LESSONS.md", "01 - Lessons/Recipes/parry.md", "04 - Proofs and ratings/ratings/a.md", "05 - Canon and guides/canon/b.md", "09 - Project/CLAUDE.md",
-        "07 - Designs and creator words/vfx_reference/c.mp4", "02 - Memory/one.md", "03 - Work now/mine.md"}
+        "07 - Designs and creator words/vfx_reference/c.mp4", "02 - Memory/one.md", "03 - Work now/mine.md",
+        "06 - Craft skills/effects (being rebuilt)/KINDS.md", "06 - Craft skills/effects (being rebuilt)/cards/h.jpg"}
 run()
 assert notes() == good, notes() ^ good
 assert "0 copied, 0 taken out" in run(), "a second run copies nothing"

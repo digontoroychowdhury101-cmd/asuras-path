@@ -37,13 +37,27 @@ RULES = (
     (O, "03 - Work now/"),
     ("docs/", "05 - Canon and guides/"),
     (".claude/skills/", "06 - Craft skills/"),
+    ("work/vfx_skill/new/", "06 - Craft skills/effects (being rebuilt)/"),    # out again when it moves into .claude/skills
+    ("work/vfx_skill/CLIPS.md", "06 - Craft skills/effects (being rebuilt)/study/CLIPS.md"),
+    ("work/vfx_skill/WATCHED.md", "06 - Craft skills/effects (being rebuilt)/study/WATCHED.md"),
+    ("work/vfx_skill/cards/CARDS.md", "06 - Craft skills/effects (being rebuilt)/study/CARDS.md"),
+    ("work/vfx_skill/claude/", "06 - Craft skills/effects (being rebuilt)/study/Claude/"),
+    ("work/vfx_skill/astra/WATCHED.md", "06 - Craft skills/effects (being rebuilt)/study/Astra/WATCHED.md"),
+    ("work/vfx_skill/astra/DIAGNOSIS.md", "06 - Craft skills/effects (being rebuilt)/study/Astra/DIAGNOSIS.md"),
+    ("work/vfx_skill/astra/HOW_I_WATCH.md", "06 - Craft skills/effects (being rebuilt)/study/Astra/HOW_I_WATCH.md"),
+    ("work/vfx_skill/astra/ECLIPSE_COMPARED.md", "06 - Craft skills/effects (being rebuilt)/study/Astra/ECLIPSE_COMPARED.md"),
+    ("work/vfx_skill/astra/REA.md", "06 - Craft skills/effects (being rebuilt)/study/Astra/REA.md"),
+    ("work/ascetic/VERITY_RIG_NOTES.md", "07 - Designs and creator words/verity/VERITY_RIG_NOTES.md"),
+    ("work/ascetic/hyper3d/RUNS.md", "07 - Designs and creator words/verity/HYPER3D_RUNS.md"),
     ("outputs/concepts/", "07 - Designs and creator words/"),
+    ("work/CREATOR_INTERVIEW_2026-12-14.md", "07 - Designs and creator words/CREATOR_INTERVIEW_2026-12-14.md"),
     ("outputs/research/", "08 - Research/"),
     ("outputs/vesperhold/THIRD_PARTY.md", "09 - Project/THIRD_PARTY.md"),
     ("assets/CREDITS.md", "09 - Project/CREDITS.md"),
     ("assets/ASSET_IDS.md", "09 - Project/ASSET_IDS.md"),
 ) + tuple((n, "09 - Project/" + n) for n in ("PROJECT_STATE.md", "README.md", "AGENTS.md", "CLAUDE.md", "GLOSSARY.md"))
-CLIPS = ("outputs/concepts/vfx_reference/", "outputs/concepts/combat_reference/", "outputs/concepts/hester/eclipse_attack/")  # the creator's example clips
+CLIPS = ("outputs/concepts/vfx_reference/", "outputs/concepts/combat_reference/", "outputs/concepts/hester/eclipse_attack/",  # the creator's example clips
+         "work/vfx_skill/new/cards/", "work/vfx_skill/new/looks/")    # and the stills taken from them
 OLD = re.compile(re.escape(O) + r"[^/]*(_20\d\d-\d\d|ARCHIVE)[^/]*$")    # dated reports of earlier weeks
 
 
