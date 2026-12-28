@@ -48,8 +48,8 @@ saved = false
 [[file]]
 path = "work/boss_rigs/anselm/tables/moves/GrandmasterShen_P1_RisingLake.luau"
 place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_RisingLake"
-sha256 = "645b0c63b0683c26dddf5310f3a714b4d278e2aa42a591d34d5dafaa0115bbe8"
-git = ["0e045ae526ae55013b34c82507fe8398ac603cba", "1b48eb6f03c19f290ccb61fbf5f9b0ef77950da3", "6b5415c1ac210d2819d36791bbbbe02fa2c80dfa", "93aa1fdf79fbda764b2735377d5843438bf2cc01", "d5476fc0a50d10139f7d8433994b074077920906", "ffacfc7ac93f088e029fdf917a63c412fd91a029"]
+sha256 = "c50e7cbf5a47a30bdcf7a50ab433a14fdb500131cac9e2ed2e23e5686d181cf5"
+git = ["0e045ae526ae55013b34c82507fe8398ac603cba", "177243f6c306e5974f10ad634cc82a67fb16cf80", "1b48eb6f03c19f290ccb61fbf5f9b0ef77950da3", "6b5415c1ac210d2819d36791bbbbe02fa2c80dfa", "93aa1fdf79fbda764b2735377d5843438bf2cc01", "d5476fc0a50d10139f7d8433994b074077920906", "f22ba2c1e17e27de1cce4c5e1955115f1ee5ad1b", "ffacfc7ac93f088e029fdf917a63c412fd91a029"]
 who = "Boss rigs"
 from = "joint table of a blow posed from found moves"
 saved = false
@@ -111,8 +111,8 @@ saved = false
 [[file]]
 path = "work/boss_rigs/anselm/tables/moves/GrandmasterShen_P1_UnbrokenGlaive_Up.luau"
 place = "ReplicatedStorage/AsurasPath/Shared/BossClipTurns/GrandmasterShen_P1_UnbrokenGlaive_Up"
-sha256 = "49ee467247c35959f347a5dbd2334f133a52fd54bfb9bed0519dd0d1c06f6b27"
-git = ["4bed87efc6035db45574ad172dc758138c51f617", "91131da7cbbb43f58c821484ee17b3a7610284ff", "e161baa7c0c0ebcb68f2e5d7374aaa99fd6b4f08", "ed85c2427adc52b6f84c652e7811535d7128c968"]
+sha256 = "76ce25e005d3a5323f34d855ed784548f17a2039691a71b2483c087d340a9750"
+git = ["4bed87efc6035db45574ad172dc758138c51f617", "804a020ceb941a3d0476b62b255d3c028688ff89", "8f30937703922d03a27487eead5d8a2a7714dbd1", "91131da7cbbb43f58c821484ee17b3a7610284ff", "e161baa7c0c0ebcb68f2e5d7374aaa99fd6b4f08", "ed85c2427adc52b6f84c652e7811535d7128c968"]
 who = "Boss rigs"
 from = "joint table of a blow posed from found moves"
 saved = false
@@ -174,8 +174,8 @@ saved = false
 [[file]]
 path = "work/bosses/stalk/clips/GrandmasterShen_P1_Awaken.rbxmx"
 place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_Awaken"
-sha256 = "039eb287ea1655ec9b01f444d6fa2b0815c36f4b6382a500a69a2daf6c7f6d06"
-git = ["6fbac091832d1afe37cbd8e98d2c9fc4d421ef50", "e850433c9658cd0a25b672236c318fa6e213ac6b"]
+sha256 = "64b847f0fa9b23cc17a659a7227ac78be11c38b74c3e8f0b6a0fcb9bda0769df"
+git = ["1b7aec7708fe592df0185954dad44e95b076db1c", "2b6b23a167833c765bbc08e4d9e056a4723366ad", "6fbac091832d1afe37cbd8e98d2c9fc4d421ef50", "e850433c9658cd0a25b672236c318fa6e213ac6b"]
 who = "Bosses"
 from = "keyed by ourselves; the raw clip needs the creator's yes"
 saved = false
@@ -232,8 +232,8 @@ saved = false
 [[file]]
 path = "work/bosses/stalk/clips/GrandmasterShen_P1_RisingLake.rbxmx"
 place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_RisingLake"
-sha256 = "8924471874fcb9e2822e88dc5758e6ecfb2868e411192bdf98052ab0a9f24fb1"
-git = ["b0614eb5982cc660c985734fd50c032ae832072e", "e3b37c65a6feb0e07bb011d975993918c9031559"]
+sha256 = "3efe7f4ef5599a3d7efa3a405a39775925aa73857df59c0f6ff902b58b2c4111"
+git = ["1941d1f2ea861d56e036fd39aa3df75d45d08bfb", "b0614eb5982cc660c985734fd50c032ae832072e", "b3e00a2669a09fe9dd3681977fc3fac743867003", "e3b37c65a6feb0e07bb011d975993918c9031559"]
 who = "Bosses"
 from = "Mixamo great sword pack, posed anew"
 saved = false
@@ -386,8 +386,8 @@ saved = false
 [[file]]
 path = "work/bosses/stalk/clips/GrandmasterShen_P1_UnbrokenGlaive_Up.rbxmx"
 place = "ReplicatedStorage/AsuraLocalClips/GrandmasterShen_P1_UnbrokenGlaive_Up"
-sha256 = "9524e5aa3a0070bf8d450ef64ac677ae6a0c645d4ab71816715ba8f8f13b3331"
-git = ["974d1bfd3d174a9579a7a03e24fe74884c601476", "d06c42230fb3427253feb1439721a06934e6ae8e"]
+sha256 = "a0a9f9663eb17d29a18f58e26de3d7ad417e59dc5bb19346406925c921d72cad"
+git = ["4f09194818ea754ab385c4a1a2996eab609854cc", "974d1bfd3d174a9579a7a03e24fe74884c601476", "ce97f3d9c19e10b653ca02cbf321cf89eb361f95", "d06c42230fb3427253feb1439721a06934e6ae8e"]
 who = "Bosses"
 from = "Mixamo great sword pack, posed anew"
 saved = false

@@ -10,6 +10,7 @@ suite that needs engine behaviour the shim lacks is reported as SHIM GAP, never 
 
     python3 tools/lune_compat.py tools/test_recovery_lifecycle.luau [...]
     python3 tools/lune_compat.py --all
+    python3 tools/lune_compat.py --where [test_movement ...]     where each suite can run while a film holds this PC; it runs nothing
 """
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
@@ -165,6 +166,8 @@ def rewrite(source, folder, seen):
     source = re.sub(r'require\("@lune/(\w+)"\)', lambda m: f"__lune[{m.group(1)!r}]", source)
     if left := re.search(r"""\brequire\s*[,(]?\s*["']@lune/\w+""", re.sub(r"--.*", "", source)):   # test_shen_lake skipped half of itself this way and reported green, 12 to 26 Dec 2026
         raise ValueError(f'{left[0]!r} is not known in this form, and what depends on it would be skipped unseen: write require("@lune/...")')
+    if left := re.search(r"""\brequire\s*,\s*["'][^"']+""", re.sub(r"--.*", "", source)):   # pcall(require, "../src/X"): two landmark suites would have gone on with made-up numbers
+        raise ValueError(f"{left[0]!r}: if this does not load, the suite goes on without it and nobody sees it: write a plain require")
     source = re.sub(r"^--!strict", "--!nonstrict", source, flags=re.M)
     source = re.sub(r"^export type", "type", source, flags=re.M)
 
@@ -202,13 +205,51 @@ def legacy_tree():
     return legacy_world.build(ROOT)
 
 
+def starter(test):
+    """The command that starts this suite, if a Python file must: the one of its name, or the one verify_all.sh gives its name to."""
+    if test.with_suffix(".py").exists():
+        return f"python3 tools/{test.stem}.py"
+    steps = test.parent / "verify_all.sh"
+    found = re.search(rf"^python3 tools/(?!lune_compat)\w+\.py {test.stem}\b", steps.read_text(encoding="utf-8"), re.M) if steps.exists() else None
+    return found and found[0]
+
+
+def where(names):
+    """Where these suites (none named: all) can run while a film holds this PC, worked out from the files that start them (lesson L24)."""
+    sys.path.insert(0, str(ROOT / "tools/qa/vfx_preview"))
+    from cloud_tests import ALWAYS
+    tools, steps = ROOT / "tools", (ROOT / "tools/verify_all.sh").read_text(encoding="utf-8")
+    groups = {"quick": [], "full": [], "here": [], "unknown": []}
+    for name in names or sorted({p.stem for p in tools.glob("test_*") if p.suffix in (".luau", ".py")}):
+        python, luau = tools / f"{name}.py", tools / f"{name}.luau"
+        if name in ALWAYS or luau.exists() and not starter(luau):
+            groups["quick"].append(name)
+        elif not python.exists() and not luau.exists():
+            groups["unknown"].append(name)
+        elif not re.search(rf"\b{name}\b", steps) or python.exists() and re.search(rf'os\.name != "nt".*\n.*SKIP {name}', python.read_text(encoding="utf-8")):
+            groups["here"].append(name)     # the full run does not start it, or it leaves itself out where there is no Windows
+        else:
+            groups["full"].append(name)
+    return groups
+
+
+def tell_where(names):
+    groups = where(names)
+    for key, what in (("quick", "on Colab by themselves, any time, for a commit (tools/qa/vfx_preview/cloud_tests.py says how to book it)"),
+                      ("full", "on Colab only in the full run, which is Pipeline's; else here when no film is on"),
+                      ("here", "NOT on Colab: only on this PC when no film is on"), ("unknown", "no such suite")):
+        if groups[key]:
+            print(f"{len(groups[key])} {what}:\n  {' '.join(groups[key])}")
+    return 1 if groups["unknown"] else 0
+
+
 def run(test):
     if test.stem in LEGACY:
         test = legacy_tree() / "tools" / test.name
     out = test.parent / f"_lune_{test.stem}.generated.luau"  # beside the suite: its ./ requires resolve
     try:
-        if (starter := test.with_suffix(".py")).exists():
-            raise ValueError(f"this suite is started by {starter.name}, which puts the game's code into it: python3 tools/{starter.name}")
+        if command := starter(test):
+            raise ValueError(f"this suite is started by a Python file, which puts the game's code into it: {command}")
         out.write_text(generate(test))
         result = subprocess.run([str(LUAU), str(out)], cwd=test.parent, capture_output=True, text=True, timeout=300)
     except Exception as e:      # it hangs, or its file is gone: that is this suite's fault, the others are still told
@@ -229,8 +270,12 @@ def film_on():
 
 
 def main(argv):
+    if argv[:1] == ["--where"]:
+        return tell_where([Path(a).stem for a in argv[1:]])
     if lock := film_on():
-        print(f"NOT RUN  a film or another job holds Studio on this PC ({lock}): send it to Colab (tools/qa/vfx_preview/cloud_tests.py), or wait")
+        print(f"NOT RUN  a film or another job holds Studio on this PC ({lock})")
+        if argv != ["--all"]:
+            tell_where([Path(a).stem for a in argv])
         return 75
     tests = sorted((ROOT / "tools").glob("test_*.luau")) if argv == ["--all"] else [Path(a).resolve() for a in argv]
     if argv == ["--all"]:  # only suites that need Lune; a test named on the command line always runs (never skipped silently)

@@ -421,7 +421,9 @@ template("AsuraBoss_IronBull_P1", full)
 template("AsuraBoss_GrandmasterShen_P2", { "Head", "UpperTorso" })
 local storage = { FindFirstChild = function(_, n) return if n == "AsuraAssets" then library else nil end }
 local prewarmFolder = Instance.new("Folder"); prewarmFolder.Name = "AsuraSkinPrewarm"
+local switches: any = {}
 local Skin = Scene.load("src/server/Services/BossSkin.luau", {
+	workspace = { GetAttribute = function(_, name) return switches[name] end },
 	game = { GetService = function(_, n) return if n == "ServerStorage" then storage else { FindFirstChild = function() return prewarmFolder end, WaitForChild = function() return { Shared = { CostumeSchema = Schema, BossRigs = { ByTemplate = {} }, BossBodies = Bodies, AnselmScenes = { on = function(which) return which == "Change" end } } } end } end },
 	script = { Parent = { PbrAssets = { validate = function() return true end } } } })
 local function actor(key, encounter, phase)
@@ -440,6 +442,17 @@ do -- the new Monk takes the old one's place as soon as his body is there, and o
 	monk:SetAttribute("AsuraStockBody", true)
 	check("one who only borrows the look keeps the old body", Skin.resolve(library, monk).Name == "AsuraBoss_CorruptWanderingMonk")
 	check("and nobody else's", Skin.resolve(library, zhao).Name == "AsuraBoss_GeneralZhao")
+end
+do -- Anselm's new body lies in the library and stays unused until its switch is on
+	local shen = actor("GrandmasterShen", nil, 1)
+	local old, new = template("AsuraBoss_GrandmasterShen_P1", full), template("AsuraBoss_GrandmasterShen_P1_V1", full)
+	check("the new Anselm waits for his switch", Skin.resolve(library, shen).Name == "AsuraBoss_GrandmasterShen_P1")
+	switches.AsuraAnselmBody = true
+	check("switched on, he is the new one", Skin.resolve(library, shen).Name == "AsuraBoss_GrandmasterShen_P1_V1")
+	shen:SetAttribute("AsuraBossPhase", 2)
+	check("his second form keeps its old body", Skin.resolve(library, shen) == nil or Skin.resolve(library, shen).Name == "AsuraBoss_GrandmasterShen_P2")
+	switches.AsuraAnselmBody = nil
+	old:Destroy(); new:Destroy()
 end
 Kit.build(zhao, LOOKS.GeneralZhao, 1)
 check("a valid template binds, hides the rig and the costume but keeps the weapon", Skin.attach(zhao) and zhao:FindFirstChild("AsuraBossSkin")
@@ -871,7 +884,7 @@ local Appearance = Scene.load("src/server/Services/BossAppearance.luau", {
 		if n == "ServerStorage" then return storage end
 		return { WaitForChild = function() return { Shared = shared } end }
 	end },
-	script = { Parent = { CharacterService = { GetEntityByModel = function() return nil end }, CostumeKit = { phase = function() end } } } })
+	script = { Parent = { BossSkin = Skin, CharacterService = { GetEntityByModel = function() return nil end }, CostumeKit = { phase = function() end } } } })
 template("AsuraBoss_GrandmasterShen_P1", full)
 local shen = actor("GrandmasterShen", "GrandmasterShen", 1)
 Appearance.phase(shen, "DisciplinedMaster", 1)
@@ -943,7 +956,7 @@ Dispatch.action(wyrmA, false, "AzureTail", "Tail")
 check("an authored creature track plays and claims the joints", #wyrmA.loads == 1 and wyrmA.attributes.AsuraAuthoredMotion == true)
 check("CreatureMotion releases joints an authored track owns", string.find(src("src/client/Controllers/CreatureMotion.luau"), "AsuraAuthoredMotion\") == true", 1, true) ~= nil)
 check("telegraphs pass the move, kind and impact to the dispatcher", string.find(src("src/client/Controllers/InterfaceController.luau"), "BossAnimations.action(sourceEntity.Model, cue.Kind == \"BossPhase\" or cue.Kind == \"BossEnrage\",", 1, true) ~= nil
-	and string.find(src("src/client/Controllers/InterfaceController.luau"), "if data.run then data.move .. \"Run\" else data.move, data.kind, data.impact or data.finish)", 1, true) ~= nil)
+	and string.find(src("src/client/Controllers/InterfaceController.luau"), "if data.run then data.move .. \"Run\" else data.move, data.kind, data.impact or data.finish, data.ends)", 1, true) ~= nil)
 check("the boss frame hands each actor's server state to the dispatcher", string.find(src("src/client/Controllers/InterfaceController.luau"), "BossAnimations.sync(entity.Model, entity.Snapshot and entity.Snapshot.State, entity.Snapshot)", 1, true) ~= nil)
 check("Zhao's shared-Guandao light swings are cued for their clips", string.find(src("src/server/Services/AIService.luau"), "AnimationRules.Melee[e.Model:GetAttribute(\"AsuraLookKey\")]", 1, true) ~= nil)
 
@@ -1068,7 +1081,9 @@ do -- a struck guard shows: 0.18 s of Blockstun, and the 0.4 s recoil plays out
 end
 do -- Drust's hunt (Services.DrustHunt): the server names his step and times the clips of a leap; without the clips he looks as he did
 	local pace, yaw = V3.zero, 0
+	local strings: boolean? = true -- Workspace attribute AsuraAnselmStrings
 	local Hunts = Scene.load("src/client/Controllers/BossAnimations.luau", {
+		workspace = { GetAttribute = function(_, name) return if name == "AsuraAnselmStrings" then strings else nil end },
 		game = { GetService = function() return { AsurasPath = { Shared = { BossAnimationRules = AnimRules, BossFlight = FLIGHT_STUB }, Simulation = { AnimationTiming = { MAX_RATE = 1.5 } } } } end },
 		script = { Parent = { PlaybackScale = { of = function() return 1, 1 end }, GaitVelocity = { step = function(gait) gait.Velocity, gait.YawRate = pace, yaw end } } },
 		Instance = { new = function() return { Destroy = function() end } end },
@@ -1157,6 +1172,155 @@ do -- Drust's hunt (Services.DrustHunt): the server names his step and times the
 	order = a:run(clock + 0.3)
 	check("and turns out of it with his eyes on them", string.find(order, "TurnOutLeft", 1, true) and math.abs(a.loads[#a.loads].Speed - 70 / 60) < 0.01, order .. " " .. a.loads[#a.loads].Speed)
 	pace, yaw = V3.zero, 0
+	-- Anselm: the same steps in four ways of carrying the glaive
+	local shen = fakeActor("GrandmasterShen", "Humanoid", { AsuraBossAnimation_GrandmasterShen_P1_StalkLeftShoulder = "rbxassetid://2001",
+		AsuraBossAnimation_GrandmasterShen_P1_StalkLeftTrailing = "rbxassetid://2002", AsuraBossGait = "StalkLeft", AsuraGlaiveCarry = "Shoulder" })
+	local at = { CFrame = CF.new(0, 3, 0), Position = V3.new(0, 3, 0), Anchored = false, IsA = function() return true end }
+	function shen:FindFirstChild(name) return if name == "HumanoidRootPart" then at else nil end
+	function shen:GetScale() return 1.3 end
+	local function walks(seconds)
+		local stop = clock + seconds
+		while clock < stop do clock += 1 / 60; Hunts.sync(shen, "Idle") end
+		return shen.loads[#shen.loads]
+	end
+	pace = V3.new(-3, 0, 0)
+	local first = walks(0.2)
+	check("round the player he walks with the glaive on his shoulder", first and first.Id == "rbxassetid://2001" and math.abs(first.Speed - 1) < 0.01, first and first.Id)
+	first.TimePosition, shen.attributes.AsuraGlaiveCarry = 4.0, "Trailing"
+	local second = walks(0.2)
+	check("he lets the blade down without losing his step", second.Id == "rbxassetid://2002" and math.abs(second.TimePosition - 4.0 % AnimRules.Stride) < 0.05, second.TimePosition)
+	shen.attributes.AsuraGlaiveCarry = "Staff"
+	walks(0.2)
+	check("a carry without its clip leaves him today's step", shen.loads[#shen.loads].Id ~= "rbxassetid://2001" and not string.find(tostring(AnimRules.stalk("GrandmasterShen", 1, "StalkLeft", 3, 0)), "%d"))
+	pace, shen.attributes.AsuraBossGait = V3.zero, nil
+	local before = #shen.loads
+	walks(1)
+	check("without a clip for it his halt is today's stand", #shen.loads == before, #shen.loads - before)
+	shen.attributes.AsuraBossAnimation_GrandmasterShen_P1_StandStaff = "rbxassetid://2003"
+	local halt = walks(0.5)
+	check("he halts with the shaft on the ground", halt.Id == "rbxassetid://2003" and halt.IsPlaying and halt.Looped, halt.Id)
+	shen.attributes.AsuraGlaiveCarry = "Shoulder"
+	walks(0.5)
+	check("any other carry halts as today", not halt.IsPlaying)
+	shen.attributes.AsuraGlaiveCarry, shen.attributes.AsuraBossGait, pace = "Trailing", "StalkLeft", V3.new(-3, 0, 0)
+	check("from the halt he walks on", walks(0.3).Id == "rbxassetid://2002")
+	pace, shen.attributes.AsuraGlaiveCarry, shen.attributes.AsuraBossGait = V3.zero, "Staff", nil
+	local planted = walks(0.5)
+	local steps = #shen.loads
+	yaw = math.rad(90); walks(0.3)
+	check("he turns round the planted shaft", planted.Id == "rbxassetid://2003" and planted.IsPlaying and #shen.loads == steps, #shen.loads - steps)
+	yaw, shen.attributes.AsuraBossGait, pace = 0, "StalkLeft", V3.new(-0.5, 0, 0)
+	walks(0.2)
+	check("a first slow reading after the halt is no side step of the old kind", planted.IsPlaying and #shen.loads == steps, #shen.loads - steps)
+	pace, shen.attributes.AsuraBossGait = V3.zero, nil
+	local function anselm(clips)
+		local slots = { AsuraBossAnimation_GrandmasterShen_P1_Strike = "rbxassetid://2010" }
+		for name, id in clips do slots["AsuraBossAnimation_GrandmasterShen_P1_" .. name] = "rbxassetid://" .. id end
+		local a = fakeActor("GrandmasterShen", "Humanoid", slots)
+		function a:FindFirstChild(name) return if name == "HumanoidRootPart" then at else nil end
+		function a:GetScale() return 1.3 end
+		local function run(seconds, state)
+			local stop = clock + seconds
+			while clock < stop - 1e-6 do
+				clock += 1 / 60
+				local t = a.loads[#a.loads]
+				if t and t.IsPlaying then t.TimePosition += (t.Speed or 1) / 60 end
+				Hunts.sync(a, state)
+			end
+			return a.loads[#a.loads]
+		end
+		return a, run
+	end
+	-- An attack that chooses its end on the way: that end's clip is the whole attack and takes over wherever he is in it.
+	local one, cuts = anselm({ UnbrokenGlaive = 2011, UnbrokenGlaive_Up = 2012 })
+	local first = clock + 0.8
+	Hunts.action(one, false, "UnbrokenGlaive", "PerilousCut", first)
+	cuts(0.87)
+	Hunts.action(one, false, "UnbrokenGlaive", "PerilousCut", first + 0.55)
+	local base = cuts(0.53)
+	check("three cuts begin as one clip", base.Id == "rbxassetid://2011" and base.IsPlaying and math.abs(base.TimePosition - 1.38) < 0.03, base.TimePosition)
+	local was, loaded = base.TimePosition, #one.loads
+	Hunts.action(one, false, "UnbrokenGlaive", "PerilousCut", first + 1.37, "Down")
+	check("an end nobody has drawn is his general stroke", #one.loads == loaded + 1 and one.loads[#one.loads].Id == "rbxassetid://2010" and not base.IsPlaying)
+	one, cuts = anselm({ UnbrokenGlaive = 2011, UnbrokenGlaive_Up = 2012 })
+	first = clock + 0.8
+	Hunts.action(one, false, "UnbrokenGlaive", "PerilousCut", first)
+	cuts(1.38)
+	base = one.loads[#one.loads]
+	was = base.TimePosition
+	Hunts.action(one, false, "UnbrokenGlaive", "PerilousCut", first + 1.1, "Up")
+	local up = one.loads[#one.loads]
+	check("his chosen end takes over in the same picture", up.Id == "rbxassetid://2012" and not base.IsPlaying and up.TimePosition == was, up.TimePosition)
+	cuts(first + 1.1 - clock)
+	check("and its third cut lands when the server says", math.abs(up.TimePosition - 1.9) < 0.03, up.TimePosition)
+	local late, on = anselm({ UnbrokenGlaive = 2011, UnbrokenGlaive_Up = 2012 })
+	Hunts.action(late, false, "UnbrokenGlaive", "PerilousCut", clock + 0.4, "Up")
+	check("whoever comes to it late sees it from there", math.abs(on(0.4).TimePosition - 1.9) < 0.03, late.loads[#late.loads].TimePosition)
+	-- His guard against the way the cut comes.
+	local own, guard = anselm({ GuardLoop = 2021, GuardHit = 2022, BlockHigh = 2023 })
+	own.attributes.AsuraGuardWay = "High"
+	local shaft = guard(0.6, "Blocking")
+	check("the shaft goes up against the way of the cut and waits", shaft.Id == "rbxassetid://2023" and shaft.Speed == 0 and math.abs(shaft.TimePosition - AnimRules.Blocks.GrandmasterShen.Ready) < 0.03, shaft.TimePosition)
+	Hunts.sync(own, "Blockstun")
+	check("the cut that meets it lets it go on", shaft.TimePosition == AnimRules.Blocks.GrandmasterShen.Struck and shaft.Speed == 1, shaft.TimePosition)
+	guard(0.18, "Blockstun"); guard(0.4, "Blocking")
+	check("it gives way and stands again", shaft.IsPlaying and shaft.Speed == 0 and math.abs(shaft.TimePosition - AnimRules.Blocks.GrandmasterShen.Held) < 0.03, shaft.TimePosition)
+	Hunts.sync(own, "Blockstun")
+	check("the second cut shakes it again", shaft.TimePosition == AnimRules.Blocks.GrandmasterShen.Struck)
+	guard(0.18, "Blockstun")
+	own.attributes.AsuraGuardWay = nil
+	guard(0.2, "Idle")
+	check("lowering it he shoves", shaft.IsPlaying and shaft.Speed == 1 and shaft.TimePosition > 0.55, shaft.TimePosition)
+	guard(0.4, "Idle")
+	check("and then stands", not shaft.IsPlaying)
+	own.attributes.AsuraGuardWay = "High"
+	guard(0.3, "Blocking"); guard(0.18, "Blockstun")
+	own.attributes.AsuraGuardWay, own.attributes.AsuraBossGait, pace = nil, "StalkLeft", V3.new(-3, 0, 0)
+	local shove = guard(0.05, "Blocking")
+	check("the word that he lowers it may come in two parts", shove.Id == "rbxassetid://2023" and shove.IsPlaying)
+	guard(0.15, "Idle")
+	check("he shoves the sword off before he walks on", shove.IsPlaying and shove.TimePosition > 0.6 and shove.TimePosition < 0.8, shove.TimePosition)
+	guard(0.3, "Idle")
+	check("and then walks on", not shove.IsPlaying)
+	own.attributes.AsuraGuardWay, own.attributes.AsuraBossGait, pace = "High", nil, V3.zero
+	guard(0.6, "Blocking")
+	own.attributes.AsuraGuardWay = nil
+	check("nobody struck it: the shaft waits for the second part too", guard(0.1, "Blocking").Id == "rbxassetid://2023" and own.loads[#own.loads].Speed == 0)
+	guard(0.2, "Idle")
+	-- The server lets him go before the clip ends: the rest of it gives way as soon as he does something else.
+	local free, goes = anselm({ SplitLake = 2031, StalkLeftBeads = 2032 })
+	free.attributes.AsuraBossAttack, free.attributes.AsuraGlaiveCarry = "PerilousCut", "Beads"
+	Hunts.action(free, false, "SplitLake", "PerilousCut", clock + 1.25)
+	local chop = free.loads[1]; chop.Length = 3.667
+	free.attributes.AsuraBossGait, pace = "StalkLeft", V3.new(-3, 0, 0)
+	goes(2.4, "Idle")
+	check("as long as the attack holds him its clip goes on", chop.IsPlaying and #free.loads == 1, #free.loads)
+	free.attributes.AsuraBossAttack, pace = nil, V3.zero
+	goes(0.2, "Idle")
+	check("free and standing he comes to rest in it", chop.IsPlaying)
+	pace = V3.new(-3, 0, 0)
+	goes(0.1, "Idle")
+	check("free and walking he walks", not chop.IsPlaying and free.loads[#free.loads].Id ~= chop.Id and table.find({ free.loads[2] and free.loads[2].Id, free.loads[3] and free.loads[3].Id }, "rbxassetid://2032") ~= nil)
+	for _, case in { { "with his strings off", nil, 1 }, { "in his second form", true, 2 } } do
+		strings, pace = case[2], V3.zero
+		local old, moves = anselm({})
+		old.attributes.AsuraBossAnimation_GrandmasterShen_AbbotSweep = "rbxassetid://2041"
+		old.attributes.AsuraBossPhase, old.attributes.AsuraBossAttack = case[3], "PerilousSweep"
+		Hunts.action(old, false, "AbbotSweep", "PerilousSweep", clock + 1)
+		local sweep = old.loads[1]; sweep.Length = 3
+		moves(1.4, "Idle")
+		old.attributes.AsuraBossAttack, pace = nil, V3.new(-3, 0, 0)
+		moves(0.3, "Idle")
+		moves(0.3, "Blocking")
+		check("today's clip plays to its end " .. case[1], sweep.Id == "rbxassetid://2041" and sweep.IsPlaying and #old.loads == 1, #old.loads)
+	end
+	strings, pace = true, V3.zero
+	own.attributes.AsuraGuardWay = "Side"
+	check("a way without its clip has today's guard", guard(0.2, "Blocking").Id == "rbxassetid://2021" and guard(0.05, "Blockstun").Id == "rbxassetid://2022")
+	own.attributes.AsuraGuardWay = nil
+	guard(1, "Idle")
+	own.attributes.AsuraGuardWay = "High"
+	check("a cut that comes before the shaft is up still shakes it", guard(0.05, "Blockstun").Id == "rbxassetid://2023" and own.loads[#own.loads].TimePosition >= AnimRules.Blocks.GrandmasterShen.Struck)
 	-- some of them missing (an upload that failed): as if there were none, or he would fly in his crouch
 	local c = drust({ "Idle", "Coil", "Freeze", "Catch", "SpringAway", "CoilLanded", "Vigil", "Caught", "Strike" })
 	c:run(clock + 0.2)
@@ -1273,6 +1437,10 @@ do
 	local count = #preloaded
 	Warm.sync(drust)
 	check("prewarm runs once per actor", #preloaded == count)
+	local slots, want = { AsuraBossPhase = 1, AsuraAnimationStatus = "Authored" }, { "StalkLeftBeads", "StandStaff", "BlockHigh", "BlockSide", "UnbrokenGlaive", "UnbrokenGlaive_Up", "SplitLake", "Pursuit" }
+	for n, name in want do slots["AsuraBossAnimation_GrandmasterShen_P1_" .. name] = "rbxassetid://30" .. n end
+	Warm.sync(fakeActor("GrandmasterShen", "Humanoid", slots))
+	for n, name in want do check("Anselm's " .. name .. " is preloaded", at("rbxassetid://30" .. n) ~= nil) end
 end
 -- A flying look's gait (BossFlight) is preloaded too: Skarn is not in Rules.Locomotion, so his first run played on the idle
 -- for 1.0 s while RunForward downloaded, the body covering 14 studs (W49b, 20 Dec 2026).

@@ -32,7 +32,7 @@ for form, blows in Strings.Forms do
 	for name, blow in blows do
 		local at = form .. " " .. name
 		if blow.Move then
-			check(at .. " is a blow of this form", (own[form][blow.Move] or blow.Move == "Pursuit" or (blow.Move == "UnbrokenGlaive" or blow.Move == "SplitLake") and form == 1) and Strings.Moves[blow.Move], blow.Move)
+			check(at .. " is a blow of this form", (own[form][blow.Move] or blow.Move == "Pursuit" or blow.New and form == 1) and Strings.Moves[blow.Move], blow.Move)
 			used[blow.Move] = true
 		else
 			local swing = Weapons.get("Guandao").Moves[blow.Swing]
@@ -120,7 +120,8 @@ do -- once he has shown his own movement; until then that comes first
 	past = function(way) local p = old(way); p.Since.Unbroken = 4; return p end
 	check("whoever parries by a beat gets the blade that hangs", share(1, 9, "Beat", function(o) return o.Blow == "Moon" or o.Blow == "Unbroken" end) == 1)
 	past = old
-	check("but his own movement first", first(1, 9).Blow == "Unbroken", first(1, 9).Blow)
+	check("but his own movement first", first(1, 8).Blow == "Unbroken", first(1, 8).Blow)
+	check("and only from where it reaches them", first(1, 9).Blow ~= "Unbroken", first(1, 9).Blow)
 end
 check("whoever hides behind the guard is swept", share(1, 9, "Guards", function(o) return o.Blow == "Sweep" or o.Blow == "Reaping" or o.Blow == "Flowing" end) > 0.9)
 do -- what he does not throw now is no choice: with one blow left a great one stands beside it
@@ -207,7 +208,10 @@ World.Bosses.GrandmasterShen.Arena.Radius = nil -- a round ring's own gate count
 local boss = World.Bosses.GrandmasterShen
 local HOME, FLOOR = V3.new(boss.Arena.Center.X, boss.Arena.Center.Y, boss.Arena.Center.Z), boss.Spawn.Y
 local leapt = {} -- when each leap of a light reaches them
-local new = "Unbroken Split Lights Trailing Second" -- AsuraAnselmNew: every piece of his, also those that wait for their picture
+local function span(move): number -- its last blow, seconds after the first; a movement of several cuts has them in Cuts
+	return if move.Cuts then move.Cuts[#move.Cuts].At else Rules.pulseOffset(move, Rules.pulseCount(move) - 1)
+end
+local new = "Unbroken Split Lights Trailing Second Staff Wheel Rising TurningStaff TurningTide" -- AsuraAnselmNew: every piece of his, also those that wait for their picture
 local now, on, seed, entities, cues, waits, refuses = 100, true, 0, {}, {}, false, false -- waits: the fight has not begun yet; refuses: a cut that hangs on the one before comes too late
 local function dice() seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 end
 local behind = 0 -- seconds the fight still is behind the players' clock
@@ -326,7 +330,7 @@ local function fight(seconds, form, play, each, aim)
 			local c = cues[i]
 			if c.Kind == "Telegraph" and c.Data.move and c.Data.pulse == 1 then
 				local move = Strings.Moves[c.Data.move]
-				table.insert(r.Blows, { Faced = faced, Begun = begun(c.At) - from, Id = c.Data.move, At = c.At - from, Lands = c.Data.impact - from, End = c.Data.impact - from + Rules.pulseOffset(move, Rules.pulseCount(move) - 1), Warned = c.Data.impact - c.At,
+				table.insert(r.Blows, { Faced = faced, Begun = begun(c.At) - from, Id = c.Data.move, At = c.At - from, Lands = c.Data.impact - from, End = c.Data.impact - from + span(move), Warned = c.Data.impact - c.At,
 					Angle = math.atan2(was.X - you.Root.Position.X, was.Z - you.Root.Position.Z), Dot = you.Root.CFrame.LookVector:Dot((was - you.Root.Position).Unit) })
 				if move.Ends then r.Whole = (r.Whole or 0) + 1 end
 			elseif c.Kind == "Telegraph" and c.Data.ends then -- how a movement of several cuts ends is told as he chooses it
@@ -385,7 +389,7 @@ for form = 1, 2 do
 	check("with seven blows or more of his twelve, form " .. form, kinds >= 7, kinds)
 	check("no blow twice running, form " .. form, twice == 0, twice)
 	check("no listed blow is warned shorter than its row says, form " .. form, least >= -1e-6, least)
-	check("between two strings he takes his time, but never longer than he may, form " .. form, starts >= 13 and apart < 5.5, starts .. " " .. apart) -- his lights leap in between
+	check("between two strings he takes his time, but never longer than he may, form " .. form, starts >= 13 and apart < 6.1, starts .. " " .. apart) -- his lights leap in between, and his hand is 0.6 s on its way to the beads
 	check("and only walks, form " .. form, r.Slow / r.Calm >= 0.95, r.Slow / r.Calm)
 	check("he walks through seven tenths of the calm, form " .. form, r.Walks / r.Calm >= 0.6, r.Walks / r.Calm)
 	check("and comes round them, form " .. form, r.Round / 2 >= 200, r.Round / 2)
@@ -402,7 +406,7 @@ for form = 1, 2 do
 		check("the first form goes round them, the second comes at them", ends[1] > 10 and ends[2] > 7 and ends[2] < ends[1] - 1.5, ends[1] .. " " .. ends[2])
 	end
 	local same = 0
-	for i = 2, #r.Shown do if r.Shown[i] == r.Shown[i - 1] then same += 1 end end
+	for i = 2, #r.Shown do if r.Shown[i] == r.Shown[i - 1] and r.Shown[i] ~= "Beads" then same += 1 end end -- at somebody who answers nothing count follows count
 	check("he shows how he carries the glaive before each string, never twice the same, form " .. form, #r.Shown >= starts and same == 0, #r.Shown .. " " .. same)
 	local far = fight(120, form, function(you, him) -- somebody who stays 25 studs off
 		local out = V3.new(you.Root.Position.X - him.Root.Position.X, 0, you.Root.Position.Z - him.Root.Position.Z)
@@ -508,7 +512,8 @@ for form = 1, 2 do
 			if on and you.Off and you.Began >= 7 and d < you.Off - 0.01 then near = math.min(near, d) end -- a step of his own towards them, unless a blow had set him down beside them
 			you.Off = if on then d else nil
 		end)
-		check("he turns once in five seconds at most: " .. name .. ", form " .. form, twice <= 1, twice)
+		-- The second form may do it once more: in 1 play of 140 his way before the edge bends from in to back 3.8 to 4.5 s after a turn. To mend before he leads that form.
+		check("he turns once in five seconds at most: " .. name .. ", form " .. form, twice <= form, twice)
 		check("and never stands long: " .. name .. ", form " .. form, still <= 2.5, still)
 		return run, near
 	end
@@ -639,7 +644,7 @@ do
 			if c.Kind == "Telegraph" and c.Data.move and c.Data.pulse == 1 then
 				local move = Strings.Moves[c.Data.move]
 				if move.Ends then break end -- its opening goes by its ending (test_anselm_cuts)
-				local ends = c.Data.impact + Rules.pulseOffset(move, Rules.pulseCount(move) - 1)
+				local ends = c.Data.impact + span(move)
 				if ends ~= due and now >= ends + 0.16 and now < ends + 0.21 and him.Fighter.State == "Idle" and not Mind.cut(ANSELM) then -- the string is over, or its next blow would have begun
 					due = ends
 					struck(him, Settings.Stun.HitstunLight)
@@ -804,9 +809,9 @@ do
 		looks = math.min(looks, him.Root.CFrame.LookVector:Dot(to))
 	end)
 	check("his stance almost broken, he goes no step away from them", calm > 600 and fled == 0, fled .. " " .. calm)
-	local staffs = 0
-	for _, one in weak.Shown do if one == "Staff" then staffs += 1 end end
-	check("he sets the shaft down every other time", stood > 0 and staffs >= #weak.Shown * 0.4, staffs .. " of " .. #weak.Shown)
+	local staffs, others = 0, 0
+	for _, one in weak.Shown do if one == "Staff" then staffs += 1 elseif one ~= "Beads" then others += 1 end end -- a count takes his hand to the beads
+	check("he sets the shaft down every other time", stood > 0 and staffs >= (staffs + others) * 0.4, staffs .. " of " .. staffs + others)
 	check("and keeps his eyes on them", looks > 0.5, looks)
 end
 

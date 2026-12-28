@@ -17,8 +17,9 @@ REACH = {40: 12, 60: 12, 90: 10, 130: 17, 140: 14, 170: 14, 300: 11.5, 360: 18} 
 W, H = FAN = (1024, 576)
 SPARE, ROUND = 1.5, 2  # studs: how far the light runs past the blow, and how far its picture does
 RISE = 1.7  # studs from the light's end to its full strength. When it thinned out over the last three studs of the blow, two viewers took struck ground for safe
-HALF, FAR, PAST, ROOM = 4, 43, 2, 8  # studs: a furrow of the split lake is twice HALF wide and about FAR long (AnselmStrings, SplitLake); the picture is PAST longer at each end and twice ROOM wide. It is straight: GroundWarning bends it
+HALF, FAR, PAST, ROOM = 4, 43, 5.6, 8  # studs: a furrow of the split lake is twice HALF wide and about FAR long (AnselmStrings, SplitLake) and hurts HALF round its two ends as well (BossEncounterRules.segmentHit); the picture is PAST longer at each end and twice ROOM wide. It is straight: GroundWarning bends it
 WAVE, FINE = 1.15, .55  # how long the swells are, and how long, of that, the waves on them that catch the light: long lit crests side by side were lava (26 Dec)
+LIE = 28, 2  # of the photograph's points, how many go on a stud across his player's view and along it. At 15 and 6.2 the waves were right from the front alone: from his side they were straw standing on a mound (viewers, 26 Dec)
 SEEN = .38  # light weaker than this is no light to a player in a fight
 BODY = 3  # studs: a player is 4 wide with his arms, 2 without. Struck ground he fits into unlit reads as a safe place
 ROOMY = 1.7  # studs: the widest dark place left in it
@@ -45,8 +46,8 @@ def evening(x, z, back, size):
     """the photograph's light at a place on the ground (studs), laid out so that his player's lens, `back` studs from him, sees it as the camera did"""
     p = (np.asarray(Image.open(Path(__file__).parents[2] / "work/drawn_pictures/vow_waves.jpg"), float) / 255) ** 2 * 1.6; k = step(0, 1, np.linspace(0, 1, 64))
     p = np.hstack([np.maximum(p[:, :64] * k, p[:, -64:] * (1 - k)), p[:, 64:-64]]); h, w = p.shape  # its right side runs into its left
-    far = back / np.maximum(back - z, 3); down = h * .16 + (far - 1) * back * 6.2 / size; fold = np.floor(down / (h - 1))  # used up, it runs back, further along: where the waves met their own reflection there was an eye
-    return map_coordinates(p, [(h - 1) - np.abs(np.mod(down, 2 * (h - 1)) - (h - 1)), w / 2 + x * far * 15 / size + fold * w * .37], order=1, mode="grid-wrap")
+    far = back / np.maximum(back - z, 3); down = h * .16 + (far - 1) * back * LIE[1] / size; fold = np.floor(down / (h - 1))  # used up, it runs back, further along: where the waves met their own reflection there was an eye
+    return map_coordinates(p, [(h - 1) - np.abs(np.mod(down, 2 * (h - 1)) - (h - 1)), w / 2 + x * far * LIE[0] / size + fold * w * .37], order=1, mode="grid-wrap")
 
 
 def hem(rng, a, end):
@@ -88,10 +89,10 @@ def frays(rng, x, z):
     return map_coordinates(g, [(z - z.min()) / thin + .8 * (noise(rng, 9, 2) - .5), (x - x.min()) / long + .5], order=1, mode="nearest")
 
 
-def fill(rng, x, z, deep, side, back, struck, may, flow=None):
+def fill(rng, x, z, deep, side, back, struck, may, flow=None, least=0):
     """the light on the struck water, twice, the second a moment later. deep: studs inside the torn end; there is no line where it
     ends, only the strong crests are still lit there. side: -1 where the blade comes from. flow: where the light streams outwards, for a blow that comes down
-    from above. Wherever a body finds dark room on the `struck` ground a faint crest more is lit. Also the widest gap, in studs"""
+    from above. least: how strongly the waves are lit everywhere, 0 to 1. Wherever a body finds dark room on the `struck` ground a faint crest more is lit. Also the widest gap, in studs"""
     stud, soft = 1 / (x[0, 1] - x[0, 0]), 1.3 * (noise(rng, 9, 3) - .5); weak = 1 - step(-.6, RISE, np.minimum(deep, 9.) + soft); broad = .7 + .9 * step(.3, .7, noise(rng, 5, 2)); sheets, worst = [], 0
     away = flow is None; flow = 1 - .8 * step(-1, .9, side) if away else flow; far = np.maximum(np.hypot(x, z), 1)
     ends = frays(rng, x, z)
@@ -99,7 +100,7 @@ def fill(rng, x, z, deep, side, back, struck, may, flow=None):
         go = (.2, .35) if away else (-.8 * x / far, -.8 * z / far); X, Z = x + time * (go[0] + .7 * (noise(rng, 24, 2) - .5)), z + time * (go[1] + .7 * (noise(rng, 24, 2) - .5))
         swell, fine = (np.clip(p / np.percentile(p, 97), 0, 1.3) for p in (evening(X, Z, back, WAVE), evening(X + 9, Z + 9, back, WAVE * FINE)))
         crowd = np.clip(gaussian_filter(swell, .35 * stud) / swell.mean(), .25, 1.7); edge = step(-.2, .35, deep - 1.2 * ends) * may; even = np.clip(.60 * fine / (gaussian_filter(fine, .9 * stud) + .06), 0, 1)  # the same waves, as strong everywhere
-        n = max(1, W // 512); lift = np.zeros(fine[::n, ::n].shape); whole = lambda m: map_coordinates(m, np.mgrid[:fine.shape[0], :fine.shape[1]] / n, order=1, mode="nearest"); xs, zs = x[::n, ::n], z[::n, ::n]; last = 9.
+        n = max(1, W // 512); lift = np.zeros(fine[::n, ::n].shape) + (least[::n, ::n] if np.ndim(least) else least); whole = lambda m: map_coordinates(m, np.mgrid[:fine.shape[0], :fine.shape[1]] / n, order=1, mode="nearest"); xs, zs = x[::n, ::n], z[::n, ::n]; last = 9.
         def lit(up): return np.clip(np.maximum(fine ** 1.1 * (.55 + .6 * flow) * crowd * broad - .35 * weak * (1 - up), up * even), 0, 1.1) * edge
         for _ in range(40):  # where a body finds dark room, the waves that are there anyway catch more light
             k = np.clip(lit(whole(lift)), 0, 1); dark = 2 * n * distance_transform_edt(gaussian_filter(k, .10 * stud)[::n, ::n] < SEEN) * struck[::n, ::n] / stud; last = dark.max()
@@ -119,16 +120,20 @@ def bites(rng, at, length, deep):
     return out
 
 
+def around(x, z):
+    """studs from a furrow's middle line, round its two ends as well"""
+    return np.hypot(x, np.maximum(np.maximum(-z, z - FAR), 0))
+
+
 def furrow(seed):
     """a furrow of the split lake, `FAR` studs long and twice `HALF` wide: the same light"""
     rng = np.random.default_rng(seed); x, z = np.meshgrid(np.linspace(-ROOM, ROOM, W), np.linspace(FAR + PAST, -PAST, H))
-    s, wind = x, 1.6 * (noise(rng, 6, 3) - .5)
-    sides = [HALF + SPARE - bites(rng, z + wind, FAR, 1.3) - .4 * noise(rng, 12, 2) ** 2 for _ in "lr"]; deep = np.where(s < 0, *sides) - np.abs(s)
-    deep = np.minimum(deep, np.minimum(FAR + SPARE - bites(rng, s + HALF + wind, 2 * HALF, 3.) - z, z + SPARE - bites(rng, s + HALF + wind, 2 * HALF, 2.)))
-    return fill(rng, x, z, deep, s / HALF, 75, (np.abs(s) < HALF) & (z > 0) & (z < FAR), (np.abs(s) < HALF + SPARE) & (z > -SPARE) & (z < FAR + SPARE))
+    r, wind = around(x, z), 1.6 * (noise(rng, 6, 3) - .5)
+    ends = [HALF + SPARE - bites(rng, z + PAST + wind, FAR + 2 * PAST, 1.3) - .4 * noise(rng, 12, 2) ** 2 for _ in "lr"]
+    return fill(rng, x, z, np.where(x < 0, *ends) - r, np.clip(x / HALF, -1, 1), 75, r < HALF, r < HALF + SPARE, least=.9 * (1 - step(1, 8, z)))  # its near end lay in thin lines and was called safe (a viewer, 26 Dec)
 
 
-SEED = {40: 900, 60: 600, 90: 900, 130: 500, 140: 600, 170: 900, 300: 400, 360: 2700, "FURROW": 700}  # of 71 throws the one with the shortest line of light along its end (tools/test_vow_pictures.py, 26 Dec 2026)
+SEED = {40: 500, 60: 600, 90: 900, 130: 500, 140: 600, 170: 900, 300: 700, 360: 800, "FURROW": 902}  # of 62 throws the one with the smallest dark gaps and the shortest line of light along its end (tools/test_vow_pictures.py)
 
 
 def drawn(arc):

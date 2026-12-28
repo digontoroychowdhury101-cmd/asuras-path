@@ -390,6 +390,7 @@ local function sessionOf(model: Model): Session
 		Smear.on(model)
 		if ground and (ground.named("AsuraNewSwingLooks", "GrandmasterShen", 1) or ground.on("GrandmasterShen", 1)) then ground.ready() end
 		;(require(script.Parent.HuntLight) :: any).on()
+		;(require(script.Parent.HitLooks) :: any).ready(model)
 		if point(s, "BladeTip") ~= model:FindFirstChild("HumanoidRootPart") then model:SetAttribute("AsuraOwnSmear", true) end -- WeaponTrails leaves his cuts to this module
 		ensureBeat()
 	end
@@ -463,7 +464,7 @@ function Presentation.cue(cue: any, source: any, state: any?): boolean
 	if kind == "BossHazardCancel" then
 		local running = sessions[model]
 		if running then collapse(running) end
-		;(require(script.Parent.HuntLight) :: any).blow(now()) -- a count broken off: his lanterns catch fire again
+		;(require(script.Parent.HuntLight) :: any).blow(now()) -- he is stopped: the dark over the lake ends
 		return false -- BossEffects takes its own marks away
 	end
 	if d.move == "HuntingLight" and (require(script.Parent.HuntLight) :: any).on() then -- it is its own warning: the water lifts over it until it leaps
@@ -495,10 +496,6 @@ function Presentation.cue(cue: any, source: any, state: any?): boolean
 			sound(s, "FlowingJian_Contact", impact)
 			trailWindow(s, "Cut", impact)
 			wake(s, impact, d, 16)
-		elseif move == "UnbrokenGlaive" then -- told cut by cut, each deeper than the one before; the butt end leaves no edge behind it
-			sound(s, "UnbrokenGlaive", impact, 1.12 - 0.09 * math.clamp(tonumber(d.pulse) or 1, 1, 4))
-			if not d.back then trailWindow(s, if d.ends == "Down" or d.ends == "Bound" then "Falling" else "Cut", impact) end
-			wake(s, impact, d)
 		elseif move == "SplitLake" and d.stray then -- the furrows: heard as they burst, the middle one first
 			local heard = {}
 			for _, part in d.parts or {} do
@@ -544,6 +541,12 @@ function Presentation.cue(cue: any, source: any, state: any?): boolean
 					fade(p, 0.2, {})
 				end
 			end })
+		elseif move == "UnbrokenGlaive" or d.moves then -- told cut by cut (his turning staff, the rising lake too), each deeper than the one before; the butt end leaves no edge behind it
+			sound(s, "UnbrokenGlaive", impact, 1.12 - 0.09 * math.clamp(tonumber(d.pulse) or 1, 1, 4))
+			if not d.back then
+				trailWindow(s, if d.ends == "Down" or d.ends == "Bound" then "Falling" elseif (tonumber(d.arc) or 0) > 180 then "AbbotSweep" else "Cut", impact) -- a sweep all round him runs on for .3 s
+			end
+			wake(s, impact, d)
 		end
 		return false -- the telegraph ring and warning stay generic on every tier
 	elseif kind == "BossSwing" then

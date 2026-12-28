@@ -29,6 +29,9 @@ import bpy
 import bmesh
 import numpy as np
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from weld_first import weld_first
 from mathutils.kdtree import KDTree
 
 argv = sys.argv[sys.argv.index("--") + 1:]
@@ -70,6 +73,7 @@ def load():
         if o.type == "EMPTY":
             bpy.data.objects.remove(o)
     obj.name = "SM_%s" % STEM
+    weld_first(obj)
     me = obj.data
     src_cen = np.array([p.center[:] for p in me.polygons])
     before = tris(obj)

@@ -60,13 +60,17 @@ def arc_faults(arc):
 
 def furrow_faults():
     sheets, gap = vow.drawn("FURROW"); stud = vow.W / (vow.FAR + 2 * vow.PAST); bad = []
-    x, z = np.meshgrid(np.linspace(-vow.ROOM, vow.ROOM, vow.W // 4), np.linspace(vow.FAR + vow.PAST, -vow.PAST, vow.W)); s = np.abs(side := x)
-    past = float((np.maximum(*sheets) * ((s > vow.HALF + vow.SPARE + .2) | (z < -vow.SPARE - .2) | (z > vow.FAR + vow.SPARE + .2))).max()); longest = 0
+    x, z = np.meshgrid(np.linspace(-vow.ROOM, vow.ROOM, vow.W // 4), np.linspace(vow.FAR + vow.PAST, -vow.PAST, vow.W)); s, r = np.abs(side := x), vow.around(x, z)
+    past = float((np.maximum(*sheets) * (r > vow.HALF + vow.SPARE + .2)).max()); longest = 0
     for way in (-1, 1):
         band = (side * way > vow.HALF + vow.SPARE - .7) & (side * way < vow.HALF + vow.SPARE); lit = [sheets[0][band & (np.abs(z - w) < .2)].max(initial=0) > .3 for w in np.arange(1, vow.FAR - 1, .4)]
         longest = max([longest, *(len(run) * .4 for run in "".join("x" if l else " " for l in lit).split())])
     print(f"furrow, {vow.FAR} studs: widest dark gap {gap:.1f} studs, light more than {vow.SPARE} studs past its sides {past:.2f}, longest unbroken light along a side {longest:.1f} studs")
     along = (z > 0) & (z < vow.FAR); bad += seen("furrow", sheets, (s < vow.HALF) & along, stud); bad += seen("furrow, its outer two studs", sheets, (s < vow.HALF) & (s > vow.HALF - RIM) & along, stud)
+    for name, end in ("near", z < 0), ("far", z > vow.FAR): bad += seen(f"furrow, round its {name} end", sheets, end & (r < vow.HALF), stud)  # struck too: two viewers took such a place for safe (26 Dec)
+    for k in map(vow.cover, sheets):  # there was light there, but in thin lines: one viewer still called it safe
+        rim, rest = k[(z < 1) & (r > 1.5) & (r < vow.HALF - .5)].mean(), k[(z > 10) & (z < vow.FAR) & (r < vow.HALF - 1)].mean()
+        if not rim > rest: bad.append(f"furrow: its near end is weaker than the rest ({rim:.2f} to {rest:.2f})")
     each = (sheets[0] * along).sum(0); at = np.arange(vow.HALF - 3, vow.HALF + 2, .1); lost = np.interp(at, x[0], each) + np.interp(-at, x[0], each); sudden = (lost[:-1] - lost[1:]).max() / lost[:15].mean()
     print(f"furrow: loses {sudden:.2f} of its light within .1 stud of its sides")
     if not sudden <= .17: bad.append(f"furrow: its sides are cut straight ({sudden:.2f} of the light gone within .1 stud; the carpet refused on 26 Dec had .20 to .24)")

@@ -26,7 +26,7 @@ local function through(name: string, key: string, attributes: { [string]: any })
 	end
 end
 for key in Sim.World.Bosses do through(key, key, {}) end
-through("Anselm's new first form", "GrandmasterShen", { AsuraAnselmStrings = true, AsuraAnselmNew = "Unbroken Split Lights" })
+through("Anselm's new first form", "GrandmasterShen", { AsuraAnselmStrings = true, AsuraAnselmNew = "Unbroken Split Lights Rising TurningStaff TurningTide" })
 
 print(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then error("test_boss_steps_whole failed") end

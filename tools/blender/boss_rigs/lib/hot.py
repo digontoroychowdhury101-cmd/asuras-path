@@ -1,0 +1,6 @@
+"""Where a repaired skin still stretches: patches, the clips they show in, the joints that hold them. python hot.py LIVE.glb REPAIRED.npz "CLIPS" """
+import sys; from repair import *
+s = Skin(sys.argv[1]); q = np.load(sys.argv[2]); s.names, s.par, s.REST = [str(n) for n in q["names"]], list(q["parent"]), q["rest"]; s.RI = np.linalg.inv(s.REST); W4 = four(q["W"]); J = moments(sys.argv[3], 5); 
+with ThreadPoolExecutor(3) as ex: R = np.stack(list(ex.map(lambda j: s.ratio(s.mats(j[2]), W4).astype(np.float32), J)))
+w = (R > 2).mean(0); hot = w > .1; n = len(s.P); lab = connected_components(coo_matrix((np.ones(hot.sum()), (s.E[hot, 0], s.E[hot, 1])), shape=(n, n)), directed=False)[1]; e = lab[s.E[hot, 0]]; u, c = np.unique(e, return_counts=True); K = full(W4, len(s.names)); print("edges past 2x in a tenth of the moments:", hot.sum())
+for g in u[np.argsort(-c)][:14]: m = e == g; ids = np.unique(s.E[hot][m]); v = K[ids].mean(0); r = R[:, np.nonzero(hot)[0][m]]; t = r.max(1).argmax(); print("%5d edges, up to %4.1fx in %s %.2f, at %s size %s | %s" % (m.sum(), r.max(), J[t][0][18:], J[t][1], s.P[ids].mean(0).round(2).tolist(), np.ptp(s.P[ids], axis=0).round(2).tolist(), ", ".join("%s %.2f" % (s.names[j], v[j]) for j in np.argsort(-v)[:4])))

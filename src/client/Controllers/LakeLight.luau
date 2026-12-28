@@ -17,14 +17,18 @@ local rgb = Color3.fromRGB
 
 local Light = {}
 Light.Reach = 560 -- studs from the ring: beyond it none of this is made. The temple's upper hall, from where he is seen rising, is 463 away
-Light.Lamp = { Color = rgb(255, 168, 92), Range = 18 } -- in the lantern itself; hung over the water it painted the lake orange (film 634), and reaching 30 it drew an orange bar on it (film 777)
+Light.Lamp = { Color = rgb(255, 168, 92), Range = 18, Glass = rgb(190, 96, 36) } -- Glass: in a fight; the fight's bright picture burnt its own colour out to yellow (engine still, 26 Dec 2026). Range: in the lantern itself; hung over the water it painted the lake orange (film 634), and reaching 30 it drew an orange bar on it (film 777)
 -- The rock round the lake is mixed with grass, gravel and mud, and by lantern light their bright green and sand lay on it like a camouflage net
 -- (films 1240 and before; four raters named the wall). In a fight, on this screen, the three have the drawn colour of the rock beside them: each tint
 -- is that colour divided by the average of its own ground picture. Outside a fight, and for everybody else, nothing changes.
 Light.Dye = { Grass = rgb(118, 116, 167), Ground = rgb(111, 115, 119), Mud = rgb(210, 241, 255) }
 -- Where rock stands within Reach studs behind a lantern, its light runs along it, or the wall has no relief: a lamp Off studs before the rock, as high as the
 -- flame, or the lake mirrors it within its Range. It is that lantern's: it goes out with it.
-Light.Rake = { Reach = 140, Off = 8, Range = 50 }
+-- Off: at 8 the light lay evenly and ended round, two pale discs on the far shore (engine still, 26 Dec 2026); this close it fades from its middle on.
+Light.Rake = { Reach = 140, Off = 4, Range = 44 }
+-- The still lake shows a flame only as crumbs. So each lantern draws its own streak on the water, towards whoever looks: strongest where a mirror would show the
+-- flame, broken across as ripples break it, which stand still with reduced effects. Past: how far beyond that place it runs, as a share; Long: studs at most; Up: over the water.
+Light.Trail = { Wide = { 1.1, 3.2 }, Past = 1.4, Long = 75, Alpha = 0.6, Up = 0.2, Bars = 17 }
 Light.Mist = { Rate = 2.5, Life = 16, Size = 34, Alpha = 0.95 }
 Light.FadeIn = 2.4 -- seconds, as long as EnvironmentController takes for the rest
 -- The ring's walls are not drawn, so a low mist rises off the water along one as the player comes near it: `From` studs away it starts.
@@ -38,7 +42,7 @@ Light.Bank = { Away = 13, Up = 7, Size = Vector3.new(76, 3, 16), Rate = 16, Life
 -- The quiet ground behind him while he rises (Light.behind): the fight's own thick air, but dull, and a darker bank. Before, he knelt against
 -- green and brown rags of rock (film 1127), and in air as thick as the fight's but darker still did (1231): dark air covers nothing, and that
 -- scene's lens is a long one. The six stay unseen as long: two of them stood beside him like cut-outs. In: seconds to come and to go.
-Light.Behind = { In = 2, Air = { Color = rgb(158, 174, 166), Density = 0.5, Haze = 2.2 }, Bank = rgb(62, 74, 70), Thick = 0.1 }
+Light.Behind = { In = 2, Air = { Color = rgb(103, 110, 90), Density = 0.5, Haze = 2.2 }, Bank = rgb(62, 74, 70), Thick = 0.1 }
 -- Dark clouds that drift in the red water, flat on it: without them the red was one flat sheet of paint (film 777).
 -- Never black: many lie over one another, and near black they were a hole in the floor (film 1103). However many, they end in this red.
 Light.Stain = { Wide = 520, Rate = 9, Life = 15, Size = 46, Color = rgb(52, 3, 4) }
@@ -93,8 +97,9 @@ Light.Sets = {
 	-- behind him strikes sparks from the waves.
 	-- The first form's water since 26 Dec 2026 (look 43 of film 1240, 4 of 10): it mirrors half and has a colour of its own, or its troughs show the dark
 		-- ceiling as black flecks. The engine draws about a fifth of that colour in this shade: brighter than it looks here, never milky.
-		-- Set by numbers to the wanted picture of 26 Dec 2026 (evidence/ratings, lake_target_picture), not filmed yet: near water 16 36 36, far rock 44 65 58, his hair 155 and no longer 182.
-		["Lake:Fight#1"] = { Water = rgb(74, 118, 117), Mirror = 0.55, Lamp = 1.4, Rake = 1.5, Mist = rgb(190, 208, 198), Lights = his(BONE, BONE, 1.6, 1.1, 2.2), Bank = rgb(126, 146, 138), Thick = 0.15, Six = 1, Hall = rgb(108, 128, 120), Bright = 0.9, Sky = rgb(255, 255, 250) },
+		-- A lighter round after it, set by numbers alone, was worse in the running game (1 of 10): so his lamps are nearly 43's again, the water is a little lighter
+		-- than 43's (27 52 48), and Sky is worked out for the game's own cave picture (see EnvironmentProfiles). Not seen in the game yet.
+		["Lake:Fight#1"] = { Water = rgb(50, 72, 68), Mirror = 0.55, Lamp = 2, Rake = 0.9, Mist = rgb(190, 208, 198), Lights = his(BONE, BONE, 1.9, 1.05, 2.2), Bank = rgb(150, 168, 160), Thick = 0.3, Six = 1, Hall = rgb(108, 128, 120), Bright = 1.15, Sky = rgb(181, 176, 150), Far = rgb(30, 46, 43) },
 	["Lake:Unbound#1"] = { Water = rgb(205, 10, 10), Mirror = 0.62, Stain = 0.45, Lamp = 1, Mist = rgb(150, 70, 62), Lights = his(BONE, BONE, 2, 1, 0.2, { From = "Behind", Color = rgb(255, 74, 52), Brightness = 0.6, Range = 60, Away = 34, Up = 9 }), Bank = rgb(120, 42, 36), Thick = 0.1, Six = 1, Hall = rgb(190, 186, 166), Far = rgb(96, 6, 8) },
 	-- 2, strong edge: hardly any light on the water, much on him
 	["Lake:Fight#2"] = { Water = rgb(5, 10, 10), Lamp = 1.4, Mist = rgb(190, 208, 198), Lights = his(BONE, BONE, 10, 2, 0.4), Bank = rgb(196, 214, 204), Thick = 0.14, Six = 1 },
@@ -114,14 +119,15 @@ Light.Sets = {
 } :: { [string]: Set }
 
 type Lit = { Row: Row, Part: Part, Light: Light, Placed: boolean }
-type Built = { Key: string, Rakes: { [number]: PointLight }, Up: number?, From: any, Folder: Folder, Walls: { ParticleEmitter }, Rim: ParticleEmitter, Bank: ParticleEmitter?, Stain: ParticleEmitter?, Stained: boolean?, First: { ParticleEmitter }?, FirstAt: number?, FirstFrom: CFrame?, Way: Vector3?, On: Vector3?, Red: number?, Carried: boolean?, Tip: Instance?, Base: Instance?, Honed: BasePart?, Edge: { Instance }, Aura: PointLight?, AuraRange: number, Lamps: { PointLight }, Lit: { Lit }, Since: number, Run: RBXScriptConnection }
+type Trail = { Beam: Beam, Near: Attachment, Far: Attachment, Foot: Vector3, High: number, Burns: number? }
+type Built = { Key: string, Rakes: { [number]: PointLight }, Trails: { Trail }, Drawn: number?, Up: number?, From: any, Folder: Folder, Walls: { ParticleEmitter }, Rim: ParticleEmitter, Bank: ParticleEmitter?, Stain: ParticleEmitter?, Stained: boolean?, First: { ParticleEmitter }?, FirstAt: number?, FirstFrom: CFrame?, Way: Vector3?, On: Vector3?, Red: number?, Carried: boolean?, Tip: Instance?, Base: Instance?, Honed: BasePart?, Edge: { Instance }, Aura: PointLight?, AuraRange: number, Lamps: { PointLight }, Lit: { Lit }, Since: number, Run: RBXScriptConnection }
 local built: Built? = nil
 local root: BasePart? = nil
 local foe: BasePart? = nil
 local fills: { Instance } = {}
 local walls: { BasePart } = {}
 local water: { [string]: any }? = nil -- what the water was before
-local panes: { [BasePart]: { Lamp: number, Color: Color3, Share: number } } = {} -- the lanterns' glass, and how much of it burns
+local panes: { [BasePart]: { Lamp: number, Color: Color3, Tone: Color3 } } = {} -- the lanterns' glass: its own colour, and the one last written
 local DARK_GLASS = rgb(16, 13, 10)
 local dyed, undyed = 0, {} :: { [string]: Color3 } -- the ground's own tints
 local turned: number? = nil -- Light.turn: Red
@@ -460,6 +466,36 @@ local function hone(b: Built, blade: BasePart)
 	end
 end
 
+-- How strongly each bar of a lantern's streak shows, from its foot outwards. `peak`: where in it the flame itself would be mirrored, 0 to 1.
+function Light.trail(seed: number, now: number, peak: number): { number }
+	local bars, last = {}, Light.Trail.Bars - 1
+	for k = 0, last do
+		local t = k / last
+		local swell = if t < peak then 0.35 + 0.65 * t / peak else (1 - t) / (1 - peak)
+		bars[k + 1] = if k == 0 or k == last then 0 else swell * math.clamp(0.55 + 1.5 * math.noise(k * 2.3, now * 0.35, seed * 7.1), 0.05, 1)
+	end
+	return bars
+end
+
+local function trails(b: Built, lit: number, lens: Vector3, now: number)
+	local draw = not b.Drawn or now - b.Drawn > 0.1
+	if draw then b.Drawn = now end
+	for i, one in b.Trails do
+		local burns, off, over = lit * (given.Lamps[i] or 1) * (1 - Light.Dark.Room * dim), (lens - one.Foot) * Vector3.new(1, 0, 1), lens.Y - one.Foot.Y
+		local away = off.Magnitude
+		one.Beam.Enabled = water ~= nil and b.Key ~= "Lake:Walk" and burns > 0.02 and away > 12 and over > 0 -- only a stilled lake mirrors
+		if not one.Beam.Enabled then continue end
+		local spot = away * one.High / (one.High + over)
+		local long = math.max(math.min(spot * Light.Trail.Past, Light.Trail.Long, away - 6), 4)
+		one.Near.Position, one.Far.Position = off.Unit * 1.5, off.Unit * long
+		if not draw and one.Burns == burns then continue end
+		one.Burns = burns
+		local keys = {}
+		for k, alpha in Light.trail(i, if Effects.reduced() then 0 else now, math.clamp(spot / long, 0.15, 0.85)) do table.insert(keys, NumberSequenceKeypoint.new((k - 1) / (Light.Trail.Bars - 1), 1 - alpha * Light.Trail.Alpha * burns)) end
+		one.Beam.Transparency = NumberSequence.new(keys)
+	end
+end
+
 local function run(b: Built, dt: number)
 	local own, camera = root, Workspace.CurrentCamera
 	if not own or not own.Parent or not camera then return end
@@ -472,9 +508,10 @@ local function run(b: Built, dt: number)
 		if b.Rakes[i] then b.Rakes[i].Brightness = (set.Rake or 0) * burns end
 	end
 	for pane, one in panes do -- the glass glows of itself, so a lantern that goes out needs it dark too
-		local share = given.Lamps[one.Lamp] or 1
-		if one.Share ~= share then one.Share, pane.Color = share, DARK_GLASS:Lerp(one.Color, share) end
+		local tone = DARK_GLASS:Lerp(if b.Key == "Lake:Walk" then one.Color else one.Color:Lerp(Light.Lamp.Glass, lit), given.Lamps[one.Lamp] or 1)
+		if one.Tone ~= tone then one.Tone, pane.Color = tone, tone end
 	end
+	trails(b, lit, camera.CFrame.Position, now)
 	local thin, up = 0, 0
 	if b.Key ~= "Lake:Walk" then
 		local lake, lens = Overworld.shenLake(), camera.CFrame
@@ -582,14 +619,19 @@ end
 local function glaze() -- the lanterns stream in, each in its own time
 	local arenas = Workspace:FindFirstChild("AsuraArenaLighting")
 	local stand = arenas and arenas:FindFirstChild("AnselmLanterns")
+	local here = {}
 	for _, pane in if stand then stand:GetDescendants() else {} do
+		here[pane] = true
 		if panes[pane] or not pane:IsA("BasePart") or not string.match(pane.Name, "Glow$") then continue end
 		local nearest, reach = 1, math.huge
 		for i, flame in Look.flames() do
 			local off = (flame - pane.Position).Magnitude
 			if off < reach then nearest, reach = i, off end
 		end
-		panes[pane] = { Lamp = nearest, Color = pane.Color, Share = 1 }
+		panes[pane] = { Lamp = nearest, Color = pane.Color, Tone = pane.Color }
+	end
+	for pane, one in panes do -- streamed out: it gets its own colour back, and is met as new when it returns
+		if not here[pane] then pane.Color = one.Color; panes[pane] = nil end
 	end
 end
 local function dye(share: number)
@@ -627,6 +669,18 @@ local function build(key: string, carried: boolean): Built
 			rakes[i] = lamp
 		end
 	end
+	local top, streaks = Overworld.shenLake().StillTop, {} :: { Trail }
+	for _, foot in Look.lanterns() do
+		local on = Vector3.new(foot.Position.X, top + Light.Trail.Up, foot.Position.Z)
+		local part = anchor(folder, "LanternTrail", CFrame.new(on), Vector3.one * 0.1)
+		local near, far, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+		near.Parent, far.Parent = part, part
+		beam.Attachment0, beam.Attachment1, beam.Width0, beam.Width1, beam.Segments = near, far, Light.Trail.Wide[1], Light.Trail.Wide[2], Light.Trail.Bars * 2
+		beam.Texture, beam.TextureMode, beam.TextureLength, beam.TextureSpeed = "rbxassetid://139546609674187", Enum.TextureMode.Stretch, 1, 0 -- soft at its sides
+		beam.Color, beam.FaceCamera, beam.LightInfluence, beam.LightEmission, beam.Enabled = ColorSequence.new(Light.Lamp.Glass), true, 0, 1, false
+		beam.Parent = part
+		table.insert(streaks, { Beam = beam, Near = near, Far = far, Foot = on, High = foot.Position.Y + Look.Lantern.Flame - top })
+	end
 	local list: { Lit } = {}
 	for _, row in set.Lights do
 		local part = anchor(folder, row.From .. "Light", CFrame.new(), Vector3.one * 0.1)
@@ -655,7 +709,7 @@ local function build(key: string, carried: boolean): Built
 	end
 	local terrain = Workspace.Terrain
 	local from = if water then { WaterReflectance = terrain.WaterReflectance, WaterTransparency = terrain.WaterTransparency, WaterColor = terrain.WaterColor, WaterWaveSize = terrain.WaterWaveSize, WaterWaveSpeed = terrain.WaterWaveSpeed } else nil
-	local b = { Key = key, From = from, Folder = folder, Lamps = lamps, Rakes = rakes, Lit = list, Edge = {}, AuraRange = 0, Walls = walled, Rim = rim, Bank = low, Stain = clouds, Since = os.clock(), Carried = carried } :: any
+	local b = { Key = key, From = from, Folder = folder, Lamps = lamps, Rakes = rakes, Trails = streaks, Lit = list, Edge = {}, AuraRange = 0, Walls = walled, Rim = rim, Bank = low, Stain = clouds, Since = os.clock(), Carried = carried } :: any
 	b.Run = RunService.Heartbeat:Connect(function(dt: number) run(b, dt) end)
 	return b
 end

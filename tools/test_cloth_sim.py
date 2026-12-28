@@ -24,6 +24,37 @@ local function identity(n, x, y, z)
     return m
 end
 local still = table.freeze({ x = 0, y = 0, z = 0, gust = 0, flutter = 0 })
+-- (2026-12-26) a floor under him, and hair that hangs: under a man on his face nothing goes below the floor, and loose hair ends lower than held hair
+do
+    -- a copy whose hair keeps no distance from chest and back, as the new body's data has it (cloth_numbers.py hanging)
+    local def = table.clone(Data[1])
+    def.particles = table.clone(def.particles)
+    for i, p in def.particles do
+        if p.sheet == "Hair" and p.hit then
+            def.particles[i] = table.clone(p)
+            def.particles[i].hit = {}
+        end
+    end
+    local function lie(loose)
+        for i, p in def.particles do if p.sheet == "Hair" and not p.pin then p.loose = loose end end
+        local s = Sim.new(def, 1.3)
+        local floor = -2.2
+        s.floorY = floor
+        local M = identity(#def.limbs)
+        for i = 1, #def.limbs do -- he lies on his face
+            local o = (i - 1) * 12
+            M[o + 8], M[o + 9], M[o + 11], M[o + 12] = 0, 1, -1, 0
+        end
+        for _ = 1, 180 do Sim.step(s, M, 1 / 60, still, 3) end
+        local hair, count = 0, 0
+        for i, p in def.particles do
+            if not p.pin and not s.isOrb[i] then assert(s.y[i] >= floor - 0.05, "the robe of a man on the ground stays above the floor") end
+            if p.sheet == "Hair" and p.r == 3 then hair += s.y[i]; count += 1 end
+        end
+        return hair / count
+    end
+    assert(lie(2) < lie(nil) - 0.5, "loose hair falls when he lies on his face")
+end
 for phase = 1, 2 do
     local def = Data[phase]
     assert(#def.bones < 128, "bone count stays bounded")
@@ -116,6 +147,35 @@ for phase = 1, 2 do
     end
     -- a low tier at half the rate still ends near the same place
     print("P" .. phase .. " ok: rest drift " .. string.format("%.3f", worst) .. ", sprint trail " .. string.format("%.2f", trail / count))
+end
+-- Anselm's new first body: the 17 beads of his necklace are cloth bones of their own, so they bow with his chest (they hang under Root and nothing else moves them)
+do
+    local def = (function()
+""" + (ROOT / "src/shared/ShenNewClothData.luau").read_text() + r"""
+    end)()
+    local s, n = Sim.new(def, 1.3), #def.limbs
+    local pivot, bow, m = { 0.25 * 1.3, -0.1 * 1.3 }, math.rad(30), identity(#def.limbs)
+    for i, limb in def.limbs do
+        if limb == "LowerTorso" or string.find(limb, "Leg") or string.find(limb, "Foot") then continue end
+        local o, c, d = (i - 1) * 12, math.cos(bow), -math.sin(bow) -- forward (-Z) about the waist
+        m[o + 8], m[o + 9], m[o + 11], m[o + 12] = c, -d, d, c
+        m[o + 2], m[o + 3] = pivot[1] - (c * pivot[1] - d * pivot[2]), pivot[2] - (d * pivot[1] + c * pivot[2])
+    end
+    Sim.reset(s, identity(n))
+    for _ = 1, 60 do Sim.step(s, identity(n), 1 / 60, still, 3) end
+    for _ = 1, 120 do Sim.step(s, m, 1 / 60, still, 3) end
+    local beads, worst, least, chest = 0, 0, math.huge, (table.find(def.limbs, "UpperTorso") - 1) * 12
+    for _, f in s.bones do
+        if not string.match(def.bones[f.bone + 1].name, "^Bead%d%d$") then continue end
+        beads += 1
+        local i = f.i
+        local y, z = m[chest + 2] + m[chest + 8] * s.ry[i] + m[chest + 9] * s.rz[i], m[chest + 3] + m[chest + 11] * s.ry[i] + m[chest + 12] * s.rz[i]
+        worst = math.max(worst, math.sqrt((s.x[i] - s.rx[i]) ^ 2 + (s.y[i] - y) ^ 2 + (s.z[i] - z) ^ 2))
+        least = math.min(least, math.sqrt((y - s.ry[i]) ^ 2 + (z - s.rz[i]) ^ 2))
+    end
+    assert(beads == 17, "17 beads, not " .. beads)
+    assert(worst < 0.35 and least > 0.5, string.format("the beads go with the chest: %.2f from its place, the chest itself went %.2f", worst, least))
+    print(string.format("new body ok: 17 beads at most %.2f from where the bowed chest carries them, which is at least %.2f from rest", worst, least))
 end
 """
 path = ROOT / "work/opening_cast_bake/_cloth_test.luau"

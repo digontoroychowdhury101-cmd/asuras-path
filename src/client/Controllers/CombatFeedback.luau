@@ -9,6 +9,7 @@ local Trajectories = require(game:GetService("ReplicatedStorage").AsurasPath.Sha
 local PlaybackScale = require(script.Parent.PlaybackScale)
 local Audio = require(script.Parent.SpatialAudio) :: any
 local ActorPose = require(script.Parent.ActorPose) :: any
+local ParryClash = require(script.Parent.ParryClash)
 local Assets = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.PresentationAssets) :: any
 local Names = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.CombatCueNames) :: any
 local Voices = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossVoiceCues) :: any
@@ -165,7 +166,7 @@ function Feedback.Event(self: any, event: any, direction: Vector3)
  if event.Kind == "DeflectSpark" then -- Source turned Target's blow
   local turned = moveOf(target, event.Time)
   local left = turned and (if target.Model:GetAttribute("AsuraDefinition") == "CorruptWanderingMonk" then LEFT_FISTS.Monk else LEFT_FISTS.Player)[turned.Id]
-  if target then ActorPose.reel(target.Model, if left then "Left" else "Right") end
+  if target and not ParryClash.showing(target.Model) then ActorPose.reel(target.Model, if left then "Left" else "Right") end
   if source then ActorPose.brace(source.Model) end
  end
  local slam = not dealt and BLOWS[event.Kind] and source and source.Boss -- a boss's stomp or wave has no strike of its own to read
@@ -180,6 +181,7 @@ function Feedback.Event(self: any, event: any, direction: Vector3)
  for _, actorId in {event.Source, event.Target} do
   local e = self.State:Get(actorId); if e then table.insert(models, e.Model) end
  end
+ if event.Kind == "DeflectSpark" and target and ParryClash.showing(target.Model) then return end -- it held them and shook the view as the blades touched
  local hold, kick, fov = HITSTOP[event.Kind], WEIGHT[event.Kind], FOV_PUNCH[event.Kind]
  local move = if event.Source == id or event.Target == id then dealt else nil -- an ally's blow on your foe stays light
  local blow = move and BLOW[move.Kind]

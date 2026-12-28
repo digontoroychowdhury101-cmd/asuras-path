@@ -159,10 +159,14 @@ local function drowned(shade: Color3, mist: Color3, density: number, haze: numbe
 	return p
 end
 byKey["Lake:Walk"] = drowned(rgb(50, 64, 62), rgb(34, 48, 48), 0.24, 1.2, 0.2, 60)
+-- Far air takes the colour of the sky picture times the mist's. The films that chose these had borrowed our six dark cave views (LakeLook.Faces);
+-- the game still has the flat teal picture, about 2.7 times as bright there, so in its first stills (26 Dec 2026) all behind the fight was one pale
+-- haze. The first form's mist is worked out for the teal picture: with it look 43 of film 1240 comes back. When Faces arrive it must be chosen again;
+-- the red ones and settings 2 to 6 still are as in the films.
 -- The temple stands 450 studs from the ring and must stay readable: at 0.26 it was (film 634), so the dark comes from the mist's colour.
 -- shortcut: six settings stand side by side until one is chosen (LakeLook.key); then the other five go, here and in LakeLight.Sets.
 for n, forms in {
-	{ { rgb(62, 74, 70), rgb(206, 211, 214), 0.47, 0.12, 1.9 }, { rgb(92, 44, 42), rgb(190, 64, 52), 0.46, 0.15, 1.8 } }, -- thick air: the bench's choice, 26 Dec 2026
+	{ { rgb(62, 74, 70), rgb(127, 134, 114), 0.47, 0.12, 1.9 }, { rgb(92, 44, 42), rgb(190, 64, 52), 0.46, 0.15, 1.8 } }, -- thick air: the bench's choice, 26 Dec 2026
 	{ { rgb(40, 50, 49), rgb(120, 142, 134), 0.34, 0 }, { rgb(86, 40, 40), rgb(104, 38, 34), 0.34, 0 } }, -- strong edge
 	{ { rgb(40, 50, 60), rgb(122, 142, 158), 0.34, 0.05 }, { rgb(88, 40, 40), rgb(92, 34, 32), 0.33, 0 } }, -- cold moon
 	{ { rgb(42, 50, 49), rgb(126, 144, 134), 0.33, 0 }, { rgb(74, 36, 36), rgb(96, 34, 28), 0.33, 0.05 } }, -- lantern and moon

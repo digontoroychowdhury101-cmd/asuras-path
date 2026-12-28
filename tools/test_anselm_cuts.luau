@@ -19,9 +19,24 @@ local function done()
 	print(string.format("%d passed, %d failed", passed, failed))
 	if failed > 0 then error("test_anselm_cuts failed") end
 end
-local ROW = Strings.Moves.UnbrokenGlaive
-check("the row is there", ROW ~= nil and ROW.Cuts ~= nil and ROW.Ends ~= nil)
-if not ROW or not ROW.Cuts then done() end
+local OWN = Strings.Moves.UnbrokenGlaive
+check("the row is there", OWN ~= nil and OWN.Cuts ~= nil and OWN.Ends ~= nil)
+if not OWN or not OWN.Cuts then done() end
+do -- Only the endings that have a clip: up and down, and one of them for every place.
+	local names, places = {}, {}
+	for _, one in OWN.Ends do table.insert(names, one.Id); for place in one.When do places[place] = (places[place] or 0) + 1 end end
+	table.sort(names)
+	check("he ends it upwards or downwards", table.concat(names, " ") == "Down Up", table.concat(names, " "))
+	check("whatever they do there is an ending, and two for whoever stays", places.Air and places.Back and places.Behind and places.Front == 2)
+end
+-- What the service can do beyond that (a bound after whoever backs away, a strike behind him) waits for two more clips: tried here on a row of the test's own.
+local ROW = table.clone(OWN)
+ROW.Ends = { table.clone(OWN.Ends[1]), table.clone(OWN.Ends[2]),
+	{ Id = "Bound", When = { Back = true }, Recovery = 0.9, Turned = 0.9,
+		Cuts = { { At = 1.55, Arc = 80, Radius = 10, Height = 8, Damage = 24, Posture = 24, Step = 16, Rise = 6, Crouch = 0.3, Leads = 0.6 } } },
+	{ Id = "Butt", When = { Behind = true }, Recovery = 0.6, Turned = 0.6,
+		Cuts = { { At = 1.1, Arc = 90, Radius = 8, Height = 8, Damage = 12, Posture = 8, Light = true, Back = true }, { At = 1.75, Arc = 300, Radius = 11.5, Height = 8, Damage = 24, Posture = 24, Step = 4 } } } }
+ROW.Ends[2].When = { Front = true }
 local TICK, EPS = 1 / 60, 1e-6
 
 -- 1. The row. What is warned how long before, how even the beat is, what it costs.
@@ -184,6 +199,73 @@ for seed = 1, 4 do
 	check(seed .. ": a key changes nothing", ended(pressed) == ended(throw(seed, still)))
 end
 
+-- 4b. The blow reaches as far as the blade: 2.5 studs past the farthest place of its point (Bosses' clips, studs from his middle) at most. And he begins it only
+-- from where every cut of it meets whoever stands still.
+do
+	local POINT = { UnbrokenGlaive = { 7, 8.5, Up = 6.8, Down = 8.4 }, SplitLake = { 7.6 }, RisingLake = { 6.1, 7.1, 7.1 }, TurningStaff = { 4, 6.9 }, TurningTide = { 6.4, 6.6, 7.2 } }
+	local far = {}
+	for _, blow in Strings.Forms[1] do if blow.Move then far[blow.Move] = blow end end
+	for id, points in POINT do
+		local move, blow = Strings.Moves[id], far[id]
+		check(id .. " is there and waits for its name", move and blow and blow.New)
+		if not move or not blow then continue end
+		for i, cut in move.Cuts do check(id .. " " .. i .. " hurts nobody the blade is far from", cut.Radius <= points[i] + 2.5 + EPS, cut.Radius) end
+		for _, one in move.Ends or {} do check(id .. " " .. one.Id .. " hurts nobody the blade is far from", one.Cuts[1].Radius <= points[one.Id] + 2.5 + EPS, one.Cuts[1].Radius) end
+		check(id .. " shows itself 0.8 s or more", move.Windup >= 0.8, move.Windup)
+		for i = 2, #move.Cuts do check(id .. ": time to answer cut " .. i, move.Cuts[i].At - move.Cuts[i - 1].At >= 0.55 - EPS) end
+		if id == "SplitLake" then continue end
+		for seed = 1, 3 do
+			local out = throw(seed, function(_, p, him, t) if not t then put(p, him, 0, blow.To) end end, { Row = move, Apart = blow.To })
+			for i, strike in out.Strikes do
+				local cut = move.Cuts[i]
+				check(id .. " " .. seed .. ": from as far as he begins it, cut " .. i .. (if cut and cut.Back then " goes past them" else " meets them"), #strike.Data.hits == (if cut and cut.Back then 0 else 1), blow.To)
+			end
+			check(id .. " " .. seed .. ": all its cuts came", #out.Strikes == #move.Cuts + (if move.Ends then 1 else 0), #out.Strikes)
+		end
+	end
+	-- The blade of a cut with Aim comes by to his right, so he turns that much past them.
+	local function off(out, t)
+		local one = at(out, t)
+		local p = out.Player.Root.Position
+		return math.deg((one.Yaw - math.atan2(p.X - one.X, p.Z - one.Z)) % (2 * math.pi) - math.pi) -- a body with no turn looks along -Z
+	end
+	local a, b = throw(2, still), throw(2, still, { Row = Strings.Moves.RisingLake })
+	check("the three cuts: straight, 15 degrees past them, straight", math.abs(off(a, -0.02)) < 2 and math.abs(off(a, 0.53) - 15) < 2 and math.abs(off(a, 1.05)) < 2, string.format("%.1f %.1f %.1f", off(a, -0.02), off(a, 0.53), off(a, 1.05)))
+	check("the rising one: 22 degrees past them, then straight", math.abs(off(b, -0.02) - 22) < 2 and math.abs(off(b, 0.53)) < 2, string.format("%.1f %.1f", off(b, -0.02), off(b, 0.53)))
+	-- A Walk goes by its own times, through the last cut and on.
+	local tide = Strings.Moves.TurningTide
+	local out = throw(1, function(_, p, him, t) if t then put(p, him, 0, 12) end end, { Row = tide })
+	for i, part in tide.Walk do
+		local from, to = at(out, part.From), at(out, part.Till + TICK)
+		local gone = math.sqrt((from.X - to.X) ^ 2 + (from.Z - to.Z) ^ 2)
+		check("he walks part " .. i .. " of it as the clip does", math.abs(gone - part.Step) < 0.2, gone)
+	end
+	-- Every mark lies where he strikes and looks where he strikes, with a Walk, an Aim and the butt end too.
+	local function strays(out) -- studs, degrees
+		local studs, turn = 0, 0
+		for i, one in out.Tells do
+			local stood = at(out, one.Data.impact - out.First)
+			studs = math.max(studs, math.sqrt((stood.X - one.Data.cx) ^ 2 + (stood.Z - one.Data.cz) ^ 2))
+			turn = math.max(turn, math.abs(math.deg((one.Data.yaw - stood.Yaw - (if one.Data.back then 0 else math.pi) + math.pi) % (2 * math.pi) - math.pi))) -- a body with no turn looks along -Z
+		end
+		return studs, turn
+	end
+	for _, id in { "UnbrokenGlaive", "RisingLake", "TurningStaff", "TurningTide" } do
+		local studs, turn = strays(throw(1, function(_, p, him, t) if not t then put(p, him, 0, 12) end end, { Row = Strings.Moves[id], Apart = 12 }))
+		check(id .. ": every mark lies where he strikes", studs < 0.75, studs)
+		check(id .. ": and looks where he strikes", turn < 2, turn)
+	end
+	do -- they stand behind him as he begins
+		local out = throw(1, function(_, p, him, t) if not t then put(p, him, 0, -5) end end, { Row = Strings.Moves.TurningStaff, Apart = 5 })
+		local one = out.Tells[1].Data
+		check("begun with his back to them, the butt end is told where it strikes", math.abs(math.deg((one.yaw - at(out, 0).Yaw + math.pi) % (2 * math.pi) - math.pi)) < 2 and #out.Strikes[1].Data.hits == 1, math.deg(one.yaw - at(out, 0).Yaw))
+	end
+	-- The butt end is for whoever stands behind him, and says so.
+	local staff = throw(1, function(_, p, him, t) if t and t < 0.05 then put(p, him, 0, -5) end end, { Row = Strings.Moves.TurningStaff })
+	check("the butt end strikes whoever stands behind him", staff.Strikes[1] and #staff.Strikes[1].Data.hits == 1)
+	check("and its warning lies there", staff.Tells[1].Data.back == true and math.abs(math.deg((staff.Tells[1].Data.yaw - at(staff, -0.7).Yaw + math.pi) % (2 * math.pi) - math.pi)) < 2 and not staff.Tells[2].Data.back)
+end
+
 -- 5. How far he comes round between two cuts, and that he stands by his aim at the end.
 do
 	local moved = false
@@ -265,9 +347,9 @@ do
 			if not t then return end
 			local _, tell = ended(o)
 			if tell and not due[3] then due[3] = tell.Data.impact - o.First end
-			for i, one in due do if not went[i] and t >= one - 0.05 then went[i] = true; local to = him.Root.Position - p.Root.Position; fight.Characters.PushIntent(1, "Dash", nil, to.X + to.Z, to.Z - to.X) end end -- aslant past him, from ten studs before him to ten beside him: within his reach for the next cut
+			for i, one in due do if not went[i] and t >= one - 0.05 then went[i] = true; local to = him.Root.Position - p.Root.Position; fight.Characters.PushIntent(1, "Dash", nil, to.X + to.Z / 2, to.Z - to.X / 2) end end -- aslant past him, from ten studs before him to ten beside him: within his reach for the next cut
 			if p.Fighter.EvadePaid and p.Fighter.EvadePaidAt ~= o.Paid then o.Paid = p.Fighter.EvadePaidAt; o.Times = (o.Times or 0) + 1 end
-		end, { Apart = 10 })
+		end, { Apart = 8 })
 		local evaded = 0
 		for _, c in out.Record.Contacts do if c.Outcome == "Whiff" then evaded += 1 end end
 		if evaded >= 2 then paid += 1; check(seed .. ": " .. evaded .. " cuts dodged, one paid back", out.Times == 1, out.Times) end
@@ -287,7 +369,7 @@ do
 				him.Fighter.ActiveHP, him.Fighter.Posture = him.Fighter.MaxHP, 0
 				local d = him.Root.Position - p.Root.Position
 				local mine = listed and listed.Id == "UnbrokenGlaive" and not listed.End
-				p.Goal = if math.sqrt(d.X * d.X + d.Z * d.Z) > (if mine then 6 else 11) then him.Root.Position else nil -- whoever sticks to him is only ever thrown back
+				p.Goal = if math.sqrt(d.X * d.X + d.Z * d.Z) > (if mine then 6 else 8) then him.Root.Position else nil -- whoever sticks to him is only ever thrown back
 				fight.From = fight.From or now
 				for i = (fight.Read or 0) + 1, #fight.Cues do
 					local cue = fight.Cues[i]

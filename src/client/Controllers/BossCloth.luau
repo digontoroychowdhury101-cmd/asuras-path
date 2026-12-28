@@ -9,6 +9,8 @@ local Sim = require(Shared.ClothSim)
 local Rigs = require(Shared.BossRigs)
 local Comfort = require(Shared.EffectsPreference) :: any
 local PresentationData = require(Shared.ShenPresentationData)
+local JointData = require(Shared.BossJointData) :: any
+local Joints = require(script.Parent.BossJoints)
 
 local Cloth = {}
 Cloth.Tag = "AsuraSkinnedBoss"
@@ -16,15 +18,20 @@ local FAR, VERY_FAR, TELEPORT = 160, 320, 60
 Cloth.Rates = table.freeze({ Low = { Step = 1 / 30, Passes = 1 }, Mid = { Step = 1 / 60, Passes = 2 }, High = { Step = 1 / 60, Passes = 3 } })
 
 type Session = { Skin: Model, Actor: Model, Root: BasePart, Bone: Bone, State: any, Limbs: { BasePart }, RestInverse: { CFrame }, LimbBones: { Bone }, LimbAt: { CFrame }, LimbAtInverse: { CFrame },
-	ClothBones: { Bone }, ClothAtInverse: { CFrame }, Drawn: { CFrame }, M: { number }, Clock: number, Last: Vector3?, HitMark: any, Dropped: boolean?, Crowd: boolean, Share: number, Away: number, Dressed: boolean, From: CFrame? }
+	ClothBones: { Bone }, ClothAtInverse: { CFrame }, Drawn: { CFrame }, M: { number }, Clock: number, Last: Vector3?, HitMark: any, Dropped: boolean?, Crowd: boolean, Share: number, Away: number, Dressed: boolean, From: CFrame?, Extra: Extra?, JawRow: number? }
+-- a body with joints beyond the limbs (BossJoints): the bones to draw and what each frame needs for them
+type Extra = { Data: any, Grip: any, Scale: number, State: Joints.State, Moves: { [string]: CFrame }, Names: { string }, Bones: { Bone }, At: { CFrame }, Drop: number, Animator: Animator? }
 local sessions: { [Model]: Session } = {}
 local waiting: { [Model]: boolean } = {}
 local crowd: { Session } = {}
 local beat: RBXScriptConnection? = nil
 
+local clipTurns = Joints.turns(Shared)
+
 local function clothData(template: string): any
 	local look, phase = string.match(template, "^AsuraBoss_(.+)_P(%d)$")
 	if look == "GrandmasterShen" then return require(Shared.ShenClothData)[tonumber(phase) :: number] end
+	if template == "AsuraBoss_GrandmasterShen_P1_V1" then return require(Shared.ShenNewClothData) end -- with his jaw and the necklace's 17 beads
 	if template == "AsuraBoss_CorruptWanderingMonk_V1" then return require(Shared.ListenerClothData) end
 	return nil
 end
@@ -51,6 +58,11 @@ local function build(skin: Model): Session?
 	for i, name in data.limbs do
 		local limb = actor:FindFirstChild(name)
 		local bone = found["Sk_" .. name]
+		if name == "Jaw" then -- the beard hangs from it: no R15 part, BossJoints says where it is
+			if not bone then return nil end
+			s.JawRow = i
+			continue
+		end
 		if not limb or not limb:IsA("BasePart") then return nil end
 		if name == "Glaive" then -- the weapon is a collider for the cloth; it has its own joint and no skin bone
 			s.Limbs[i], s.RestInverse[i] = limb, CFrame.new((def.Helpers :: any)[1].At * scale):Inverse()
@@ -65,6 +77,19 @@ local function build(skin: Model): Session?
 		local bone = found[info.name]
 		if not bone then return nil end
 		s.ClothBones[k], s.ClothAtInverse[k] = bone, bone.CFrame:Inverse()
+	end
+	if JointData[template] and found.Sk_Chest then
+		local more = JointData[template]
+		local humanoid = actor:FindFirstChildOfClass("Humanoid")
+		local e: Extra = { Data = more, Grip = def.Grip, Scale = scale, State = { Right = 1, Left = 1 }, Moves = {}, Names = table.clone(Joints.Redrawn), Bones = {}, At = {},
+			Drop = if humanoid then humanoid.HipHeight + root.Size.Y * 0.5 else 3, Animator = if humanoid then humanoid:FindFirstChildOfClass("Animator") else nil }
+		for _, j in more.Joints do table.insert(e.Names, j.Name) end
+		for i, name in e.Names do
+			local bone = found["Sk_" .. name]
+			if not bone then return nil end
+			e.Bones[i], e.At[i] = bone, bone.CFrame
+		end
+		s.Extra = e
 	end
 	return s
 end
@@ -119,12 +144,27 @@ local function run(s: Session, dt: number, rate: any, eye: Vector3, asleep: bool
 	local turn = rootAt.Rotation
 	local position = s.Root.Position
 	local away = (position - eye).Magnitude
-	for i = 1, #limbs do
-		local d = limbs[i].CFrame * inverse[i]
+	local extra = s.Extra
+	if extra then table.clear(extra.Moves) end
+	for i, limb in limbs do
+		local d = limb.CFrame * inverse[i]
 		local o = (i - 1) * 12
 		M[o + 1], M[o + 2], M[o + 3], M[o + 4], M[o + 5], M[o + 6], M[o + 7], M[o + 8], M[o + 9], M[o + 10], M[o + 11], M[o + 12] = d:GetComponents()
 		local limbBone = s.LimbBones[i]
 		if limbBone then limbBone.Transform = s.LimbAtInverse[i] * rootInverse * d * rootAt * s.LimbAt[i] end
+		if extra then extra.Moves[limb.Name] = d end
+	end
+	if extra then
+		s.State.floorY = position.Y - extra.Drop
+		extra.State.Jaw, extra.State.Lids = s.Actor:GetAttribute("AsuraJaw") :: any, s.Actor:GetAttribute("AsuraLids") :: any -- a scene speaks and blinks through these (0 to 1)
+		local on = workspace:GetAttribute("AsuraBossJoints") == true
+		Joints.solve(extra.Data, extra.Moves, extra.Scale, position.Y - extra.Drop, extra.Grip, extra.State, dt, on,
+			if on and extra.Animator then Joints.voices(extra.Animator:GetPlayingAnimationTracks(), clipTurns) else nil)
+		if s.JawRow then
+			local o = (s.JawRow - 1) * 12
+			M[o + 1], M[o + 2], M[o + 3], M[o + 4], M[o + 5], M[o + 6], M[o + 7], M[o + 8], M[o + 9], M[o + 10], M[o + 11], M[o + 12] = extra.Moves.Jaw:GetComponents()
+		end
+		for i, name in extra.Names do extra.Bones[i].Transform = extra.At[i]:Inverse() * rootInverse * extra.Moves[name] * rootAt * extra.At[i] end
 	end
 	-- a teleport is not motion: the cloth arrives with him rather than streaming across the map
 	if (s.Last and (position - s.Last).Magnitude > TELEPORT) or (s.Clock < 0 and not asleep) then Sim.reset(s.State, M); s.Clock = 0 end

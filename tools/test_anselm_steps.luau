@@ -15,11 +15,14 @@ local function check(name, ok, detail)
 	if ok then passed += 1 else failed += 1; print("FAIL " .. name .. (if detail ~= nil then " " .. tostring(detail) else "")) end
 end
 
+local REACH = {} -- from how far off he may begin a movement of several cuts
+for _, blow in Strings.Forms[1] do if blow.Move and not blow.Great and Strings.Moves[blow.Move].Cuts then REACH[blow.Move] = blow.To end end
 -- One fight, and what was seen in each form: his moves by name, how he carried the glaive, who led him, his stance.
 local function watch(new: string?, seed: number, more)
 	more = more or {}
-	local out = { { Moves = {}, Carries = {}, Led = 0, Ticks = 0 }, { Moves = {}, Carries = {}, Led = 0, Ticks = 0 }, Far = 0, Wave = 0, Cancels = 0, Lights = 0 }
+	local out = { { Moves = {}, Carries = {}, Led = 0, Ticks = 0 }, { Moves = {}, Carries = {}, Led = 0, Ticks = 0 }, Far = 0, Wave = 0, Cancels = 0, Lights = 0, Great = 0, Open = 0, Counts = 0, Early = 0, Whole = 0, Beyond = 0 }
 	local act, seen, gathers = if more.Act then more.Act else P.make(more.Player or "Skilled", Sim, nil, 3), 0, false
+	local holds, beads, clicks = nil, -9, 0
 	Sim.fight({ Key = "GrandmasterShen", Boss = boss, Seed = seed, Seconds = more.Seconds or 60, Stats = Sim.level(6), Both = true, Immortal = true, Life = more.Life, Apart = more.Apart or 28, At = 0,
 		Attributes = { AsuraAnselmStrings = true, AsuraAnselmNew = new }, Policy = function(fight, player, now)
 			act(fight, player, now)
@@ -33,12 +36,24 @@ local function watch(new: string?, seed: number, more)
 			if form == 2 and (him.Fighter.Covers or him.Fighter.ParryCost or him.Model:GetAttribute("AsuraBossGait") or him.Model:GetAttribute("AsuraGuardWay") or him.Steered or fight.Modules.AnselmLights.awake(him.Id) > 0) then one.Left = true end
 			local carry = him.Model:GetAttribute("AsuraGlaiveCarry")
 			if carry then one.Carries[carry] = true end
+			if carry ~= holds then holds = carry; if carry == "Beads" then beads = now end end
+			for i = clicks + 1, #(fight.Lights or {}) do
+				local d = fight.Lights[i].Data
+				if d.state == "wake" and d.n == 1 then
+					out.Counts += 1
+					if now - beads < 0.6 - 1 / 30 then out.Early += 1 end
+				end
+				if d.state == "wake" and d.n == d.of then out.Whole += 1 end
+				clicks = i
+			end
 			for i = seen + 1, #fight.Cues do
 				local cue = fight.Cues[i]
 				local d = cue.Data or {}
 				if cue.Kind == "Telegraph" and (d.pulse or 1) == 1 and d.move then
 					if d.move == "HuntingLight" then gathers = d.impact else
 						one.Moves[d.move] = (one.Moves[d.move] or 0) + 1
+						if form == 1 and REACH[d.move] and V3(him.Root.Position.X - player.Root.Position.X, 0, him.Root.Position.Z - player.Root.Position.Z).Magnitude > REACH[d.move] + 0.5 then out.Beyond += 1 end
+						if d.move == "SplitLake" then out.Great += 1; if fight.Modules.AnselmLights.awake(him.Id) > 0 then out.Open += 1 end end
 						if d.ox and d.x then
 							local far = V3(d.x - d.ox, 0, d.z - d.oz).Magnitude
 							if d.kind == "Leap" or d.move == "PhantomDrift" or d.move == "CrimsonEmbrace" then out.Far = math.max(out.Far, far) end
@@ -75,22 +90,36 @@ local both = watch(Sim.New, 1, { Life = 0.55, Seconds = 40 })
 check("step two is one word more", both[2].Ticks > 0 and both[2].Led == both[2].Ticks, both[2].Led .. " of " .. both[2].Ticks)
 
 -- 2. What waits for its picture or clip never comes, whatever the player does; and once it is named, it does.
+local ALL = string.gsub(Sim.New, "Second ", "")
 local without, with = {}, {}
 local carried, shown = {}, {}
 local lights, lit = 0, 0
+local great, open, counts, early, whole = 0, 0, 0, 0, 0
 for seed, player in { "Skilled", "BacksAndDodges", "OnlyDodges", "AlwaysDeflects" } do
-	local a, b = watch(nil, seed, { Player = player, Seconds = 80 }), watch("Unbroken Split Lights Trailing", seed, { Player = player, Seconds = 80 })
+	local a, b = watch(nil, seed, { Player = player, Seconds = 80 }), watch(ALL, seed, { Player = player, Seconds = 80 })
+	great += b.Great; open += b.Open; counts += b.Counts; early += b.Early; whole += b.Whole
 	for move in a[1].Moves do without[move] = true end
 	for move in b[1].Moves do with[move] = true end
 	for name in a[1].Carries do carried[name] = true end
 	for name in b[1].Carries do shown[name] = true end
 	lights += a.Lights; lit += b.Lights
 end
-check("unnamed he throws neither", not without.UnbrokenGlaive and not without.SplitLake, names(without))
+check("unnamed he throws none of them", not without.UnbrokenGlaive and not without.SplitLake and not without.RisingLake and not without.TurningStaff and not without.TurningTide and not without.WheelOfHeaven, names(without))
+for seed = 5, 16 do -- one of them is for whoever dodges again and again, and rare otherwise
+	if with.RisingLake and with.TurningStaff and with.TurningTide then break end
+	local more = watch(ALL, seed, { Player = "OnlyDodges", Seconds = 80 })
+	for move in more[1].Moves do with[move] = true end
+	great += more.Great; open += more.Open
+end
+check("and the three newest once they are named", with.RisingLake and with.TurningStaff and with.TurningTide, names(with))
+check("his great blow comes into a silent lake: no light swims, no bead waits", great >= 3 and open == 0, open .. " of " .. great)
+check("no first bead is moved while his hand is on its way to them, 0.6 s", counts >= 8 and early == 0, early .. " of " .. counts)
+check("three counts of four reach their last bead", whole >= counts * 0.75, whole .. " of " .. counts)
 check("wakes no light", lights == 0, lights)
-check("and never trails the blade", not carried.Trailing and carried.Shoulder and carried.Staff and carried.Beads, names(carried))
+check("and never trails the blade nor sets it down like a staff", not carried.Trailing and not carried.Staff and carried.Shoulder and carried.Beads, names(carried))
+check("names are whole words: the turning staff does not bring that way of holding it", not watch("TurningStaff", 1, { Player = "StaysUp", Seconds = 80 })[1].Carries.Staff)
 check("he has blows enough without them", (function() local n = 0; for _ in without do n += 1 end; return n end)() >= 5, names(without))
-check("named, they come", with.UnbrokenGlaive and with.SplitLake and lit > 0 and shown.Trailing, names(with) .. ", " .. names(shown) .. ", " .. lit)
+check("named, they come", with.UnbrokenGlaive and with.SplitLake and lit > 0 and shown.Trailing and shown.Staff, names(with) .. ", " .. names(shown) .. ", " .. lit)
 
 -- His own movement comes early: nobody leaves the first form without having met it. And no whirl in the first 20 seconds.
 local met, whirls, later = 0, 0, 0
@@ -149,6 +178,16 @@ for seed = 1, 6 do
 	if hurt then cancels += out.Cancels else cancels = -99 end
 end
 check("its mark goes with the form", cancels == 6, cancels)
+
+do -- somebody who runs is not met with three cuts into the air
+	local blows, beyond = 0, 0
+	for seed = 1, 4 do
+		local out = watch("Unbroken Split Lights Rising TurningTide", seed, { Player = "RunsEdge", Seconds = 80 })
+		beyond += out.Beyond
+		for _, n in out[1].Moves do blows += n end
+	end
+	check("he begins several cuts only where they reach", blows >= 20 and beyond == 0, beyond .. " of " .. blows)
+end
 
 print(string.format("anselm steps: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_anselm_steps failed") end

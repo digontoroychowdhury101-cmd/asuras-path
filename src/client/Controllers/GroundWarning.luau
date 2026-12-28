@@ -186,9 +186,9 @@ function Ground.ready(): boolean
 	for _, id in SPLIT do all = Fx.arrived(id) and all end
 	return all
 end
--- A furrow of the split lake: a strip from where `at` stands to `Long` studs before it, whose middle is pulled this many studs to the right a third and two thirds of the way along.
-type Furrow = { Long: number, First: number, Second: number, Flip: boolean }
-local FURROW, PAST = 16, 2 -- studs: how wide its picture is, twice the furrow; how far it runs past either end
+-- A furrow of the split lake: a strip `Long` studs long before `at`. It begins and ends `Near` and `Far` studs to the right, and is pulled `First` and `Second` to the right a third and two thirds of the way along.
+type Furrow = { Long: number, Near: number, First: number, Second: number, Far: number, Flip: boolean }
+local FURROW, PAST = 23, 5.6 -- studs: how wide its picture is laid. Drawn 16 wide for a straight furrow, it is lit in full to 4 studs; the bent strip lies up to 1 beside the crooked one, and from the player's eye the light ends half a stud sooner. How far it runs past either end, for a furrow hurts 4 studs round its ends too (BossEncounterRules.segmentHit)
 local vows: { [any]: { Root: Part, Impact: number, Goes: any? } } = setmetatable({}, { __mode = "k" }) :: any -- the last one of each fighter
 local KEEPS = 14 -- how fast the light closes on where it belongs, shares a second: it slides and never jumps
 -- `goes`: the cue of a cut before which he steps and turns (`moves`). The light then lies where he will stand (`lx`, `lz`; without them where he stands) and turns with him.
@@ -216,9 +216,9 @@ local function vow(entity: any, at: CFrame, radius: number, arc: number, sheets:
 		local beam = strip(root, "Vow", a, b, picture, color, light, wide, wide, 0)
 		if lane then -- it bends the way the furrow does
 			for i, h in { a, b } do
-				local along = if i == 1 then Vector3.new(lane.Second, 0, far / 3) else Vector3.new(-lane.First, 0, far / 3)
+				local along = if i == 1 then Vector3.new(lane.Second - lane.Far, 0, far / 3) else Vector3.new(lane.Near - lane.First, 0, far / 3)
 				local aside = Vector3.yAxis:Cross(along).Unit
-				h.CFrame = CFrame.fromMatrix(h.Position, along.Unit, if lane.Flip then -aside else aside)
+				h.CFrame = CFrame.fromMatrix(h.Position + Vector3.xAxis * (if i == 1 then lane.Far else lane.Near), along.Unit, if lane.Flip then -aside else aside)
 				if i == 1 then beam.CurveSize0 = along.Magnitude else beam.CurveSize1 = along.Magnitude end
 			end
 			beam.Segments = 24
@@ -350,17 +350,23 @@ local function furrows(parts: { any }, y: number, track: (Part) -> ()): boolean
 		at[#at] += (at[#at] - at[#at - 1]).Unit * PAST
 		local stands = CFrame.lookAt(at[1], at[#at])
 		local long = (at[#at] - at[1]).Magnitude
-		local aa, ab, bb, av, bv, i = 0, 0, 0, 0, 0, 1
-		for k = 1, 23 do -- least squares: the two pulls that leave the curve nearest to the lanes
-			local t = k / 24
+		local pulls, off, much, i = { 0, 0, 0, 0 }, {}, {}, 1 -- how far to the right the strip begins, is pulled a third and two thirds along, and ends
+		for n = 0, 24 do
+			local t = (PAST + (long - 2 * PAST) * n / 24) / long -- only where the lanes are
 			while i < #at - 1 and -stands:PointToObjectSpace(at[i + 1]).Z < t * long do i += 1 end
 			local p, q = stands:PointToObjectSpace(at[i]), stands:PointToObjectSpace(at[i + 1])
-			local v = p.X + (q.X - p.X) * (t * long + p.Z) / math.max(p.Z - q.Z, 0.01)
-			local a, b = 3 * (1 - t) ^ 2 * t, 3 * (1 - t) * t ^ 2
-			aa, ab, bb, av, bv = aa + a * a, ab + a * b, bb + b * b, av + a * v, bv + b * v
+			table.insert(off, p.X + (q.X - p.X) * (t * long + p.Z) / math.max(p.Z - q.Z, 0.01))
+			table.insert(much, { (1 - t) ^ 3, 3 * (1 - t) ^ 2 * t, 3 * (1 - t) * t ^ 2, t ^ 3 })
 		end
-		local whole = aa * bb - ab * ab
-		vow(f, stands, long, 0, sheets, VOWS, f.Bursts, track, { Long = long, First = (av * bb - bv * ab) / whole, Second = (bv * aa - av * ab) / whole, Flip = n % 2 == 0 })
+		for _ = 1, 80 do -- one pull after the other takes what is still off, until the curve lies as near to the lanes as it can: under a stud
+			for _, j in { 2, 3, 1, 4 } do
+				local sum, all = 0, 0
+				for n, m in much do sum, all = sum + m[j] * off[n], all + m[j] * m[j] end
+				pulls[j] += sum / all
+				for n, m in much do off[n] -= m[j] * sum / all end
+			end
+		end
+		vow(f, stands, long, 0, sheets, VOWS, f.Bursts, track, { Long = long, Near = pulls[1], First = pulls[2], Second = pulls[3], Far = pulls[4], Flip = n % 2 == 0 })
 	end
 	return #all > 0
 end

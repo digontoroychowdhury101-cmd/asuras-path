@@ -6,14 +6,15 @@ local roblox = require("@lune/roblox")
 local V = roblox.Vector3
 local calls, clears, blocked, checks = {}, 0, false, 0
 local moved: any = nil
+local met: any = nil -- the foe whose blade the player's has met
 local function mark(name) return function() table.insert(calls, name) end end
-local env = { Vector3 = V, Combat = { parry=mark("parry"), deathblow=mark("deathblow"), hit=function(_, _, _, _, _, move) table.insert(calls, "hit"); moved = move end },
+local env = { Vector3 = V, ParryClash = { meets=function(model) return model == met end }, Combat = { parry=mark("parry"), deathblow=mark("deathblow"), hit=function(_, _, _, _, _, move) table.insert(calls, "hit"); moved = move end },
 	Ghost = { dodge=mark("dodge") }, Magic = { phase=mark("phase"), death=mark("death"), impact=mark("impact"), spell=mark("spell") },
 	Spells = { get=function() return { Discipline="CelestialThunder" } end },
 	Strike = { decode=function(raw) return raw and { Weapon="Jian", Move=raw } end },
 	Weapons = { Weapons={ Jian={ Jian_L1={ DamageType="Pierce" } } }, findMove=function(weapon, id) return weapon[id] end } }
 local source = fs.readFile("src/client/Controllers/SanguineDispatch.luau")
-for _, name in {"Combat", "Ghost", "Magic", "Spells", "Strike", "Weapons"} do
+for _, name in {"Combat", "ParryClash", "Ghost", "Magic", "Spells", "Strike", "Weapons"} do
 	source = source:gsub("local " .. name .. " = [^\n]+", "local " .. name .. " = " .. name)
 end
 local dispatch = luau.load(source, {environment=env})()
@@ -48,6 +49,9 @@ end
 for _, kind in {"BossPhase","BossEnrage","BossDefeated","Shockwave","SpellStartup","SpellRelease","SpellPulse","ProjectileParry"} do
 	local before=#calls;cue(kind,1,{spell="ThunderPalm"});check("routes authoritative "..kind,#calls==before+1)
 end
+met=other.Model;local drawn=#calls;event("DeflectSpark",1,2);check("no general parry effect over blades that have met",#calls==drawn)
+event("Hit",1,2);check("a hit is drawn all the same",#calls==drawn+1)
+met=own.Model;event("DeflectSpark",1,2);check("another meeting does not take it away",#calls==drawn+2);met=nil
 event("Hit",1,2);check("a hit says what kind of blow it was",moved~=nil and moved.DamageType=="Pierce")
 event("Hit",2,1);check("a striker with no known move is still drawn",calls[#calls]=="hit" and moved==nil)
 local before=#calls;cue("Telegraph",1,{radius=20});cue("BossHazard",1,{radius=20})

@@ -2,7 +2,16 @@
 # AsuraAnselmNew names Combat's new pieces of step one. Without "Lights" no hunting light ever wakes, so nothing of it would be tried.
 chat = "pipeline"
 [switches]
-AsuraAnselmNew = "Unbroken Split Lights"
+AsuraAnselmNew = "Unbroken Split Lights Rising TurningTide"
+# Step one with package two. The scene is his awakening alone. His body needs its model in the test copy: without it the lines of the body turn red, as they must.
+AsuraAnselmScenes = "Wake"
+AsuraBladesMeet = true
+AsuraBossGrip = true
+AsuraBossJoints = true
+AsuraAnselmBody = true
+# These two need their pictures in the test copy (engine_copy.py FOLDER=Pictures:PARRY,VOW,HUNT,SWING,FLARE). A text: him alone, never every boss.
+AsuraNewWarnings = "GrandmasterShen"
+AsuraNewSwingLooks = "GrandmasterShen"
 
 [[line]]
 id = "he stays in his first form"

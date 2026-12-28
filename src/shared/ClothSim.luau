@@ -53,6 +53,7 @@ function Sim.new(def: Def, scale: number): any
 		s.b[i] = if p.anchor2 then index[p.anchor2] else index[p.anchor]
 		s.mix[i] = p.mix or 0
 		s.shape[i], s.reach[i], s.drag[i] = p.shape, p.reach * scale, p.drag
+		if p.loose then s.loose = s.loose or {}; s.loose[i] = p.loose end
 		s.phase[i] = p.c * 0.85 + p.r * 1.35 + (if p.sheet == "Hair" then 2.1 elseif p.sheet == "Under" then 4.4 else 0)
 		local ids, rad, firm = {}, {}, {}
 		if not p.pin and p.hit then
@@ -710,14 +711,21 @@ local function moveParticles(s: any, limbs: { number }, h: number, wind: Wind)
 		local o = (s.a[i] - 1) * 12
 		local gx, gy, gz = limbs[o + 5], limbs[o + 8] - 1, limbs[o + 11]
 		ax, ay, az = ax + gx * GRAVITY * scale, ay + gy * GRAVITY * scale - SAG * scale, az + gz * GRAVITY * scale -- and a little real weight: the loose hem hangs and swings instead of floating on the breeze
+		if s.loose and s.loose[i] then ay -= 3 * GRAVITY * scale * math.clamp((Y[i] - ty) / (0.3 * scale), 0, 1) end -- thrown up by a blow, long hair falls back quickly
 		OX[i], OY[i], OZ[i] = X[i], Y[i], Z[i]
 		local x, y, z = X[i] + vx + ax * h * h, Y[i] + vy + ay * h * h, Z[i] + vz + az * h * h
 		-- back toward the sculpt on the moving body; never farther from it than this row may roam
 		local k = 1 - (1 - s.shape[i]) ^ steps
+		local reach = s.reach[i]
+		-- (2026-12-26) long hair (data: loose) hangs from a head that is tipped over: its sculpted place there is up in the air, so it is held less and may roam further
+		if s.loose and s.loose[i] then
+			local tipped = math.clamp(1 - limbs[o + 8], 0, 1)
+			k *= 1 - 0.9 * tipped
+			reach *= 1 + s.loose[i] * tipped
+		end
 		x, y, z = x + (tx - x) * k, y + (ty - y) * k, z + (tz - z) * k
 		local dx, dy, dz = x - tx, y - ty, z - tz
 		local d = dx * dx + dy * dy + dz * dz
-		local reach = s.reach[i]
 		if d > reach * reach then
 			local f = reach / math.sqrt(d)
 			x, y, z = tx + dx * f, ty + dy * f, tz + dz * f
@@ -1016,6 +1024,17 @@ local function turnBones(s: any, limbs: { number }, h: number)
 	end
 end
 
+-- (2026-12-26) s.floorY (BossCloth, a body with joints of its own): the robe of a man who kneels or lies rests on the floor and does not slide there
+local function onFloor(s: any)
+	local floor = s.floorY + 0.03 * s.scale
+	for i = 1, s.n do
+		if s.y[i] < floor and not s.pin[i] and not s.isOrb[i] then
+			s.y[i], s.oy[i] = floor, floor
+			s.ox[i], s.oz[i] = s.x[i] + (s.ox[i] - s.x[i]) * 0.3, s.z[i] + (s.oz[i] - s.z[i]) * 0.3
+		end
+	end
+end
+
 -- One fixed step. iterations: link passes (a low graphics tier passes fewer).
 function Sim.step(s: any, limbs: { number }, h: number, wind: Wind, iterations: number)
 	if not s.ready then Sim.reset(s, limbs) end
@@ -1039,6 +1058,7 @@ function Sim.step(s: any, limbs: { number }, h: number, wind: Wind, iterations: 
 			keepOut(s)
 		end
 	end
+	if s.floorY then onFloor(s) end
 	if s.palm and s.glaive then gripHaft(s, limbs, h * 60) end
 	turnBones(s, limbs, h)
 	-- (2026-11-07) the drawn surface out of the body, then the lattice once more (a particle pushed into the other leg), then the surface again
@@ -1047,6 +1067,7 @@ function Sim.step(s: any, limbs: { number }, h: number, wind: Wind, iterations: 
 		for _ = 2, SKIN_PASSES do skinPass(s, limbs, false) end
 		keepOut(s)
 		for _ = 1, SKIN_FINAL do skinPass(s, limbs, false) end
+		if s.floorY then onFloor(s) end
 	end
 end
 

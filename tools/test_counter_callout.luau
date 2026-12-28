@@ -23,7 +23,9 @@ local services: { [string]: any } = {
 	TweenService = { Create = function() return tween end },
 	ReplicatedStorage = { AsurasPath = { Shared = { ContactCues = "ContactCues" } } },
 }
+local met: any = nil -- the foe whose blade the player's has met
 local modules: { [string]: any } = {
+	ParryClash = { meets = function(model: any) return model ~= nil and model == met end },
 	HudKit = {
 		make = function(_class: string, _parent: any, props: any) props = props or {}; props.Destroy = function() end; return props end,
 		label = function(_parent: any, text: string, _size: number, _font: any, color: any, props: any) props = props or {}; props.Text, props.TextColor3 = text, color; return props end,
@@ -145,6 +147,15 @@ later(view)
 Callouts.event(view, { Kind = "DeflectSpark", Source = 1, Target = 9, Value = 0 })
 Callouts.event(view, { Kind = "CounterHit", Source = 1, Target = 9, Value = 20 })
 check(view.Text.Text == "PARRY!", "a live PARRY! keeps the line over COUNTER")
+do -- the blades met in the picture: no word over them, and the foe's bar is still told
+	local quiet = newView()
+	fighters[9].Model = {}
+	met = fighters[9].Model
+	check(Callouts.event(quiet, { Kind = "DeflectSpark", Source = 1, Target = 9, Value = 0 }) == 9 and quiet.Text.Text == "", "no PARRY! over blades that have met")
+	met = nil
+	Callouts.event(quiet, { Kind = "DeflectSpark", Source = 1, Target = 9, Value = 0 })
+	check(quiet.Text.Text == "PARRY!", "the word stays where they have not")
+end
 later(view)
 Callouts.event(view, { Kind = "StanceBreak", Source = 1, Target = 9, Value = 0 })
 Callouts.event(view, { Kind = "CounterHit", Source = 1, Target = 9, Value = 20 })

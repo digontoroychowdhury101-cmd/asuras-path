@@ -157,8 +157,7 @@ table.insert(others, { O.Barrier.Arena.Center.X, O.Barrier.Arena.Center.Z, 100, 
 table.insert(others, { O.Barrier.Gate.Placement.X, O.Barrier.Gate.Placement.Z, 100, "Shen barrier gate" })
 table.insert(others, { O.Barrier.Gate.Outside.X, O.Barrier.Gate.Outside.Z, 100, "Shen barrier approach" })
 for id, ra in O.ReservedArenas do table.insert(others, { ra.Arena.Center.X, ra.Arena.Center.Z, 90, "arena " .. id }) end
-local okW, W = pcall(require, "../src/shared/WorldDefinitions")
-local sanct = if okW then (W :: any).Regions.Sanctuary.Bounds else { Center = { X = 0, Z = 650 }, Size = { X = 600, Z = 920 } }
+local sanct = (require("../src/shared/WorldDefinitions") :: any).Regions.Sanctuary.Bounds
 
 local gate, route = L.gateSpot(bw), L.route(bw, O.heightAt)
 local MARGIN = 20 -- studs between the temple's solid base and any gate, causeway, route point or the shore shelf

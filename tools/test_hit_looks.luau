@@ -17,7 +17,7 @@ end
 for _, name in { "hit", "parry", "surge", "ground", "vanish", "deathblow" } do hits[name] = function(...) table.insert(new, { name, ... }) end end
 local geometry = setmetatable({}, { __index = function() return function() old += 1 end end })
 local function load(name)
-	local parent = { SanguineGeometry = geometry, HitLooks = hits, BladeSmear = { on = function() return false end, clash = function() end }, CombatSurfaces = { bloodless = function() return ash end } }
+	local parent = { SanguineGeometry = geometry, HitLooks = hits, BladeSmear = { on = function() return false end, clash = function() end, way = function() return nil end }, CombatSurfaces = { bloodless = function() return ash end } }
 	return luau.load(fs.readFile("src/client/Controllers/" .. name .. ".luau"), { debugName = name, environment = { script = { Parent = parent },
 		require = function(m) return m end, Vector3 = V3, Color3 = C3, CFrame = require("@lune/roblox").CFrame } })()
 end
@@ -163,6 +163,15 @@ end
 -- Film three's own places (26 Dec 2026, 49 recorded parries): the player's root in the middle, looking down -Z, the lake 3 under it, Anselm 9.8 before it.
 local MET = { heavy = { 2.31, 2.14, -3.68 }, light = { 2.54, 0.59, -3.30 }, low = { 2.24, -0.70, -3.61 }, high = { 1.98, 2.68, -3.90 } }
 local LENS, LOOK, FOE, FACE = { 4.43, 1.37, 11.65 }, { 0.173, 0.003, 0.985 }, { 0, 0, -9.8 }, { 0, 3.1, -9 }
+do -- fetched ahead of the fight, and only what the switches will ask for
+	local from = assert(string.find(source, "function Hits.ready", 1, true))
+	local got, parries, strikes = 0, false, false
+	local Ready = { Flares = { "C", "F" }, parries = function() return parries end, strikes = function() return strikes end }
+	luau.load(string.sub(source, from, assert(string.find(source, "\nend\n", from, true)) + 4), { environment = { Hits = Ready, MEET = { A = "1", B = "2" }, Fx = { arrived = function() got += 1; return false end } } })()
+	Ready.ready({}); check("with the switches off nothing is fetched", got == 0)
+	parries = true; Ready.ready({}); check("the parry's pictures", got == 2)
+	parries, strikes, got = false, true, 0; Ready.ready({}); check("the struck body's pictures", got == 6)
+end
 do -- a parry's light: flat pictures, the side the slide leans to, and nothing kept
 	local from = assert(string.find(source, 'local MEET = {', 1, true))
 	local text = string.sub(source, from, assert(string.find(source, "\nend\n", from, true)) + 4) .. "return meet"
@@ -358,6 +367,21 @@ do -- the lamps leave his face its own shading
 	check("and still draw him brighter than nothing", worst > 0.2, worst)
 	check("the second lamp always stands behind him", not before)
 	check("a parry's gold has left the water after 0.25 s, before it could be read as the sign of his next blow", out <= 0.25, out)
+	-- His head bowed into the cut or thrown back, straight before the blades or beside them: as he really stands in the three-cut attack, where his body alone does not tell.
+	local least, most = 1, 0
+	for away = 2, 8.5, 0.5 do
+		for _, lean in { V.new(0, 0, -1), V.new(0.5, 0.3, -0.8), V.new(-0.6, 0.6, -0.5), V.new(0.2, -0.3, -0.9) } do
+			for _, apart in { 4.5, 7, 11 } do
+				table.clear(lamps)
+				local at = V.new(0, 4, -3.4)
+				local head, sum = at + lean.Unit * away, 0
+				parry({ Group = function() return {} end }, at, V.new(0, 0, -apart), V.yAxis, head)
+				for _, lamp in lamps do sum += lamp.Peak * math.max(0, 1 - (lamp.At - head).Magnitude / lamp.Range) ^ 2 end
+				least, most = math.min(least, sum), math.max(most, sum)
+			end
+		end
+	end
+	check("where his head is known it is neither burnt nor dark, bowed or thrown back", most <= 0.43 and least >= 0.2, string.format("%.2f to %.2f", least, most))
 end
 -- Young children play this: nothing a blow draws is the colour of blood. Ember and brown are fine, a red with little else in it is not.
 local bloody = {}

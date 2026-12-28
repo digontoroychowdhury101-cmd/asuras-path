@@ -35,6 +35,7 @@ type Active = { Attack: Types.Attack, Impact: number, Origin: Vector3, Aim: Vect
 	Turned: boolean?, -- his pounce was deflected: he has had the longer opening
 	Look: Vector3?, Off: number?, -- a movement of several cuts: his look as the last one landed, and how far off they stood then
 	Ended: string?, -- and the way it ends, once he has chosen it
+	Walked: number?, -- and how many parts of its Walk he has begun
 	Open: number? } -- the strike is spent and he stands in its follow-through until then (a move's Recovery)
 local active: { [number]: Active } = {}
 local turnedAside: { [number]: boolean } = {} -- his last blow was deflected (a move with Turned; DrustHunt asks)
@@ -403,7 +404,14 @@ function Service.rouse(id: number, now: number, least: number): boolean
 	finish(id)
 	return true
 end
--- The step into the next cut of a movement: towards where they are now, no further than it may go and never into them.
+-- Where a step of his sets him down: towards where they are now, no further than it may go and never into them.
+local function toward(id: number, e: any, current: Active, studs: number?, leads: number?): Vector3
+	local victim = Characters.GetEntity(current.Target)
+	if not victim or victim.Fighter.State == "KO" then return e.Root.Position end
+	local them = flat(victim.Root.Position + victim.Root.AssemblyLinearVelocity * (leads or 0))
+	return Motion.clamp(id, Motion.approach(id, "Lunge", Vector3.new(them.X, e.Root.Position.Y, them.Z), studs or 0))
+end
+-- The step into the next cut of a movement; a row with a Walk has its own times for all of them (walk).
 local function stride(id: number, e: any, current: Active, now: number)
 	local cut = row(current)
 	local lands = current.Impact + cut.At
@@ -411,16 +419,27 @@ local function stride(id: number, e: any, current: Active, now: number)
 	local at = e.Root.Position
 	local look = flat(e.Root.CFrame.LookVector)
 	current.Look = look
-	local to = at
-	if victim and victim.Fighter.State ~= "KO" and not cut.Back then
-		local them = flat(victim.Root.Position + victim.Root.AssemblyLinearVelocity * (cut.Leads or 0))
-		current.Off = flat(victim.Root.Position - at).Magnitude
-		to = Motion.approach(id, "Lunge", Vector3.new(them.X, at.Y, them.Z), cut.Step or 0)
-	end
-	Motion.begin(id, "Lunge", Motion.clamp(id, to), now, if cut.Till then current.Impact + cut.Till else lands, cut.Rise or 0, look,
+	if victim and victim.Fighter.State ~= "KO" and not cut.Back then current.Off = flat(victim.Root.Position - at).Magnitude end
+	if current.Walked then return end
+	Motion.begin(id, "Lunge", if cut.Back then Motion.clamp(id, at) else toward(id, e, current, cut.Step, cut.Leads), now, if cut.Till then current.Impact + cut.Till else lands, cut.Rise or 0, look,
 		if cut.Rise then now + cut.Crouch elseif cut.From then current.Impact + cut.From else nil)
 end
--- He comes round after them until the blade is on its way.
+local function walk(id: number, e: any, current: Active, now: number)
+	local n = (current.Walked or 0) + 1
+	local part = (current.Attack :: any).Walk[n]
+	if not part or now < current.Impact + part.From then return end
+	current.Walked = n
+	Motion.begin(id, "Lunge", toward(id, e, current, part.Step), now, current.Impact + part.Till, 0, flat(e.Root.CFrame.LookVector))
+end
+-- Where he will stand as this cut lands: where the step under way sets him down, and what his Walk still adds until then.
+local function stands(id: number, e: any, current: Active, cut: any): Vector3
+	local at, parts, more = Motion.standing(e), (current.Attack :: any).Walk or {}, 0
+	for n = (current.Walked or 0) + 1, #parts do
+		more += parts[n].Step * math.clamp((cut.At - parts[n].From) / (parts[n].Till - parts[n].From), 0, 1)
+	end
+	return if more > 0 then toward(id, e, current, flat(at - e.Root.Position).Magnitude + more) else at
+end
+-- He comes round after them until the blade is on its way (Aim: so far past them to his left).
 local function follow(id: number, e: any, current: Active, now: number)
 	local cut, victim = row(current), Characters.GetEntity(current.Target)
 	if cut.Back or not current.Look or now > current.Impact + cut.At - LOCKED or not victim or victim.Fighter.State == "KO" then return end
@@ -428,18 +447,18 @@ local function follow(id: number, e: any, current: Active, now: number)
 	if off.Magnitude < 0.5 then return end
 	local function apart(from: Vector3, to: Vector3): number return (math.atan2(to.X, to.Z) - math.atan2(from.X, from.Z) + math.pi) % (2 * math.pi) - math.pi end
 	local from, look = current.Look :: Vector3, flat(e.Root.CFrame.LookVector)
-	local wanted, turned = math.clamp(apart(from, off), -TURN, TURN), apart(from, look)
+	local wanted, turned = math.clamp(apart(from, off) + math.rad(cut.Aim or 0), -TURN, TURN), apart(from, look)
 	local yaw = math.atan2(from.X, from.Z) + turned + math.clamp(wanted - turned, -SWIFT / 60, SWIFT / 60)
 	Motion.look(id, Vector3.new(math.sin(yaw), 0, math.cos(yaw)))
 end
 -- The warning of one cut of a movement but the first, with that cut's own shape.
 local function told(id: number, e: any, current: Active)
 	local a, cut = current.Attack, row(current)
-	local at = if cut.From and cut.From >= cut.At then e.Root.Position else Motion.standing(e) -- where his step will set him down, or from where he strikes and then steps
-	local look = flat(e.Root.CFrame.LookVector) * (if cut.Back then -1 else 1)
+	local at = if cut.From and cut.From >= cut.At then e.Root.Position else stands(id, e, current, cut) -- or from where he strikes and then steps
+	local look, before = flat(e.Root.CFrame.LookVector) * (if cut.Back then -1 else 1), (a :: any).Cuts[current.Pulse] -- he still stands as that one left him
 	Characters.Cue("Telegraph", id, { class = Rules.warning(cut.Kind), kind = cut.Kind, counter = select(2, Rules.classify(cut.Kind)), move = a.Id, element = a.Element,
 		radius = cut.Radius, arc = cut.Arc, pulse = current.Pulse + 1, moves = true, ends = current.Ended, ox = at.X, oz = at.Z, x = current.Aim.X, y = ground(current), z = current.Aim.Z,
-		cx = at.X, cz = at.Z, lx = at.X, lz = at.Z, back = cut.Back, yaw = math.atan2(look.X, look.Z), impact = current.Impact + cut.At })
+		cx = at.X, cz = at.Z, lx = at.X, lz = at.Z, back = cut.Back, yaw = math.atan2(look.X, look.Z) + math.rad((cut.Aim or 0) - (before and before.Aim or 0)), impact = current.Impact + cut.At })
 end
 -- The next of a movement's later cuts beside AsuraTelegraph, which only knows the first: "move|which|impact", from the moment it is fixed until it lands.
 -- Whoever turns the blade before it aside is shown where it goes from there.
@@ -529,7 +548,8 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	local counter = (attack :: any).Counter or select(2, Rules.classify(attack.Kind))
 	if brake then Characters.BrakeTo(id, brake) else Characters.StopMoving(id) end
 	Characters.SetGuard(id, false)
-	if attack.Kind ~= "Tail" then Characters.Face(id, aim) end
+	local one = (attack :: any).Cuts and (attack :: any).Cuts[1]
+	if attack.Kind ~= "Tail" and not (one and one.Back) then Characters.Face(id, aim) end
 	e.Model:SetAttribute("AsuraBossAttack", attack.Kind)
 	local warning = Rules.warning(attack.Kind)
 	e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", warning, attack.Id, release or impact))
@@ -561,7 +581,7 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	-- run: the charge runs before its bound (BossMotion.begin), so the client plays the running clip (IronChargeRun) over the planted one.
 	if (attack :: any).Follow then active[id].Locks = impact - (attack :: any).Follow end
 	if (attack :: any).Cuts then follows(id, e, active[id]); stride(id, e, active[id], now) end
-	local feet = if AROUND[attack.Kind] and not ahead then (if attack.Motion or (attack :: any).Cuts then Motion.standing(e) else origin) else nil
+	local feet = if AROUND[attack.Kind] and not ahead then (if one then stands(id, e, active[id], one) elseif attack.Motion then Motion.standing(e) else origin) else nil
 	-- Every blow of a move of several, from its first warning on: the warning of a later one leaves only as the one before it lands, too late for a
 	-- sound on a slow connection (24 Dec 2026). Waves and bolts have their own cues.
 	local cuts = nil
@@ -569,9 +589,11 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 		cuts = {}
 		for n = 0, Rules.pulseCount(attack) - 1 do cuts[n + 1] = impact + Rules.pulseOffset(attack, n) end
 	end
-	Characters.Cue("Telegraph", id, { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = release or impact,
+	local back = one and one.Back
+	if back then look = -flat(e.Root.CFrame.LookVector) end -- he does not turn for it: behind him, wherever they are
+	Characters.Cue("Telegraph", id, { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = release or impact, back = back,
 		radius = if ahead then (attack :: any).Front else attack.Radius, ox = (active[id].From or origin).X, oz = (active[id].From or origin).Z, x = mark.X, y = ground(active[id]), z = mark.Z,
-		cx = feet and feet.X, cz = feet and feet.Z, yaw = feet and math.atan2(look.X, look.Z), arc = feet and (attack.Arc or if attack.Kind == "PerilousCut" then 150 else nil), duration = attack.Duration, element = attack.Element,
+		cx = feet and feet.X, cz = feet and feet.Z, yaw = feet and math.atan2(look.X, look.Z) + math.rad(one and one.Aim or 0), arc = feet and (attack.Arc or if attack.Kind == "PerilousCut" then 150 else nil), duration = attack.Duration, element = attack.Element,
 		moves = if (attack :: any).Cuts then true else nil, -- he steps and turns until the blade falls: a mark on the ground must go with him
 		lx = if feet and (attack :: any).Cuts then feet.X else nil, lz = if feet and (attack :: any).Cuts then feet.Z else nil, -- and lies where this step sets him down
 		motion = attack.Motion, pulse = 1, cuts = cuts, land = if release then impact else nil, run = if running then true else nil,
@@ -1175,6 +1197,7 @@ function Service.step(id: number, now: number): boolean
 	if (current.Attack :: any).Firm then brace(id, current, now) end -- it ends as the spell lands
 	if not (current.BrakeUntil and now < current.BrakeUntil) then Characters.StopMoving(id) end -- the lead-in brake runs its course
 	if (current.Attack :: any).Cuts and not current.Open then follow(id, e, current, now) end
+	if (current.Attack :: any).Walk then walk(id, e, current, now) end
 	Motion.step(id, now)
 	if current.Wyrm then
 		stepWyrm(id, e, current, current.Wyrm, now)

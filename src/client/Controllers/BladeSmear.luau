@@ -9,7 +9,7 @@ local Fx = require(script.Parent.SpellFx)
 local RAG, GRIT = "rbxasset://textures/particles/smoke_main.dds", "rbxassetid://101037897911108"
 local LIFE = 0.12 -- seconds until nothing is left of a stroke whose blade stands still
 local CLASH = 0.25 -- of that, once the blade has met another: two pictures
-local TURN = 1.9 -- radians: what one strip can bend and still lie on the circle
+local TURN = 1.4 -- radians: what one strip can bend. More lay nearer on the circle and curled round the point as a hook (two viewers, 26 Dec 2026)
 local SHORT = 3.4 -- studs: a shorter blade throws its stroke past its own tip, as far as it hits; at a dagger's own length nobody saw a cut
 local THIN, DEEP = 2.7, 3.8 -- studs: a dagger's stroke is deep enough to be seen, a polearm's never hides the foe
 local BLACK = Color3.new(0.02, 0.018, 0.025)
@@ -28,12 +28,12 @@ local function pictures(name: string): { string }
 	for n = 1, 4 do table.insert(list, `rbxassetid://SWING_{name}_{n}`) end
 	return list
 end
-local A, B, HOT = pictures("A"), pictures("B"), { "rbxassetid://SWING_A_HOT" }
+local TORN, HOT = pictures("B"), { "rbxassetid://SWING_A_HOT" }
 -- Best of six (blind, 26 Dec 2026). Its colour also shows on black water, and its tip stays hot while the back end is eaten.
 local CUT: { Layer } = {
-	{ Picture = A, In = 0, Wide = 0.95, Lag = 0, Life = 1, Slip = 0.55, Tone = { 0.2, 0.8 }, Glow = 0.2, Seen = 0.06 },
-	{ Picture = B, In = -0.08, Wide = 0.7, Lag = 0.12, Life = 0.9, Slip = -0.5, Tone = { 0.45, 1.35 }, Glow = 0.6, Seen = 0.08 },
-	{ Picture = B, In = 0.56, Wide = 0.36, Lag = 0.9, Life = 0.8, Slip = -0.4, Tone = { 0.35, 1.1 }, Glow = 0.45, Seen = 0.16 },
+	{ Picture = TORN, In = 0, Wide = 0.95, Lag = 0, Life = 1, Slip = 0.55, Tone = { 0.2, 0.8 }, Glow = 0.2, Seen = 0.06 },
+	{ Picture = TORN, In = -0.08, Wide = 0.7, Lag = 0.12, Life = 0.9, Slip = -0.5, Tone = { 0.45, 1.35 }, Glow = 0.6, Seen = 0.08 },
+	{ Picture = TORN, In = 0.56, Wide = 0.36, Lag = 0.9, Life = 0.8, Slip = -0.4, Tone = { 0.35, 1.1 }, Glow = 0.45, Seen = 0.16 },
 	{ Picture = HOT, In = -0.05, Wide = 1, Lag = 0, Life = 0.7, Slip = 0.2, Tone = { 1, 2 }, Glow = 1, Seen = 0 },
 }
 
@@ -47,7 +47,7 @@ function Smear.on(whose: Model?): boolean -- without its pictures a strip is a h
 	if set ~= true and not (type(set) == "string" and whose and (require(script.Parent.GroundWarning) :: any).named("AsuraNewSwingLooks", whose:GetAttribute("AsuraEncounter"), whose:GetAttribute("AsuraBossPhase"))) then return false end
 	if not ready then
 		ready = true
-		for _, list in { HOT, A, B } do for _, id in list do ready = Fx.arrived(id) and ready end end
+		for _, list in { HOT, TORN } do for _, id in list do ready = Fx.arrived(id) and ready end end
 	end
 	return ready
 end
@@ -127,6 +127,23 @@ function Smear.clash(point: Vector3)
 		local last = smear.Places[#smear.Places]
 		if last and (last.Tip - point).Magnitude < last.Blade + 4 then smear.Life = CLASH end
 	end
+end
+
+-- The way the blade ran where it came nearest to `point`, nil if none did.
+function Smear.way(point: Vector3): Vector3?
+	local best, near = nil :: Vector3?, 6
+	for smear in live do
+		local places = smear.Places
+		for i, place in places do
+			local off = (place.Tip - point).Magnitude - place.Blade
+			local before, after = places[i - 1], places[i + 1]
+			if off >= near or not (before or after) then continue end
+			local run = (after or place).Tip - (before or place).Tip
+			if not after and places[i - 2] then run += (run - (before.Tip - places[i - 2].Tip)) / 2 end -- it is there now: as it goes, not on average since the last picture, for a cut over the top turns round between two
+			best, near = run.Unit, off
+		end
+	end
+	return best
 end
 
 -- Moves the stroke on by `dt`. False once nothing is left of it.

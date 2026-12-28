@@ -498,7 +498,8 @@ end
 -------------------------------------------------------------------------------------------------
 
 do
-	local Trails = load("src/client/Controllers/WeaponTrails.luau", { Parent = { PlaybackScale = PlaybackScale, BladeSmear = { on = function() return false end } } })
+	local stopped = false
+	local Trails = load("src/client/Controllers/WeaponTrails.luau", { Parent = { PlaybackScale = PlaybackScale, ParryClash = { meets = function() return stopped end }, BladeSmear = { on = function() return false end } } })
 	local own = { Root = { Position = V3.new(0, 3, 30) } }
 	local root = { CFrame = CF.new(0, 3, 0), Position = V3.new(0, 3, 0) }
 	local model = { GetAttribute = function() return nil end, GetScale = function() return 1 end }
@@ -542,6 +543,9 @@ do
 			and brass(value(colors[#colors])) and near(value(fade[1]), 0.56) and near(value(fade[#fade]), 0.85)
 	end
 	check("T-01 the Jian heavy's trace is thin, unlit muted brass fading along each segment", styled, #list)
+	stopped = true
+	check("T-01 a blade that was stopped draws no swing", #(beams("Guandao_L1")) == 0)
+	stopped = false
 	local plain = beams("Jian_L1")
 	-- A beam with no picture is a hard plank, and one that starts white is a white one (Studio films 133 and 165, 24 Dec).
 	local stock, widest, last = #plain > 0, 0, nil
@@ -718,7 +722,7 @@ function animations:PostAnimate() end
 function animations:Destroy() end
 local inert = { new = function() return { Update = function() end, Destroy = function() end } end }
 local Feel = load("src/client/Controllers/GameFeelController.luau", { Parent = {
-	SpatialAudio = Audio, CombatVfx = Vfx, HitLooks = { on = function() return false end, parries = function() return false end, frames = function() end }, CombatFeedback = { new = function() return feedback end }, WeaponTrails = inert,
+	SpatialAudio = Audio, CombatVfx = Vfx, HitLooks = { on = function() return false end, parries = function() return false end, frames = function() end }, CombatFeedback = { new = function() return feedback end }, ParryClash = { told = function() return false end }, WeaponTrails = inert,
 	SkinWeaponFx = inert, EnemyDissolve = inert, FighterAnimations = { new = function() return animations end },
 } }, world, function() return wall end)
 

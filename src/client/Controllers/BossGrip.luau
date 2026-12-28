@@ -41,7 +41,7 @@ end
 local function build(skin: Model): Held?
 	local actor, template = skin.Parent, skin:GetAttribute("Template")
 	local def: Rigs.Def? = if type(template) == "string" then (Rigs.ByTemplate :: any)[template] else nil
-	if not def or not def.Grip or not actor or not actor:IsA("Model") then return nil end
+	if not def or not def.Grip or not actor or not actor:IsA("Model") or actor:GetAttribute("AsuraBossPhase") == 2 then return nil end -- his second form keeps its old body and shaft for now
 	local grip, helper = def.Grip, nil :: Rigs.Helper?
 	for _, one in def.Helpers do if one.Bone == grip.Weapon then helper = one end end
 	local part = actor:FindFirstChild(grip.Weapon)

@@ -6,7 +6,7 @@ local C = require(script.Parent.CombatHudStyle)
 local Sakura = require(script.Parent.SakuraKit)
 local Icons = require(script.Parent:WaitForChild("MoveIcons") :: ModuleScript)
 local Contact = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.ContactCues)
-local DuoBars = require(script.Parent:WaitForChild("DuoBars") :: ModuleScript)
+local DuoBars, ParryClash = require(script.Parent:WaitForChild("DuoBars") :: ModuleScript), require(script.Parent:WaitForChild("ParryClash") :: ModuleScript)
 local Callouts = {}
 local MAX_POPUPS, POPUP_TIME, CALLOUT_TIME = 16, 0.85, 0.75
 local DAMAGE_KINDS = { Hit = true, CounterHit = true, BleedProc = true, Deathblow = true, Armored = true } -- Armored: a hit hyper armour took without a stagger
@@ -109,7 +109,7 @@ function Callouts.event(view: View, event: any): number?
 		popup(view, target, if event.Value >= 1 then amount else "Blocked", C.Muted, 18)
 		if onMe then shout(view, "BLOCKED", C.Ivory, 30) end
 	elseif event.Kind == "DeflectSpark" then -- Source deflected Target's attack
-		if mine then shout(view, "PARRY!", C.Gold, 46, CRITICAL) else shout(view, "DEFLECTED", C.Muted, 30) end
+		if not mine then shout(view, "DEFLECTED", C.Muted, 30) elseif not (target and ParryClash.meets(target.Model)) then shout(view, "PARRY!", C.Gold, 46, CRITICAL) end -- blades that met in the picture: the word would lie over them
 	elseif event.Kind == "GuardBreak" then
 		if onMe then shout(view, "GUARD BROKEN", C.Danger, 40, CRITICAL) else shout(view, "GUARD BREAK", C.Gold, 36) end
 	elseif event.Kind == "StanceBreak" and mine then

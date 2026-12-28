@@ -24,6 +24,7 @@ local THROWN, SPRAY, HIGH = { 0, 0.06, 0.15, 0.28 }, 0.46, 7.5 -- the water it b
 local HOME, ASIDE = 0.45, 7 -- seconds a parried light needs back to him; and studs its way bows out, or the body before the lens hides all of it
 local DRAWS = 0.58 -- seconds HuntGather is long: it is started so that its end is the leap
 local HEARD = 18 -- studs at which its sounds are still at full strength: whoever does not see it hears from which side it comes
+local FIRST, SLOW, QUICK, HIGHER = 0.35, 0.24, 0.09, 4 -- its strokes tell how near it is, and nothing else changes them: the first, seconds after the click (he needs one second to be here); seconds between two at 30 studs and at 5; half tones higher at 5
 local RUNS = 0.25 -- seconds the click takes through the water, to where a light wakes: from the lantern it put out, or from his feet. The eye goes with it
 local LAST = 1 -- seconds without another click, and it was the last (server: a bead every 0.7)
 local DIM, HUSH = 0.4, 0.85 -- how far the vault darkens then, and how far the music goes; until his next own blow lands
@@ -32,6 +33,7 @@ local LONGEST = 9 -- seconds, if none comes
 local GUTTERS = 0.2 -- seconds: it sinks, flares once more and is gone
 local PREYS = 30 -- studs from the prey at which a light wakes, more or less. Only what the server tells goes into the choice, so every player sees the same lantern die
 local KINDLES, APART = 0.5, 0.26 -- seconds one needs to catch fire again after his great blow, and from one to the next: all within two
+local ROUND, NEXT = 6, 0.08 -- lanterns, all out with the last click of a count, however few beads it has; and seconds between two that one click puts out
 local STEPS = 20
 local EVEN: { NumberSequence } = {}
 for n = 0, STEPS do EVEN[n] = NumberSequence.new(1 - n / STEPS) end
@@ -46,6 +48,7 @@ local lights: { [string]: Light } = {}
 local link: RBXScriptConnection? = nil
 local quiet: { Since: number, Ends: number }? = nil -- after his last bead
 local dead: { [number]: { At: number, From: number, Back: number? } } = {} -- the lanterns that are out: since when, how bright it was, and when it catches fire again
+local relit: number? = nil -- when the count they died for is over. Only the server's word sets it: his small blows in between light nothing
 
 local function ease(x: number): number
 	x = math.clamp(x, 0, 1)
@@ -78,7 +81,7 @@ local function burns(i: number, now: number): number
 		local k = ease((now - d.Back) / KINDLES)
 		return k * (1 - 0.3 * (1 - k) * math.abs(math.sin(now * 21 + i)))
 	end
-	local k = (now - d.At) / GUTTERS
+	local k = math.max(0, now - d.At) / GUTTERS
 	return d.From * (if k < 0.3 then 1 - 2.2 * k elseif k < 0.55 then 0.34 + 2 * (k - 0.3) else math.clamp(0.84 * (1 - (k - 0.55) / 0.45), 0, 1))
 end
 -- Puts out the burning lantern that lies most in the direction in which a light wakes: before the player's eyes. Where its flame stood, or nil: no such lake, or all are out.
@@ -136,7 +139,7 @@ local function born(at: Vector3, way: Vector3, n: number): Light
 		Root = root, A = a, B = b, Foot = foot, Top = top, Nose = nose, Tail = tail, Chin = chin, Crown = crown, Lamp = lamp,
 		Glow = sheet(PICTURES.HUNT_BED, a, b, WIDE, 0, 0, false), Body = sheet(PICTURES.HUNT_P_1, a, b, WIDE, 0.05, 0.4, false), Later = sheet(PICTURES.HUNT_P_2, a, b, WIDE, 0.1, 0.4, false),
 		Lift = sheet(PICTURES.HUNT_LIFT, foot, top, LIFTS, 0.15, 0.4, true), Trail = sheet(PICTURES.HUNT_P_1, nose, tail, 9, 0.2, 0.5, true), Face = sheet(PICTURES.HUNT_FACE, chin, crown, TALL * 0.66, 0.4, 0.5, true),
-		At = at, Seen = at, SeenAt = t, Going = Vector3.zero, Way = way, Water = water, Past = {}, State = "wake", Since = t, Impact = 0, Born = t, Heat = 0, From = at, Burst = at, Calm = t - 1, N = n, Stroke = t + 0.7, Drew = false, Woke = 0, Torn = 0,
+		At = at, Seen = at, SeenAt = t, Going = Vector3.zero, Way = way, Water = water, Past = {}, State = "wake", Since = t, Impact = 0, Born = t, Heat = 0, From = at, Burst = at, Calm = t - 1, N = n, Stroke = t + FIRST, Drew = false, Woke = 0, Torn = 0,
 	} :: any
 end
 
@@ -205,9 +208,11 @@ local function step(light: Light, now: number, dt: number): boolean
 	if state == "gather" and not light.Drew and now >= light.Impact - DRAWS then
 		light.Drew = true
 		sound("HuntGather", light.Foot, 0.75, 1)
-	elseif now >= light.Stroke and not gathers and not ends then -- its tail beats quicker the nearer it comes, and never evenly
-		light.Stroke = now + math.clamp(0.32 + off / 70, 0.32, 0.9) * (1 + 0.22 * math.sin(now * 5 + n))
-		sound("HuntStroke", light.Foot, 0.45, 1 + 0.12 * math.sin(now * 9 + 2 * n))
+		sound("ShenBeadClick", light.Foot, 0.6, 1.12) -- one click: he may leap in 0.58 s. The water alone has nothing sharp enough for a loud fight
+	elseif now >= light.Stroke and not gathers and not ends then -- its tail beats quicker and higher the nearer it comes
+		local far = if prey then math.clamp((off - NEAR) / 25, 0, 1) else 1
+		light.Stroke = now + QUICK + (SLOW - QUICK) * far
+		sound("HuntStroke", light.Foot, 0.85, 2 ^ (HIGHER / 12 * (1 - far)))
 	end
 	local side = Vector3.new(-light.Way.Z, 0, light.Way.X) * (WEAVES * math.sin(t * 17 / (1 + 0.55 * math.min(t, 3)) + n) * ease((off - NEAR) / 9))
 	-- On the water: the head leads, the wake follows the way it really came.
@@ -269,7 +274,8 @@ local function beat(dt: number)
 		end
 	end
 	local q = quiet
-	if q and now >= q.Ends then -- it is over: one after the other they catch fire again
+	if relit and now >= relit then -- it is over: one after the other they catch fire again
+		relit = nil
 		local n = 0
 		for i, d in dead do
 			if not d.Back then d.Back, n = now + APART * (n + 0.4 * math.abs(math.sin(i * 5.3))), n + 1 end
@@ -294,7 +300,10 @@ end
 -- One word of the server. `source`: Anselm; `get`: an entity by its id. States: wake, fly, gather, leap, then dodged, guarded, hit or parried; dive, break, spent, gone.
 function Hunt.cue(cue: any, source: any, get: (any) -> any)
 	local d = cue.Data
-	if d.state == "over" then return Hunt.blow(tonumber(d.impact) or 0) end -- the count is over: it lies nowhere
+	if d.state == "over" then -- the count is over: it lies nowhere
+		relit = tonumber(d.impact) or 0
+		return Hunt.blow(relit :: number)
+	end
 	local x, y, z = tonumber(d.x), tonumber(d.y), tonumber(d.z)
 	if not x or not y or not z then return end
 	local key, now, at = `{cue.Source}/{d.index}`, Workspace:GetServerTimeNow(), Vector3.new(x, y, z)
@@ -315,8 +324,14 @@ function Hunt.cue(cue: any, source: any, get: (any) -> any)
 	if state == "fly" or light.Ends and state ~= "break" then return end
 	light.State, light.Since, light.Impact = state, now, tonumber(d.impact) or light.Impact
 	if state == "wake" then -- he moves one bead: a lantern dies, its flame runs through the water, and far off something wakes
-		local own = source and source.Root
+		local own, out = source and source.Root, 0
+		relit = nil
+		for _, one in dead do
+			if one.Back and now < one.Back then one.Back = nil end -- the next count begins: what has not caught fire yet stays out
+			if not one.Back then out += 1 end
+		end
 		local from = snuff(at, way, now) or own and own.Position or at
+		for more = 1, math.round(ROUND * (tonumber(d.n) or 1) / (tonumber(d.of) or ROUND)) - out - 1 do snuff(at, way, now + NEXT * more) end
 		light.Way, light.Start, quiet = way, Vector3.new(from.X, at.Y, from.Z), { Since = now + LAST, Ends = now + LONGEST }
 		if own then sound("ShenBeadClick", own, 0.7, 1 + 0.06 * (light.N % 3)) end
 	elseif state == "gather" then light.Drew = false
@@ -334,7 +349,7 @@ function Hunt.cue(cue: any, source: any, get: (any) -> any)
 	end
 end
 
--- His next own blow lands at `impact`, or he is stopped: with it the quiet ends.
+-- His next own blow lands at `impact`, or he is stopped: with it the quiet ends. The lanterns wait for the end of the count.
 function Hunt.blow(impact: number)
 	if quiet then quiet.Ends = math.min(quiet.Ends, impact) end
 end
@@ -345,7 +360,7 @@ function Hunt.clear()
 		local lamps = {}
 		for i in dead do lamps[i] = 1 end
 		hold(0, lamps)
-		quiet, dead = nil, {}
+		quiet, dead, relit = nil, {}, nil
 	end
 	for key, light in lights do
 		light.Root:Destroy()

@@ -40,7 +40,7 @@ local modules = { AnselmScenes = Scenes, StingerCues = Stings, SpatialAudio = Au
 local clips, synced = {}, 0
 local settled, held = 0, 0
 modules.BossAnimations = { warm = function() end, hold = function() held += 1 end, settle = function() settled += 1; table.insert(clips, "Idle") end, play = function(_, action) table.insert(clips, action) end, sync = function() synced += 1 end,
-	present = function(_, action) if action == "Awaken" and not modules.Awaken then return nil end; table.insert(clips, action); modules.Track = { Length = if action == "Awaken" then 12.33 else 2.2, TimePosition = 0 }; return modules.Track end }
+	present = function(_, action) if (action == "Awaken" or action == "ComeStraight") and not modules[action] then return nil end; table.insert(clips, action); modules.Track = { Length = if action == "Awaken" then 12.33 elseif action == "ComeStraight" then 6.53 else 2.2, TimePosition = 0 }; return modules.Track end }
 local ground = {} -- what the lake's light was told, in order
 modules.LakeLight = { behind = function(at, solid) table.insert(ground, if at then (if solid then "solid" else "clear") else "gone"); ground.At = at or ground.At end }
 modules.UiKit = { button = function() return Instance.new("TextButton") end, shade = function(layer) local f = Instance.new("Frame"); f.Name = "OathShade"; f.Parent = layer; return f end }
@@ -306,10 +306,10 @@ do
 		if not hair and deep < 4.95 then hair = t end
 		if not whole and deep < W.Kneel + 0.15 then whole = t end
 	end
-	check("he takes three to four seconds from his hair to the whole body, and lies deep before", Scenes.woken(7).Deep > 10 and whole - hair > 3 and whole - hair < 4, whole - hair)
+	check("he takes three to four seconds from his hair to the whole body, and lies deep before", Scenes.woken(W.Rise[1] - 0.7).Deep > 10 and whole - hair > 3 and whole - hair < 4, whole - hair)
 	check("the light has grown and the water tears half a second before his hair", Scenes.woken(W.Breaks).Glow == 1 and Scenes.woken(4.4).Glow > 0.5 and math.abs(hair - W.Breaks - 0.5) < 0.1 and Scenes.woken(hair).Torn > 0.9 and Scenes.woken(W.Stand[1]).Torn == 0, hair)
 	check("the light goes out as he takes shape, and until just before his hair nothing of him is near the surface", Scenes.woken(W.Rise[1] + 2).Glow == 0 and Scenes.woken(hair).Glow > 0.9 and Scenes.woken(W.Rise[1] - 0.3).Deep > 10.9)
-	for t = 7, 11.5, 0.1 do
+	for t = W.Clip - 0.5, W.Rise[2], 0.1 do
 		local eye = Scenes.view(W.Shots, t, function(m) return { (m.From or { 0 })[1], (m.From or { 0, 0 })[2], 0 }, { 0, 0, 0 } end)
 		narrow = math.min(narrow, math.deg(math.atan2(eye[2], eye[1])))
 	end
@@ -353,9 +353,9 @@ do
 	local function face() return root.CFrame.Position + root.CFrame.LookVector * 1.1 + Vector3.yAxis * 1 end
 	wake(); on(0.05)
 	check("it begins behind the player, turned to the lake", (lens.CFrame.Position - top).Magnitude < 13 and lens.CFrame.LookVector.Z > 0.9)
-	moved = 0; on(4.35)
+	moved = 0; on(3.55)
 	check("over the empty lake he is nowhere to be seen, and one dull light lies where he does; the water hides him", table.concat(ground, " ") == "solid" and math.abs(ground.At.Position.Z - root.CFrame.Position.Z) < 0.1 and root.CFrame.Y < home.Y - 5 and next(spots) ~= nil and next(spots).CFrame.Position.Z > 442 + 20)
-	on(2.7); high = lens.CFrame.Position
+	on(2.0); high = lens.CFrame.Position
 	on(0.4)
 	check("the lens is there before him and rests", (lens.CFrame.Position - high).Magnitude < 1e-3 and lens.CFrame.Position.Y < 4 and (lens.CFrame.Position - face()).Magnitude < 17)
 	on(3.9)
@@ -365,7 +365,7 @@ do
 	check("the lens has come to his lifted face; six beads and one word", sees(face()) and (lens.CFrame.Position - face()).Magnitude < 8 and neck.Attachment0.CFrame.LookVector.Y > 0.35
 		and #played == 8 and played[8].Key == "Voice_Anselm_Intro", #played)
 	check("his word is handed on once, so that the fight does not say it again; the lake keeps still for this player", #told == 1 and told[1] == "GrandmasterShen Intro" and mine[Scenes.Woke] == true)
-	check("his eyes are nearly open as he has lifted his face", attr.AsuraLids < 0.2, attr.AsuraLids) -- 13.2 s in; quite open at 13.3
+	check("his eyes are nearly open as he has lifted his face", attr.AsuraLids < 0.2, attr.AsuraLids) -- 11.7 s in; quite open at 11.8
 	on(3)
 	check("he stands, whole in the picture", math.abs(root.CFrame.Y - home.Y) < 1e-3 and table.find(clips, "Idle") ~= nil and sees(face() + Vector3.yAxis * 2) and share(9) > 0.4, share(9))
 	on(4.8)
@@ -383,10 +383,22 @@ do
 		check("skipped at " .. at .. ": he stands in his place, nothing is left in the water", ground[#ground] == "gone" and #ground == (if at > W.Rise[2] then 3 else 2) and sent[1] == "Skip" and not handoff.Active and root.CFrame == home and neck.Attachment0.CFrame.LookVector.Y == 0 and next(spots) == nil and clips[#clips] == "Idle" and settled == 1)
 	end
 	modules.Awaken = true -- with his own clip
+	wake(); on(0.3); check("he stands under the water first, so that his robe is laid on a standing man", clips[1] == nil and root.CFrame.Y < home.Y - 5, clips[1])
+	on(0.3); check("and kneels before anybody sees him", clips[1] == "Awaken"); input.OnCommand("Interact"); on(0.1)
+	wake(6.0); on(0.05); check("whoever comes in late finds him kneeling, not standing", clips[1] == "Awaken", clips[1]); input.OnCommand("Interact"); on(0.1)
+	wake(); on(W.Clears - 0.1); check("the thick air is still there", ground[#ground] ~= "gone")
+	on(0.2); check("it is let go two seconds before control comes back", ground[#ground] == "gone" and handoff.Active and W.Length - W.Clears >= 2); input.OnCommand("Interact"); on(0.1)
 	wake(); on(5); check("his own clip waits at its first picture until he rises", clips[1] == "Awaken" and modules.Track.TimePosition == 0)
-	on(5); check("then it runs on the scene's clock, and the clip alone moves his head", math.abs(modules.Track.TimePosition - 2.5) < 0.05 and neck.Attachment0.CFrame == CFrame.new(0, 1, 0), modules.Track.TimePosition)
+	on(3.5); check("then it runs on the scene's clock, and the clip alone moves his head", math.abs(modules.Track.TimePosition - 2.5) < 0.05 and neck.Attachment0.CFrame == CFrame.new(0, 1, 0), modules.Track.TimePosition)
 	on(9); check("it carries him until his first step", math.abs(modules.Track.TimePosition - 11.5) < 0.05 and table.find(clips, "Idle") == nil and neck.Attachment0.CFrame == CFrame.new(0, 1, 0), modules.Track.TimePosition)
 	on(1.2); check("then he walks", table.find(clips, "Idle") ~= nil); input.OnCommand("Interact")
+	modules.ComeStraight = true -- and with his own walk
+	wake(); on(W.Walk + 3); local gone = Scenes.woken(handoff.Scene:time()).Walked
+	check("his own walk goes by the way he has gone, not by the clock", clips[#clips] == "ComeStraight" and gone > 6 and math.abs(modules.Track.TimePosition - gone / W.Pace) < 0.02, modules.Track.TimePosition)
+	on(5); gone = Scenes.woken(W.Walk + 8).Walked
+	check("it goes round while the player is free already, and he does not fall back to his everyday walk", not handoff.Active and clips[#clips] == "ComeStraight" and math.abs(modules.Track.TimePosition - (gone / W.Pace - 6.53)) < 0.06, modules.Track.TimePosition)
+	on(4); check("in his place he stands as every day", clips[#clips] == "Idle")
+	modules.ComeStraight = nil
 	modules.Awaken = nil
 	wake(); on(9); listener({ Kind = "BossReset", Source = -9, Data = { boss = "AzureWyrm" } })
 	check("another foe's end does not end it", handoff.Active)

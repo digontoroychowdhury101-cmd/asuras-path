@@ -296,6 +296,18 @@
           "BossRigs": {
             "$path": "src/shared/BossRigs.luau"
           },
+          "BossJointData": {
+            "$path": "src/shared/BossJointData.luau"
+          },
+          "BossClipTurns": {
+            "$className": "Folder",
+            "GrandmasterShen_P1_Awaken": {
+              "$path": "src/shared/BossClipTurns/GrandmasterShen_P1_Awaken.luau"
+            }
+          },
+          "ShenNewClothData": {
+            "$path": "src/shared/ShenNewClothData.luau"
+          },
           "ArmorRules": {
             "$path": "src/shared/ArmorRules.luau"
           },
@@ -1316,6 +1328,9 @@
             "BossCloth": {
               "$path": "src/client/Controllers/BossCloth.luau"
             },
+            "BossJoints": {
+              "$path": "src/client/Controllers/BossJoints.luau"
+            },
             "BossBones": {
               "$path": "src/client/Controllers/BossBones.luau"
             },
@@ -1747,6 +1762,12 @@
             },
             "BossGrip": {
               "$path": "src/client/Controllers/BossGrip.luau"
+            },
+            "BladeMeet": {
+              "$path": "src/client/Controllers/BladeMeet.luau"
+            },
+            "ParryClash": {
+              "$path": "src/client/Controllers/ParryClash.luau"
             },
             "BossImpacts": {
               "$path": "src/client/Controllers/BossImpacts.luau"

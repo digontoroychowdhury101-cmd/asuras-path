@@ -55,29 +55,30 @@ Scenes.Drop = table.freeze({ Slips = 2.66, Lands = 3.02, From = table.freeze({ 1
 -- Rise: from his hair to the whole kneeling body he takes four seconds. Sunk: till just before he lies so deep that nothing of him shows; at Deep his hair is
 -- just under the water (half a stud under it all along, he was a glassy ghost: film 1231). He comes up
 -- kneeling, bowed, and stays Kneel studs deep, his blade in the lake. Clicks: six beads. Lift: his face. Word: "Six." Stand: he stands up, the blade leaves the
--- water last. Walk to Stop: he comes on at Pace; he began that far behind his place, so that he stands in it at Stop, where the server has had him all along.
-Scenes.Wake = table.freeze({ Id = "SceneAnselmWake", Glow = { 1.6, 6.5 }, Breaks = 7.3, Rise = { 7.7, 11.5 }, Sunk = 11, Deep = 5.1, Clip = 7.5, Kneel = 1.55, Clicks = { 9.0, 0.6, 6 }, Lift = { 12.0, 13.0 }, Word = 12.8,
-	Stand = { 13.6, 15.6 }, Walk = 19.8, Stop = 29.8, Ramp = 0.8, Pace = 2.55, Length = 25.6, Open = { 12.9, 13.3 },
+-- water last. Dress: so long he stands on the lake's bed before he kneels, or the engine's cloth catches on his bent thigh and blows up. Clears: the thick air
+-- is let go here, for it takes two seconds to thin and he must be seen when control comes back. Walk to Stop: he comes on at Pace; he began that far behind his place, so that he stands in it at Stop, where the server has had him all along.
+Scenes.Wake = table.freeze({ Id = "SceneAnselmWake", Glow = { 1.6, 5.0 }, Breaks = 5.8, Rise = { 6.2, 10.0 }, Sunk = 11, Deep = 5.1, Clip = 6.0, Kneel = 1.55, Clicks = { 7.5, 0.6, 6 }, Lift = { 10.5, 11.5 }, Word = 11.3,
+	Stand = { 12.1, 14.1 }, Walk = 18.3, Stop = 28.3, Ramp = 0.8, Pace = 2.55, Length = 24.1, Dress = 0.5, Clears = 22.1, Open = { 11.4, 11.8 },
 	Mouth = { { 0.28, 0.35, 0.52, 0.3 } }, Shots = {
 	{
 		{ At = 0, Fov = 70, Own = "Behind", Rest = true }, -- a cut: whoever lifts the relic has his back to the lake
 		{ At = 1.0, From = { 40, 0, 10 }, To = { 0, 0, 12 }, Fov = 54, Own = "Over" }, -- out of the hall, over the stair
 		{ At = 1.9, From = { 49, 0, 12 }, To = { 0, 0, 8 }, Fov = 46, Own = "Over" },
-		{ At = 4.4, From = { 0, 0, 59 }, To = { 0, 0, 3 }, Fov = 30, Way = 0.48, Rest = true },
-		{ At = 7.0, From = { 13.2, 7.4, 1.6 }, To = { 0.5, 0, 2.2 }, Fov = 40, Rest = true }, -- there before him, so far to the side that neither palm nor shaft passes his face
-		{ At = 7.5, From = { 13.2, 7.4, 1.6 }, To = { 0.5, 0, 2.2 }, Fov = 40 },
-		{ At = 11.5, From = { 10.9, 6.0, 2.2 }, To = { 0.9, 0.1, 2 }, Fov = 36 },
-		{ At = 13.0, From = { 7.2, 3.0, 3.0 }, To = { 1.2, 0, 2.95 }, Fov = 28, Rest = true },
-		{ At = 13.5, From = { 6.9, 2.9, 3.0 }, To = { 1.2, 0, 3.05 }, Fov = 28 },
-		{ At = 14.7, From = { 10.4, 5.4, 2.4 }, To = { 1.0, 0.1, 4.4 }, Fov = 46 }, -- back, and round to the side of his empty hand
-		{ At = 16.0, From = { 12.8, 6.6, 1.9 }, To = { 0.5, 0, 5.7 }, Fov = 54, Rest = true },
-		{ At = 18.4, From = { 16, 7, 1.6 }, To = { 0.5, 0.2, 5.3 }, Fov = 46 },
-		{ At = 20.4, From = { 18.8, 3.6, 1.9 }, To = { 2, 0.1, 5.2 }, Fov = 34, Rest = true },
-		{ At = 22.0, From = { 20.4, 1.4, 2.4 }, To = { 5.0, 0, 5.2 }, Fov = 29 },
-		{ At = 22.4, From = { 20.6, 1.2, 2.5 }, To = { 5.8, 0, 5.2 }, Fov = 29 },
-		{ At = 24.1, From = { 0, 0, 54 }, To = { 9, 0, 3 }, Fov = 20, Way = 0.44 },
-		{ At = 25.0, From = { 40, 0, 10 }, To = { 12, 0, 3 }, Fov = 50, Own = "Over" },
-		{ At = 25.6, Fov = 70, Own = "Behind", Rest = true },
+		{ At = 3.6, From = { 0, 0, 59 }, To = { 0, 0, 3 }, Fov = 30, Way = 0.48, Rest = true },
+		{ At = 5.5, From = { 13.2, 7.4, 1.6 }, To = { 0.5, 0, 2.2 }, Fov = 40, Rest = true }, -- there before him, so far to the side that neither palm nor shaft passes his face
+		{ At = 6.0, From = { 13.2, 7.4, 1.6 }, To = { 0.5, 0, 2.2 }, Fov = 40 },
+		{ At = 10.0, From = { 10.9, 6.0, 2.2 }, To = { 0.9, 0.1, 2 }, Fov = 36 },
+		{ At = 11.5, From = { 7.2, 3.0, 3.0 }, To = { 1.2, -0.4, 2.95 }, Fov = 28, Rest = true },
+		{ At = 11.9, From = { 7.0, 2.7, 2.9 }, To = { 1.2, -0.4, 3.05 }, Fov = 29 },
+		{ At = 12.9, From = { 12.0, 2.2, 1.3 }, To = { 0.6, 0, 3.8 }, Fov = 52, Rest = true }, -- back and low before he gets up: he grows out of the picture's foot
+		{ At = 14.3, From = { 12.2, -0.4, 1.2 }, To = { 0.4, 0, 4.9 }, Fov = 53 }, -- and round to his blade's side: from there it is seen in its length, and he still looks at us
+		{ At = 16.0, From = { 11.8, -2.4, 1.3 }, To = { 0.3, 0, 5.7 }, Fov = 55 },
+		{ At = 17.6, From = { 9.4, -2.3, 2.6 }, To = { 0.4, 0, 5.3 }, Fov = 40, Rest = true }, -- in again, from below his face: the blade lies on his shoulder
+		{ At = 19.4, From = { 11.6, -5.4, 2.4 }, To = { 2.0, 0, 5.3 }, Fov = 40 }, -- out to his blade's side as he comes on: seen from the front it would point at the lens
+		{ At = 20.9, From = { 15.4, -4.4, 2.5 }, To = { 5.4, 0, 5.4 }, Fov = 34 },
+		{ At = 22.2, From = { 33, -2, 5 }, To = { 9, 0, 5 }, Fov = 30 }, -- slowly back before him: he comes on after us, and is lost to the mist only at the end
+		{ At = 23.5, From = { 40, 0, 10 }, To = { 12, 0, 3 }, Fov = 50, Own = "Over" },
+		{ At = 24.1, Fov = 70, Own = "Behind", Rest = true },
 	},
 } :: { { Mark } } })
 
@@ -98,7 +99,7 @@ function Scenes.woken(t: number): { Deep: number, Walked: number, Straight: numb
 	return { Deep = under + (wake.Deep - (wake.Deep - wake.Kneel) * up) - wake.Kneel * smooth(t, wake.Stand[1], wake.Stand[2]), Straight = risen,
 		Walked = wake.Pace * (at - into + into * into / (2 * wake.Ramp) - out * out / (2 * wake.Ramp)), Lifted = smooth(t, wake.Lift[1], wake.Lift[2]),
 		Glow = smooth(t, wake.Glow[1], wake.Glow[2]) * (1 - smooth(t, wake.Rise[1] + 0.4, wake.Rise[1] + 2)), -- it goes out as he takes shape
-		Torn = smooth(t, wake.Breaks, wake.Breaks + 0.5) * (1 - smooth(t, 9.5, wake.Rise[2] + 0.5)) }
+		Torn = smooth(t, wake.Breaks, wake.Breaks + 0.5) * (1 - smooth(t, wake.Rise[1] + 1.8, wake.Rise[2] + 0.5)) }
 end
 
 -- His eyes and his mouth at second t of a scene, as BossJoints takes them: lids 1 shut, 0 as sculpted; jaw 0 shut, 1 wide open.

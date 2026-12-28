@@ -73,7 +73,11 @@ function Appearance.bindAnimations(model: Model, library: Instance?)
 	local look = model:GetAttribute("AsuraLookKey")
 	local folder = library and library:FindFirstChild("AsuraBossAnimations")
 	if type(look) ~= "string" or not folder then return end
-	for _, animation in folder:GetChildren() do
+	-- A folder in it named after a body holds the clips made for that body: they reach only the actor who wears it, before a clip of the same name that all share.
+	local clips, body = folder:GetChildren(), Skin.resolve(library, model)
+	local own = body and folder:FindFirstChild(body.Name)
+	for _, clip in if own then own:GetChildren() else {} do table.insert(clips, clip) end
+	for _, animation in clips do
 		if animation:IsA("Animation") and string.sub(animation.Name, 1, #look + 1) == look .. "_" and AnimationRules.validId(animation.AnimationId) then
 			model:SetAttribute("AsuraBossAnimation_" .. animation.Name, animation.AnimationId)
 		end

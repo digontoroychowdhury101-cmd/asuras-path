@@ -196,7 +196,7 @@ check("the StormVanish depart cue starts his clip", string.find(cues, 'or (cue.K
 -- The Orbit's lap sends no Telegraph: its BossOrbit cue (impact = the lap's finish) must reach the clip, or the dive
 -- Telegraph is taken as the first contact and the strike pose plays 2.5 s after he lands (w29s, 11 Dec 2026).
 check("the Orbit's lap cue defers its clip onto the lap's end", string.find(cues, 'or cue.Kind == "BossOrbit") then', 1, true) ~= nil
-	and string.find(cues, 'data.move, data.kind, data.impact or data.finish)', 1, true) ~= nil
+	and string.find(cues, 'data.move, data.kind, data.impact or data.finish, data.ends)', 1, true) ~= nil
 	and string.find(attacks, 'Characters.Cue("BossOrbit", id, { move = a.Id, start = now, finish = current.Impact', 1, true) ~= nil)
 local deferred = Flight.deferredStart("AzureWyrm", "Orbit", now + 20, now) :: number
 check("the dive cue then retimes the playing clip to the strike", near(deferred, now + 19)

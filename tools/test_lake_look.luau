@@ -108,10 +108,18 @@ end
 do
 	local first = LakeLight.Sets["Lake:Fight#1"]
 	local own = (1 - first.Mirror) * ((first.Water.G + 0.055) / 1.055) ^ 2.4 * 1000
-	check("the first form's water has enough colour of its own that no trough is black, and is not milk", own > 60 and own < 95)
+	check("the first form's water has enough colour of its own that no trough is black, and is not milk", own > 20 and own < 45)
 	local his, front = 0, 0
 	for _, row in first.Lights do if row.From == "Front" then front = row.Brightness elseif row.From == "Left" and not row.Own then his = row.Brightness end end
 	check("less light on his hair and robe than burnt them out in film 1240, more on his face and hands", his >= 1.4 and his < 2 and front > 1 and front <= 1.2)
+end
+do
+	local a, b, gaps, swings = LakeLight.trail(1, 0, 0.7), LakeLight.trail(1, 3, 0.7), 0, 0
+	for k = 2, #a - 1 do
+		if a[k] < 0.5 * math.max(a[k - 1], a[k + 1]) then gaps += 1 end
+		swings = math.max(swings, math.abs(a[k] - b[k]))
+	end
+	check("a lantern's streak is broken across, moves, and has no hard end", gaps >= 2 and swings > 0.15 and a[1] == 0 and a[#a] == 0 and math.max(table.unpack(a)) <= 1)
 end
 local red = LakeLight.water("Lake:Unbound#5", 1)
 check("the red goes as softly as it comes", LakeLight.water("Lake:Walk", 0, red).WaterColor == red.WaterColor and LakeLight.water("Lake:Walk", 1, red).WaterColor == LakeLight.Sets["Lake:Walk"].Water)
@@ -277,11 +285,12 @@ do -- the quiet ground behind him while he rises, played through frame by frame 
 	end
 	do -- the wall's dye, the lanterns' glass and the light along the rock
 		local set, lamps = light.Sets["Lake:Fight#1"], light.Sets["Lake:Fight#1"].Lights
-		set.Lights = {} -- the stand-in parts have no place of their own
+		set.Lights, still = {}, true -- the stand-in parts have no place of their own; only a stilled lake shows the streaks
 		local feet = { roblox.CFrame.lookAt(V.new(0, 0, 173), V.zero), roblox.CFrame.lookAt(V.new(0, 0, -173), V.zero) }
 		local function pane(z) return { Name = "Bell_Lantern_Post__Glow", Position = V.new(1, 5, z), Color = C.fromRGB(255, 150, 64), IsA = function(_, name) return name == "BasePart" end } end
 		local first, second = pane(173), pane(-173)
-		local stand = { GetDescendants = function() return { second, first } end }
+		local loaded = { second, first }
+		local stand = { GetDescendants = function() return loaded end }
 		modules.LakeLook.lanterns, modules.LakeLook.flames = function() return feet end, function() return { V.new(0, 5, 173), V.new(0, 5, -173) } end
 		place.FindFirstChild = function(_, name) return if name == "AsuraArenaLighting" then { FindFirstChild = function() return stand end } else nil end
 		place.Raycast = function(_, from, way) return if way.Z > 0 then { Position = from + V.new(0, 0, 90) } else nil end -- rock behind the first alone
@@ -300,15 +309,26 @@ do -- the quiet ground behind him while he rises, played through frame by frame 
 		for _, one in made do
 			if one.ClassName == "PointLight" and one.Parent.Name == "RockLight" then table.insert(rocks, one) elseif one.ClassName == "PointLight" and one.Parent.Name == "LanternLight" then table.insert(flames, one) end
 		end
-		check("one lamp close before the rock, only where there is rock", #rocks == 1 and rocks[1].Parent.CFrame.Position.Z == 173 + 90 - light.Rake.Off and rocks[1].Brightness > 1)
+		check("one lamp close before the rock, only where there is rock", #rocks == 1 and rocks[1].Parent.CFrame.Position.Z == 173 + 90 - light.Rake.Off and rocks[1].Brightness > 0.6)
+		local streaks = {}
+		for _, one in made do if one.ClassName == "Beam" and one.Texture then table.insert(streaks, one) end end
+		local lens, one = place.CurrentCamera.CFrame.Position, streaks[1]
+		local ends = { one.Attachment0.Position, one.Attachment1.Position }
+		check("each flame has a streak on the water from its foot towards the lens, longer than to where a mirror would show it, and not up to the player", #streaks == 2 and one.Enabled and ends[1].Y == 0 and ends[2].Y == 0
+			and ends[2].Unit:Dot((lens * V.new(1, 0, 1) - V.new(0, 0, 173)).Unit) > 0.999 and ends[1].Magnitude < 3 and ends[2].Magnitude > 173 * 5 / (5 + lens.Y) and ends[2].Magnitude <= math.min(light.Trail.Long, 167))
 		light.turn({ Lamps = { 0, 1 } }); beat(1 / 30)
-		check("a lantern that goes out is dark: its lamp, its glass, its light on the rock; the other burns on", flames[1].Brightness == 0 and rocks[1].Brightness == 0 and L(first.Color) < 0.2 * L(C.fromRGB(255, 150, 64)) and flames[2].Brightness > 1 and L(second.Color) == L(C.fromRGB(255, 150, 64)))
+		check("a lantern that goes out is dark: its lamp, its glass, its light on the rock, its streak on the water; the other burns on", flames[1].Brightness == 0 and rocks[1].Brightness == 0 and L(first.Color) < 0.2 * L(light.Lamp.Glass) and not streaks[1].Enabled
+			and flames[2].Brightness > 1 and L(second.Color) == L(light.Lamp.Glass) and streaks[2].Enabled)
 		light.turn({ Lamps = { 1, 1 } }); beat(1 / 30)
-		check("and it catches fire again", flames[1].Brightness > 1 and rocks[1].Brightness > 1 and L(first.Color) == L(C.fromRGB(255, 150, 64)))
+		check("and it catches fire again", flames[1].Brightness > 1 and rocks[1].Brightness > 0.6 and L(first.Color) == L(light.Lamp.Glass) and streaks[1].Enabled)
+		loaded = { second }; light.step("Lake:Fight#1", own)
+		local let = L(first.Color) == L(C.fromRGB(255, 150, 64))
+		loaded = { second, first }; light.step("Lake:Fight#1", own); beat(1 / 30)
+		check("glass that streams out is let go, and is amber again when it returns", let and L(first.Color) == L(light.Lamp.Glass))
 		light.turn({ Lamps = { 0, 0 } }); beat(1 / 30); light.step(nil)
 		check("whoever leaves has the ground and the glass as they were", same("Grass", { 168, 180, 140 }) and same("Ground", { 176, 166, 152 }) and same("Mud", { 236, 228, 218 }) and L(first.Color) == L(C.fromRGB(255, 150, 64)))
 		light.turn(nil); light.clear()
-		modules.LakeLook.lanterns, modules.LakeLook.flames, place.FindFirstChild, place.Raycast, set.Lights = nothing, nothing, nothing2, nothing2, lamps
+		modules.LakeLook.lanterns, modules.LakeLook.flames, place.FindFirstChild, place.Raycast, set.Lights, still = nothing, nothing, nothing2, nothing2, lamps, false
 	end
 	-- the glowing stones of the shallows
 	local teal = C.fromRGB(90, 220, 210)

@@ -16,6 +16,7 @@ local Strike = require(Shared.Simulation.StrikeGeometry)
 local Trajectories = require(Shared.Shared.StrikeTrajectories)
 local PlaybackScale = require(script.Parent.PlaybackScale)
 local Smear = require(script.Parent.BladeSmear)
+local ParryClash = require(script.Parent.ParryClash)
 local Controller = {}
 Controller.__index = Controller
 -- Each weapon family's own trail (styl-vfx coverage B2, 12 Dec): a colour keyed by weapon id, and a width where the weapon's
@@ -353,6 +354,13 @@ local function updateTrails(self: any, now: number)
 			self.Seen[id] = record
 			fresh = Strike.decode(record)
 			self.Strikes[id] = fresh
+		end
+		if ParryClash.meets(e.Model) then -- his blade was stopped: no swing runs on through the player
+			local ribbon, generic = self.Ribbons[id], self.Generic[id]
+			if ribbon then ribbon.Carrier:Destroy() end
+			if generic then generic.Ribbon.Carrier:Destroy() end
+			self.Ribbons[id], self.Generic[id] = nil, nil
+			continue
 		end
 		local data, clip, key, move, short = nil, 0, "", nil, nil :: number?
 		if self.Animations then

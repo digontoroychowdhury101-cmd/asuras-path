@@ -44,7 +44,7 @@ local SLIDE_ENDS = { Hitstun = true, StanceBroken = true, GuardBroken = true, De
 local GRAVITY, JUMP = 196.2, math.sqrt(2 * 196.2 * 7.2) -- default.project.json, Humanoid.JumpHeight 7.2
 local TURN = math.rad(220) -- BossSkin sets AsuraTurnRate from BossRigs.TurnRate on a skinned body
 local Sim = { Eclipse = Eclipse, Spells = Spells, SpellSchema = SpellSchema, Combat = Combat, Weapons = Weapons, Settings = Settings, World = World, Rules = BossRules, TICK = TICK, V = -1001, B = -1002, Vector3new = Vector3.new,
-	New = "Unbroken Split Lights Trailing Second" } -- AsuraAnselmNew: everything of his that is built, whether it has its picture yet or not
+	New = "Unbroken Split Lights Trailing Second Rising TurningStaff TurningTide Staff Wheel" } -- AsuraAnselmNew: everything of his that is built, whether it has its picture yet or not
 
 local cache = {}
 local function read(path)

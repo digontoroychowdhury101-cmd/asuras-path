@@ -50,9 +50,9 @@ local TEMPLATES: { { Name: string, Meshes: number, Bones: number, OwnsWeapon: bo
 local SWITCHES: { [string]: any } = {}
 -- Modules asked for by name: without one of them no foe and no boss acts, or no fight's effects load, with all switches off too (26 Dec 2026).
 local MODULES = {
-	StarterPlayerScripts = { "SteelSparks", "HuntLight", "LakeLight", "LakeBrothers", "LakeFigures" },
+	StarterPlayerScripts = { "SteelSparks", "HuntLight", "LakeLight", "LakeBrothers", "LakeFigures", "BossJoints", "BladeMeet", "ParryClash" },
 	ServerScriptService = { "AnselmMind", "AnselmLights" },
-	ReplicatedStorage = { "AnselmStrings", "LakeLook" },
+	ReplicatedStorage = { "AnselmStrings", "LakeLook", "BossJointData", "ShenNewClothData", "GrandmasterShen_P1_Awaken" },
 }
 local MIN_BOSS_ANIMATIONS = 168 -- assets/animations/general_zhao/AsuraBossAnimations.model.json
 

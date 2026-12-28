@@ -32,7 +32,7 @@ Strings.Forms = {
 	{
 		Flowing = { Move = "FlowingJian", Carry = { "Shoulder", "Staff" }, Comes = { "FallRight", "FallLeft", "RiseRight", "Down" }, In = "Slant", Out = "Overhead", From = 0, To = 28, Ways = { "Front", "Ahead" }, Next = { "Reap", "Reaping", "Cyclone", "Sweep", "Rope" }, Ends = true, Good = { Backs = 1, Guards = 1 } },
 		Moon = { Move = "HesitantMoon", Great = true, Doubt = true, Carry = { "Shoulder", "Beads" }, Comes = { "FallLeft" }, In = "Overhead", Out = "Overhead", From = 0, To = 28, Ways = { "Front" }, Next = { "Reap", "Reaping", "Cyclone" }, Ends = true, Good = { Rolls = 3, Beat = 3, Stands = 2, Parries = 1 } },
-		Wheel = { Move = "WheelOfHeaven", Great = true, Throws = 8, Carry = { "Trailing" }, Comes = { "FallRight", "RiseLeft" }, In = "Slant", Out = "Rising", From = 0, To = 13, Ways = { "Front" }, Next = { "Reap", "Reaping", "Cyclone" }, Ends = true, Good = { Rolls = 1, Beat = 1, Flank = 1, Close = 1 } },
+		Wheel = { New = true, Move = "WheelOfHeaven", Great = true, Throws = 8, Carry = { "Trailing" }, Comes = { "FallRight", "RiseLeft" }, In = "Slant", Out = "Rising", From = 0, To = 13, Ways = { "Front" }, Next = { "Reap", "Reaping", "Cyclone" }, Ends = true, Good = { Rolls = 1, Beat = 1, Flank = 1, Close = 1 } },
 		Sweep = { Move = "AbbotSweep", Great = true, Throws = 10, Carry = { "Trailing", "Beads" }, Comes = { "FlatRight" }, In = "Flat", Out = "Flat", From = 0, To = 10, Ways = { "Front" }, Next = { "Reap", "Flowing", "Cyclone" }, Ends = true, Good = { Parries = 3, Sides = 2, Guards = 2, Close = 1 } },
 		Pursuit = { Move = "Pursuit", Great = true, Carry = { "Shoulder", "Trailing" }, Comes = { "Down" }, In = "Above", Out = "Overhead", From = 14, To = 40, Ways = { "Front" }, Next = { "Reap", "Reaping", "Cyclone", "Flowing" }, Ends = true, Good = { Parries = 1, Backs = 1, Drinks = 1 } },
 		Reap = { Cut = "Light", Swing = "Guandao_L1", Carry = { "Shoulder", "Staff" }, Comes = { "FallRight" }, In = "Slant", Out = "Slant", From = 0, To = 10, Ways = { "Front", "Ahead" }, Next = { "Tide", "Reaping", "Moon", "Sweep", "Rope" }, Good = { Swings = 2, Close = 1, Blocked = 2 } },
@@ -42,7 +42,13 @@ Strings.Forms = {
 		Cyclone = { Cut = "WeaponArt", Swing = "Guandao_Art", Great = true, Throws = 10, Carry = { "Staff", "Shoulder" }, Comes = { "FlatRight" }, In = "Round", Out = "Round", From = 0, To = 10, Ways = { "Front", "Ahead" }, Next = { "Reap", "Reaping", "Flowing", "Moon" }, Ends = true, Good = { Flank = 3, Sides = 1, Swings = 1, Close = 1, Blocked = 1 } },
 		-- One movement, three cuts, and the third in several ways (Moves.Unbroken): flat to the right, without a stop round and slanting down to the low left, then
 		-- upright out of that place. It is a string by itself.
-		Unbroken = { New = true, Shows = true, Move = "UnbrokenGlaive", Carry = { "Shoulder" }, Comes = { "FlatRight", "FallLeft" }, In = "Flat", Out = "Overhead", From = 0, To = 14, Ways = { "Front", "Ahead" }, Next = {}, Ends = true, Good = { Beat = 2, Stands = 1, Parries = 1, Close = 1, Rolls = 1 } },
+		Unbroken = { New = true, Shows = true, Move = "UnbrokenGlaive", Carry = { "Shoulder" }, Comes = { "FlatRight", "FallLeft" }, In = "Flat", Out = "Overhead", From = 0, To = 8.5, Ways = { "Front", "Ahead" }, Next = {}, Ends = true, Good = { Beat = 2, Stands = 1, Parries = 1, Close = 1, Rolls = 1 } },
+		-- Up out of the water, straight down, and a thrust out of the low blade.
+		Rising = { New = true, Move = "RisingLake", Carry = { "Beads" }, Comes = { "RiseLeft", "Down", "Jab" }, In = "Rising", Out = "Thrust", From = 0, To = 8.5, Ways = { "Front", "Ahead" }, Next = {}, Ends = true, Good = { Beat = 1, Guards = 1, Stands = 1, Swings = 1 } },
+		-- The butt end straight back at whoever stands there, one whole turn with a step in, and the blade flat round.
+		TurningStaff = { New = true, Move = "TurningStaff", Carry = { "Shoulder", "Beads" }, Comes = { "FlatRight" }, In = "Shaft", Out = "Round", From = 0, To = 9, Ways = { "Front", "Ahead" }, Next = {}, Ends = true, Good = { Flank = 3, Close = 1, Rolls = 1 } },
+		-- Flat, round and flat back, a breath coiled low, and one wide low sweep: he walks through all of it.
+		TurningTide = { New = true, Move = "TurningTide", Carry = { "Shoulder" }, Comes = { "FlatRight", "FlatLeft", "FlatRight" }, In = "Flat", Out = "Flat", From = 0, To = 8, Ways = { "Front", "Ahead" }, Next = {}, Ends = true, Good = { Rolls = 2, Sides = 2, Backs = 1 } },
 		-- After the last bead: he lets go of them, takes the shaft in both hands and splits the lake (Moves.SplitLake).
 		Split = { New = true, Move = "SplitLake", Great = true, Needs = "Counted", Carry = { "Beads" }, Comes = { "Down" }, In = "Above", Out = "Overhead", From = 0, To = 55, Ways = { "Front", "Ahead" }, Next = {}, Ends = true, Good = { Counted = 10 } },
 		-- For whoever keeps away: a thrust as long as the glaive and his arm, and a fall from the air.
@@ -75,7 +81,7 @@ Strings.Forms = {
 Strings.Carries = {
 	Shoulder = { Good = { Rolls = 1, Stands = 1, Parries = 0.5 } },
 	Trailing = { New = true, Good = { Sides = 1, Guards = 1, Parries = 0.5 } },
-	Staff = { Still = true, Good = { Close = 0.5, Flank = 1, Swings = 0.5 } },
+	Staff = { New = true, Still = true, Good = { Close = 0.5, Flank = 1, Swings = 0.5 } },
 	Beads = { Good = { Backs = 1, Drinks = 1, Walls = 3 } },
 } :: { [string]: { Still: boolean?, New: boolean?, Good: { [string]: number } } }
 
@@ -88,7 +94,7 @@ Strings.Ways = {
 } :: { [string]: { From: number, To: number, Lands: number?, Good: { [string]: number } } }
 
 -- A crooked furrow in the lake, `angle` degrees off the blade: three straight lanes, one out of the end of the other, that all burst at `delay`.
--- It begins 8 studs from him: whoever stepped in beside the shaft is out of all of them.
+-- None begins less than 8 studs from him: whoever stepped in beside the shaft is out of all of them.
 local function furrow(parts: { any }, angle: number, delay: number, bends: { { number } })
 	local turn = math.rad(angle)
 	for i = 1, #bends - 1 do
@@ -99,37 +105,54 @@ local function furrow(parts: { any }, angle: number, delay: number, bends: { { n
 end
 local furrows = {}
 furrow(furrows, 0, 0.45, { { 12, 0 }, { 26, 2.5 }, { 43, -2 }, { 60, 1.5 } })
-furrow(furrows, -36, 0.8, { { 12, 0 }, { 24, -2.5 }, { 38, 1.5 }, { 50, -1 } })
-furrow(furrows, 36, 0.8, { { 12, 0 }, { 22, 2 }, { 40, -2 }, { 54, 2 } })
+-- The other two begin further out, each from its own distance and in its own moment: from one distance the three were an arch.
+furrow(furrows, 41, 0.72, { { 15, 0 }, { 25, 2.5 }, { 36, -1.5 }, { 46, 1 } })
+furrow(furrows, -30, 0.95, { { 22, 0 }, { 34, -3 }, { 46, 1 }, { 58, -1.5 } })
 
 -- The bound with which every boss closes in on somebody who keeps away (BossTactics), here with an opening after it like his other blows.
 Strings.Moves = {
-	Pursuit = { Id = "Pursuit", Kind = "Leap", Motion = "Lunge", Windup = 1.2, Radius = 18, Damage = 22, Posture = 30, Height = 4, Recovery = 0.8 },
+	Pursuit = { Id = "Pursuit", Kind = "Leap", Motion = "Lunge", Windup = 1.2, Depart = 0.37, Radius = 18, Damage = 22, Posture = 30, Height = 4, Recovery = 0.8 },
 	-- One cut straight down, and what it leaves in the lake (Opens: a Pattern, laid the way they stand as the blade lands and told then; BossAttackService).
-	SplitLake = { Id = "SplitLake", Kind = "PerilousCut", DisplayName = "Split Lake", Windup = 1.3, Radius = 12, Arc = 40, Damage = 24, Posture = 24, Recovery = 1.3, Turned = 0.9,
-		Cuts = { { At = 0, Arc = 40, Radius = 12, Height = 12, Damage = 24, Posture = 24, Step = 0 } },
-		Opens = { Id = "SplitLake", Kind = "Pattern", Radius = 60, Height = 12, Damage = 24, Posture = 16, Last = 0.8, Parts = furrows } },
+	SplitLake = { Id = "SplitLake", Kind = "PerilousCut", DisplayName = "Split Lake", Windup = 1.3, Radius = 9.5, Arc = 40, Damage = 24, Posture = 24, Recovery = 1.3, Turned = 0.9,
+		Cuts = { { At = 0, Arc = 40, Radius = 9.5, Height = 12, Damage = 24, Posture = 24, Step = 0 } },
+		Opens = { Id = "SplitLake", Kind = "Pattern", Radius = 60, Height = 12, Damage = 24, Posture = 16, Last = 0.95, Parts = furrows } },
+	-- Radius: 2.5 studs past the farthest place of the blade's point in the clip, no more. Aim: degrees he turns further to his left than straight at them, where the blade
+	-- of that cut comes by. Walk: his way through the whole blow where it is not one step a cut (Step, From, Till, seconds after the first cut).
 	-- Cuts: At, seconds after the first; Step, studs he comes on with it at most, From and Till the seconds it takes (else from the cut before); Light, whoever it strikes can still answer the next. Ends: BossAttackService
 	-- takes the one for the place where they are 0.07 s after the second cut (When; BossEncounterRules.place), each told 0.45 s ahead or more.
-	-- Recovery: open so long after it; Turned: longer, if they parried its last cut. Near: studs from which only the bound still reaches them.
-	UnbrokenGlaive = { Id = "UnbrokenGlaive", Kind = "PerilousCut", DisplayName = "Unbroken Glaive", Windup = 0.8, Radius = 11, Arc = 160, Damage = 12, Posture = 8, Near = 17,
+	-- Recovery: open so long after it; Turned: longer, if they parried its last cut. Near: whoever stands further off than that counts as backing away.
+	UnbrokenGlaive = { Id = "UnbrokenGlaive", Kind = "PerilousCut", DisplayName = "Unbroken Glaive", Windup = 0.8, Radius = 8.6, Arc = 160, Damage = 12, Posture = 8, Near = 17,
 		Cuts = {
-			{ At = 0, Arc = 160, Radius = 11, Height = 8, Damage = 12, Posture = 8, Light = true, Step = 0 },
-			{ At = 0.55, Arc = 120, Radius = 11, Height = 8, Damage = 14, Posture = 8, Light = true, Step = 1.2, From = 0.15, Till = 0.45 },
+			{ At = 0, Arc = 160, Radius = 8.6, Height = 8, Damage = 12, Posture = 8, Light = true, Step = 0 },
+			{ At = 0.55, Arc = 120, Radius = 9.5, Height = 8, Damage = 14, Posture = 8, Light = true, Aim = 15, Step = 1.2, From = 0.15, Till = 0.45 },
 		},
 		Ends = {
 			-- The head stays in the water and is levered straight up over his front hand: early, and high enough for whoever hangs in the air.
 			{ Id = "Up", When = { Front = true, Air = true }, Recovery = 0.6, Turned = 0.6,
-				Cuts = { { At = 1.1, Arc = 60, Radius = 12, Height = 16, Damage = 24, Posture = 24, Step = 1.1, From = 1.1, Till = 1.4 } } },
+				Cuts = { { At = 1.1, Arc = 60, Radius = 9, Height = 16, Damage = 24, Posture = 24, Step = 1.1, From = 1.1, Till = 1.4 } } },
 			-- It leaves the water behind him, comes round over his head and falls: late, with everything he has.
-			{ Id = "Down", When = { Front = true }, Recovery = 0.9, Turned = 0.9,
-				Cuts = { { At = 1.37, Arc = 60, Radius = 12, Height = 8, Damage = 24, Posture = 24, Step = 0.7, From = 1.27, Till = 1.43 } } },
-			-- After whoever backs away: one bound, straight down.
-			{ Id = "Bound", When = { Back = true }, Recovery = 0.9, Turned = 0.9,
-				Cuts = { { At = 1.55, Arc = 80, Radius = 10, Height = 8, Damage = 24, Posture = 24, Step = 16, Rise = 6, Crouch = 0.3, Leads = 0.6 } } },
-			-- Whoever has gone through him: the butt end straight back, without a turn, and the round cut out of it.
-			{ Id = "Butt", When = { Behind = true }, Recovery = 0.6, Turned = 0.6,
-				Cuts = { { At = 1.1, Arc = 90, Radius = 8, Height = 8, Damage = 12, Posture = 8, Light = true, Back = true }, { At = 1.75, Arc = 300, Radius = 11.5, Height = 8, Damage = 24, Posture = 24, Step = 4 } } },
+			{ Id = "Down", When = { Front = true, Back = true, Behind = true }, Recovery = 0.9, Turned = 0.9,
+				Cuts = { { At = 1.37, Arc = 60, Radius = 9.5, Height = 8, Damage = 24, Posture = 24, Step = 0.7, From = 1.27, Till = 1.43 } } },
+		} },
+	-- The turning staff and the turning tide are played a little slower than their clips, so that no two cuts lie closer than 0.55 s.
+	RisingLake = { Id = "RisingLake", Kind = "PerilousCut", DisplayName = "Rising Lake", Windup = 0.8, Radius = 8.6, Arc = 120, Damage = 12, Posture = 8, Recovery = 0.9, Turned = 0.9,
+		Cuts = {
+			{ At = 0, Arc = 120, Radius = 8.6, Height = 12, Damage = 12, Posture = 8, Light = true, Aim = 22, Step = 0 },
+			{ At = 0.73, Arc = 60, Radius = 9.5, Height = 8, Damage = 14, Posture = 8, Light = true, Step = 0 },
+			{ At = 1.3, Arc = 50, Radius = 9.5, Height = 8, Damage = 24, Posture = 24, Step = 0 },
+		} },
+	TurningStaff = { Id = "TurningStaff", Kind = "PerilousCut", DisplayName = "Turning Staff", Windup = 0.8, Radius = 6.2, Arc = 60, Damage = 12, Posture = 8, Recovery = 0.9, Turned = 0.9,
+		Walk = { { Step = 2.1, From = 0.24, Till = 0.55 }, { Step = 0, From = 0.55, Till = 1.09 } }, -- the second part only turns him
+		Cuts = {
+			{ At = 0, Arc = 60, Radius = 6.2, Height = 8, Damage = 12, Posture = 8, Light = true, Back = true, Step = 0 },
+			{ At = 1.09, Arc = 160, Radius = 7.6, Height = 8, Damage = 24, Posture = 24 },
+		} },
+	TurningTide = { Id = "TurningTide", Kind = "PerilousCut", DisplayName = "Turning Tide", Windup = 0.82, Radius = 7.6, Arc = 160, Damage = 12, Posture = 8, Recovery = 0.9, Turned = 0.9,
+		Walk = { { Step = 1.2, From = -0.1, Till = 0.15 }, { Step = 0.8, From = 0.15, Till = 0.83 }, { Step = 2.2, From = 0.83, Till = 1.58 }, { Step = 2, From = 1.58, Till = 1.84 } },
+		Cuts = {
+			{ At = 0, Arc = 160, Radius = 7.6, Height = 8, Damage = 12, Posture = 8, Light = true },
+			{ At = 0.65, Arc = 160, Radius = 8.6, Height = 8, Damage = 14, Posture = 8, Light = true },
+			{ At = 1.45, Arc = 200, Radius = 8.6, Height = 2.5, Damage = 24, Posture = 24 },
 		} },
 } :: { [string]: any }
 for _, list in { Catalog.Shen, Catalog.Chimera } :: { { any } } do

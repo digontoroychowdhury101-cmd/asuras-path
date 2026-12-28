@@ -27,7 +27,7 @@ local answered: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any 
 -- stands down while any attack, transform or reaction owns the body, so a joint always has one owner and the root is never moved twice: the server slides the
 -- root, this only matches the feet to it.
 type Gait = { Standing: boolean?, Action: string?, Id: string?, Track: AnimationTrack?, Last: Vector3?, At: number?, Velocity: Vector3, Rate: number,
-	Yaw: number?, YawRate: number?, Vy: number?, Air: boolean?, EdgeAt: number?, TravelSince: number?, Stunned: boolean? }
+	Yaw: number?, YawRate: number?, Vy: number?, Air: boolean?, EdgeAt: number?, TravelSince: number?, Stunned: boolean?, Caught: boolean? }
 local gaits: { [Model]: Gait } = {}
 -- A flying look's attack that would hold its first frame for long waits here (BossFlight.deferredStart) while the flight gait
 -- carries the body; it starts at StartAt so its first contact lands on Impact at speed 1.
@@ -91,6 +91,7 @@ local function play(model: Model, action: string, kind: string?, impact: number?
 	if not ok then return nil end
 	track.Priority = (Enum.AnimationPriority :: any)[resolved.Priority]
 	track.Looped = resolved.Looped
+	track.Name = resolved.Key -- BossCloth finds the clip's table of joint turns by it
 	local entry: Playing = { Signature = sig, Key = resolved.Key, Source = resolved.Source, Track = track }
 	-- a light blow of a look with one Strike clip for all of them meets that clip's contact, also when a turned back is given longer warning
 	local own = Rules.Contacts[look] or {}
@@ -130,12 +131,12 @@ end
 -- An entrance clip (TwinsPresentation, M4-05): the look's own authored clip for `action`, started `from` seconds in, at
 -- `priority`. Never a stand-in: Rules.resolve falls back to the Strike keys for an action a look lacks, so a look
 -- without its own clip plays nothing here and keeps its idle. The clip ends into the idle through syncFrame.
-function Animations.present(model: Model, action: string, from: number, priority: string?): AnimationTrack?
+function Animations.present(model: Model, action: string, from: number, priority: string?, fade: number?): AnimationTrack?
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	local look, phase = signature(model)
 	local resolved = Rules.resolve(look, phase, action, nil, rigOf(model, humanoid), function(name) return model:GetAttribute(name) end)
 	if not (resolved.Key == look .. "_P" .. phase .. "_" .. action or resolved.Key == look .. "_" .. action) then return nil end
-	if not play(model, action, nil, nil, true) then return nil end
+	if not play(model, action, nil, nil, true, fade, fade) then return nil end
 	local entry = playing[model]
 	local track = entry and entry.Track
 	if not track then return nil end
@@ -280,6 +281,15 @@ local function syncGait(model: Model, state: string?)
 			gait.Air = airborne
 		end
 	end
+	-- his new fight's first form alone: today's clips play to their end
+	local last = if busy and phase == 1 and entry and entry.Contacts and Rules.Freed[look] and not reacted[model] and not model:GetAttribute("AsuraBossAttack")
+		and workspace:GetAttribute("AsuraAnselmStrings") == true then entry.Contacts[#entry.Contacts] else nil
+	local tail = if last and entry then entry.Track else nil
+	if tail and last and tail.TimePosition > last and tail.Length - tail.TimePosition > 0.15 and (state == "Blocking" or state == "Blockstun"
+		or ((state == nil or state == "Idle") and gait.Velocity.Magnitude >= Rules.GaitRate.Stand)) then
+		stop(model, Rules.Freed[look])
+		busy = false
+	end
 	if busy then
 		if gait.Track then stopGait(gait) end
 		return
@@ -298,13 +308,19 @@ local function syncGait(model: Model, state: string?)
 			local travel = gait.Velocity / speed
 			forward, right = travel:Dot(look3), travel:Dot(root.CFrame.RightVector)
 		end
-		action, rate = Rules.gait(look, speed, model:GetScale(), forward, right, state, gait.Action, phase)
-		if not action then -- standing still and being turned: he steps round rather than pivoting on planted feet
+		local hold = model:GetAttribute("AsuraGlaiveCarry")
+		local halt = if type(hold) == "string" and Rules.Stands[look] then Rules.Stands[look][hold] else nil
+		local stands = if halt then flightClip(model, humanoid, look, phase, halt) else nil
+		action, rate = Rules.gait(look, speed, model:GetScale(), forward, right, state, if gait.Action == halt then nil else gait.Action, phase)
+		if not action and stands and stands.Id then -- he halts: the glaive stays where he carries it, and he turns round it
+			action, rate = halt, 1
+		elseif not action then -- standing still and being turned: he steps round rather than pivoting on planted feet
 			local turning, turnRate = Rules.turning(look, gait.YawRate or 0, gait.Action)
 			if turning then action, rate = turning, turnRate end
 		end
 		local step = model:GetAttribute("AsuraBossGait") -- he circles his prey: his own steps for it, once they are in the place
-		local stalk = if type(step) == "string" and action ~= "GuardLoop" and action ~= "GuardHit" then Rules.stalk(look, phase, step, speed, gait.YawRate or 0) else nil
+		if type(step) == "string" and type(hold) == "string" and Rules.Stalk[look] and Rules.Stalk[look][step .. hold] then step ..= hold end
+		local stalk = if type(step) == "string" and action ~= "GuardLoop" and action ~= "GuardHit" then Rules.stalk(look, phase, step, speed, gait.YawRate or 0, gait.Action) else nil
 		local clip = if stalk then flightClip(model, humanoid, look, phase, step :: string) else nil
 		if stalk and clip and clip.Id then action, rate = step :: string, stalk end
 		-- A struck guard: Blockstun is 0.18 s and the recoil 0.4, so it was cut before it showed. It plays out unless he walks off,
@@ -315,6 +331,27 @@ local function syncGait(model: Model, state: string?)
 			recoil.TimePosition = 0
 		end
 		if recoil and recoil.IsPlaying and (not action or action == "GuardLoop") then action, rate = "GuardHit", 1 end
+		local times, way, up = Rules.Blocks[look], model:GetAttribute("AsuraGuardWay"), nil :: AnimationTrack?
+		if times then
+			if gait.Action and string.sub(gait.Action, 1, 5) == "Block" then up = gait.Track end
+			local guarding = action == "GuardLoop" or action == "GuardHit"
+			local own = if type(way) == "string" and guarding then flightClip(model, humanoid, look, phase, "Block" .. way) else nil
+			if own and own.Id then
+				local struck = stunned and not gait.Stunned
+				if not up then gait.Caught = false end
+				if struck then
+					gait.Caught = true
+					if up then up.TimePosition = times.Struck end
+				end
+				action = "Block" .. way :: string
+				rate = if up and up.TimePosition >= (if gait.Caught then times.Held else times.Ready) then 0 else 1
+			elseif up and up.IsPlaying and gait.Caught and up.TimePosition < times.Out then
+				action, rate = gait.Action, 1 -- he lowers it: he shoves the sword off before he walks on
+			elseif up and up.IsPlaying and guarding and way == nil then
+				action = gait.Action -- the word that he lowers it comes in two parts, a moment apart
+				rate = if up.TimePosition >= times.Ready then 0 else 1
+			end
+		end
 		gait.Stunned = stunned
 	end
 	if not action then -- back to a stand
@@ -330,9 +367,13 @@ local function syncGait(model: Model, state: string?)
 		local carry = if flying and gait.Track and gait.Action and Flight.Beating[gait.Action] and Flight.Beating[action :: string]
 			then gait.Track.TimePosition % flying.Beat
 			elseif flying and gait.Action == "Takeoff" and Flight.Beating[action :: string] then flying.TakeoffBeat -- Takeoff ends mid-stroke there
+			elseif gait.Track and Rules.carried(gait.Action, action) then gait.Track.TimePosition % Rules.Stride
 			else nil
+		local guards = string.sub(action :: string, 1, 5) == "Block"
+		if guards and gait.Caught then carry = Rules.Blocks[look].Struck end -- struck before the shaft was up
 		local fromStand = gait.Track == nil
-		stopGait(gait)
+		local fade = if guards then 0.1 elseif carry and not flying then Rules.CarryBlend else nil
+		stopGait(gait, fade)
 		local animator = humanoid:FindFirstChildOfClass("Animator")
 		if not resolved or not id or not animator then
 			gait.Action = action
@@ -344,8 +385,9 @@ local function syncGait(model: Model, state: string?)
 		animation:Destroy()
 		if not ok then return end
 		track.Priority = Enum.AnimationPriority.Movement
+		track.Name = resolved.Key
 		track.Looped = if flying then action ~= "Takeoff" and action ~= "Land" else resolved.Looped
-		track:Play(if action == "GuardHit" then 0.05 elseif fromStand then Rules.gaitBlend(look, "FadeIn") else 0.2, 1, rate * PlaybackScale.of(model, clock))
+		track:Play(if action == "GuardHit" then 0.05 elseif guards then 0.1 elseif fromStand then Rules.gaitBlend(look, "FadeIn") else fade or 0.2, 1, rate * PlaybackScale.of(model, clock))
 		if carry then track.TimePosition = carry end
 		-- from a stand, where the planted paws match the idle stance, so the blend from idle moves them least
 		if not carry and fromStand and Rules.GaitStart[resolved.Key] then track.TimePosition = Rules.GaitStart[resolved.Key] end
@@ -390,6 +432,8 @@ local function prewarm(model: Model)
 		for action in Rules.Locomotion[look .. "_P" .. index] or Rules.Locomotion[look] or {} do queue(index, action) end
 		if Rules.Turns[look] then queue(index, "TurnLeft"); queue(index, "TurnRight") end
 		for name in Rules.Stalk[look] or {} do queue(index, name) end
+		for _, name in Rules.Stands[look] or {} do queue(index, name) end
+		if Rules.Blocks[look] then for _, way in { "High", "Side", "Low" } do queue(index, "Block" .. way) end end
 		for name in Rules.Sequence[look] or {} do queue(index, name) end
 		-- a flying look's gait lives in BossFlight, not Rules.Locomotion: Skarn's first run skated 1.0 s on the idle (W49b, 20 Dec)
 		local flying = Flight.Looks[look]
@@ -406,7 +450,9 @@ local function prewarm(model: Model)
 	-- glided 0.7-2 s (Drust take 4, 15 Dec 2026). Then its attacks: a first play froze on frame 0 for 0.45-1.0 s and its
 	-- contact landed that late (w29s, 11 Dec 2026: Skarn's DescendingThunder, Orbit and StormVanish).
 	queueMotion(phase)
-	if model:GetAttribute("AsuraBossAnimation_" .. look .. "_P" .. phase .. "_Arrival") then queue(phase, "Arrival") end -- his entrance scene, in no list of moves
+	for _, action in { "Arrival", "Awaken", "ComeStraight" } do -- his entrance scene, in no list of moves
+		if model:GetAttribute("AsuraBossAnimation_" .. look .. "_P" .. phase .. "_" .. action) then queue(phase, action) end
+	end
 	for _, action in Rules.slots(look, phase) do queue(phase, action) end
 	for action in Rules.Contacts[look] or {} do queue(phase, action) end -- a running charge's clip is no slot of its own
 	if nextPhase then
@@ -578,7 +624,7 @@ end
 
 -- A telegraphed move (its catalogue id, kind and server impact time) or the phase/oath transform. A
 -- cue for the move already playing re-times it toward the contact this impact belongs to.
-function Animations.action(model: Model, transform: boolean, move: string?, kind: string?, impact: number?)
+function Animations.action(model: Model, transform: boolean, move: string?, kind: string?, impact: number?, ends: string?)
 	if syncPhase(model, nil) then return end
 	-- The wave of a change of form (AIService.scheduleShockwave) belongs to the Transform it rides on. No look has a clip of that name,
 	-- so it fell back to Strike and started the change over (heard in the Play of 24 Dec: Transform, Strike, Transform at one moment).
@@ -607,6 +653,28 @@ function Animations.action(model: Model, transform: boolean, move: string?, kind
 	end
 	local current = playing[model]
 	local track = current and current.Track
+	local own = if ends and type(impact) == "number" and Rules.Contacts[actor] then Rules.Contacts[actor][action .. "_" .. ends] else nil
+	local humanoid = if own then model:FindFirstChildOfClass("Humanoid") else nil
+	local whole = if own and humanoid then flightClip(model, humanoid, actor, form, action .. "_" .. ends) else nil
+	if own and impact and whole and whole.Id then -- he has chosen how it ends: that end's clip is the whole attack, so it takes over wherever he is in it
+		local contact, left = own[#own], impact - Animations.now()
+		local at = if again and track then track.TimePosition else math.max(contact - left, 0)
+		play(model, action .. "_" .. ends, kind, impact, true, 0.1, 0.1)
+		local entry = playing[model]
+		if entry and entry.Track then
+			local speed = Rules.retime(contact, at, left)
+			entry.Track.TimePosition = at
+			entry.Move, entry.First, entry.Target, entry.Speed, entry.Rate, entry.HoldUntil = action, impact - (contact - own[1]), contact, speed, speed, nil
+			writeRate(model)
+		end
+		return
+	end
+	local target = if ends then model:FindFirstChildOfClass("Humanoid") else nil
+	local begun = if target then flightClip(model, target, actor, form, action) else nil
+	if begun and begun.Id and type(impact) == "number" then -- an end nobody has drawn yet: his general stroke, never the whole attack once more
+		play(model, "Strike", kind, impact)
+		return
+	end
 	local chain = Rules.Chain[actor]
 	if chain and type(model:GetAttribute("AsuraBossClips")) == "string" and current and track and track.IsPlaying and current.Contacts and track.TimePosition >= current.Contacts[#current.Contacts] - 0.05 and type(impact) == "number" then
 		play(model, action, kind, impact, nil, chain, chain) -- he struck, and the next blow comes out of the swing

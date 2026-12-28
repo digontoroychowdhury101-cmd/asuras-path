@@ -96,6 +96,37 @@ met:add(V3.new(-5, 3, -1), V3.new(-2, 3, 0)) -- the blade runs on behind the par
 check("a clash ends it within two pictures", met:step(2 / 60) == false)
 check("and leaves a stroke elsewhere alone", far:step(2 / 60) == true)
 
+local cut = sweep() -- a struck body asks which way the blade ran over it
+cut:step(1 / 60)
+local tip, back = cut.Places[#cut.Places].Tip, cut.Places[#cut.Places - 1].Tip
+local ran = Smear.way(tip + V3.new(0, 0, 1))
+check("the blade's way over a struck body", ran ~= nil and math.abs(ran.Magnitude - 1) < 1e-3 and ran:Dot((tip - back).Unit) > 0.9, ran)
+for _, fps in { 30, 60 } do -- a cut that comes over the top and falls to the left while it runs at the player: to the left it is, though a moment ago it still rose to the right
+	for phase = 0, 3 do
+		local over = Smear.new({}, look)
+		for n = 6, 0, -1 do
+			local t = -(n + phase / 4) / fps
+			local p = V3.new(3 - 700 * (t + 0.03 + 1 / fps) ^ 2, 9.5 - 200 * t * t, 110 * t)
+			over:step(1 / fps)
+			over:add(p + V3.new(fps * 9, 0, phase * 90), p + V3.new(fps * 9 - 1, -2, phase * 90))
+		end
+		local way = Smear.way(over.Places[#over.Places].Tip)
+		check(`a cut over the top is known to fall left, {fps} a second, {phase}`, way ~= nil and way.X < -0.1, way)
+	end
+end
+for _, fps in { 30, 60 } do -- a wide cut has swept past him to the right and runs back round its owner as the hurt comes: over his body it ran to the right
+	local wide = Smear.new({}, look)
+	for t = -0.1, 0.021, 1 / fps do
+		local turn = math.rad(-130 + 1500 * (t + 0.1))
+		local p = V3.new(6 * math.cos(turn), 4, -900 * fps - 6 * math.sin(turn))
+		wide:step(1 / fps)
+		wide:add(p, p * V3.new(0.6, 1, 1) + V3.new(0, 0, 0.4 * 6 * math.sin(turn)))
+	end
+	local way = Smear.way(V3.new(0.2, 4, -900 * fps + 6.1))
+	check(`a cut that has gone past ran to the right over him, {fps} a second`, way ~= nil and way.X > 0.8, way)
+end
+check("no way for a body no blade is near", Smear.way(tip + V3.new(0, 0, 200)) == nil)
+
 services.Workspace.CurrentCamera = { CFrame = CF.new(0, 3, 6) }
 local near = sweep(nil, 180)
 near:step(1 / 60)

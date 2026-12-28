@@ -144,7 +144,7 @@ end
 -- A group of them shares one budget (BossCloth.share): three full, three at half rate, the rest and the far ones at rest; two side by side never take turns.
 check("Monk's skirt: marked as a crowd's, Shen's is not", Skirt.crowd == true)
 local Cloth = Scene.load("src/client/Controllers/BossCloth.luau", { game = { GetService = function() return { WaitForChild = function() return { Shared = {} } end } end },
-script = { Parent = {} } })
+script = { Parent = { BossJoints = Scene.load("src/client/Controllers/BossJoints.luau", {}) } } })
 local function group(aways, shares)
 	local list = {}
 	for i, away in aways do list[i] = { Id = i, Away = away, Share = if shares then shares[i] else 0 } end
@@ -179,6 +179,28 @@ do
 	check("no folds yet: nothing is written", bones[1].Transform == CF.identity)
 	Cloth.hold(bones, drawn)
 	check("the last folds are written again", bones[1].Transform == drawn[1] and bones[2].Transform == drawn[2])
+end
+
+-- New clips only for a body that can make them (26 Dec: two bosses had weeks of moves drawn on bodies without fingers or a bending back). A clip drawn on a new skeleton
+-- brings a table in BossClipTurns; its boss needs a row here, and his body at least this many joints beside the fifteen limbs, fingers among them.
+do
+	local Least = { AsuraBoss_GrandmasterShen_P1_V1 = { Clips = "^GrandmasterShen_P1_", Joints = 38, Fingers = 30 } }
+	local Extra = Scene.load("src/shared/BossJointData.luau", {})
+	local function able(template, joints, fingers)
+		local body, tips = Extra[template], 0
+		for _, j in (if body then body.Joints else {}) do if string.match(j.Name, "%d$") then tips += 1 end end -- only finger joints are numbered
+		return body ~= nil and #body.Joints >= joints and tips >= fingers
+	end
+	for template, least in Least do check("joints and fingers for new clips: " .. template, able(template, least.Joints, least.Fingers)) end
+	check("a body without fingers is refused", not able("AsuraBoss_GrandmasterShen_P2", 38, 30))
+	local fs = require("@lune/fs")
+	local project = fs.readFile("default.project.json")
+	for _, file in fs.readDir("src/shared/BossClipTurns") do
+		check("the project names " .. file, string.find(project, "src/shared/BossClipTurns/" .. file, 1, true) ~= nil) -- the Studio sync writes only what is listed one by one
+		local known = false
+		for _, least in Least do known = known or string.find(file, least.Clips) ~= nil end
+		check("new clip " .. file .. ": its body has a row in Least", known)
+	end
 end
 
 print(string.format("boss rigs: %d passed, %d failed (emulated attachments; the engine's solver and Studio playback are separate)", passed, failed))

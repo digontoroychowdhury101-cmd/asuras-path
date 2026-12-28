@@ -34,6 +34,9 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from weld_first import weld_first
+
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, SKEL, OUT = (os.path.abspath(a) for a in argv[:3])
 RATIO = float(argv[3]) if len(argv) > 3 and argv[3] not in ("cut", "nocap", "seal") else 0.3
@@ -113,6 +116,7 @@ def load():
         if o.type == "EMPTY":
             bpy.data.objects.remove(o)
     obj.name = "SM_%s" % STEM
+    weld_first(obj)
     before = tris(obj)
     mod = obj.modifiers.new("dec", "DECIMATE")
     mod.decimate_type = "COLLAPSE"

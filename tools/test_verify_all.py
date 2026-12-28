@@ -95,15 +95,46 @@ def nothing_skipped():
         Path(t, "helper.luau").write_text('return pcall(require, "@lune/fs")', encoding="utf8")
         code, out = said("test_a.luau", 'require("./helper")')
         assert code == 1 and "skipped unseen" in out, "a helper is looked at too:\n" + out
+        Path(t, "module.luau").write_text("return 1", encoding="utf8")
+        code, out = said("test_a.luau", 'local ok, m = pcall(require, "./module")')
+        assert code == 1 and "nobody sees it" in out, "nor may one of our own modules be missing unseen:\n" + out
+        code, out = said("test_a.luau", 'local m = require("./module") assert(m == 1)')
+        assert code == 0, out
         Path(t, "test_b.py").write_text("", encoding="utf8")
         code, out = said("test_b.luau", "")
         assert code == 1 and "python3 tools/test_b.py" in out, "the Python file that starts it is named:\n" + out
+        Path(t, "verify_all.sh").write_text("python3 tools/test_b.py test_a\npython3 tools/lune_compat.py tools/test_c.luau\n", encoding="utf8")
+        code, out = said("test_a.luau", "")
+        assert code == 1 and "python3 tools/test_b.py test_a" in out, "also one of another name:\n" + out
+        code, out = said("test_c.luau", "")
+        assert code == 0, "but not this runner itself:\n" + out
+
+
+def where_it_runs():
+    """Lesson L24: while a film records, nobody guesses which suite may go to Colab."""
+    import lune_compat
+    names = ["test_lake_look", "test_boss_runtime", "test_movement", "test_objectives_overworld", "test_export_upload_guard", "test_blender_job", "test_job_queue", "test_nothing"]
+    want = {"quick": names[:2], "full": names[2:5], "here": names[5:7], "unknown": names[7:]}
+    assert lune_compat.where(names) == want, lune_compat.where(names)
+    every = lune_compat.where([])
+    files = {p.stem for p in HERE.glob("test_*") if p.suffix in (".luau", ".py")}
+    assert sorted(sum(every.values(), [])) == sorted(files) and not every["unknown"], "every suite stands in one group, and in one only"
+    kept = lune_compat.film_on
+    lune_compat.film_on = lambda: "FILM_BLOCK"
+    try:
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code = lune_compat.main(["tools/test_movement.luau", "tools/test_job_queue.py"])
+        assert code == 75 and "NOT on Colab" in out.getvalue(), "refused beside a film, and told where to go:\n" + out.getvalue()
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert lune_compat.main(["--where", "test_nothing"]) == 1 and lune_compat.main(["--where"]) == 0, "it may be asked beside a film"
+    finally: lune_compat.film_on = kept
 
 
 def main():
     beside_a_film()
     one_hangs()
     nothing_skipped()
+    where_it_runs()
     script = (HERE / "verify_all.sh").read_text(encoding="utf8").replace("\r\n", "\n")
     steps = re.findall(r'^(?:python3|"\$LUAU(?:_COMPILE)?"|find src) .*$', script, re.M)
     steps = [s for s in steps if "ship_check.py |" not in s]     # it only lists, and its line ends in "|| true"

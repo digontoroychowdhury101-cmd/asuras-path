@@ -53,17 +53,24 @@ local function close(id: number, pack: Pack, at: number)
 	Characters.Cue("HuntingLight", id, { move = Lights.Move, state = "over", impact = at })
 end
 
--- So many beads he moves now, one after the other; each wakes a light for `prey`.
-function Lights.count(id: number, prey: number, beads: number, now: number)
-	local pack = packs[id] or { Awake = {}, Clicks = 0, Next = now, Prey = prey, Past = {}, Names = 0, Sent = 0, At = now, Leapt = 0, Landed = 0, Of = 0, Clicked = now, Open = false } :: Pack
+-- So many beads he moves from `from` on, one after the other; each wakes a light for `prey`.
+function Lights.count(id: number, prey: number, beads: number, from: number)
+	local pack = packs[id] or { Awake = {}, Clicks = 0, Next = from, Prey = prey, Past = {}, Names = 0, Sent = 0, At = from, Leapt = 0, Landed = 0, Of = 0, Clicked = from, Open = false } :: Pack
 	packs[id] = pack
-	pack.Clicks, pack.Next, pack.Prey, pack.Landed = beads, math.max(pack.Next, now), prey, 0
+	pack.Clicks, pack.Next, pack.Prey, pack.Landed = beads, math.max(pack.Next, from), prey, 0
 	pack.Of, pack.Open = beads, true
 end
 -- The blow it was for has landed at `at`, or will not come: the count is over, if every bead of it has been moved.
 function Lights.over(id: number, at: number)
 	local pack = packs[id]
 	if pack and pack.Clicks == 0 and at >= pack.Clicked then close(id, pack, at) end
+end
+-- His great blow comes now: the beads he has not moved stay where they are, and what still swims goes down. The count itself is over when that blow lands.
+function Lights.hush(id: number)
+	local pack = packs[id]
+	if not pack then return end
+	pack.Clicks = 0
+	for _, light in table.clone(pack.Awake) do lose(id, pack, light, "spent") end
 end
 function Lights.awake(id: number): number
 	local pack = packs[id]

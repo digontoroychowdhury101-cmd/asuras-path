@@ -54,6 +54,9 @@ local function report(actor: Model, status: string)
 	end
 end
 
+-- A newer body that waits for its own switch: without this Workspace attribute it stays unused, also when it lies in the library (Studio saves Edit by itself).
+local SWITCHED: { [string]: string } = { AsuraBoss_GrandmasterShen_P1_V1 = "AsuraAnselmBody", AsuraBoss_GrandmasterShen_P2_V1 = "AsuraAnselmBody" }
+
 -- The candidate names for this actor and the first one present in the library. A foe's newer body (the same name with _V1) takes the old one's place
 -- wherever he stands, from the moment it is in the library. AsuraStockBody keeps the old one: an actor who borrows the look but fights with a held weapon.
 function Skin.resolve(library: Instance?, actor: Model): (Model?, { string })
@@ -66,6 +69,7 @@ function Skin.resolve(library: Instance?, actor: Model): (Model?, { string })
 		if type(encounter) == "string" then encounter else nil, if type(set) == "string" then set else nil)
 	for _, name in names do
 		local newer = if library and not actor:GetAttribute("AsuraStockBody") then library:FindFirstChild(name .. "_V1") else nil
+		if newer and SWITCHED[newer.Name] and workspace:GetAttribute(SWITCHED[newer.Name]) ~= true then newer = nil end
 		local found = newer or (library and library:FindFirstChild(name))
 		if found and found:IsA("Model") then return found, names end
 	end

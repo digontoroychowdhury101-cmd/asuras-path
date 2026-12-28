@@ -62,7 +62,7 @@ end
 local function struck(out) return out.Lake[1] and out.Lake[1].Lost > 0 and out.Lake[1].At + out.Began - out.First or nil end
 
 -- 0. Whoever the blade itself strikes reels while the middle furrow bursts under them: it does not strike them too.
-for _, studs in { 9, 11 } do
+for _, studs in { 7, 9 } do
 	local out = throw(function(fight, player, him, t, o) if t and t <= 0 then stand(fight, player, him, o, studs, 0) end end, { Apart = studs })
 	check("the blade strikes at " .. studs, #out.Blade == 1 and out.Blade[1].Lost > 0, #out.Blade)
 	check("and the water not at once after it, at " .. studs, #out.Lake == 0, #out.Lake)
@@ -70,15 +70,15 @@ end
 -- Whoever dodges the blade has the furrows still to get out of.
 do
 	local out = throw(function(fight, player, him, t, o)
-		if t and t <= 0 then stand(fight, player, him, o, 11, 0) end
+		if t and t <= 0 then stand(fight, player, him, o, 9, 0) end
 		if t and t > -0.1 and t < 0.1 then player.Fighter.InvulnerableUntil = fight.Characters.Now() + 0.05 end
-	end, { Apart = 11 })
+	end, { Apart = 9 })
 	check("a dodged blade spares nobody the water", #out.Lake >= 1, #out.Blade .. " " .. #out.Lake)
 end
 -- 1. Whoever stays where he stood.
 do
 	local out = throw(function() end)
-	check("a blade 12 studs long does not reach 20", #out.Blade == 0)
+	check("a blade 9.5 studs long does not reach 20", #out.Blade == 0)
 	check("the middle one bursts 0.45 s after the blade, under whoever stands still", struck(out) and struck(out) >= 0.45 - TICK and struck(out) <= 0.45 + HELD + TICK, struck(out))
 	check("and once only", #out.Lake == 1, #out.Lake)
 	local tell = out.Tells[2]

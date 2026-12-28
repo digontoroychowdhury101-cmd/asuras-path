@@ -44,18 +44,30 @@ return C.Off <= C.Calm * 0.05, string.format("%d of %d looks away", C.Off, C.Cal
 
 [[line]]
 id = "his ways of holding the glaive"
-green = "two or more of shoulder, staff and beads are seen in the first form, and the trailing one never"
+green = "shoulder and beads are both seen in the first form"
 side = "Server"
 when = "fight"
 needs = ["AsuraAnselmStrings"]
-setup = 'local seen, n, bad = {}, 0, false'
+setup = 'local seen = {}'
 luau = '''
 local carry = E.boss and E.boss:GetAttribute("AsuraGlaiveCarry")
-if carry and not seen[carry] then seen[carry] = true; n += 1 end
-if carry == "Trailing" and not string.find(tostring(workspace:GetAttribute("AsuraAnselmNew")), "Trailing") then bad = true end
+if carry then seen[carry] = true end
 local list = {}
 for name in seen do table.insert(list, name) end
-return n >= 2 and not bad, table.concat(list, " ")
+return seen.Shoulder and seen.Beads, table.concat(list, " ")
+'''
+
+[[line]]
+id = "no hold that waits for its clip"
+green = "he trails the glaive or stands it upright only when AsuraAnselmNew names that"
+side = "Server"
+when = "fight"
+always = true
+needs = ["AsuraAnselmStrings"]
+luau = '''
+local carry = E.boss and E.boss:GetAttribute("AsuraGlaiveCarry")
+if not carry then return nil end
+return not ((carry == "Trailing" or carry == "Staff") and not table.find(string.split(tostring(workspace:GetAttribute("AsuraAnselmNew")), " "), carry)), carry
 '''
 
 [[line]]
@@ -69,7 +81,8 @@ luau = '''
 local tell, named = E.boss and E.boss:GetAttribute("AsuraTelegraph"), tostring(workspace:GetAttribute("AsuraAnselmNew"))
 if not tell then return nil end
 tell = string.split(tell, "|")[2] -- class|move|moment
-return not (tell == "UnbrokenGlaive" and not string.find(named, "Unbroken") or tell == "SplitLake" and not string.find(named, "Split")), tostring(tell)
+local word = ({ UnbrokenGlaive = "Unbroken", SplitLake = "Split", RisingLake = "Rising", TurningStaff = "TurningStaff", TurningTide = "TurningTide", WheelOfHeaven = "Wheel" })[tell]
+return not (word and not table.find(string.split(named, " "), word)), tostring(tell)
 '''
 
 [[line]]
@@ -103,15 +116,18 @@ return not carry and not gait and f.Covers == nil and f.ParryCost == nil and mat
 
 [[line]]
 id = "blows a minute"
-green = "only a number: how many of his blows began in the first form"
+green = "only a number: how many attacks he told, from the first of them to the last; three cuts in one movement are one, the single cuts of a string count each"
 side = "Server"
 when = "fight"
 tell = true
 needs = ["AsuraAnselmStrings"]
-setup = 'local last, n, from = nil, 0, os.clock()'
+setup = 'local last, n, from, till = nil, 0, 0, 0'
 luau = '''
 local tell = E.boss and E.boss:GetAttribute("AsuraTelegraph")
-if tell and tell ~= last then n += 1 end
+if tell and tell ~= last then
+	n += 1; till = os.clock()
+	if n == 1 then from = till end
+end
 last = tell
-return true, string.format("%d in %.0f s", n, os.clock() - from)
+return true, string.format("%d in %.0f s", n, till - from)
 '''

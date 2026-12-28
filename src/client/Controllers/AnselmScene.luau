@@ -217,6 +217,7 @@ end
 -- THE AWAKENING. His body on the server waits in its place, held there, and nobody can fight it yet: what this player sees of the rise is this client's alone.
 local WAKE = "Awaken" -- his own clip from Rules.Wake.Clip to his first step: he straightens, counts, lifts his face, stands and shoulders the blade. Without it:
 local KNEEL = "DeathblowVictim" -- he kneels all through it: at its end bowed over the haft, at its first picture upright with a bowed head
+local COME = "ComeStraight" -- his walk to his place, the blade on his shoulder, on the spot, a stride of Rules.Wake.Pace studs to the second; without it his everyday walk
 local LIFT = math.rad(24) -- his face, from bowed to looking at the player
 local GLOW = Color3.fromRGB(96, 108, 98) -- dull (amber was a patch of orange paint on the lake, film 1231), and never brighter than he is: his head comes up dark against it (film 1127 had a white glare there)
 local WATER = Color3.fromRGB(120, 134, 138)
@@ -285,9 +286,7 @@ local function body(self: any): any
 	local model, root = entity and entity.Model, entity and entity.Root
 	if not model or not root or model:GetAttribute("AsuraBossAwaiting") ~= true then return nil end
 	local pivot = pivotOf(model)
-	local own = Anim.present(model, WAKE, 0, "Action4")
-	his = { Model = model, Root = root, Home = root.CFrame, Own = own ~= nil, Track = own or Anim.present(model, KNEEL, 0, "Action4"), Neck = pivot, Bowed = pivot and pivot.CFrame }
-	if his.Track then Anim.hold(model) end
+	his = { Model = model, Root = root, Home = root.CFrame, Found = self:time(), Neck = pivot, Bowed = pivot and pivot.CFrame }
 	Anim.warm(model)
 	self.Body = his
 	return his
@@ -311,10 +310,24 @@ local function move(self: any)
 	local now, all = Rules.woken(t), Rules.woken(Rules.Wake.Stop).Walked
 	features(his.Model, Rules.Wake, t)
 	his.Root.CFrame = his.Home * CFrame.new(0, -now.Deep, all - now.Walked)
-	if his.Neck and not his.Own then his.Neck.CFrame = his.Bowed * CFrame.Angles(LIFT * now.Lifted * (1 - math.clamp((t - Rules.Wake.Stand[1]) / 1.5, 0, 1)), 0, 0) end
+	if not his.Knelt and t >= math.min(his.Found + Rules.Wake.Dress, Rules.Wake.Rise[1] - 0.3) then
+		his.Knelt = true
+		local own = Anim.present(his.Model, WAKE, 0, "Action4")
+		his.Own, his.Track = own ~= nil, own or Anim.present(his.Model, KNEEL, 0, "Action4")
+		if his.Track then Anim.hold(his.Model) end
+	end
+	if his.Neck and his.Knelt and not his.Own then his.Neck.CFrame = his.Bowed * CFrame.Angles(LIFT * now.Lifted * (1 - math.clamp((t - Rules.Wake.Stand[1]) / 1.5, 0, 1)), 0, 0) end
 	if t < (if his.Own then Rules.Wake.Walk else Rules.Wake.Stand[1]) then
 		local last = if his.Track then his.Track.Length - 0.05 else 0 -- a clip that has loaded; its very end would let him go
 		if last > 0 then his.Track.TimePosition = if his.Own then math.clamp(t - Rules.Wake.Clip, 0, last) else last * (1 - now.Straight) end
+		return
+	end
+	if his.Own and self.Come == nil then
+		self.Come = Anim.present(his.Model, COME, 0, "Action4", 0.6) or false
+		if self.Come then Anim.hold(his.Model) end
+	end
+	if self.Come and t < Rules.Wake.Stop then -- by the way he has gone, not by the clock: his feet stay where they are set down, also while he gathers pace
+		if self.Come.Length > 0 then self.Come.TimePosition = now.Walked / Rules.Wake.Pace % self.Come.Length end
 		return
 	end
 	if not self.Stood then
@@ -338,6 +351,7 @@ function Wake.update(self: any): boolean
 	self.Lamp.Brightness = 1.2 * now.Glow
 	self.Heave.Rate, self.Drops.Rate = 12 * now.Torn, 55 * now.Torn
 	if self.Solid and t >= rules.Rise[2] then ground(self, false) end
+	if Lake and not self.Clear and t >= rules.Clears then self.Clear = true; Lake.behind(nil) end
 	local clicks = math.clamp(math.floor((t - rules.Clicks[1]) / rules.Clicks[2]) + 1, 0, rules.Clicks[3])
 	if clicks > self.Clicked then
 		self.Clicked = clicks

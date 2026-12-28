@@ -1376,7 +1376,7 @@ function Controller.OnCue(self: Interface, cue: Cue)
 			or (cue.Kind == "BossTeleport" and data.stage == "depart") or cue.Kind == "BossOrbit") then
 			local function act()
 				BossAnimations.action(sourceEntity.Model, cue.Kind == "BossPhase" or cue.Kind == "BossEnrage",
-					if data.run then data.move .. "Run" else data.move, data.kind, data.impact or data.finish)
+					if data.run then data.move .. "Run" else data.move, data.kind, data.impact or data.finish, data.ends)
 			end
 			if type(data.oath) == "number" then self:Swear(sourceEntity.Model, data.oath, act)
 			else act() end

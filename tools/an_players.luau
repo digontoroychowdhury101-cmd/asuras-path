@@ -3,6 +3,7 @@
 -- Scripted players for tools/eclipse_sim.luau. The lazy ones repeat one tactic and
 -- never read an attack. The readers see a cue only after a human reaction, press with a human timing error and sometimes misread.
 -- Everybody drinks: up to three draughts, below half health, with nothing warned to land inside the drink.
+local Weapons = require("../src/simulation/WeaponSchema")
 local Report = {}
 local Vector3new
 
@@ -173,6 +174,14 @@ local function pick(fight, player, state, focus)
 	return best
 end
 
+-- How much further his weapon reaches than the Jian (studs), and how much longer its great blow takes: he stands and strikes by that.
+local function further(player)
+	return Weapons.get(player.Fighter.Weapon).Reach - 7.5
+end
+local function late(player)
+	for _, move in Weapons.get(player.Fighter.Weapon).Moves do if move.Kind == "Heavy" then return move.Timing.StartupSeconds - 19 / 60 end end
+	return 0
+end
 local function walk(fight, player, foe, x, z, gap, stand)
 	local C = fight.Characters
 	if gap > stand + 0.4 then
@@ -286,10 +295,10 @@ local function eclipse(state, skill, fight, player, foe, now)
 	local run = far > (if go then 1.5 else 8)
 	if f.Sprinting ~= run then C.SetSprint(player.Id, run) end
 	if go then if far > 0.3 then C.MoveTo(player.Id, go) else C.StopMoving(player.Id) end
-	else walk(fight, player, foe, x, z, gap, 5.6) end
+	else walk(fight, player, foe, x, z, gap, 5.6 + further(player)) end
 	if go and not skill.Shadow and far > 1 then return true end -- hiding first
 	if skill.Spells and cast(fight, player, foe, skill.Spells, now) then return true end
-	if gap > 7.6 then return true end
+	if gap > 7.6 + further(player) then return true end
 	if skill.Air and not hangs(foe) then -- the best sword does not fight out of breath
 		if f.Stamina < 8 then state.Rest = true elseif f.Stamina > 60 then state.Rest = false end
 		if state.Rest then return true end
@@ -340,6 +349,7 @@ local function lazy(stand, act, eyes)
 			if not foe then return end
 			C.Face(player.Id, foe.Root.Position)
 			local x, z, gap = fight.Sim.near(player, foe)
+			local stand = stand + further(player) -- a longer blade strikes from further off
 			if not x then
 				if player.Fighter.Sprinting then C.SetSprint(player.Id, false) end
 				wait_(fight, player)
@@ -363,13 +373,13 @@ local function lazy(stand, act, eyes)
 	end
 end
 Lazy.DoNothing = function() return function() end end
-Lazy.LightsOnly = lazy(5, function(s, fight, p, _, gap, x, z, now) if gap < 8 and beat(s, "Tap", now, 0.13, fight.Rng) then fight.Characters.PushIntent(p.Id, "Light", nil, x, z) end end)
-Lazy.HeaviesOnly = lazy(5, function(s, fight, p, _, gap, x, z, now) if gap < 8 and beat(s, "Tap", now, 0.13, fight.Rng) then fight.Characters.PushIntent(p.Id, "Heavy", nil, x, z) end end,
+Lazy.LightsOnly = lazy(5, function(s, fight, p, _, gap, x, z, now) if gap < 8 + further(p) and beat(s, "Tap", now, 0.13, fight.Rng) then fight.Characters.PushIntent(p.Id, "Light", nil, x, z) end end)
+Lazy.HeaviesOnly = lazy(5, function(s, fight, p, _, gap, x, z, now) if gap < 8 + further(p) and beat(s, "Tap", now, 0.13, fight.Rng) then fight.Characters.PushIntent(p.Id, "Heavy", nil, x, z) end end,
 	{ Reaction = 0.33, ReactionSd = 0.06, Misread = 0.2 })
 -- The palm whenever it is ready and she within its 8 studs, through the eclipse as well, heavies otherwise. He reads nothing.
 Lazy.PalmThrough = lazy(5, function(s, fight, p, foe, gap, x, z, now)
 	if (fight.Cooldowns.ThunderclapPalm or 0) <= now and p.Fighter.Qi >= 18 and (foe.Root.Position - p.Root.Position).Magnitude < 7.8 then fight.Characters.Palm(); return end
-	if gap < 8 and beat(s, "Tap", now, 0.13, fight.Rng) then fight.Characters.PushIntent(p.Id, "Heavy", nil, x, z) end
+	if gap < 8 + further(p) and beat(s, "Tap", now, 0.13, fight.Rng) then fight.Characters.PushIntent(p.Id, "Heavy", nil, x, z) end
 end)
 -- Combat's row, 24 Dec: palms every warned spell a quarter of a second after it shows, heavies in between, nothing else.
 Lazy.PalmAndHeavies = lazy(5, function(s, fight, p, foe, gap, x, z, now)
@@ -378,11 +388,11 @@ Lazy.PalmAndHeavies = lazy(5, function(s, fight, p, foe, gap, x, z, now)
 		if s.Seen ~= listed then s.Seen, s.At = listed, now end
 		if now - s.At > 0.25 and gap < 7.6 and fight.Characters.Palm() then return end
 	end
-	if gap < 8 and beat(s, "Tap", now, 0.13, fight.Rng) then fight.Characters.PushIntent(p.Id, "Heavy", nil, x, z) end
+	if gap < 8 + further(p) and beat(s, "Tap", now, 0.13, fight.Rng) then fight.Characters.PushIntent(p.Id, "Heavy", nil, x, z) end
 end)
 Lazy.SprintLights = lazy(5, function(s, fight, p, _, gap, x, z, now)
 	fight.Characters.SetSprint(p.Id, true)
-	if gap < 9 and beat(s, "Tap", now, 0.13, fight.Rng) then fight.Characters.PushIntent(p.Id, "Light", nil, x, z) end
+	if gap < 9 + further(p) and beat(s, "Tap", now, 0.13, fight.Rng) then fight.Characters.PushIntent(p.Id, "Light", nil, x, z) end
 end)
 Lazy.GuardOnly = lazy(5, function(_, fight, p) if p.Fighter.State == "Idle" or p.Fighter.State == "Recovery" then fight.Characters.SetGuard(p.Id, true) end end)
 -- Hold the guard, one light after each block: the lazy way to win behind a shield.
@@ -437,7 +447,7 @@ Lazy.BackAwayAndPoke = function()
 			if x and over and gap < 40 then -- the blow is spent: in, one poke, and away again
 				fight.Characters.Face(player.Id, body.Root.Position)
 				walk(fight, player, body, x, z, gap, 3.6)
-				if gap < 7 and beat(state, "Poke", now, 0.6, fight.Rng) then
+				if gap < 7 + further(player) and beat(state, "Poke", now, 0.6, fight.Rng) then
 					fight.Characters.PushIntent(player.Id, if body.Fighter.State == "StanceBroken" then "Heavy" else "Light", nil, x, z)
 				end
 				return
@@ -453,7 +463,7 @@ Lazy.StaysUp = lazy(4.5, function(s, fight, p, _, gap, x, z, now)
 		C.Glide(p.Id, false)
 		if C.Jump(p.Id) then s.Up, s.Cut = now, false end
 	elseif s.Up and now >= s.Up + 0.2 then C.Jump(p.Id); C.Glide(p.Id, true); s.Up = nil end
-	if up > 0.3 and gap < 7.6 and not s.Cut then s.Cut = true; C.PushIntent(p.Id, "Light", nil, x, z) end
+	if up > 0.3 and gap < 7.6 + further(p) and not s.Cut then s.Cut = true; C.PushIntent(p.Id, "Light", nil, x, z) end
 end)
 Report.Lazy = { "LightsOnly", "SprintLights", "HeaviesOnly", "GuardOnly", "GuardAndPoke", "BackAwayOnly" }
 
@@ -531,7 +541,7 @@ local function reader(skill, Sim, focus)
 			elseif fight.Caster and (d.kind == "Gravity" and plan.Answer == "StepOut" or d.kind == "Ritual" and (plan.Answer == "Glide" or plan.Answer == "StepOut")) then over = d.impact + (d.duration or 0)
 			elseif bare then over = d.impact + 0.2 end
 			-- in reach of her with over a second of warning left: time to strike her out of the spell before leaving it
-			local fighting = skill.Windup and plan.Source == him.Id and gap and gap < 7.6 and (skill.Brave or math.max(s.PoiseArmor, (s :: any).Firm or 0) < 0.9) and due - now > 1.05
+			local fighting = skill.Windup and plan.Source == him.Id and gap and gap < 7.6 + further(player) and (skill.Brave or math.max(s.PoiseArmor, (s :: any).Firm or 0) < 0.9) and due - now > 1.05
 			local ss = source.Fighter.State
 			if now > over + 0.12 or ss == "KO" or ss == "Hitstun" or ss == "GuardBroken" or ss == "StanceBroken" or ss == "DeathblowVictim" then -- spent, or off: everyone can see it
 				table.remove(state.Plans, index)
@@ -662,8 +672,8 @@ local function reader(skill, Sim, focus)
 				if now < state.GoAt or defending or guard or player.Root.Position.Y > player.Stand + 0.05 then return end
 				him = fight.Entities[state.Target]; x, z, gap = Sim.near(player, him)
 				if not f.Sprinting and gap > 9 then C.SetSprint(player.Id, true) elseif f.Sprinting and gap <= 9 then C.SetSprint(player.Id, false) end
-				walk(fight, player, him, x, z, gap, 5.6)
-				if gap < 7.6 and now >= state.Tap then state.Tap = now + 0.13; C.PushIntent(player.Id, "Light", nil, x, z) end
+				walk(fight, player, him, x, z, gap, 5.6 + further(player))
+				if gap < 7.6 + further(player) and now >= state.Tap then state.Tap = now + 0.13; C.PushIntent(player.Id, "Light", nil, x, z) end
 			elseif near < 15 then
 				local c = fight.Boss.Arena.Center
 				local ex, ez = c.X - px, c.Z - pz
@@ -694,14 +704,14 @@ local function reader(skill, Sim, focus)
 				local m = math.max(math.sqrt(dx * dx + dz * dz), 1e-3)
 				local far = 5.6 + 1.2 * him.Scale - 1.56
 				C.MoveTo(player.Id, Vector3new(h.X + dx / m * far, p.Y, h.Z + dz / m * far))
-			else walk(fight, player, him, x, z, gap, 5.6) end
+			else walk(fight, player, him, x, z, gap, 5.6 + further(player)) end
 		end
 		local airborne = player.Root.Position.Y > player.Stand + 0.05
 		if skill.Passive or defending or guard or airborne or not x then return end
 		if s.InvulnerableUntil > now + 0.2 or s.State == "DeathblowVictim" or s.State == "CinematicLocked" then return end
 
 		local function tap(action)
-			if gap < 7.6 and now >= state.Tap then state.Tap = now + 0.13; C.PushIntent(player.Id, action, nil, x, z) end
+			if gap < 7.6 + further(player) and now >= state.Tap then state.Tap = now + 0.13; C.PushIntent(player.Id, action, nil, x, z) end
 		end
 		if fight.Flyer then -- he never guards, deflects or swings: any time on the ground with no blow due is time to strike
 			if skill.Windup and windup and windup > 0.6 then tap("Heavy") -- a heavy turns him out of a move he is still winding up
@@ -724,7 +734,7 @@ local function reader(skill, Sim, focus)
 			state.PunishAt = now + math.max(0.05, Sim.gauss(r, skill.Reaction * 0.5, skill.ReactionSd))
 			state.PunishEnd = math.max(if s.State == "Idle" then 0 else s.StateEnd, now + 0.7) + (skill.Greed or 0)
 		end
-		if skill.Through and gap < 7.6 and not (soonDash and soonDash - now < 0.3) then tap("Light"); return end -- behind him he strikes into whatever comes
+		if skill.Through and gap < 7.6 + further(player) and not (soonDash and soonDash - now < 0.3) then tap("Light"); return end -- behind him he strikes into whatever comes
 		if skill.Patient and windup then return end
 		if fight.Caster and listed and listed.Spent and fight.Busy[him.Id] then tap("Light"); return end -- the spears are spent and she still stands in the spell
 		if skill.Windup and windup and kind ~= "Leap" then -- he stands in his warning and can neither guard nor deflect
@@ -732,7 +742,7 @@ local function reader(skill, Sim, focus)
 				if windup > 0.5 then tap("Light") end -- nothing staggers the Bulwark: free lights, then answer
 			else
 				if gap < 7.6 and windup > 0.15 and C.Palm() then return end
-				if windup > 0.75 then tap("Heavy") end
+				if windup > 0.75 + late(player) then tap("Heavy") end
 			end
 			return
 		end
@@ -740,7 +750,7 @@ local function reader(skill, Sim, focus)
 			if now <= state.PunishEnd then tap("Light"); return end
 			state.PunishAt = nil
 		end
-		if gap < 7.4 and f.State == "Idle" and now >= state.Probe then
+		if gap < 7.4 + further(player) and f.State == "Idle" and now >= state.Probe then
 			state.Probe = now + Sim.gauss(r, skill.ProbeEvery or 1.4, 0.3)
 			C.PushIntent(player.Id, if s.State == "Blocking" and r:NextNumber() < (skill.UseHeavy or 0) then "Heavy" else "Light", nil, x, z)
 		end
@@ -813,6 +823,9 @@ Report.Skills = {
 Report.Skills.ThroughNew = { Reaction = 0.33, ReactionSd = 0.06, Timing = 0.075, Misread = 0.2, ProbeEvery = 1.8, UseHeavy = 0.35, Greed = 0.15, Zones = true, Through = true, Answer = function() return "Dash" end }
 -- Mixed play that also knows an answer to the warned cuts, grabs and beads: Mixed has none for them and lives by stopping them with a heavy.
 Report.Skills.Skilled = sharp(function(d, listed, r, fight) return mixed(d, listed, r, fight) or banner(d, listed, r, fight) end, { Windup = true, Zones = true })
+-- The same hands with blade and spells. Two slots, and the two spells that are found first: whoever stands before any boss can own them.
+Report.Skills.SpellMixer = table.clone(Report.Skills.Skilled)
+Report.Skills.SpellMixer.Spells = { "HeavenlyLightningSpear", "EmberCataclysm" }
 Report.Patient = { "PatientDeflects", "PatientDodges", "PatientStepsOut", "PatientBanner" }
 Report.Readers = { "FollowsWarnings", "AlwaysDeflects", "AlwaysDodges", "Mixed", "Newcomer" }
 Report.Eclipse = { "LightsOnly", "HeaviesOnly", "FollowsWarnings", "Mixed", "Newcomer", "FirstTry", "PalmThrough", "ShadowCaster", "ShadowCutter", "OuterRunner", "AlreadyInside" }
@@ -826,9 +839,9 @@ function Report.make(name, Sim, focus, charges)
 end
 
 -- The best hands there are here, and what he has met of this foe so far (`met`, by move): empty at a first meeting, handed on from fight to fight.
-function Report.meets(met, Sim, focus, charges)
+function Report.meets(met, Sim, focus, charges, name)
 	Vector3new = Sim.Vector3new
-	local skill = table.clone(Report.Skills.Skilled)
+	local skill = table.clone(Report.Skills[name or "Skilled"])
 	skill.Met = met
 	return drinks(reader(skill, Sim, focus), charges, Sim)
 end
@@ -847,7 +860,7 @@ function Report.probe(answer, Sim)
 		seen = seen or foe.Listed.Start + math.max(0.16, Sim.gauss(fight.Rng, 0.25, 0.035))
 		if now < seen or foe.Listed.End then return end
 		local x, z, gap = Sim.near(player, foe.E)
-		if not x or gap > 7.6 then return end
+		if not x or gap > 7.6 + further(player) then return end
 		if strike == "Palm" then fight.Characters.Palm()
 		elseif now >= tapped then tapped = now + 0.13; fight.Characters.PushIntent(player.Id, strike, nil, x, z) end
 	end

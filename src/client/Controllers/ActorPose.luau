@@ -120,6 +120,7 @@ export type ActorPose = typeof(setmetatable({} :: {
 	Drop: number, DropV: number, Weight: number, LeanX: number, LeanZ: number,
 	Upper: number, Lower: number, AnkleHeight: number, RestAnkleY: number,
 	LastDt: number, RootWas: Vector3?, Velocity: Vector3,
+	Push: { By: Vector3, Hips: CFrame?, Share: number, Legs: { [Joint]: CFrame }? }?, -- a parry in which the blades meet has his body (ParryClash)
 	StepWas: Vector3, -- the presented step a frame ago
 	Reel: { At: number, Side: number }?, -- a blow of his was turned: since when (seconds), and the side its arm is thrown to (1 right, -1 left)
 	Sliding: boolean, Tilt: number, -- on a slide the whole body lies along the ground: how far it is tilted, radians
@@ -209,6 +210,26 @@ end
 function Pose.brace(model: Model)
 	local self = bodies[model]
 	if self and self.Feet and not self.Released then self:Land(REEL_BRACE) end -- without planted feet he would sink through the floor
+end
+
+-- A parry in which the blades meet has his body: his hips are held as they were in the blow, by `share`, and give way by `by` (studs, his own space);
+-- his feet answer with steps. His legs stay as they were on the first picture, by the same share, or his clip would walk them on under held hips.
+-- Without `by` he has it back.
+function Pose.push(model: Model, by: Vector3?, hips: CFrame?, share: number?, skid: boolean?)
+	local self = bodies[model]
+	if not self then return end
+	if not by or self.Released then self.Push = nil; return end
+	local legs = self.Push and self.Push.Legs
+	if hips and not legs then
+		legs = {}
+		for _, side in { "Left", "Right" } do
+			for _, name in { "Hip", "Knee", "Ankle" } do
+				local joint = self.Joints[side .. name]
+				legs[joint] = joint.Motor.Transform
+			end
+		end
+	end
+	self.Push = { By = by, Hips = hips, Share = share or 0, Legs = legs, Skid = skid }
 end
 
 -- How far into the reel's pose he is `t` seconds after his blow was turned: there in 0.05 s, held, and let go.
@@ -498,6 +519,8 @@ function Pose.Apply(self: ActorPose, dt: number, now: number)
 		if self.Arm and self.Arm[joint] then
 			joint.Input = self.Arm[joint]
 		end
+		local held = self.Push and self.Push.Legs and self.Push.Legs[joint]
+		if held then joint.Input = joint.Input:Lerp(held, self.Push.Share) end
 		joint.Out = joint.Input
 		active = active or joint.Active
 	end
@@ -541,8 +564,11 @@ function Pose.Apply(self: ActorPose, dt: number, now: number)
 			end
 		end
 	end
-	if self.Step.Magnitude > 1e-3 then
-		rootJoint.Out = CFrame.new(self.Step) * rootJoint.Out
+	local push = self.Push
+	if push and push.Hips then rootJoint.Out = rootJoint.Out:Lerp(push.Hips, push.Share) end
+	local step = if push then self.Step + push.By else self.Step
+	if step.Magnitude > 1e-3 then
+		rootJoint.Out = CFrame.new(step) * rootJoint.Out
 	end
 
 	local kneeC0 = frames(self.Joints.LeftKnee.Motor)
@@ -868,11 +894,20 @@ function Pose.ApplyFeet(self: ActorPose, rootCF: CFrame, dt: number, now: number
 	-- A lunge coming home carries the drawn body back over a root that stands still: the feet step to that, or they are left
 	-- out in front of him and then float after him together. The way out is the clip's own, a thrown leg.
 	local home = Vector3.zero
-	if self.Step.Magnitude < self.StepWas.Magnitude then
-		home = rootCF:VectorToWorldSpace((self.Step - self.StepWas) / dt)
+	local step = if self.Push then self.Step + self.Push.By else self.Step
+	if step.Magnitude < self.StepWas.Magnitude then
+		home = rootCF:VectorToWorldSpace((step - self.StepWas) / dt)
 		if home.Magnitude > HOME_SPEED then home = home.Unit * HOME_SPEED end
 	end
-	self.StepWas = self.Step
+	if self.Push and self.Push.Skid and step.Magnitude > self.StepWas.Magnitude then -- shoved: both soles are dragged over the ground with him, the front one less
+		local drag = rootCF:VectorToWorldSpace((step - self.StepWas) * Vector3.new(1, 0, 1))
+		local front = if leftAt.Z < rightAt.Z then "Left" else "Right"
+		for _, side in { "Left", "Right" } do
+			local foot, share = self.Plant[side], if side == front then 0.75 else 1
+			if not foot.Swinging then foot.X += drag.X * share; foot.Z += drag.Z * share end
+		end
+	end
+	self.StepWas = step
 	local leftWas, rightWas = plant.Left.Swinging, plant.Right.Swinging
 	Foot.update(plant, {
 		LeftX = leftWorld.X, LeftZ = leftWorld.Z, LeftGround = (leftFloor or leftWorld.Y) + height,

@@ -1,0 +1,232 @@
+# Boss rigs, 26 Dec 2026: Anselm's new first body in the running game. The engine run (tools/qa/engine_run.py) reads this folder too.
+# The body is not in the repository. File: work/boss_rigs/anselm/skeleton/test_copy3/AsuraBoss_GrandmasterShen_P1_V1.rbxmx, to ServerStorage/AsuraAssets/AsuraBoss_GrandmasterShen_P1_V1;
+# its meshes and pictures: test_copy3/mesh/*, beside Studio's own content as content/asuras/anselm. Both are there once Boss rigs has named the build.
+chat = "boss-rigs"
+
+[[line]]
+id = "the new first body is on him, whole"
+green = "he wears AsuraBoss_GrandmasterShen_P1_V1, every piece has its mesh and none lies further than 12 studs from him"
+side = "Client"
+when = "fight"
+needs = ["AsuraAnselmBody"]
+setup = '''
+local function worn()
+	for _, m in E.boss:GetChildren() do if m:IsA("Model") and m:GetAttribute("Template") and m.Name ~= "AsuraBossSkinStaged" then return m, m:GetAttribute("Template") end end
+	return nil, "nothing"
+end
+'''
+luau = '''
+if not E.boss then return nil end
+local skin, name = worn()
+if name ~= "AsuraBoss_GrandmasterShen_P1_V1" then return false, "he wears " .. name end
+local all, empty, astray = 0, 0, 0
+for _, p in skin:GetDescendants() do
+	if p:IsA("MeshPart") then
+		all += 1
+		if p.MeshSize.Magnitude < 0.01 then empty += 1 end
+		if (p.Position - E.boss:GetPivot().Position).Magnitude > 12 then astray += 1 end
+	end
+end
+return all > 0 and empty == 0 and astray == 0, `{all} pieces, {empty} without a mesh, {astray} astray`
+'''
+
+[[line]]
+id = "every new joint is there and turns"
+green = "all joints of BossJointData are bones of the body, and back, neck, forearms and all 30 finger joints have each turned by more than 1 degree"
+side = "Client"
+when = "fight"
+needs = ["AsuraAnselmBody", "AsuraBossJoints"]
+setup = '''
+local list = require(E.Shared.BossJointData).AsuraBoss_GrandmasterShen_P1_V1.Joints
+local turned, bones, from = {}, {}, nil
+local function must(name) return not (string.find(name, "Toes") or string.find(name, "ShoulderBlade") or string.find(name, "Lid") or name == "Jaw") end -- these rest unless a clip or a scene asks for them
+local function moved(name)
+	local b = bones[name]
+	return b.CFrame * b.Transform * b.CFrame:Inverse()
+end
+'''
+luau = '''
+if not E.boss or not E.boss:FindFirstChild("Sk_Chest", true) then return nil end
+if from ~= E.boss then
+	from = E.boss
+	for _, d in E.boss:GetDescendants() do if d:IsA("Bone") then bones[string.gsub(d.Name, "^Sk_", "")] = d end end
+end
+local still, gone = {}, {}
+for _, j in list do
+	if not bones[j.Name] or not bones[j.Parent] then table.insert(gone, j.Name) continue end
+	local _, a = (moved(j.Parent):Inverse() * moved(j.Name)):ToAxisAngle()
+	if math.abs(a) > math.rad(1) then turned[j.Name] = true end
+	if must(j.Name) and not turned[j.Name] then table.insert(still, j.Name) end
+end
+return #gone == 0 and #still == 0, `{#list} joints, missing: {table.concat(gone, " ")}; not turned yet: {table.concat(still, " ")}`
+'''
+
+[[line]]
+id = "his right fist is on the shaft"
+green = "in at least 9 of 10 looks over 20 s or more the middle of his right fist is less than .2 studs from the shaft's line"
+side = "Client"
+when = "fight"
+needs = ["AsuraAnselmBody", "AsuraBossJoints"]
+setup = '''
+local data = require(E.Shared.BossJointData).AsuraBoss_GrandmasterShen_P1_V1
+local def = require(E.Shared.BossRigs).ByTemplate.AsuraBoss_GrandmasterShen_P1_V1
+local at = { RightHand = data.Limbs.RightHand }
+for _, j in data.Joints do at[j.Name] = j.At end
+-- the middle of the fist as a mixture of four points that ride the hand, so that no bone's own axes matter
+local o, names = at.RightHand, { "RightIndex1", "RightLittle1", "RightThumb1" }
+local a, b, c, p = at[names[1]] - o, at[names[2]] - o, at[names[3]] - o, data.Seats.Right.At - o
+local det = a:Dot(b:Cross(c))
+local share = { p:Dot(b:Cross(c)) / det, a:Dot(p:Cross(c)) / det, a:Dot(b:Cross(p)) / det }
+local helper = def.Helpers[1].At
+local looks, near, worst = 0, 0, 0
+'''
+luau = '''
+local shaft = E.boss and E.boss:FindFirstChild(def.Grip.Weapon)
+local hand = E.boss and E.boss:FindFirstChild("Sk_RightHand", true)
+if not shaft or not hand or not E.boss:FindFirstChild("Sk_Chest", true) then return nil end
+local w = hand.TransformedWorldCFrame.Position
+local fist = w
+for i, name in names do fist += (E.boss:FindFirstChild("Sk_" .. name, true).TransformedWorldCFrame.Position - w) * share[i] end
+local s = E.boss:GetScale()
+local one, two = shaft.CFrame * ((def.Grip.Line[1] - helper) * s), shaft.CFrame * ((def.Grip.Line[2] - helper) * s)
+local d = two - one
+local off = (fist - one - d * math.clamp((fist - one):Dot(d) / d:Dot(d), 0, 1)).Magnitude
+looks += 1
+if off < 0.2 then near += 1 end
+worst = math.max(worst, off)
+if looks < 200 then return nil, `{near} of {looks}` end
+return near / looks >= 0.9, `{near} of {looks} looks, now {string.format("%.2f", off)}, furthest {string.format("%.2f", worst)} studs`
+'''
+
+[[line]]
+id = "all 17 beads ride his chest"
+green = "never one of the 17 bead joints further than 3 studs from the chest joint"
+side = "Client"
+when = "fight"
+needs = ["AsuraAnselmBody"]
+always = true
+luau = '''
+local chest = E.boss and E.boss:FindFirstChild("Sk_Chest", true)
+if not chest then return nil end
+local far, n = 0, 0
+for i = 1, 17 do
+	local b = E.boss:FindFirstChild(string.format("Bead%02d", i), true)
+	if b then n += 1 far = math.max(far, (b.TransformedWorldCFrame.Position - chest.TransformedWorldCFrame.Position).Magnitude) end
+end
+return n == 17 and far < 3, `{n} beads, furthest {string.format("%.2f", far)} studs`
+'''
+
+[[line]]
+id = "his second form wears today's body"
+green = "he wears AsuraBoss_GrandmasterShen_P2 and nothing of the new first body is left on him"
+side = "Client"
+when = "second"
+needs = ["AsuraAnselmBody"]
+luau = '''
+if not E.boss then return nil end
+local name, left = "nothing", E.boss:FindFirstChild("Sk_Chest", true) ~= nil
+for _, m in E.boss:GetChildren() do if m:IsA("Model") and m:GetAttribute("Template") and m.Name ~= "AsuraBossSkinStaged" then name = m:GetAttribute("Template") end end
+return name == "AsuraBoss_GrandmasterShen_P2" and not left, `he wears {name}{if left then ", and joints of the new body are left" else ""}`
+'''
+
+[[line]]
+id = "every clip drawn for the new body has its table"
+green = "no walk, stance, awakening, block or new attack of his first form plays without its table in Shared.BossClipTurns; a red line names the clip. His older clips have none and are only counted"
+side = "Client"
+when = "fight"
+needs = ["AsuraAnselmBody", "AsuraBossJoints"]
+always = true
+setup = '''
+-- clips drawn on the new skeleton. Some tables stay on the PC (LOCAL_ONLY.toml); a copy built without them would show him with worked-out hands and nobody would notice
+local New = { "^GrandmasterShen_P1_Stalk", "^GrandmasterShen_P1_Stand", "^GrandmasterShen_P1_Awaken", "^GrandmasterShen_P1_UnbrokenGlaive", "^GrandmasterShen_P1_Block", "^GrandmasterShen_P1_Turning", "^GrandmasterShen_P1_RisingLake", "^GrandmasterShen_P1_SplitLake", "^GrandmasterShen_P1_Pursuit" }
+local bare, old, seen = {}, {}, 0
+local function has(list, x) return table.find(list, x) ~= nil end
+'''
+luau = '''
+if not E.boss or not E.boss:FindFirstChild("Sk_Chest", true) then return nil end
+local animator = E.boss:FindFirstChildWhichIsA("Animator", true)
+if not animator then return nil end
+local folder = E.Shared:FindFirstChild("BossClipTurns")
+for _, track in animator:GetPlayingAnimationTracks() do
+	if not string.find(track.Name, "^GrandmasterShen_P1_") then continue end
+	seen += 1
+	if folder and folder:FindFirstChild(track.Name) then continue end
+	local new = false
+	for _, pattern in New do new = new or string.find(track.Name, pattern) ~= nil end
+	local list = if new then bare else old
+	if not has(list, track.Name) then table.insert(list, track.Name) end
+end
+if seen == 0 then return nil end
+return #bare == 0, `without a table: {table.concat(bare, " ")}; older clips by the rule: {#old}`
+'''
+
+# 26 Dec: the new body has 690,701 triangles and nobody has measured what it costs. CPU and GPU are Roblox's own render times, which a frame cap does not hide.
+[[line]]
+id = "60 frames a second while he fights in the new body"
+green = "from the 30th second of his first form on, over every frame since its 8th, CPU and GPU each need at most 16.7 ms in 95 of 100 frames, with the window in front all the time. A red line says the fight is too slow, not yet that his body is the cause: compare with the line below"
+side = "Client"
+when = "fight"
+needs = ["AsuraAnselmBody", "AsuraBossJoints"]
+always = true
+setup = '''
+local Stats, UIS = game:GetService("Stats"), game:GetService("UserInputService")
+local rows, lost, next_ = { fight = {}, second = {} }, 0, 0 -- next_: sorting costs time itself, so only every 5 s
+UIS.WindowFocusReleased:Connect(function() lost += 1 end) -- Studio slows down without the focus: such a run judges nothing
+game:GetService("RunService").RenderStepped:Connect(function(dt)
+	local list = rows[E.Phase]
+	if list and E.boss and os.clock() - E.Since > 8 and #list < 6000 then -- the first 8 s still load pictures
+		table.insert(list, { dt * 1000, Stats.RenderCPUFrameTime * 1000, Stats.RenderGPUFrameTime * 1000, Stats.SceneTriangleCount / 1e6 })
+	end
+end)
+local function at(list, column, share)
+	local v = {}
+	for _, r in list do table.insert(v, r[column]) end
+	table.sort(v)
+	return v[math.max(1, math.ceil(#v * share))]
+end
+local function told(list)
+	if #list == 0 then return "nothing" end
+	return string.format("%d frames, frame/CPU/GPU ms: middle %.1f/%.1f/%.1f, slowest twentieth %.1f/%.1f/%.1f, %.1f M triangles", #list, at(list, 1, 0.5), at(list, 2, 0.5), at(list, 3, 0.5), at(list, 1, 0.95), at(list, 2, 0.95), at(list, 3, 0.95), at(list, 4, 0.5))
+end
+'''
+luau = '''
+if lost > 0 then return nil, `the window lost the focus {lost} times: not judged` end
+if os.clock() - E.Since < 30 or os.clock() < next_ then return nil end
+next_ = os.clock() + 5
+if #rows.fight < 600 then return false, `only {#rows.fight} frames in 22 s` end
+return at(rows.fight, 2, 0.95) <= 16.7 and at(rows.fight, 3, 0.95) <= 16.7, told(rows.fight)
+'''
+
+[[line]]
+id = "what a frame costs, new first body beside today's second"
+green = "only a number: the same place and the same player, first the new body, then today's"
+side = "Client"
+when = ["fight", "second"]
+needs = ["AsuraAnselmBody"]
+tell = true
+setup = '''
+local Stats, UIS = game:GetService("Stats"), game:GetService("UserInputService")
+local rows, lost, next_ = { fight = {}, second = {} }, 0, 0 -- next_: sorting costs time itself, so only every 5 s
+UIS.WindowFocusReleased:Connect(function() lost += 1 end) -- Studio slows down without the focus: such a run judges nothing
+game:GetService("RunService").RenderStepped:Connect(function(dt)
+	local list = rows[E.Phase]
+	if list and E.boss and os.clock() - E.Since > 8 and #list < 6000 then -- the first 8 s still load pictures
+		table.insert(list, { dt * 1000, Stats.RenderCPUFrameTime * 1000, Stats.RenderGPUFrameTime * 1000, Stats.SceneTriangleCount / 1e6 })
+	end
+end)
+local function at(list, column, share)
+	local v = {}
+	for _, r in list do table.insert(v, r[column]) end
+	table.sort(v)
+	return v[math.max(1, math.ceil(#v * share))]
+end
+local function told(list)
+	if #list == 0 then return "nothing" end
+	return string.format("%d frames, frame/CPU/GPU ms: middle %.1f/%.1f/%.1f, slowest twentieth %.1f/%.1f/%.1f, %.1f M triangles", #list, at(list, 1, 0.5), at(list, 2, 0.5), at(list, 3, 0.5), at(list, 1, 0.95), at(list, 2, 0.95), at(list, 3, 0.95), at(list, 4, 0.5))
+end
+'''
+luau = '''
+if os.clock() < next_ then return nil end
+next_ = os.clock() + 5
+return true, `focus lost {lost} times. NEW: {told(rows.fight)}. TODAY: {told(rows.second)}`
+'''

@@ -14,6 +14,7 @@ local Impacts = require(script.Parent.BossImpacts)
 local Ground = require(script.Parent.GroundWarning)
 local Surfaces = require(script.Parent.CombatSurfaces)
 local Sparks = require(script.Parent.SteelSparks)
+local Smear = require(script.Parent.BladeSmear)
 local Hits = {}
 
 local rgb, range, seq, TEX, UP = Color3.fromRGB, NumberRange.new, Fx.seq, Fx.TEX, Vector3.yAxis
@@ -303,17 +304,23 @@ function Hits.hit(ctx: any, at: Vector3, direction: Vector3, heavy: boolean, blo
 		end
 		return
 	end
-	local out = Fx.holder(cast, "Cut", at, (forward * 0.6 + way + UP * 0.25).Unit)
-	flare(cast, out, Hits.Flares, at - forward * 0.6, way, if heavy then 4.2 else 3, rgb(255, 150, 74), if heavy then 0.16 else 0.11)
-	gash(cast, out, at, way, bow, if heavy then 5.6 else 2.9, if heavy then 1.3 else 0.7, DULL, HOT, if heavy then 0.2 else 0.13)
-	husk(out, if heavy then 22 else 9, if heavy then 34 else 22, 21, if heavy then 1.7 else 1.15)
-	husk(Fx.holder(cast, "Back", at, (UP * 0.8 - way * 0.7 + forward * 0.3).Unit), if heavy then 7 else 3, 15, 36, 0.9)
-	breath(out, if heavy then 9 else 4, SOOT, if heavy then 4.4 else 2.5, if heavy then 24 else 15, 24, if heavy then 0.75 else 0.6)
-	slivers(out, if heavy then 9 else 3, rgb(255, 214, 180), EMBER, if heavy then 44 else 26, 26, if heavy then 0.8 else 0.5)
-	if heavy then -- the blade drags a second, shorter tear out behind the first
-		local late = (way + bow * between(0.35, 0.7)).Unit
-		gash(cast, out, at + forward * 0.8 - way * 0.7, late, (bow - late * bow:Dot(late)).Unit, 3.4, 0.7, ASH, EMBER, 0.32)
-	end
+	-- Along the way the blade itself ran past him, as far as its light tells it: a sharp torn flash, ash and embers, nothing across the cut.
+	local ran = Smear.way(at)
+	ran = if ran then ran - forward * ran:Dot(forward) else way
+	local along = if ran.Magnitude > 0.1 then ran.Unit else way
+	along = (along + UP * math.max(0, 0.22 - along.Y)).Unit -- never into the ground
+	local size, from = if heavy then 1 else 0.65, at + along * 1.1
+	bow = (UP * 0.7 - forward + side * 0.2)
+	bow = (bow - along * bow:Dot(along)).Unit
+	local off = Fx.holder(cast, "Cut", from, along)
+	flare(cast, off, Hits.Flares, from - forward * 0.6, along, 4.2 * size, rgb(255, 150, 74), if heavy then 0.16 else 0.11)
+	gash(cast, off, from, along, bow, 6.4 * size, 1.1 * size, DULL, HOT, if heavy then 0.2 else 0.14)
+	Fx.burst(off, 16 * size, { Texture = TEX.Burst, Color = ColorSequence.new(rgb(92, 86, 90), ASH), LightEmission = 0, LightInfluence = 0.6, Orientation = ALONG, Rotation = range(-12, 12), Squash = NumberSequence.new(1.1),
+		Size = seq({ { 0, 0.31, 0.12 }, { 0.3, 0.62, 0.25 }, { 1, 0.19, 0.09 } }), Transparency = seq({ { 0, 0.1 }, { 0.55, 0.3 }, { 1, 1 } }),
+		Lifetime = range(0.22, 0.6), Speed = range(11, 44), Drag = 3, SpreadAngle = Vector2.new(13, 7.8), Acceleration = Vector3.new(0, -13, 0) })
+	Fx.burst(off, 16 * size, { Texture = TEX.Spark, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(255, 216, 150)), ColorSequenceKeypoint.new(0.4, rgb(255, 140, 54)), ColorSequenceKeypoint.new(1, rgb(130, 60, 24)) }),
+		Size = seq({ { 0, 0.3, 0.15 }, { 0.6, 0.21, 0.1 }, { 1, 0.04 } }), Orientation = ALONG, Rotation = range(0), Squash = NumberSequence.new(0.8), Transparency = seq({ { 0, 0 }, { 0.75, 0.1 }, { 1, 1 } }), Brightness = 2.6,
+		Lifetime = range(0.14, 0.62), Speed = range(14.5, 58), Drag = 2.4, SpreadAngle = Vector2.new(15, 10.5), Acceleration = Vector3.new(0, -42, 0) })
 end
 
 -- The finishing blow, a strike with the hilt (Player feel): it never goes into or through him. Light swells soft and uneven at his chest
@@ -343,19 +350,20 @@ function Hits.deathblow(ctx: any, at: Vector3, direction: Vector3)
 	Fx.glow(cast, h, EMBER, 17, 1.5, 0.34, 0.7) -- the dust at his feet is Player feel's (CombatFeedback, GroundFx.kick)
 end
 
--- Fetches the parry's pictures ahead, so the first one of a fight already has them. True once all are there.
-function Hits.ready(): boolean
-	local all = true
-	for _, id in MEET do all = Fx.arrived(id) and all end
-	return all
+-- Fetches ahead what a fight with this boss will ask for, so the first parry and the first blow of it already have their pictures.
+function Hits.ready(foe: Model)
+	if Hits.parries(foe) then for _, id in MEET do Fx.arrived(id) end end
+	if Hits.strikes(foe) then
+		for _, name in Hits.Flares do for n = 1, 3 do Fx.arrived(`rbxassetid://FLARE_{name}_{n}`) end end
+	end
 end
 
 -- A perfect parry: steel meets steel and holds. A white point no bigger than a fist for two pictures, then warm light from it and from behind the
 -- foe, so both bodies and both blades stand with a gold edge and every face can be read; sparks along the way the blades slide, and a little gold leaf
 -- that stays a moment. No arc, no bolt, no long smear: they lay level across the picture and hid the blades (film 821, 26 Dec 2026).
--- `direction`: the whole way from who parried to whose blow it was. `slide`: how the blades slide, where that is known.
+-- `direction`: the whole way from who parried to whose blow it was. `slide`: how the blades slide, `face`: where the foe's head is, where that is known.
 local MEETS = 3.4 -- how far before who parries the blades cross: 3.3 to 3.9 in 49 recorded parries
-function Hits.parry(ctx: any, at: Vector3, direction: Vector3, slide: Vector3?)
+function Hits.parry(ctx: any, at: Vector3, direction: Vector3, slide: Vector3?, face: Vector3?)
 	local group = ctx:Group("ParryLook", 1)
 	if not group then return end
 	local cast = casting(group, 0.95)
@@ -368,12 +376,12 @@ function Hits.parry(ctx: any, at: Vector3, direction: Vector3, slide: Vector3?)
 	local wet = under ~= nil and (under.Material == Enum.Material.Water or under.Instance:GetAttribute("AsuraStepSurface") == "Water")
 	local drawn, along = meet(cast, at, way, if under then under.Position.Y + 0.12 else nil, wet)
 	if not drawn then Sparks.core(h, at, way) end
-	-- One lamp between the blades that ends at his face, one behind him that draws his edge. Both leave his
-	-- face its own shading: in film 1257 the second stood beside him and burnt hair, face and robe white. Both are out with the fire.
+	-- One lamp between the blades, one behind his head that draws his edge. Both go by where his head is, so that it always gets the same little light and keeps
+	-- its own shading: 0.24 to 0.42 in 520 recorded meetings of eight cuts (Player feel, 26 Dec 2026; tools/test_hit_looks.luau). By the two bodies alone it was up to 1.07: near by, or with his head bowed into a cut.
 	local reach = Vector3.new(direction.X, 0, direction.Z)
-	Fx.glow(cast, h, WARM, math.clamp((reach.Magnitude - MEETS) * 1.2, 2.5, 9), 2.6, 0.02, 0.2)
-	local crossed = math.clamp((reach.Magnitude - 5) * 0.65, 0, 4) -- the closer they stand, the nearer to who parries the blades cross (Player feel, 268 cases of his five blows)
-	Fx.glow(cast, Fx.holder(cast, "Edge", at + reach + forward * (4 - crossed) + UP * 0.6), WARM, 7.5, 1.6, 0.03, 0.2)
+	local head = face or at + forward * math.max(reach.Magnitude - MEETS, 2.5) + UP * 0.5
+	Fx.glow(cast, h, WARM, math.clamp((head - at).Magnitude * 1.3, 2, 9), 2.6, 0.02, 0.2)
+	Fx.glow(cast, Fx.holder(cast, "Edge", head + forward * 4.6 + UP * 0.6), WARM, 7.5, 1.6, 0.03, 0.2)
 	if drawn then coals(cast, at, along, side); return end
 	Sparks.throw(at, way, 64, 72, 1.4, if under then under.Position.Y + 0.04 else at.Y - 20, wet)
 	if wet and under then -- the shock goes through both and out at their feet: two torn throws of water, one heavier than the other, never a ring

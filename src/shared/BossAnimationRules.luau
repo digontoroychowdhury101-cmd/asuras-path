@@ -69,6 +69,9 @@ Rules.Contacts = table.freeze({
 		Feint = { 0.52 }, Flourish = { 0.6 },
 		Guandao_L1 = { 0.15 }, Guandao_L2 = { 0.15 }, Guandao_L3 = { 0.183 }, Guandao_Heavy = { 0.383 }, Guandao_Running = { 0.217 },
 		Guandao_Art = { 0.317 },
+		-- Attacks of several cuts in one movement. UnbrokenGlaive chooses its end on the way; each end is a clip of the whole attack, the same up to 1.53 s.
+		UnbrokenGlaive = { 0.8, 1.33 }, UnbrokenGlaive_Up = { 0.8, 1.33, 1.9 }, UnbrokenGlaive_Down = { 0.8, 1.33, 2.17 },
+		RisingLake = { 0.8, 1.53, 2.1 }, TurningStaff = { 0.77, 1.82 }, TurningTide = { 0.76, 1.36, 2.1 }, SplitLake = { 1.25 }, Pursuit = { 1.23 },
 	}),
 	SovereignWu = table.freeze({ -- assets/animations/sovereign_wu/manifest.json (both phases share the times)
 		Strike = { 0.5 }, SoulSpears = { 1.25 }, StarlessSingularity = { 1.8 }, BloodflameRitual = { 2.5 },
@@ -139,14 +142,33 @@ Rules.RevealContinues = table.freeze({ GrandmasterShen = true } :: { [string]: b
 Rules.GaitRate = table.freeze({ Min = 0.45, Max = 1.9, Stand = 0.7, StandGrace = 0.35 })
 local GAIT: { [string]: boolean } = { TurnLeft = true, TurnRight = true, WalkForward = true, RunForward = true, WalkBackward = true, StrafeLeft = true, StrafeRight = true, GuardLoop = true, GuardHit = true,
 	StalkLeft = true, StalkRight = true, TurnOutLeft = true, TurnOutRight = true, TurnInLeft = true, TurnInRight = true }
+-- Anselm walks round a player in four ways of carrying his glaive (AsuraGlaiveCarry on his model): the clip's name is the step and then the carry.
+local CARRIED: { [string]: { number } } = {}
+for _, step in { "StalkLeft", "StalkRight" } do
+	for _, carry in { "Shoulder", "Trailing", "Staff", "Beads" } do GAIT[step .. carry], CARRIED[step .. carry] = true, { 3.0 } end
+end
+GAIT.StandStaff = true
+GAIT.BlockHigh, GAIT.BlockSide, GAIT.BlockLow = true, true, true
+-- His guard against the way a cut comes (AsuraGuardWay on his model: High, Side, Low). One clip each, seconds into it: the shaft stands and waits at Ready, a cut
+-- that meets it lets it go on from Struck, it has given way by Held and waits there, and when he lowers it he shoves until Out.
+Rules.Blocks = table.freeze({ GrandmasterShen = table.freeze({ Ready = 0.27, Struck = 0.3, Held = 0.43, Out = 0.8 }) } :: { [string]: { [string]: number } })
+Rules.Stands = table.freeze({ GrandmasterShen = table.freeze({ Staff = "StandStaff" }) } :: { [string]: { [string]: string } }) -- his halt, by what he carries: his general stand would lift the shaft out of the lake
+-- His attack clips go on until he stands quietly again, longer than the server holds him: once he is free and walks or guards, the rest of the clip gives way in this time.
+Rules.Freed = table.freeze({ GrandmasterShen = 0.3 } :: { [string]: number })
+Rules.Stride = 5.967 / 4 -- seconds for his left and his right foot together, the same in all of them: from one carry into another he keeps his step
+Rules.CarryBlend = 0.6
 
 -- Drust's hunt (Services.DrustHunt names both on his model, and only while it runs; the clips' own times and speeds: Boss rigs, tools/animation/baize/baize_hunt.py).
 -- AsuraBossGait: the step he takes round his prey, by the ground speed of its paws (studs per second, first and second form) or its turn (degrees per second).
-Rules.Stalk = table.freeze({ VenerableBaize = table.freeze({ StalkLeft = { 6.8, 7.7 }, StalkRight = { 6.8, 7.7 }, TurnOutLeft = 60, TurnOutRight = 60, TurnInLeft = 60, TurnInRight = 60 }) } :: { [string]: { [string]: any } })
-function Rules.stalk(look: string, phase: number, name: string, speed: number, yawRate: number): number?
+Rules.Stalk = table.freeze({ VenerableBaize = table.freeze({ StalkLeft = { 6.8, 7.7 }, StalkRight = { 6.8, 7.7 }, TurnOutLeft = 60, TurnOutRight = 60, TurnInLeft = 60, TurnInRight = 60 }),
+	GrandmasterShen = table.freeze(CARRIED) } :: { [string]: { [string]: any } })
+function Rules.stalk(look: string, phase: number, name: string, speed: number, yawRate: number, current: string?): number?
 	local own = Rules.Stalk[look] and Rules.Stalk[look][name]
-	if not own or (type(own) == "table" and speed < Rules.GaitRate.Stand) then return nil end
+	if not own or (type(own) == "table" and speed < Rules.GaitRate.Stand - (if current == name then Rules.GaitRate.StandGrace else 0)) then return nil end
 	return math.clamp(if type(own) == "table" then speed / own[math.clamp(phase, 1, #own)] else math.abs(math.deg(yawRate)) / own, 0.6, 1.4)
+end
+function Rules.carried(from: string?, to: string?): boolean -- the same steps, another way of holding the glaive
+	return from ~= nil and to ~= nil and CARRIED[from] ~= nil and CARRIED[to] ~= nil and string.sub(from, 1, 9) == string.sub(to, 1, 9)
 end
 -- AsuraBossClips: clips that run into each other at given server times, "Name@time@from@rate;..." (from: seconds into the clip). The number is the fade into each.
 Rules.Sequence = table.freeze({ VenerableBaize = table.freeze({ Coil = 0.15, Freeze = 0.1, Pounce = 0.05, Catch = 0.05, Caught = 0.1, SpringAway = 0.1, CoilLanded = 0.04, Vigil = 0.2 }) } :: { [string]: { [string]: number } })

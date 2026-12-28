@@ -123,6 +123,13 @@ Rigs.ByTemplate = {
 	} :: Def,
 }
 
+-- Anselm's new first body (Workspace attribute AsuraAnselmBody, BossSkin): the same limbs and clips, and a polearm with a straight shaft (measured on the model).
+do
+	local new, old = table.clone(Rigs.ByTemplate.AsuraBoss_GrandmasterShen_P1), Rigs.ByTemplate.AsuraBoss_GrandmasterShen_P1.Grip :: Grip
+	new.Grip = { Weapon = old.Weapon, Right = old.Right, Left = old.Left, OneHand = old.OneHand, Line = { V(1.7553, 1.517, 1.4894), V(0.603, -1.1197, -1.1589) } };
+	(Rigs.ByTemplate :: any).AsuraBoss_GrandmasterShen_P1_V1 = new
+end
+
 -- The rest frame of each limb in root space, read from the rig's own joints, in studs at this actor's scale.
 function Rigs.rest(actor: Model, def: Def): { [string]: CFrame }
 	local rest: { [string]: CFrame } = { HumanoidRootPart = CFrame.identity }

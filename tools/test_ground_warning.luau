@@ -301,7 +301,7 @@ do
 	for _ = 1, 40 do step(now + 1 / 60) end
 	check("told again it slides over and is not laid twice", lights == 2 and math.abs(made[1].CFrame.Position.X - 5) < 0.05, `{lights} sheets, at {made[1].CFrame.Position.X}`)
 	step(now + 1); step(now + 0.4)
-	-- He splits the lake: nine lanes (Combat's, 8 studs wide) are three crooked furrows, two strips each. The light lies over all that is struck, reaches 5.5 studs from its middle, and goes as its own furrow bursts.
+	-- He splits the lake: nine lanes (Combat's, 8 studs wide) are three crooked furrows, two strips each. The light lies over all that is struck, past its sides and its ends, and goes as its own furrow bursts.
 	local parts, told, from = {}, now, V3.new(4, 0, -26)
 	for _, f in { { 0, 0.45, { { 12, 0 }, { 26, 2.5 }, { 43, -2 }, { 60, 1.5 } } }, { -36, 0.8, { { 12, 0 }, { 24, -2.5 }, { 38, 1.5 }, { 50, -1 } } }, { 36, 0.8, { { 12, 0 }, { 22, 2 }, { 40, -2 }, { 54, 2 } } } } do
 		local turn = math.rad(f[1])
@@ -339,7 +339,18 @@ do
 			farthest = math.max(farthest, near)
 		end
 	end
-	check("no struck place lies outside the light: every strip follows its lanes within 1.5 studs", farthest < 1.5, farthest)
+	check("no struck place lies outside the light: every strip follows its lanes within a stud", farthest < 1, farthest)
+	local lit = math.huge -- its picture is lit in full 4 of its 8 studs either side of the middle (vow_pictures.py: HALF, ROOM); a lane hurts 4 studs, the strip lies beside it, and from the player's eye the light ends half a stud sooner
+	for _, o in strips do lit = math.min(lit, o.Width0 * 4 / 16, o.Width1 * 4 / 16) end
+	check("where the strip lies beside its lanes the light still covers the blow", lit >= 4.5 + farthest, `{lit} {4.5 + farthest}`)
+	local least = math.huge -- a lane hurts 4 studs round its ends as well (BossEncounterRules.segmentHit), and the light ends 1.5 later
+	for n, line in curves do
+		local first, last = parts[3 * math.ceil(n / 2) - 2], parts[3 * math.ceil(n / 2)]
+		for _, p in { V3.new(first.x, 0, first.z), V3.new(last.x + last.dx * last.length, 0, last.z + last.dz * last.length) } do
+			least = math.min(least, math.min((V3.new(line[1].X, 0, line[1].Z) - p).Magnitude, (V3.new(line[#line].X, 0, line[#line].Z) - p).Magnitude))
+		end
+	end
+	check("and it runs on past both ends of a furrow, as far as those hurt and 1.5 studs more", least > 5.5, least)
 	-- As a furrow bursts the lake breaks open along it: water stands up out of its lanes and nowhere else, never before its own moment, and lies flat again within 0.6 s.
 	local water, off = {}, 0
 	for _, o in made do

@@ -10,6 +10,7 @@ local Audio = require(script.Parent.SpatialAudio)
 local Vfx = require(script.Parent.CombatVfx)
 local Hits = require(script.Parent.HitLooks)
 local Feedback = require(script.Parent.CombatFeedback)
+local ParryClash = require(script.Parent.ParryClash)
 local Trails = require(script.Parent.WeaponTrails)
 local SkinFx = require(script.Parent.SkinWeaponFx)
 local Dissolve = require(script.Parent.EnemyDissolve)
@@ -334,6 +335,7 @@ end
 function Controller.OnEvent(self: GameFeel, event: any)
  local source,target,own = self.State:Get(event.Source),self.State:Get(event.Target),self.State:Own()
  local kind=event.Kind
+ local met,edge=ParryClash.told(kind,source and source.Model,target and target.Model) -- the blades have met: clash, sparks and light are out already
  local damage=kind=="Hit" or kind=="CounterHit" or kind=="Armored" or kind=="BleedProc" or kind=="Deathblow"
  if own and own.Root and event.Target==own.Id and (damage or kind=="Block" or kind=="KO") and event.Value>0 then
   playSlice(self,"PlayerHurt",0.65)
@@ -355,7 +357,7 @@ function Controller.OnEvent(self: GameFeel, event: any)
   local boss=source and event.Target==own.Id and source.Model:GetAttribute("AsuraBoss")
   local frame=if kind=="DeflectSpark" then "Parry" elseif kind=="Deathblow" then "Great"
    elseif damage and kind~="BleedProc" and strikeKind(source,event.Time)==(if boss then "Heavy" else "WeaponArt") then "Heavy" else nil
-  if frame then Hits.frames(frame,point,direction,context.Source,context.Target) end
+  if frame and not met then Hits.frames(frame,point,direction,context.Source,context.Target) end
  end
  local function defeat()
   local chain=Names.chain("Death",actorOf(target,true))
@@ -383,7 +385,8 @@ function Controller.OnEvent(self: GameFeel, event: any)
    local unarmed=source.Snapshot and source.Snapshot.Weapon=="Unarmed"
    Audio.at(if unarmed then "GithubWhooshLight" else "GithubWhooshHeavy",point,0.35)
   end
- elseif kind=="DeflectSpark" then
+ elseif kind=="DeflectSpark" and not met then
+  point=edge or point
   local chain=Names.chain("Deflect",actorOf(target)) -- the deflecting guard's weapon
   if not namedEffect(chain,context) then
    self.Vfx:burst(point,direction+Vector3.yAxis*0.5,Color3.fromRGB(255,173,65),math.random(25,40),55)

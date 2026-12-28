@@ -47,9 +47,9 @@ local HOLD, SLACK = 35, 4 -- studs from the edge of the lake he keeps outside a 
 local LAPS, PULL = 15, 20 -- studs a second: from there on somebody runs along the edge; and studs off his own ring from which he makes for it as much as along it
 -- In the calm he moves a bead, and a light wakes under the lake and hunts them (AnselmLights). So many beads above two thirds of his life, above one third, and
 -- below; so long after the last light is gone, sooner for whoever only keeps away. APART: between a leap of a light and a blow of his own.
-local BEADS, DARK, SOONER, APART_LIGHTS = { 2, 4, 6 }, 14, 0, 0.9
-local TAME, MORE = 8, 4 -- whoever has neither wounded him nor parried a blow of his own for so long: so many beads more, and SOONER
-local ROW = 3 -- so many counts at most before he strikes himself
+local BEADS, DARK, SOONER, APART_LIGHTS = { 2, 3, 3 }, 14, 0, 0.9 -- never more than may be awake at once: a fourth would wait for one of them to go, and his next blow break the count off
+local TAME, MORE = 8, 1 -- whoever has neither wounded him nor parried a blow of his own for so long: so many beads more, and SOONER
+local ROW = 2 -- so many counts at most before he strikes himself; where the next one would begin, his great blow comes
 local SETTLES = 4 -- nor does this count from the first moment: nobody is tame before 12 s
 local GENTLE, EASY, SPARES = 20, { 1, 2 }, 30 -- the first seconds of the fight: so many blows in a string; and so long he finishes nobody, nor whoever breaks for the first time
 local LONG = { 4, 3 } -- seconds after his last blow in which whoever keeps to the edge has the next one coming, from afar if need be
@@ -57,6 +57,7 @@ local PACES = 16 -- studs further off than need be: there he turns when he paces
 local SLANT, INTO = math.rad(25), math.rad(18) -- on that way: his chest at most so far off them, and at least so far aside of straight at them
 local SQUARE, TURNING = math.cos(math.rad(25)), 0.3 -- out of that walk he first turns his chest this near to them, for so many seconds at most, then he strikes
 local SHIFT = 0.5 -- seconds he shows a new hold of the glaive before he strikes out of it
+local HAND = 0.6 -- seconds until his hand is at the beads on every screen: the first of a count is not moved before that
 local WOUND = 0.5 -- life lost in one tick: a blow. A burn takes less, and tells him nothing
 local NEARS, HUNTS = 28, 25 -- the start of the fight: he only walks towards them until somebody is this near, has struck him, or so many seconds are over
 local SPEAKS, GAP = 0.4, 15 -- seconds into a calm; and at most one line in so many (BossTactics' own)
@@ -96,7 +97,7 @@ type Sight = { Id: number, From: { [string]: number }, Swung: number, Heavy: boo
 type Mind = { Act: "Roam" | "Come" | "Blow" | "Cut", Gentle: boolean?, Dry: number?, Lets: number, Since: number, Soon: number, Until: number, Form: number, Side: number, Swept: number, Walked: number, Turn: number, Home: boolean, Meets: number?, Round: number?, Step: Vector3?, Squares: number?, Hunts: number?, Room: boolean, Roomed: boolean, From: number, Threw: { [number]: number }, Gait: string?, Health: number, Stung: number, Braved: number, Begun: number, Spared: { [number]: number }, Spoke: number,
 	Past: Strings.Past, Carry: string, Way: string, First: string, Last: string, Used: { [string]: boolean }, Blows: number, Longest: number,
 	Hit: number, Wary: number, Stopped: number, Pinned: number, Struck: number, Reeled: number, Quick: boolean, Cut: Cut?, Swung: boolean, Linked: boolean, Free: number?, Sight: Sight?,
-	Guard: number?, Stands: number, Covers: Strings.Guard, Faces: Vector3, Blocks: number, Caught: number, Rearm: number, Answer: number, Pushed: boolean, Turned: number, Feint: number?, Whole: boolean?, Dark: number, Counted: number? } -- Whole: his blow is a movement of several cuts, and nothing of theirs stops it
+	Guard: number?, Stands: number, Covers: Strings.Guard, Faces: Vector3, Blocks: number, Caught: number, Rearm: number, Answer: number, Pushed: boolean, Turned: number, Feint: number?, Whole: boolean?, Dark: number, Counted: number?, Hand: number? } -- Whole: his blow is a movement of several cuts, and nothing of theirs stops it
 	-- Soon, Until: when his next string begins, if they give him a reason and if they do not; Swept, Walked, Turn: how far round he has gone this way, his last step,
 	-- and when he last turned; Home: he is too near the edge and on his way back from it; Meets: they run along the edge, and which way round the lake leads towards them; Round: which way round it he walks before them; Step: his last step there; Squares: since when he has been turning to them to strike; Hunts: since when he has been walking towards them, before his first blow; Room, Roomed, From, Threw: this blow only makes room, and so did the last; when his last opening ends; and when each of them was last thrown; Gait: his own step round them; Health, Stung: his life a tick ago, and when it last fell;
 	-- Hit: the last contact of the blow under way; Wary: strings for which a heavy blow does not stop him again; Stopped: how often one has; Pinned, Struck: since when
@@ -115,11 +116,11 @@ end
 local function level(v: Vector3): Vector3 return Vector3.new(v.X, 0, v.Z) end
 local function between(range: { number }): number return range[1] + math.random() * (range[2] - range[1]) end
 
--- What still waits for its picture or its clip stays out until its name stands in the Workspace attribute AsuraAnselmNew: "Lights", what is marked New in
--- Shared.AnselmStrings ("Unbroken", "Split", "Trailing"), and "Second": until then today's second form follows this first one.
+-- What still waits for its picture or its clip stays out until its name stands in the Workspace attribute AsuraAnselmNew: "Lights", whatever is marked New in
+-- Shared.AnselmStrings, "Staff", and "Second": until then today's second form follows this first one.
 local function ready(name: string): boolean
 	local names = workspace:GetAttribute("AsuraAnselmNew")
-	return type(names) == "string" and string.find(names, name, 1, true) ~= nil
+	return type(names) == "string" and table.find(string.split(names, " "), name) ~= nil -- the whole word: "TurningStaff" does not bring the staff
 end
 local function carries(): { [string]: boolean }
 	local may = {}
@@ -321,7 +322,8 @@ local function rest(m: Mind, e: any, reads: Strings.Reads, now: number, broken: 
 	m.Soon, m.Until = free + calm[1], free + between({ (calm[1] + calm[2]) / 2, calm[2] })
 	other(m, now)
 	-- His stance almost broken: he sets the shaft down and stands, and leaves nobody's reach for it.
-	m.Carry = if f.Posture / math.max(Combat.maxPosture(f), 1) >= WINDED and past.Carried.Staff ~= 0 then "Staff" else Strings.carry(reads, past, math.random(), carries()) or "Staff"
+	local may = carries()
+	m.Carry = if may.Staff and f.Posture / math.max(Combat.maxPosture(f), 1) >= WINDED and past.Carried.Staff ~= 0 then "Staff" else Strings.carry(reads, past, math.random(), may) or "Shoulder"
 	for name in Strings.Carries do past.Carried[name] = if name == m.Carry then 0 else (past.Carried[name] or 3) + 1 end
 	m.Used, m.Blows, m.Cut = {}, 0, nil
 end
@@ -359,6 +361,7 @@ local function throw(id: number, m: Mind, name: string, prey: any, allowed: { [n
 	for _, way in blow.Comes do table.insert(m.Past.Lately, way) end
 	while #m.Past.Lately > LATELY do table.remove(m.Past.Lately, 1) end
 	hold(id, nil)
+	m.Hand = nil
 	m.Answer = 0
 	m.Quick = if reads.Beat then not m.Quick else math.random() < 0.5 -- whoever parries by a beat never gets the same pause twice
 	m.Since, m.Swung, m.Linked, m.Free = now, false, false, nil
@@ -458,7 +461,9 @@ local function roam(id: number, m: Mind, e: any, prey: any, d: number, now: numb
 	local may, since = m.Walked < m.Since - STRIDE or now - m.Turn >= TURNS, math.min(now - m.Walked, 0.1) -- his first step after a blow is free, then he turns no more often than that: a calm that begins while he already walks goes on as he went
 	m.Walked = now
 	Characters.SetPace(id, walk.Pace / (WALK * math.max(Combat.speedMultiplier(e.Fighter), 0.1))) -- as even as his clips: neither the glaive's weight nor his guard slows him
-	hold(id, if m.Guard or m.Act ~= "Roam" then nil else m.Carry)
+	local carry = if m.Guard or m.Act ~= "Roam" then nil else m.Carry
+	m.Hand = if carry ~= "Beads" then nil else m.Hand or now -- since when his hand is on its way to the beads, or there
+	hold(id, carry)
 	local them, look = level(foe - at), level(e.Root.CFrame.LookVector)
 	them = if them.Magnitude > 0.1 then them.Unit elseif look.Magnitude > 0.1 then look.Unit else Vector3.zAxis
 	local from, out = level(at - centre), level(foe - centre).Magnitude
@@ -655,7 +660,16 @@ local function think(id: number, m: Mind, e: any, prey: any, allowed: { [number]
 		Motion.step(id, now)
 		if now < m.Until then return true end
 		Motion.cancel(id)
-		if d > Strings.Forms[m.Form][m.First].To + SHORT then m.Longest = 1 end -- they got away: he strikes all the same, and that is all
+		local first = Strings.Forms[m.Form][m.First]
+		local cuts = first.Move and not first.Great and Strings.Moves[first.Move].Cuts
+		if d > first.To + (if cuts then 0 else SHORT) then -- they got away: he strikes all the same, and that is all
+			m.Longest = 1
+			if cuts then -- but no movement of several cuts into the air: something that reaches them
+				for _, choice in able(m, e, Strings.openings(m.Form, d, reads, m.Past, nil, nil, true, function(name) return shut(m, name) end), false) do
+					if choice.Way == "Front" then m.First = choice.Blow; break end
+				end
+			end
+		end
 		return throw(id, m, m.First, prey, allowed :: any, reads, now)
 	end
 	if decoy then Characters.SetPace(id, 1); return false end -- AIService sends him after the decoy
@@ -669,14 +683,14 @@ local function think(id: number, m: Mind, e: any, prey: any, allowed: { [number]
 	local counts = m.Carry == "Beads" or m.Past.Carried.Beads ~= 1 and (m.Carry ~= "Staff" or e.Fighter.Posture / math.max(Combat.maxPosture(e.Fighter), 1) < WINDED)
 	local tame = avoids(m, now)
 	local came = m.Hit > math.max(m.Dark, 0)
-	local enough = (m.Counted or 0) >= ROW and not (dry and now > dry + SEEN) -- his great blow comes now, unless nothing of his reaches them
+	local enough = (m.Counted or 0) >= ROW and Lights.awake(id) == 0 and not (dry and now > dry + SEEN) -- his great blow comes now, unless nothing of his reaches them
 	if ready("Lights") and there and not m.Hunts and not enough and now >= m.Lets and (came or tame) and (counts or d > WIDE or tame) then -- after each count comes a blow of his own; but none while they keep away and answer nothing: count follows count
 		if Lights.awake(id) > 0 then m.Dark = now
 		elseif now >= math.max(m.Dark, Lights.last(id)) + (if tame or d > WIDE or reads.Backs or reads.Walls or reads.Laps then SOONER else DARK) then
-			local life = f.ActiveHP / f.MaxHP
-			Lights.count(id, prey.Id, (if life > 2 / 3 then BEADS[1] elseif life > 1 / 3 then BEADS[2] else BEADS[3]) + (if tame then MORE else 0), now)
+			local life, from = f.ActiveHP / f.MaxHP, math.max(now, (m.Hand or now) + HAND)
+			Lights.count(id, prey.Id, math.min((if life > 2 / 3 then BEADS[1] elseif life > 1 / 3 then BEADS[2] else BEADS[3]) + (if tame then MORE else 0), BEADS[3]), from)
 			m.Counted, m.Carry, m.Past.Carried.Beads = (m.Counted or 0) + 1, "Beads", 0 -- one hand counts them
-			m.Soon, m.Until = math.max(m.Soon, now + SHIFT), math.max(m.Until, now + SHIFT)
+			m.Soon, m.Until = math.max(m.Soon, from + SHIFT), math.max(m.Until, from + SHIFT)
 		end
 	end
 	local after = m.Home and now >= m.From + SEEN and reads.Nears -- whoever comes after him on his way back walks into one blow, each time they come
@@ -733,6 +747,7 @@ local function think(id: number, m: Mind, e: any, prey: any, allowed: { [number]
 				return true
 			end
 			m.Feint = nil
+			if Strings.Forms[m.Form][m.First].Needs == "Counted" then Lights.hush(id) end
 			if m.Way == "Front" then return throw(id, m, m.First, prey, allowed :: any, reads, now) end
 			come(id, m, e, prey, to[m.Way] :: Vector3, now)
 			return true

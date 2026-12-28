@@ -315,8 +315,7 @@ do
 	local reservedOk = true
 	for _, ra in O.ReservedArenas do reservedOk = reservedOk and clear(ra.Arena.Center.X, ra.Arena.Center.Z, 90) end
 	check("basin footprint is clear of every reserved boss arena", reservedOk)
-	local okW, W = pcall(require, "../src/shared/WorldDefinitions")
-	local sanct = if okW then (W :: any).Regions.Sanctuary.Bounds else { Center = { X = 0, Z = 650 }, Size = { X = 600, Z = 920 } }
+	local sanct = (require("../src/shared/WorldDefinitions") :: any).Regions.Sanctuary.Bounds
 	local sOk = true
 	for _, sx in { -1, 0, 1 } do for _, sz in { -1, 0, 1 } do
 		sOk = sOk and clear(sanct.Center.X + sx * sanct.Size.X / 2, sanct.Center.Z + sz * sanct.Size.Z / 2)

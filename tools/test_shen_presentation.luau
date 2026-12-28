@@ -59,7 +59,7 @@ local services = {
 	end },
 }
 local Presentation = Scene.load("src/client/Controllers/ShenPresentation.luau", {
-	game = { GetService = function(_, name) return services[name] end }, workspace = fakeWorkspace, script = { Parent = { SpatialAudio = Audio, BladeSmear = Swings, GroundWarning = Lake, FindFirstChild = function(self, name) return self[name] end, HuntLight = { on = function() return false end, clear = function() end, blow = function() end } } },
+	game = { GetService = function(_, name) return services[name] end }, workspace = fakeWorkspace, script = { Parent = { SpatialAudio = Audio, BladeSmear = Swings, GroundWarning = Lake, HitLooks = { ready = function(foe) Lake.Asked = foe end }, FindFirstChild = function(self, name) return self[name] end, HuntLight = { on = function() return false end, clear = function() end, blow = function() end } } },
 	UserSettings = function() error("no settings in the fake") end, Random = { new = function() return { NextUnitVector = function() return V3.new(0, 1, 0) end, NextNumber = function(_, a) return a end } end },
 	NumberSequence = { new = function(...) return { ... } end }, NumberSequenceKeypoint = { new = function(...) return { ... } end }, ColorSequence = { new = function(...) return { ... } end },
 	TweenInfo = { new = function(...) return { ... } end }, task = { spawn = function() end }, Part = nil,
@@ -242,7 +242,7 @@ check("the lake storm's howl and gust play on the Ambience bus under unity gain"
 do -- his robe eases off on a machine that stays slow, never for a hitch
 	local Scene = require("./rig_scene")
 	local Cloth = Scene.load("src/client/Controllers/BossCloth.luau", { game = { GetService = function() return { WaitForChild = function() return { Shared = {} } end } end },
-		script = { Parent = {} } })
+		script = { Parent = { BossJoints = Scene.load("src/client/Controllers/BossJoints.luau", {}) } } })
 	local function after(fps, seconds, from) local s = from or 0; for _ = 1, fps * seconds do s = Cloth.strain(s, 1 / fps) end; return s end
 	check("a minute at 60 frames a second is no strain", after(60, 60) == 0)
 	check("one hitch of a second is not enough", Cloth.strain(0, 1) < 4 and after(60, 1, Cloth.strain(0, 1)) == 0)
@@ -250,11 +250,20 @@ do -- his robe eases off on a machine that stays slow, never for a hitch
 	check("half of the time slow is still a slow machine only if it stays so", after(60, 3, after(30, 3)) < 1)
 end
 do -- the blade's own pictures are still on their way when the fight opens: the water's are asked for all the same
-	Swings.Text, Lake.Fetched = true, nil
+	Swings.Text, Lake.Fetched, (Lake :: any).Asked = true, nil, nil
 	Presentation.cue(cue("Telegraph", { move = "UnbrokenGlaive", kind = "PerilousCut", impact = clock + 0.5, pulse = 1, arc = 160, radius = 11 }), { Model = (actor()) })
 	check("the switch by name fetches the water ahead", (Lake :: any).Fetched == true)
+	check("and the light of a parry and of a blow on a body, for him", (Lake :: any).Asked ~= nil)
 	Swings.Text, Lake.Fetched = nil, nil
 	run(clock + 0.8)
+end
+do -- every sound of his has a stand-in that is a sound: HuntLeap stood in for by a PICTURE was silent (26 Dec 2026)
+	local audio = fs.readFile("src/shared/PresentationAssets.luau")
+	audio = string.sub(audio, 1, (assert(string.find(audio, "Assets.Textures", 1, true))))
+	local mute = {}
+	for _, layers in Data.Sfx do for _, layer in layers do if not string.find(audio, `%f[%w_]{layer.StandIn} = "rbxassetid://%d`) then table.insert(mute, layer.StandIn) end end end
+	if #mute > 0 then print("no such sound:", table.concat(mute, " ")) end
+	check("every stand-in is a sound the game has", #mute == 0)
 end
 -- Combat's new attacks: each cut is heard and leaves its trail; with his new swings the lake is torn up behind the blade, and nothing of today's fan is drawn
 for _, named in { false, true } do
@@ -286,7 +295,7 @@ for _, named in { false, true } do
 	end
 	table.clear(played); table.clear(Lake.Thrown)
 	local lands = clock + 1.3
-	Presentation.cue(cue("Telegraph", { move = "SplitLake", kind = "PerilousCut", impact = lands, arc = 40, radius = 12, pulse = 1 }), from)
+	Presentation.cue(cue("Telegraph", { move = "SplitLake", kind = "PerilousCut", impact = lands, arc = 40, radius = 12, pulse = 1, moves = true }), from)
 	run(lands)
 	local lanes = {}
 	for n = 1, 9 do table.insert(lanes, { lane = true, t = lands + (if n <= 3 then 0.45 else 0.8) }) end
@@ -309,6 +318,20 @@ for _, named in { false, true } do
 	run(clock + 0.8)
 	check("his leap is heard and seen only with his new swings", heard("Blunt") == (if named then 1 else 0) and #Lake.Thrown == (if named then 1 else 0))
 	if named then check("water stands up all round where he comes down", Lake.Thrown[1].Arc == 360 and Lake.Thrown[1].Radius == 18) end
+	for name, cuts in { RisingLake = { { 0.8, 60 }, { 1.53, 60 }, { 2.1, 40 } }, TurningStaff = { { 0.77, 90, true }, { 1.82, 300 } }, TurningTide = { { 0.76, 160 }, { 1.36, 160 }, { 2.1, 300 } } } do -- told cut by cut (`moves`), by no name of ours
+		run(clock + 0.6)
+		table.clear(played); table.clear(Lake.Thrown)
+		local begins, edges, open = clock, 0, nil
+		for n, cut in cuts do
+			Presentation.cue(cue("Telegraph", { move = name, kind = "PerilousCut", impact = begins + cut[1], pulse = n, arc = cut[2], radius = 9, back = cut[3], moves = true }), from)
+			if not cut[3] then edges += 1 end
+			open = begins + cut[1] + 0.25 -- a wide sweep runs on past the player, and its trail with it
+		end
+		run(open)
+		check(`{name}: heard at each of its cuts`, heard("GithubWhooshHeavy") == #cuts, heard("GithubWhooshHeavy"))
+		check(`{name}: the lake is torn up by each edge, never by the butt end`, #Lake.Thrown == (if named then edges else 0), #Lake.Thrown)
+		if not named then check(`{name}: the last trail is as long as the sweep`, (trails(edge) ~= nil) == (cuts[#cuts][2] > 180)) end
+	end
 	him.Parent = nil
 	run(clock + 0.1)
 end
