@@ -7,6 +7,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 src = (ROOT / "src/shared/ClothSim.luau").read_text()
 data = (ROOT / "src/shared/ShenClothData.luau").read_text()
+whole = src.replace("skinPass(s, limbs, false)", "skinPass(s, limbs, false, 1)").replace("skinPass(s, limbs, false, if k == 1 then SKIN_FINAL - 1 else nil)", "skinPass(s, limbs, false, 1)")
+assert whole.count("skinPass(s, limbs, false, 1)") == 2, "Sim.step's surface passes are written differently now: adapt `whole`"
 test = r"""
 local Sim = (function()
 """ + src + r"""
@@ -176,6 +178,27 @@ do
     assert(beads == 17, "17 beads, not " .. beads)
     assert(worst < 0.35 and least > 0.5, string.format("the beads go with the chest: %.2f from its place, the chest itself went %.2f", worst, least))
     print(string.format("new body ok: 17 beads at most %.2f from where the bowed chest carries them, which is at least %.2f from rest", worst, least))
+end
+-- (2026-12-28) the surface passes look again only at the middles a volume can reach (skinPass): the same cloth, to the last bit, as when every pass looks at all of them
+do
+    local Whole = (function()
+""" + whole + r"""
+    end)()
+    for phase = 1, 2 do
+        local def = Data[phase]
+        local a, b, m = Sim.new(def, 1.6), Whole.new(def, 1.6), identity(#def.limbs)
+        for f = 1, 150 do
+            for i = 1, #def.limbs do -- every limb swings by itself, the legs through the robe
+                local o, t = (i - 1) * 12, 1.5 * math.sin(f * 0.09 + i * 2)
+                m[o + 8], m[o + 9], m[o + 11], m[o + 12] = math.cos(t), -math.sin(t), math.sin(t), math.cos(t)
+            end
+            Sim.step(a, m, 1 / 60, still, 3)
+            Whole.step(b, m, 1 / 60, still, 3)
+        end
+        assert(a.midCount < #a.midL / 2, "most middles are left out")
+        for i = 1, a.n do assert(a.x[i] == b.x[i] and a.y[i] == b.y[i] and a.z[i] == b.z[i], "the shortcut changed particle " .. i) end
+    end
+    print("surface passes ok: the shortcut changes nothing")
 end
 """
 path = ROOT / "work/opening_cast_bake/_cloth_test.luau"

@@ -154,6 +154,7 @@ function Sim.new(def: Def, scale: number): any
 		end
 	end
 	s.midC, s.midR = table.create(#s.midL, 0), table.create(#s.midL, 0)
+	s.midNear, s.midCount, s.midReach2, s.midRoom = table.create(#s.midL, 0), 0, {}, {} -- those near enough to matter in the next surface passes (skinPass)
 	for m, l in s.midL do
 		s.midC[m], s.midR[m] = s.linkIds[l][s.midQ[m]], s.linkRad[l][s.midQ[m]]
 	end
@@ -470,7 +471,7 @@ end
 -- with this step's bone rotations, and where it is inside a volume it avoids the particles carrying it move out, each by its weight. (Turning the
 -- bones as well was tried: in phase 1 the turns it asked fought the lattice frame and the robe stayed in his thigh.)
 -- Runs after the bone rotations are taken, so the drawn surface the bones then give is the one this cleared.
-local function skinPass(s: any, limbs: { number }, all: boolean)
+local function skinPass(s: any, limbs: { number }, all: boolean, ahead: number?)
 	local sk = s.skin
 	local X, Y, Z, R, caps = s.x, s.y, s.z, s.R, s.caps
 	local I, Q, W, SX, SY, SZ = sk.i, sk.q, sk.w, sk.ox, sk.oy, sk.oz
@@ -637,27 +638,48 @@ local function skinPass(s: any, limbs: { number }, all: boolean)
 	local la, lb, pin, midL, midC, midR = s.la, s.lb, s.pin, s.midL, s.midC, s.midR
 	local WAX, WAY, WAZ, WDX, WDY, WDZ, LEN2, CR, CRB = s.cwax, s.cway, s.cwaz, s.cwdx, s.cwdy, s.cwdz, s.clen2, s.cr0, s.crb
 	local CCX, CCY, CCZ, CREACH2 = s.ccx, s.ccy, s.ccz, s.creach2
-	for m = 1, #midL do
+	-- (2026-12-28) `ahead`: this pass looks at every middle and notes those a volume could reach within that many further passes; the passes after it
+	-- look only at these. A pass moves no particle, so no middle, further than `most` (a cone's surface comes nearer than that by its slope), and the
+	-- volumes stand still: the cloth comes out bit for bit the same
+	local most = SKIN_STEP * s.scale
+	local near, count = s.midNear, if ahead then #midL else s.midCount
+	local FAR2, ROOM, kept = CREACH2, s.midRoom, 0
+	if ahead then
+		local room = ahead * most * 1.01
+		FAR2 = s.midReach2
+		for c = 1, #caps do
+			FAR2[c], ROOM[c] = (math.sqrt(CREACH2[c]) + room) ^ 2, room * (1 + math.abs(CRB[c] - CR[c]) / math.sqrt(LEN2[c]))
+		end
+	end
+	for n = 1, count do
+		local m = if ahead then n else near[n]
 		local l, c = midL[m], midC[m]
 		local i, j = la[l], lb[l]
 		local pi, pj = pin[i], pin[j]
 		if pi and pj then continue end
 		local mx, my, mz = (X[i] + X[j]) * 0.5, (Y[i] + Y[j]) * 0.5, (Z[i] + Z[j]) * 0.5
 		local ex, ey, ez = mx - CCX[c], my - CCY[c], mz - CCZ[c]
-		if ex * ex + ey * ey + ez * ez > CREACH2[c] then continue end
+		local e2 = ex * ex + ey * ey + ez * ez
+		if e2 > FAR2[c] then continue end
 		local wdx, wdy, wdz, r0 = WDX[c], WDY[c], WDZ[c], CR[c]
 		local px, py, pz = mx - WAX[c], my - WAY[c], mz - WAZ[c]
 		local u = math.clamp((px * wdx + py * wdy + pz * wdz) / LEN2[c], 0, 1)
 		local qx, qy, qz = px - wdx * u, py - wdy * u, pz - wdz * u
 		local d = qx * qx + qy * qy + qz * qz
 		local r = (midR[m] + r0 + (CRB[c] - r0) * u) * MIDDLE_HOLD
+		if ahead then
+			if d > (r + ROOM[c]) ^ 2 then continue end
+			kept += 1
+			near[kept] = m
+			if e2 > CREACH2[c] then continue end
+		end
 		if d < r * r and d > 1e-8 then
 			local f = (r / math.sqrt(d) - 1) * (if pi or pj then 2 else 1) * MIDDLE_WEIGHT
 			if not pi then nudge(i, qx * f, qy * f, qz * f) end
 			if not pj then nudge(j, qx * f, qy * f, qz * f) end
 		end
 	end
-	local most = SKIN_STEP * s.scale
+	if ahead then s.midCount = kept end
 	for t = 1, nt do
 		local i = touched[t]
 		local n = AN[i]
@@ -682,6 +704,7 @@ local function moveParticles(s: any, limbs: { number }, h: number, wind: Wind)
 	local t, scale = s.t, s.scale
 	local X, Y, Z, OX, OY, OZ = s.x, s.y, s.z, s.ox, s.oy, s.oz
 	local steps = h * 60
+	local loose = s.loose
 	-- gusts: two slow drifts that never line up, so the breeze has no visible period
 	local gust = 0.55 + 0.45 * math.sin(t * 0.73) * math.sin(t * 0.31 + 1.1) + 0.28 * math.sin(t * 1.9 + 0.6) * wind.gust
 	local wx, wy, wz = wind.x * BREEZE * gust * scale, wind.y * BREEZE * gust * scale, wind.z * BREEZE * gust * scale
@@ -711,17 +734,17 @@ local function moveParticles(s: any, limbs: { number }, h: number, wind: Wind)
 		local o = (s.a[i] - 1) * 12
 		local gx, gy, gz = limbs[o + 5], limbs[o + 8] - 1, limbs[o + 11]
 		ax, ay, az = ax + gx * GRAVITY * scale, ay + gy * GRAVITY * scale - SAG * scale, az + gz * GRAVITY * scale -- and a little real weight: the loose hem hangs and swings instead of floating on the breeze
-		if s.loose and s.loose[i] then ay -= 3 * GRAVITY * scale * math.clamp((Y[i] - ty) / (0.3 * scale), 0, 1) end -- thrown up by a blow, long hair falls back quickly
+		if loose and loose[i] then ay -= 3 * GRAVITY * scale * math.clamp((Y[i] - ty) / (0.3 * scale), 0, 1) end -- thrown up by a blow, long hair falls back quickly
 		OX[i], OY[i], OZ[i] = X[i], Y[i], Z[i]
 		local x, y, z = X[i] + vx + ax * h * h, Y[i] + vy + ay * h * h, Z[i] + vz + az * h * h
 		-- back toward the sculpt on the moving body; never farther from it than this row may roam
 		local k = 1 - (1 - s.shape[i]) ^ steps
 		local reach = s.reach[i]
 		-- (2026-12-26) long hair (data: loose) hangs from a head that is tipped over: its sculpted place there is up in the air, so it is held less and may roam further
-		if s.loose and s.loose[i] then
+		if loose and loose[i] then
 			local tipped = math.clamp(1 - limbs[o + 8], 0, 1)
 			k *= 1 - 0.9 * tipped
-			reach *= 1 + s.loose[i] * tipped
+			reach *= 1 + loose[i] * tipped
 		end
 		x, y, z = x + (tx - x) * k, y + (ty - y) * k, z + (tz - z) * k
 		local dx, dy, dz = x - tx, y - ty, z - tz
@@ -1063,10 +1086,10 @@ function Sim.step(s: any, limbs: { number }, h: number, wind: Wind, iterations: 
 	turnBones(s, limbs, h)
 	-- (2026-11-07) the drawn surface out of the body, then the lattice once more (a particle pushed into the other leg), then the surface again
 	if s.skin then
-		skinPass(s, limbs, true)
+		skinPass(s, limbs, true, SKIN_PASSES - 1)
 		for _ = 2, SKIN_PASSES do skinPass(s, limbs, false) end
 		keepOut(s)
-		for _ = 1, SKIN_FINAL do skinPass(s, limbs, false) end
+		for k = 1, SKIN_FINAL do skinPass(s, limbs, false, if k == 1 then SKIN_FINAL - 1 else nil) end
 		if s.floorY then onFloor(s) end
 	end
 end
