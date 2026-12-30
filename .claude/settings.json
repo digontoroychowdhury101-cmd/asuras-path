@@ -10,6 +10,16 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "mcp__ccd_turn__wrap_up",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/hooks/learn.py\" || exit 0",
+            "timeout": 15
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -20,6 +30,22 @@
             "type": "command",
             "command": "python \"$CLAUDE_PROJECT_DIR/tools/hooks/protect_baseline.py\" || exit 0",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/hooks/learn.py\" || exit 0",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/hooks/learn.py\" || exit 0",
+            "timeout": 15
           }
         ]
       }

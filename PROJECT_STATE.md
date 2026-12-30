@@ -1,3 +1,4 @@
+Settings: every session that brings in the main line runs the lessons hook (tools/hooks/learn.py). Next: Anselm's rebuilt three-cut attack, then its film.
 Tools: learn.py hands every session the lessons and asks for the craft skill (off until the settings call it), and the vault sync as it runs today joins the repository. Next: the settings line.
 Anselm's cloth costs less per step (4.09 and 3.99 ms, was 4.39 and 4.26), the cloth itself is unchanged. Package two and this go into the Development place next, every switch off. Next: his cut that must be there when it hurts, then the awakening's second round.
 Package two of Anselm's first form is landed, everything switched off: new body, meeting blades, new swings and warnings, lake light, awakening. Next: save to Development, mend the sinking ruins' sound, then the short engine run (parry, walks, ruins, light bars).
